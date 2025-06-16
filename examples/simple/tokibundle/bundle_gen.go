@@ -357,10 +357,10 @@ func Readers() []Reader { return readers }
 // Catalogs returns an iterator over all enabled catalogs.
 func Catalogs() iter.Seq[Reader] {
 	return func(yield func(Reader) bool) {
-		if !yield(catalog_en{}) {
+		if !yield(catalog_de{}) {
 			return
 		}
-		if !yield(catalog_de{}) {
+		if !yield(catalog_en{}) {
 			return
 		}
 		if !yield(catalog_ru{}) {

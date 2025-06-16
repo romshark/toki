@@ -25,7 +25,9 @@ type catalog_ru struct{}
 
 var writers_ru = map[string]func(w io.Writer, args ...any) (int, error){
 	msg62489e1e07578e6e: nil,
-	msg6aa44c2f549ae5e8: nil,
+	msg6aa44c2f549ae5e8: func(w io.Writer, args ...any) (written int, err error) {
+		return wrs(w, "переведённый текст")
+	},
 	msgd2497314df5ae7e6: nil,
 	msgdc0a1830b671625c: nil,
 	msgf5b4499f95971294: nil,
