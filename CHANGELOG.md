@@ -19,6 +19,11 @@ Releases up to v0.8.5 have their notes on
 - Write skills for AI coding agents to `.claude/skills/` and `.agents/skills/` in the module: `toki` for writing TIKs and `toki-translate` for translating the catalogs. Toki owns these files and rewrites them whenever they differ from what it writes. `-ai-skills=false` turns this off.
 - Report a main package that uses TIKs, in its own files or through the packages it imports, without importing the bundle package: "package main uses TIKs but doesn't import the bundle package". Tests may leave it out.
 - Add the import of the bundle package to the file that declares `func main` in each main package when creating the bundle package.
+- Run the plugins that `toki.yml` in the module root lists, which add the TIKs of source code in languages other than Go to the catalogs, report the errors in how it uses them and write a bundle for each language with the texts of its source code. `toki repair` and `toki edit` run them as well. Plugins speak the gRPC protocol of `plugin/pluginpb/plugin.proto`, which package `github.com/romshark/toki/plugin` serves for plugins written in Go.
+
+#### `toki-plugin-typescript`
+
+- Add the plugin of TypeScript, which finds the TIKs of calls of `Reader.t` with the type checker of TypeScript 7 and generates a bundle of TypeScript modules: a runtime, whose types make TypeScript report a TIK that isn't a constant and a missing, extra or mistyped argument as you write the call, and a catalog module for each locale, which `match` imports on demand.
 
 #### `toki edit`
 

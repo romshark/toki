@@ -1,0 +1,74 @@
+# TypeScript
+
+The plugin `typescript` adds the TIKs of TypeScript source code to the catalogs of a Go module and generates a bundle of TypeScript modules for them. It finds the TIKs with the type checker of [TypeScript 7](https://github.com/microsoft/typescript-go), and the types of its bundle check every TIK and its arguments as you write them, in the editor and in `tsc`.
+
+The [web components example](https://github.com/romshark/toki/tree/main/examples/webcomponents) serves a page from Go whose web components write their texts in the language of the page.
+
+## Setup
+
+1. Install the plugin, or pin it in `go.mod` as a tool:
+
+   ```sh
+   go get -tool github.com/romshark/toki/cmd/toki-plugin-typescript
+   ```
+
+2. List the plugin in [`toki.yml`](4-plugins.md#configuration). `source` is the directory of `tsconfig.json`:
+
+   ```yaml title="toki.yml"
+   plugins:
+     - name: typescript
+       source: web
+       bundle: web/src/tokibundle
+       command: [go, tool, toki-plugin-typescript]
+   ```
+
+3. Keep the packages of npm out of the Go module with an [ignore directive](https://go.dev/ref/mod#go-mod-file-ignore) in `go.mod`:
+
+   ```
+   ignore ./web/node_modules
+   ```
+
+4. Run `toki generate`, which writes the bundle.
+
+## Writing texts
+
+`match` returns a reader for the locale that best matches the locales it gets, in the order of preference, and falls back to the default locale. It imports the catalog of the locale on its first use. `t` returns a message:
+
+```ts
+import { match } from "./tokibundle/bundle_gen.js";
+
+const tr = await match(document.documentElement.lang, ...navigator.languages);
+
+// The number of messages in the inbox that the user hasn't read.
+label.textContent = tr.t("You have {# unread messages}", count);
+```
+
+As in Go, the comment above a call describes its text for translators. The TIK must be a string constant, as a literal or a `const`. Each placeholder takes an argument of its type:
+
+| Placeholder | Argument |
+| --- | --- |
+| `{text}` | `string` |
+| `{name}` | `TString`, as `{ value: "Ada", gender: "female" }` |
+| `{integer}`, `{number}`, `{# …}`, `{ordinal}` | `number` |
+| `{date-…}`, `{time-…}` | `Date` |
+| `{currency}` | `Currency`, as `{ amount: 4.5, currency: "EUR" }` |
+
+The types of `t` parse the TIK, which lets TypeScript report a TIK that isn't a constant, an unknown placeholder and a missing, extra or mistyped argument as you write the call, before `toki generate` runs:
+
+```
+Argument of type 'string' is not assignable to parameter of type 'number'.
+```
+
+`toki generate` and `toki lint` check the calls as well.
+
+## The bundle
+
+| File | What it holds |
+| --- | --- |
+| `bundle_gen.ts` | `match`, `locales`, `defaultLocale` and the types of the arguments. |
+| `toki_gen.ts` | The runtime: the reader, the types that check TIKs and the formatting with `Intl`. |
+| `catalog_<locale>_gen.ts` | The messages of a locale, compiled into functions. |
+
+The modules import each other with the extension `.js`, or `.ts` if `tsconfig.json` sets `allowImportingTsExtensions` or `rewriteRelativeImportExtensions`. They use only erasable syntax, which lets Node run them.
+
+A catalog that lacks a translation falls back to the catalog of the default locale. A TIK that the catalog of the default locale lacks, one that `toki generate` hasn't added yet, makes `t` throw. `setMissingTranslation` changes that.

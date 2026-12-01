@@ -1,0 +1,94 @@
+{
+	"@@locale": "de",
+	"@@last_modified": "2026-12-01T17:05:21+01:00",
+	"@@x-generator": "github.com/romshark/toki",
+	"@@x-generator-version": "v0.0.0",
+	"msg2806b1914ce88035": "Nachricht lesen",
+	"@msg2806b1914ce88035": {
+		"description": "A button that marks a message of the inbox as read.",
+		"type": "text"
+	},
+	"msg29b36d4e7769368b": "Sie haben {var0, plural, =0 {keine ungelesenen Nachrichten} one {# ungelesene Nachricht} other {# ungelesene Nachrichten}}",
+	"@msg29b36d4e7769368b": {
+		"description": "The number of messages in the inbox that the user hasn't read.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
+	"msg312fd8528c323a30": "Toki-Webkomponenten",
+	"@msg312fd8528c323a30": {
+		"description": "The title of the page, which shows web components written in TypeScript.",
+		"type": "text"
+	},
+	"msg69b9248f795df246": "Nachricht empfangen",
+	"@msg69b9248f795df246": {
+		"description": "A button that adds an unread message to the inbox.",
+		"type": "text"
+	},
+	"msg72a3329df53db07d": "Ihre Bestellung steht an {var0, selectordinal, other {#.}} Stelle der Versandwarteschlange",
+	"@msg72a3329df53db07d": {
+		"description": "The position of the order in the queue of orders to ship, as 2nd.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "ordinal plural",
+				"example": "4"
+			}
+		},
+		"type": "text"
+	},
+	"msg870f1e59ccf5cf5c": "Sprache",
+	"@msg870f1e59ccf5cf5c": {
+		"description": "The label of the links that switch the language of the page.",
+		"type": "text"
+	},
+	"msg9000e1112d76660f": "{var0} ist am {var1, date, long} dem Team beigetreten",
+	"@msg9000e1112d76660f": {
+		"description": "Announces a new member of the team and the day the member joined.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string with gender information"
+			},
+			"var1": {
+				"type": "DateTime",
+				"description": "date",
+				"isCustomDateFormat": true
+			}
+		},
+		"type": "text"
+	},
+	"msgba4049507860ad4b": "{var0, plural, one {# Artikel} other {# Artikel}} für {var1, number, ::currency/auto}",
+	"@msgba4049507860ad4b": {
+		"description": "The number of items in the order and their total price.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			},
+			"var1": {
+				"type": "num",
+				"description": "currency with amount",
+				"example": "USD(4.00)"
+			}
+		},
+		"type": "text"
+	},
+	"msgda81c54840a165eb": "Der Server hat diese Seite auf {var0} geschrieben, und die Webkomponenten unten schreiben ihre Texte in derselben Sprache.",
+	"@msgda81c54840a165eb": {
+		"description": "Introduces the page. The placeholder is the name of its language, as Deutsch.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	}
+}

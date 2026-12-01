@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>{{.Title}}</title>
+		<script type="module" src="/dist/main.js"></script>
+		<style>
+			body {
+				font-family: system-ui, sans-serif;
+				max-width: 40rem;
+				margin: 2rem auto;
+				padding: 0 1rem;
+			}
+			nav a {
+				margin-inline-end: 0.75rem;
+			}
+			nav a[aria-current] {
+				font-weight: bold;
+			}
+			section {
+				border: 1px solid #ccc;
+				border-radius: 0.5rem;
+				padding: 0 1rem;
+				margin-block: 1rem;
+			}
+			button {
+				margin-inline-end: 0.5rem;
+				margin-block-end: 1rem;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>{{.Title}}</h1>
+		<nav aria-label="{{.Language}}">
+			{{.Language}}:
+			{{range .Links}}
+			<a href="?lang={{.Tag}}" lang="{{.Tag}}" {{if .Current}}aria-current="page"{{end}}>
+				{{- .Name -}}
+			</a>
+			{{end}}
+		</nav>
+		<p>{{.Intro}}</p>
+
+		<section><inbox-counter count="1"></inbox-counter></section>
+		<section>
+			<team-member name="Ada" gender="female" joined="2026-03-02"></team-member>
+			<team-member name="Bob" gender="male" joined="2026-11-23"></team-member>
+		</section>
+		<section>
+			<order-summary items="3" amount="1234.5" currency="EUR" position="2">
+			</order-summary>
+		</section>
+	</body>
+</html>

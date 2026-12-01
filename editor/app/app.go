@@ -328,7 +328,7 @@ func (a *App) discoverDomainsLocked() {
 // fullRebuildLocked runs full codeparse and rebuilds the index DB.
 func (a *App) fullRebuildLocked() error {
 	parser := codeparse.NewParser(a.hasher, a.tikParser, a.tikICUTranslator)
-	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath, false)
+	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath, false, os.Stderr)
 	if err != nil {
 		return a.failInitLocked(template.ProjectError{
 			Kind: template.ProjectErrorAnalyze, Err: err.Error(),
@@ -1454,7 +1454,7 @@ func (a *App) regenerateLocked() error {
 
 	// Re-parse to rebuild in-memory state from the regenerated bundle.
 	parser := codeparse.NewParser(a.hasher, a.tikParser, a.tikICUTranslator)
-	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath, false)
+	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath, false, os.Stderr)
 	if err != nil {
 		return fmt.Errorf("re-parsing after regenerate: %w", err)
 	}
@@ -1494,7 +1494,7 @@ func (a *App) repairCorruptLocked() error {
 
 	// Re-parse to rebuild in-memory state from the on-disk bundle.
 	parser := codeparse.NewParser(a.hasher, a.tikParser, a.tikICUTranslator)
-	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath, false)
+	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath, false, os.Stderr)
 	if err != nil {
 		return fmt.Errorf("re-parsing after repair: %w", err)
 	}

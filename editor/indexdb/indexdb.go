@@ -15,6 +15,7 @@ import (
 
 	sqinn "github.com/cvilsmeier/sqinn-go/v2"
 	"github.com/romshark/toki/internal/codeparse"
+	"github.com/romshark/toki/internal/config"
 )
 
 // DB wraps a sqinn-go SQLite connection for the index database.
@@ -528,12 +529,27 @@ func (db *DB) Rollback() error {
 }
 
 // ComputeChecksum computes a SHA-256 checksum over the project files a scan
-// reads: Go sources, .arb catalogs and domain files. It walks modDir the way
-// the go command matches "./...", skipping directories whose names start with
-// "." or "_", testdata directories and nested modules.
+// reads: Go sources, .arb catalogs, domain files, the project file and the files
+// in the source directories of plugins. It walks modDir the way the go command
+// matches "./...", skipping directories whose names start with "." or "_",
+// testdata and node_modules directories and nested modules.
 func ComputeChecksum(modDir string) (string, error) {
+	project, err := config.ReadProject(modDir)
+	if err != nil {
+		return "", err
+	}
+	// The plugins read files of any extension.
+	inPluginSource := func(path string) bool {
+		for _, p := range project.Plugins {
+			rel, err := filepath.Rel(filepath.Join(modDir, p.Source), path)
+			if err == nil && filepath.IsLocal(rel) {
+				return true
+			}
+		}
+		return false
+	}
 	h := sha256.New()
-	err := filepath.WalkDir(modDir, func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(modDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil // Skip inaccessible directories.
 		}
@@ -543,7 +559,7 @@ func ComputeChecksum(modDir string) (string, error) {
 				return nil
 			}
 			if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
-				name == "testdata" {
+				name == "testdata" || name == "node_modules" {
 				return filepath.SkipDir
 			}
 			if _, err := os.Stat(filepath.Join(path, "go.mod")); err == nil {
@@ -553,7 +569,8 @@ func ComputeChecksum(modDir string) (string, error) {
 		}
 		ext := filepath.Ext(name)
 		if !d.Type().IsRegular() ||
-			(ext != ".go" && ext != ".arb" && name != codeparse.DomainFileName) {
+			(ext != ".go" && ext != ".arb" && name != codeparse.DomainFileName &&
+				name != config.ProjectFileName && !inPluginSource(path)) {
 			return nil
 		}
 		f, err := os.Open(path)
