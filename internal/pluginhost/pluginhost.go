@@ -1,5 +1,5 @@
-// Package pluginhost runs the plugins of a module, which add languages other than
-// Go, over the protocol of package [pluginpb].
+// Package pluginhost runs the plugins of a module, which provide Toki with support
+// for programming languages other than Go, over the protocol of package [pluginpb].
 package pluginhost
 
 import (

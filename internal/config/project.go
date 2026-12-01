@@ -25,7 +25,8 @@ var (
 
 // Project configures Toki for a module.
 type Project struct {
-	// Plugins lists the plugins that add languages other than Go.
+	// Plugins lists the plugins, which provide support for programming languages
+	// other than Go.
 	Plugins []Plugin `yaml:"plugins"`
 }
 

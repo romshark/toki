@@ -1,13 +1,13 @@
-# Plugins
+# Introduction
 
-Plugins add programming languages to Toki. A plugin finds the TIKs in the source code of its language, checks how the code uses them and generates a bundle for it. All languages share the same catalogs, which gives a TIK one translation wherever the code uses it. Go needs no plugin.
+Plugins provide Toki with support for programming languages other than Go. A plugin finds the TIKs in the source code of its language, checks how the code uses them and generates a bundle for it. All languages share the same catalogs, which gives a TIK one translation wherever the code uses it.
 
 > [!NOTE]
 > The project needs a `go.mod` file in its root. Toki keeps the catalogs in the Go bundle package.
 
 | Plugin | Language | Command |
 | --- | --- | --- |
-| [`typescript`](5-typescript.md) | TypeScript | `toki-plugin-typescript` |
+| [`typescript`](2-typescript.md) | TypeScript | `toki-plugin-typescript` |
 
 ## Configuration
 
