@@ -62,6 +62,13 @@ proto:
 	$(BUF) lint
 	$(BUF) generate
 
+# protocheck lints the plugin protocol and fails if its generated code
+# is out of date.
+protocheck: proto
+	@git diff --exit-code -- plugin/pluginpb || \
+		(echo "The generated code of the plugin protocol is out of date: run make proto"; \
+		exit 1)
+
 gen-example-large:
 	go run ./cmd/genexamplelarge
 
