@@ -13,9 +13,12 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"sync/atomic"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/log"
 	"github.com/romshark/toki/internal/sync"
@@ -38,6 +41,15 @@ var (
 	ErrCantUnpackCompositeLiteral = errors.New("can't unpack composite literal")
 	ErrTIKCollision               = errors.New("TIK collision")
 	ErrTIKInMultipleDomains       = errors.New("TIK used in multiple domains")
+	ErrBundleNotImported          = errors.New(
+		"package main uses TIKs but doesn't import the bundle package")
+)
+
+// The types of package toki that the parser recognizes.
+var (
+	typeReader   = reflect.TypeFor[toki.Reader]()
+	typeString   = reflect.TypeFor[toki.String]()
+	typeCurrency = reflect.TypeFor[toki.Currency]()
 )
 
 type Statistics struct {
@@ -52,9 +64,6 @@ type Parser struct {
 	arbDecoder    *arb.Decoder
 	icuDecoder    *icumsg.Tokenizer
 	icuTranslator *tik.ICUTranslator
-
-	genderType string
-	readerType string
 }
 
 // ICUTranslator returns the parser's TIK-to-ICU translator.
@@ -166,6 +175,7 @@ func (p *Parser) Parse(
 	conf := &packages.Config{
 		Dir: dir,
 		Mode: packages.NeedFiles |
+			packages.NeedImports |
 			packages.NeedSyntax |
 			packages.NeedTypes |
 			packages.NeedTypesInfo |
@@ -212,9 +222,6 @@ func (p *Parser) Parse(
 		if err != nil {
 			return scan, fmt.Errorf("searching .arb files: %w", err)
 		}
-
-		p.genderType = pkgBundle.PkgPath + ".Gender"
-		p.readerType = pkgBundle.PkgPath + ".Reader"
 	}
 
 	// Discover TIK domains from .tokidomain files.
@@ -228,7 +235,13 @@ func (p *Parser) Parse(
 
 	// Trim positions relative to the directory the pattern is rooted in.
 	trimDir := filepath.Join(dir, strings.TrimSuffix(pathPattern, "/..."))
-	p.collectTexts(fset, pkgs, bundleDir, trimDir, trimpath, scan)
+	filesWithTIKs := p.collectTexts(fset, pkgs, bundleDir, trimDir, trimpath, scan)
+
+	// Without a bundle, there's nothing to import.
+	if pkgBundle != nil {
+		checkBundleImports(fset, pkgs, pkgBundle.PkgPath, filesWithTIKs,
+			trimDir, trimpath, scan)
+	}
 
 	p.classifyNativeMessages(scan)
 
@@ -434,15 +447,17 @@ func PlaceholdersMismatch(tk tik.TIK, msg arb.Message) bool {
 	return len(msg.Placeholders) != n
 }
 
+// collectTexts adds the TIKs of pkgs to scan and returns the files using TIKs.
 func (p *Parser) collectTexts(
 	fset *token.FileSet, pkgs []*packages.Package,
 	bundleDir, trimDir string, trimpath bool,
 	scan *Scan,
-) {
+) (filesWithTIKs map[string]struct{}) {
+	filesWithTIKs = make(map[string]struct{})
 	seenFiles := make(map[string]struct{})
 	textIndexByTIK := make(map[string]int)
 	for _, pkg := range pkgs {
-		if isPkgBundle(bundleDir, pkg) {
+		if isPkgBundle(bundleDir, pkg) || isPkgToki(pkg) {
 			continue
 		}
 		for iFile, file := range pkg.Syntax {
@@ -480,7 +495,7 @@ func (p *Parser) collectTexts(
 					}
 
 					recv := methodType.Recv()
-					if recv == nil || recv.Type().String() != p.readerType {
+					if recv == nil || !isTokiType(recv.Type(), typeReader) {
 						return true // Not the right receiver type.
 					}
 
@@ -497,6 +512,7 @@ func (p *Parser) collectTexts(
 					default:
 						return true // Not the right methods.
 					}
+					filesWithTIKs[filePath] = struct{}{}
 
 					tikVal, ok = p.parseTIK(fset, pkg, call, argumentOffset,
 						func(pos token.Position, err error) {
@@ -540,8 +556,12 @@ func (p *Parser) collectTexts(
 							existing := scan.Texts.At(existingIdx)
 							scan.SourceErrors.Append(SourceError{
 								Position: posCall,
-								Err: fmt.Errorf("%w: %q (also at %s)",
-									ErrTIKInMultipleDomains, tikVal.Raw, existing.Position),
+								Err: fmt.Errorf(
+									"%w: %q (also at %s)",
+									ErrTIKInMultipleDomains,
+									tikVal.Raw,
+									existing.Position,
+								),
 							})
 							return nil
 						}
@@ -563,6 +583,69 @@ func (p *Parser) collectTexts(
 			log.Verbose("traversed file", slog.String("file", filePath))
 		}
 	}
+	return filesWithTIKs
+}
+
+// checkBundleImports reports each main package that uses TIKs, itself or
+// through its imports, without importing bundlePath. Tests are exempt.
+func checkBundleImports(
+	fset *token.FileSet, pkgs []*packages.Package, bundlePath string,
+	filesWithTIKs map[string]struct{}, trimDir string, trimpath bool, scan *Scan,
+) {
+	usesTIKs := make(map[*packages.Package]bool)
+	var visit func(pkg *packages.Package) bool
+	visit = func(pkg *packages.Package) bool {
+		if uses, ok := usesTIKs[pkg]; ok {
+			return uses
+		}
+		uses := slices.ContainsFunc(pkg.CompiledGoFiles, func(file string) bool {
+			_, ok := filesWithTIKs[file]
+			return ok
+		})
+		for _, imported := range pkg.Imports {
+			if uses {
+				break
+			}
+			uses = visit(imported)
+		}
+		usesTIKs[pkg] = uses
+		return uses
+	}
+	for _, pkg := range pkgs {
+		if pkg.Name != "main" || isPkgTest(pkg) || len(pkg.Syntax) == 0 {
+			continue
+		}
+		if _, ok := pkg.Imports[bundlePath]; ok || !visit(pkg) {
+			continue
+		}
+		pos := fset.Position(mainFile(pkg).Package)
+		if trimpath {
+			pos.Filename = mustTrimPath(trimDir, pos.Filename)
+		}
+		scan.SourceErrors.Append(SourceError{
+			Position: pos,
+			Err:      fmt.Errorf("%w: add import _ %q", ErrBundleNotImported, bundlePath),
+		})
+	}
+}
+
+// isPkgTest reports whether pkg is a test variant, an external test package
+// or a generated test main.
+func isPkgTest(pkg *packages.Package) bool {
+	return pkg.ID != pkg.PkgPath || strings.HasSuffix(pkg.ID, ".test")
+}
+
+// mainFile returns the file declaring func main, else the first one.
+func mainFile(pkg *packages.Package) *ast.File {
+	for _, file := range pkg.Syntax {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if ok && fn.Recv == nil && fn.Name.Name == "main" {
+				return file
+			}
+		}
+	}
+	return pkg.Syntax[0]
 }
 
 func mustFmtExpr(e ast.Expr) string {
@@ -638,7 +721,7 @@ func (p *Parser) parseTIK(
 		placeholder := placeholders[idx]
 		switch placeholder.Type {
 		case tik.TokenTypeTextWithGender:
-			if typName, isStr := p.isStringValue(pkg, arg); !isStr {
+			if typName, isStr := isTokiTypeArg(pkg, arg, typeString); !isStr {
 				onSrcErr(pos, fmt.Errorf(
 					"arg %d must be a String with gender but received: %s",
 					idx, typName))
@@ -694,7 +777,7 @@ func (p *Parser) parseTIK(
 			}
 
 		case tik.TokenTypeCurrency:
-			if typName, isCurrency := p.isCurrencyAmount(pkg, arg); !isCurrency {
+			if typName, isCurrency := isTokiTypeArg(pkg, arg, typeCurrency); !isCurrency {
 				onSrcErr(pos, fmt.Errorf(
 					"arg %d must be Currency but received: %s",
 					idx, typName))
@@ -777,57 +860,25 @@ func isString(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok b
 	return tv.Type.String(), false
 }
 
-func (p *Parser) isStringValue(
-	pkg *packages.Package, e ast.Expr,
-) (actualTypeName string, ok bool) {
-	tv, found := pkg.TypesInfo.Types[e]
-	if !found || tv.Type == nil {
-		return tv.Type.String(), false
-	}
-
-	named, ok := tv.Type.(*types.Named)
-	if !ok {
-		return tv.Type.String(), false
-	}
-
-	obj := named.Obj()
-	objPkg := obj.Pkg()
-	if objPkg == nil || obj.Name() != "String" {
-		return tv.Type.String(), false
-	}
-
-	st, ok := named.Underlying().(*types.Struct)
-	if !ok {
-		return tv.Type.String(), false
-	}
-
-	var hasValue, hasGender bool
-	for f := range st.Fields() {
-		switch f.Name() {
-		case "Value":
-			b, ok := f.Type().Underlying().(*types.Basic)
-			if ok && b.Kind() == types.String {
-				hasValue = true
-			}
-		case "Gender":
-			if p.isTypeTokiGender(f.Type()) {
-				hasGender = true
-			}
-		}
-	}
-
-	return tv.Type.String(), hasValue && hasGender
-}
-
-func (p *Parser) isTypeTokiGender(t types.Type) bool {
-	named, ok := t.(*types.Named)
+// isTokiType reports whether t is the type of package toki that rt reflects.
+func isTokiType(t types.Type, rt reflect.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
 	if !ok {
 		return false
 	}
 	obj := named.Obj()
-	return obj != nil &&
-		obj.Pkg() != nil &&
-		obj.Pkg().Path()+"."+obj.Name() == p.genderType // e.g. ".../bundle.Gender"
+	return obj.Pkg() != nil && obj.Pkg().Path() == rt.PkgPath() && obj.Name() == rt.Name()
+}
+
+// isTokiTypeArg reports whether e has the toki type rt, and returns the name of e's type.
+func isTokiTypeArg(
+	pkg *packages.Package, e ast.Expr, rt reflect.Type,
+) (actualTypeName string, ok bool) {
+	tv, found := pkg.TypesInfo.Types[e]
+	if !found || tv.Type == nil {
+		return "", false
+	}
+	return tv.Type.String(), isTokiType(tv.Type, rt)
 }
 
 func isInteger(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok bool) {
@@ -906,55 +957,6 @@ func isTime(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok boo
 	return obj.Pkg().Name() + "." + obj.Name(), false
 }
 
-func (p *Parser) isCurrencyAmount(
-	pkg *packages.Package, e ast.Expr,
-) (actualTypeName string, ok bool) {
-	tv, found := pkg.TypesInfo.Types[e]
-	if !found || tv.Type == nil {
-		return tv.Type.String(), false
-	}
-
-	named, ok := tv.Type.(*types.Named)
-	if !ok {
-		return tv.Type.String(), false
-	}
-
-	obj := named.Obj()
-	objPkg := obj.Pkg()
-	if objPkg == nil || obj.Name() != "Currency" {
-		return tv.Type.String(), false
-	}
-
-	st, ok := named.Underlying().(*types.Struct)
-	if !ok {
-		return tv.Type.String(), false
-	}
-
-	var hasValue, hasType bool
-	for f := range st.Fields() {
-		switch f.Name() {
-		case "Amount":
-			b, ok := f.Type().Underlying().(*types.Basic)
-			if ok && b.Kind() == types.Float64 {
-				hasValue = true
-			}
-		case "Type":
-			n, ok := f.Type().(*types.Named)
-			if !ok {
-				break
-			}
-			obj := n.Obj()
-			pkg := obj.Pkg()
-			if obj.Name() == "Type" && pkg != nil &&
-				pkg.Path() == "github.com/go-playground/locales/currency" {
-				hasType = true
-			}
-		}
-	}
-
-	return tv.Type.String(), hasValue && hasType
-}
-
 // moduleDir returns the module root directory from the first package that has
 // module information, or "" if none do.
 func moduleDir(pkgs []*packages.Package) string {
@@ -964,6 +966,13 @@ func moduleDir(pkgs []*packages.Package) string {
 		}
 	}
 	return ""
+}
+
+// isPkgToki reports whether pkg is package toki or its external test.
+// Their TIKs aren't the module's texts.
+func isPkgToki(pkg *packages.Package) bool {
+	path := typeReader.PkgPath()
+	return pkg.PkgPath == path || pkg.PkgPath == path+"_test"
 }
 
 // isPkgBundle reports whether pkg is the bundle package or one of its test variants.

@@ -21,7 +21,7 @@ builds:
   - &build
     id: toki-darwin
     binary: toki
-    main: ./
+    main: ./cmd/toki
     ldflags:
       - -s -w
       - -X main.version={{.Version}}

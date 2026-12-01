@@ -52,13 +52,15 @@ func (s *Server) writeHTML(
 	r *http.Request,
 	status int,
 	headGeneric, head datapages.Head,
+	docAttrs datapages.DocumentAttrs,
 	body datapages.Component,
 	writeBodyAttrs func(w http.ResponseWriter),
 	writeBodySuffix func(w http.ResponseWriter),
 ) error {
 	return s.Core.WriteHTML(w, r, httpserve.HTMLDocument{
-		Status:      status,
-		HeadGeneric: headGeneric,
+		Status:        status,
+		HeadGeneric:   headGeneric,
+		DocumentAttrs: docAttrs,
 		WriteHeadPrologue: func(io.Writer) error {
 			// The id authorizes access to 1 tab's state. The fetch wrapper keeps
 			// it in a closure. Removing the script node prevents later DOM readers,
@@ -146,6 +148,10 @@ func (s *Server) recoverPanic(
 	if v == nil {
 		return
 	}
+	if v == http.ErrAbortHandler {
+		// net/http resets the connection without logging.
+		panic(v)
+	}
 	stack := debug.Stack()
 	s.Logger().Error("recovered panic",
 		slog.String("handler", handler),
@@ -175,6 +181,9 @@ type Server struct {
 	messageBrokerMetrics messaging.NoopMetrics
 	streams              *stream.Handler
 	app                  *dpapp.App
+
+	// stateInstancesStateLang maps a Datapages-Instance id to the live slot.
+	stateInstancesStateLang stateStore[stateSlotStateLang]
 
 	// stateInstancesStateTIK maps a Datapages-Instance id to the live slot.
 	stateInstancesStateTIK stateStore[stateSlotStateTIK]
@@ -256,47 +265,63 @@ const (
 
 	// Public events:
 
-	EvSubjPrefsChanged = "editor.prefs_changed"
-	EvSubjReset        = "editor.reset"
-	EvSubjUpdated      = "editor.updated"
+	EvSubjLangChanged    = "editor.lang_changed"
+	EvSubjPrefsChanged   = "editor.prefs_changed"
+	EvSubjReset          = "editor.reset"
+	EvSubjSidebarResized = "editor.sidebar_resized"
+	EvSubjUpdated        = "editor.updated"
 )
 
 func MessageBrokerStreamSubjects() []string {
 	return []string{
+		EvSubjLangChanged,
 		EvSubjPrefsChanged,
 		EvSubjReset,
+		EvSubjSidebarResized,
 		EvSubjUpdated,
 	}
 }
 
 var evSubjPageBuildBundle = []string{
 	EvSubjUpdated,
+	EvSubjLangChanged,
 	EvSubjPrefsChanged,
+	EvSubjSidebarResized,
 }
 
 var evSubjPageIndex = []string{
 	EvSubjUpdated,
+	EvSubjLangChanged,
 	EvSubjPrefsChanged,
+	EvSubjSidebarResized,
 }
 
 var evSubjPageProjectDir = []string{
 	EvSubjUpdated,
+	EvSubjLangChanged,
 	EvSubjPrefsChanged,
+	EvSubjSidebarResized,
 }
 
 var evSubjPageSettings = []string{
+	EvSubjLangChanged,
 	EvSubjPrefsChanged,
+	EvSubjSidebarResized,
 }
 
 var evSubjPageTIK = []string{
 	EvSubjUpdated,
+	EvSubjLangChanged,
 	EvSubjPrefsChanged,
+	EvSubjSidebarResized,
 	EvSubjReset,
 }
 
 var evSubjPageTIKs = []string{
 	EvSubjUpdated,
+	EvSubjLangChanged,
 	EvSubjPrefsChanged,
+	EvSubjSidebarResized,
 	EvSubjReset,
 }
 
@@ -408,6 +433,52 @@ func (s *stateStore[S]) CompareAndDelete(id string, slot *S) bool {
 	return true
 }
 
+// stateSlotStateLang belongs to 1 stream and is never reused.
+// A reconnect allocates a new slot and state value.
+type stateSlotStateLang struct {
+	state *dpapp.StateLang
+	mu    sync.Mutex // serializes all stateful handler calls on this instance
+	dead  bool
+}
+
+// allocateStateLang reserves capacity and registers state before the stream opens.
+// It returns the slot locked, which makes an action that finds it wait
+// until the stream has initialized the state and unlocks it.
+// It returns nil at the instance limit. id must pass [wellFormedStateInstanceID].
+func (s *Server) allocateStateLang(id string) *stateSlotStateLang {
+	if !s.ReserveStateInstance() {
+		return nil
+	}
+	slot := &stateSlotStateLang{state: new(dpapp.StateLang)}
+	slot.mu.Lock()
+	s.stateInstancesStateLang.Store(id, slot)
+	return slot
+}
+
+func (s *Server) lookupStateLang(id string) (*stateSlotStateLang, bool) {
+	return s.stateInstancesStateLang.Load(id)
+}
+
+// releaseStateLang drops state and capacity exactly once.
+// Passing slot preserves a replacement registered
+// under the same id while an older stream closes.
+func (s *Server) releaseStateLang(id string, slot *stateSlotStateLang) {
+	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	slot.releaseLocked(s, id)
+}
+
+// releaseLocked is [Server.releaseStateLang] for a caller that holds slot.mu.
+func (slot *stateSlotStateLang) releaseLocked(s *Server, id string) {
+	if slot.dead {
+		return
+	}
+	slot.dead = true
+	slot.state = nil
+	s.stateInstancesStateLang.CompareAndDelete(id, slot)
+	s.ReleaseStateInstance()
+}
+
 // stateSlotStateTIK belongs to 1 stream and is never reused.
 // A reconnect allocates a new slot and state value.
 type stateSlotStateTIK struct {
@@ -417,12 +488,15 @@ type stateSlotStateTIK struct {
 }
 
 // allocateStateTIK reserves capacity and registers state before the stream opens.
+// It returns the slot locked, which makes an action that finds it wait
+// until the stream has initialized the state and unlocks it.
 // It returns nil at the instance limit. id must pass [wellFormedStateInstanceID].
 func (s *Server) allocateStateTIK(id string) *stateSlotStateTIK {
 	if !s.ReserveStateInstance() {
 		return nil
 	}
 	slot := &stateSlotStateTIK{state: new(dpapp.StateTIK)}
+	slot.mu.Lock()
 	s.stateInstancesStateTIK.Store(id, slot)
 	return slot
 }
@@ -436,13 +510,17 @@ func (s *Server) lookupStateTIK(id string) (*stateSlotStateTIK, bool) {
 // under the same id while an older stream closes.
 func (s *Server) releaseStateTIK(id string, slot *stateSlotStateTIK) {
 	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	slot.releaseLocked(s, id)
+}
+
+// releaseLocked is [Server.releaseStateTIK] for a caller that holds slot.mu.
+func (slot *stateSlotStateTIK) releaseLocked(s *Server, id string) {
 	if slot.dead {
-		slot.mu.Unlock()
 		return
 	}
 	slot.dead = true
 	slot.state = nil
-	slot.mu.Unlock()
 	s.stateInstancesStateTIK.CompareAndDelete(id, slot)
 	s.ReleaseStateInstance()
 }
@@ -456,12 +534,15 @@ type stateSlotStateTIKs struct {
 }
 
 // allocateStateTIKs reserves capacity and registers state before the stream opens.
+// It returns the slot locked, which makes an action that finds it wait
+// until the stream has initialized the state and unlocks it.
 // It returns nil at the instance limit. id must pass [wellFormedStateInstanceID].
 func (s *Server) allocateStateTIKs(id string) *stateSlotStateTIKs {
 	if !s.ReserveStateInstance() {
 		return nil
 	}
 	slot := &stateSlotStateTIKs{state: new(dpapp.StateTIKs)}
+	slot.mu.Lock()
 	s.stateInstancesStateTIKs.Store(id, slot)
 	return slot
 }
@@ -475,13 +556,17 @@ func (s *Server) lookupStateTIKs(id string) (*stateSlotStateTIKs, bool) {
 // under the same id while an older stream closes.
 func (s *Server) releaseStateTIKs(id string, slot *stateSlotStateTIKs) {
 	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	slot.releaseLocked(s, id)
+}
+
+// releaseLocked is [Server.releaseStateTIKs] for a caller that holds slot.mu.
+func (slot *stateSlotStateTIKs) releaseLocked(s *Server, id string) {
 	if slot.dead {
-		slot.mu.Unlock()
 		return
 	}
 	slot.dead = true
 	slot.state = nil
-	slot.mu.Unlock()
 	s.stateInstancesStateTIKs.CompareAndDelete(id, slot)
 	s.ReleaseStateInstance()
 }
@@ -543,17 +628,26 @@ func setupHandlers(s *Server) {
 		"POST /open-new-window/{$}",
 		appHandlers{s}.POSTOpenNewWindow)
 	s.Mux().HandleFunc(
+		"POST /set-sidebar-width/{$}",
+		appHandlers{s}.POSTSetSidebarWidth)
+	s.Mux().HandleFunc(
 		"POST /project-dir/pick/{$}",
 		pageProjectDirHandlers{s}.POSTPick)
 	s.Mux().HandleFunc(
 		"POST /project-dir/open/{$}",
 		pageProjectDirHandlers{s}.POSTOpen)
 	s.Mux().HandleFunc(
+		"POST /settings/set-lang/{$}",
+		pageSettingsHandlers{s}.POSTSetLang)
+	s.Mux().HandleFunc(
 		"POST /settings/set-pref/{$}",
 		pageSettingsHandlers{s}.POSTSetPref)
 	s.Mux().HandleFunc(
 		"POST /tik/{id}/set/{$}",
 		pageTIKHandlers{s}.POSTSet)
+	s.Mux().HandleFunc(
+		"POST /tik/{id}/set-section-open/{$}",
+		pageTIKHandlers{s}.POSTSetSectionOpen)
 	s.Mux().HandleFunc(
 		"POST /tiks/set-section-open/{$}",
 		pageTIKsHandlers{s}.POSTSetSectionOpen)
@@ -635,14 +729,14 @@ func (s *Server) render404(w http.ResponseWriter, r *http.Request) {
 		App: s.app,
 	}
 
-	body, err := p.GET(r)
+	body, docAttrs, err := p.GET(r)
 	if err != nil {
 		s.httpErr404(w, r, "handling PageError404.GET", err)
 		return
 	}
 	genericHead := s.app.Head(r)
 	if err := s.writeHTML(
-		w, r, http.StatusNotFound, genericHead, nil, body, nil, nil,
+		w, r, http.StatusNotFound, genericHead, nil, docAttrs, body, nil, nil,
 	); err != nil {
 		s.LogErr("rendering PageError404", err)
 		return
@@ -762,17 +856,54 @@ func (s appHandlers) POSTOpenNewWindow(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s appHandlers) POSTSetSidebarWidth(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "App.SetSidebarWidth")
+	if !s.CheckDatastarRequest(w, r) {
+		return
+	}
+
+	httpserve.LimitRequestBody(w, r, s.BodySizeLimit())
+	var signals datapages.Signals[struct {
+		Width float64 `json:"width"`
+	}]
+	if err := dpsse.ReadSignals(r, &signals.Values); err != nil {
+		s.HTTPErrBad(w, "reading signals", err)
+		return
+	}
+
+	dispatchSidebarResized := dispatcherEventSidebarResized{s: s.Server, ctx: r.Context()}
+	err := s.app.POSTSetSidebarWidth(
+		r,
+		signals,
+		dispatchSidebarResized,
+	)
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "handling action App.SetSidebarWidth", err)
+		return
+	}
+}
+
 type pageBuildBundleHandlers struct{ *Server }
 
 func (s pageBuildBundleHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	defer s.recoverPanic(w, r, nil, "PageBuildBundle.GET")
+
+	instanceID, err := newStateInstanceID()
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "minting state instance", err)
+		return
+	}
+	w.Header().Set(stateInstanceIDHeader, instanceID)
+	// A shared cache would expose this bearer id to another visitor.
+	httpserve.SetNoStore(w.Header())
+
 	p := dpapp.PageBuildBundle{
 		App: s.app,
 		PrefsSync: dpapp.PrefsSync{
 			App: s.app,
 		},
 	}
-	body, redirect, enableBackgroundStreaming, disableRefreshAfterHidden, err := p.GET(r)
+	body, redirect, docAttrs, enableBackgroundStreaming, disableRefreshAfterHidden, err := p.GET(r)
 	if err != nil {
 		s.httpErrIntern(w, r, nil, "handling PageBuildBundle.GET", err)
 		return
@@ -799,7 +930,7 @@ func (s pageBuildBundleHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.writeHTML(
-		w, r, http.StatusOK, genericHead, nil, body, bodyAttrs, bodySuffix,
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, bodyAttrs, bodySuffix,
 	); err != nil {
 		s.LogErr("rendering PageBuildBundle", err)
 		return
@@ -814,6 +945,36 @@ func (s pageBuildBundleHandlers) GETStream(w http.ResponseWriter, r *http.Reques
 
 	dispatchOpenUpdated := dispatcherEventUpdated{s: s.Server, ctx: context.WithoutCancel(r.Context())}
 
+	instanceID := r.Header.Get(stateInstanceIDHeader)
+	if !wellFormedStateInstanceID(instanceID) {
+		w.Header().Set(stateRetryHeader, stateRetryReconnect)
+		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
+		return
+	}
+	slot := s.allocateStateLang(instanceID)
+	if slot == nil {
+		w.Header().Set("Retry-After", "5")
+		http.Error(w,
+			http.StatusText(http.StatusServiceUnavailable),
+			http.StatusServiceUnavailable)
+		return
+	}
+	defer s.releaseStateLang(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
+
 	p := dpapp.PageBuildBundle{
 		App: s.app,
 		PrefsSync: dpapp.PrefsSync{
@@ -825,21 +986,26 @@ func (s pageBuildBundleHandlers) GETStream(w http.ResponseWriter, r *http.Reques
 			streamID datapages.StreamID,
 			sse *dpsse.Stream,
 		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
 			defer s.recoverPanicInto(&err, "PageBuildBundle.StreamOpen")
 			return p.StreamOpen(
 				r,
-				streamID,
+				datapages.State[dpapp.StateLang]{Values: slot.state},
 				dispatchOpenUpdated,
 			)
 		},
-		nil,
+		func(streamID datapages.StreamID) {
+			s.releaseStateLang(instanceID, slot)
+		},
 		func(
 			streamID datapages.StreamID,
 			sse *dpsse.Stream, ch <-chan messaging.Message,
 		) {
 			defer s.recoverPanic(w, r, sse, "PageBuildBundle stream")
 			var eventUpdated dpapp.EventUpdated
+			var eventLangChanged dpapp.EventLangChanged
 			var eventPrefsChanged dpapp.EventPrefsChanged
+			var eventSidebarResized dpapp.EventSidebarResized
 			for msg := range ch {
 				switch msg.Subject {
 				case EvSubjUpdated:
@@ -848,11 +1014,32 @@ func (s pageBuildBundleHandlers) GETStream(w http.ResponseWriter, r *http.Reques
 						s.LogErr("unmarshaling EventUpdated JSON", err)
 						continue
 					}
-					if err := p.OnUpdated(
-						eventUpdated,
+					slot.mu.Lock()
+					if slot.dead {
+						slot.mu.Unlock()
+						continue
+					}
+					func() {
+						defer slot.mu.Unlock()
+						if err := p.OnUpdated(
+							eventUpdated,
+							sse,
+							datapages.State[dpapp.StateLang]{Values: slot.state},
+						); err != nil {
+							s.LogErr("handling PageBuildBundle.OnUpdated", err)
+						}
+					}()
+				case EvSubjLangChanged:
+					eventLangChanged = dpapp.EventLangChanged{}
+					if err := json.Unmarshal(msg.Data, &eventLangChanged); err != nil {
+						s.LogErr("unmarshaling EventLangChanged JSON", err)
+						continue
+					}
+					if err := p.OnLangChanged(
+						eventLangChanged,
 						sse,
 					); err != nil {
-						s.LogErr("handling PageBuildBundle.OnUpdated", err)
+						s.LogErr("handling PageBuildBundle.OnLangChanged", err)
 					}
 				case EvSubjPrefsChanged:
 					eventPrefsChanged = dpapp.EventPrefsChanged{}
@@ -866,6 +1053,18 @@ func (s pageBuildBundleHandlers) GETStream(w http.ResponseWriter, r *http.Reques
 					); err != nil {
 						s.LogErr("handling PageBuildBundle.OnPrefsChanged", err)
 					}
+				case EvSubjSidebarResized:
+					eventSidebarResized = dpapp.EventSidebarResized{}
+					if err := json.Unmarshal(msg.Data, &eventSidebarResized); err != nil {
+						s.LogErr("unmarshaling EventSidebarResized JSON", err)
+						continue
+					}
+					if err := p.OnSidebarResized(
+						eventSidebarResized,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageBuildBundle.OnSidebarResized", err)
+					}
 				}
 			}
 		})
@@ -878,7 +1077,7 @@ func (s pageError404Handlers) GET(w http.ResponseWriter, r *http.Request) {
 	p := dpapp.PageError404{
 		App: s.app,
 	}
-	body, err := p.GET(r)
+	body, docAttrs, err := p.GET(r)
 	if err != nil {
 		s.httpErr404(w, r, "handling PageError404.GET", err)
 		return
@@ -886,7 +1085,7 @@ func (s pageError404Handlers) GET(w http.ResponseWriter, r *http.Request) {
 	genericHead := s.app.Head(r)
 
 	if err := s.writeHTML(
-		w, r, http.StatusOK, genericHead, nil, body, nil, nil,
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, nil, nil,
 	); err != nil {
 		s.LogErr("rendering PageError404", err)
 		return
@@ -902,13 +1101,22 @@ func (s pageIndexHandlers) GET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	instanceID, err := newStateInstanceID()
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "minting state instance", err)
+		return
+	}
+	w.Header().Set(stateInstanceIDHeader, instanceID)
+	// A shared cache would expose this bearer id to another visitor.
+	httpserve.SetNoStore(w.Header())
+
 	p := dpapp.PageIndex{
 		App: s.app,
 		PrefsSync: dpapp.PrefsSync{
 			App: s.app,
 		},
 	}
-	body, redirect, err := p.GET(r)
+	body, redirect, docAttrs, err := p.GET(r)
 	if err != nil {
 		s.httpErrIntern(w, r, nil, "handling PageIndex.GET", err)
 		return
@@ -928,7 +1136,7 @@ func (s pageIndexHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.writeHTML(
-		w, r, http.StatusOK, genericHead, nil, body, bodyAttrs, bodySuffix,
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, bodyAttrs, bodySuffix,
 	); err != nil {
 		s.LogErr("rendering PageIndex", err)
 		return
@@ -941,6 +1149,36 @@ func (s pageIndexHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	instanceID := r.Header.Get(stateInstanceIDHeader)
+	if !wellFormedStateInstanceID(instanceID) {
+		w.Header().Set(stateRetryHeader, stateRetryReconnect)
+		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
+		return
+	}
+	slot := s.allocateStateLang(instanceID)
+	if slot == nil {
+		w.Header().Set("Retry-After", "5")
+		http.Error(w,
+			http.StatusText(http.StatusServiceUnavailable),
+			http.StatusServiceUnavailable)
+		return
+	}
+	defer s.releaseStateLang(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
+
 	p := dpapp.PageIndex{
 		App: s.app,
 		PrefsSync: dpapp.PrefsSync{
@@ -948,15 +1186,29 @@ func (s pageIndexHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 	s.handleStreamRequest(w, r, s.SSECompression(), evSubjPageIndex,
-		nil,
-		nil,
+		func(
+			streamID datapages.StreamID,
+			sse *dpsse.Stream,
+		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
+			defer s.recoverPanicInto(&err, "PageIndex.StreamOpen")
+			return p.StreamOpen(
+				r,
+				datapages.State[dpapp.StateLang]{Values: slot.state},
+			)
+		},
+		func(streamID datapages.StreamID) {
+			s.releaseStateLang(instanceID, slot)
+		},
 		func(
 			streamID datapages.StreamID,
 			sse *dpsse.Stream, ch <-chan messaging.Message,
 		) {
 			defer s.recoverPanic(w, r, sse, "PageIndex stream")
 			var eventUpdated dpapp.EventUpdated
+			var eventLangChanged dpapp.EventLangChanged
 			var eventPrefsChanged dpapp.EventPrefsChanged
+			var eventSidebarResized dpapp.EventSidebarResized
 			for msg := range ch {
 				switch msg.Subject {
 				case EvSubjUpdated:
@@ -965,11 +1217,32 @@ func (s pageIndexHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 						s.LogErr("unmarshaling EventUpdated JSON", err)
 						continue
 					}
-					if err := p.OnUpdated(
-						eventUpdated,
+					slot.mu.Lock()
+					if slot.dead {
+						slot.mu.Unlock()
+						continue
+					}
+					func() {
+						defer slot.mu.Unlock()
+						if err := p.OnUpdated(
+							eventUpdated,
+							sse,
+							datapages.State[dpapp.StateLang]{Values: slot.state},
+						); err != nil {
+							s.LogErr("handling PageIndex.OnUpdated", err)
+						}
+					}()
+				case EvSubjLangChanged:
+					eventLangChanged = dpapp.EventLangChanged{}
+					if err := json.Unmarshal(msg.Data, &eventLangChanged); err != nil {
+						s.LogErr("unmarshaling EventLangChanged JSON", err)
+						continue
+					}
+					if err := p.OnLangChanged(
+						eventLangChanged,
 						sse,
 					); err != nil {
-						s.LogErr("handling PageIndex.OnUpdated", err)
+						s.LogErr("handling PageIndex.OnLangChanged", err)
 					}
 				case EvSubjPrefsChanged:
 					eventPrefsChanged = dpapp.EventPrefsChanged{}
@@ -983,6 +1256,18 @@ func (s pageIndexHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 					); err != nil {
 						s.LogErr("handling PageIndex.OnPrefsChanged", err)
 					}
+				case EvSubjSidebarResized:
+					eventSidebarResized = dpapp.EventSidebarResized{}
+					if err := json.Unmarshal(msg.Data, &eventSidebarResized); err != nil {
+						s.LogErr("unmarshaling EventSidebarResized JSON", err)
+						continue
+					}
+					if err := p.OnSidebarResized(
+						eventSidebarResized,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageIndex.OnSidebarResized", err)
+					}
 				}
 			}
 		})
@@ -992,13 +1277,23 @@ type pageProjectDirHandlers struct{ *Server }
 
 func (s pageProjectDirHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	defer s.recoverPanic(w, r, nil, "PageProjectDir.GET")
+
+	instanceID, err := newStateInstanceID()
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "minting state instance", err)
+		return
+	}
+	w.Header().Set(stateInstanceIDHeader, instanceID)
+	// A shared cache would expose this bearer id to another visitor.
+	httpserve.SetNoStore(w.Header())
+
 	p := dpapp.PageProjectDir{
 		App: s.app,
 		PrefsSync: dpapp.PrefsSync{
 			App: s.app,
 		},
 	}
-	body, redirect, enableBackgroundStreaming, disableRefreshAfterHidden, err := p.GET(r)
+	body, redirect, docAttrs, enableBackgroundStreaming, disableRefreshAfterHidden, err := p.GET(r)
 	if err != nil {
 		s.httpErrIntern(w, r, nil, "handling PageProjectDir.GET", err)
 		return
@@ -1025,7 +1320,7 @@ func (s pageProjectDirHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.writeHTML(
-		w, r, http.StatusOK, genericHead, nil, body, bodyAttrs, bodySuffix,
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, bodyAttrs, bodySuffix,
 	); err != nil {
 		s.LogErr("rendering PageProjectDir", err)
 		return
@@ -1038,6 +1333,36 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	instanceID := r.Header.Get(stateInstanceIDHeader)
+	if !wellFormedStateInstanceID(instanceID) {
+		w.Header().Set(stateRetryHeader, stateRetryReconnect)
+		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
+		return
+	}
+	slot := s.allocateStateLang(instanceID)
+	if slot == nil {
+		w.Header().Set("Retry-After", "5")
+		http.Error(w,
+			http.StatusText(http.StatusServiceUnavailable),
+			http.StatusServiceUnavailable)
+		return
+	}
+	defer s.releaseStateLang(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
+
 	p := dpapp.PageProjectDir{
 		App: s.app,
 		PrefsSync: dpapp.PrefsSync{
@@ -1045,15 +1370,29 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 		},
 	}
 	s.handleStreamRequest(w, r, s.SSECompression(), evSubjPageProjectDir,
-		nil,
-		nil,
+		func(
+			streamID datapages.StreamID,
+			sse *dpsse.Stream,
+		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
+			defer s.recoverPanicInto(&err, "PageProjectDir.StreamOpen")
+			return p.StreamOpen(
+				r,
+				datapages.State[dpapp.StateLang]{Values: slot.state},
+			)
+		},
+		func(streamID datapages.StreamID) {
+			s.releaseStateLang(instanceID, slot)
+		},
 		func(
 			streamID datapages.StreamID,
 			sse *dpsse.Stream, ch <-chan messaging.Message,
 		) {
 			defer s.recoverPanic(w, r, sse, "PageProjectDir stream")
 			var eventUpdated dpapp.EventUpdated
+			var eventLangChanged dpapp.EventLangChanged
 			var eventPrefsChanged dpapp.EventPrefsChanged
+			var eventSidebarResized dpapp.EventSidebarResized
 			for msg := range ch {
 				switch msg.Subject {
 				case EvSubjUpdated:
@@ -1062,11 +1401,32 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 						s.LogErr("unmarshaling EventUpdated JSON", err)
 						continue
 					}
-					if err := p.OnUpdated(
-						eventUpdated,
+					slot.mu.Lock()
+					if slot.dead {
+						slot.mu.Unlock()
+						continue
+					}
+					func() {
+						defer slot.mu.Unlock()
+						if err := p.OnUpdated(
+							eventUpdated,
+							sse,
+							datapages.State[dpapp.StateLang]{Values: slot.state},
+						); err != nil {
+							s.LogErr("handling PageProjectDir.OnUpdated", err)
+						}
+					}()
+				case EvSubjLangChanged:
+					eventLangChanged = dpapp.EventLangChanged{}
+					if err := json.Unmarshal(msg.Data, &eventLangChanged); err != nil {
+						s.LogErr("unmarshaling EventLangChanged JSON", err)
+						continue
+					}
+					if err := p.OnLangChanged(
+						eventLangChanged,
 						sse,
 					); err != nil {
-						s.LogErr("handling PageProjectDir.OnUpdated", err)
+						s.LogErr("handling PageProjectDir.OnLangChanged", err)
 					}
 				case EvSubjPrefsChanged:
 					eventPrefsChanged = dpapp.EventPrefsChanged{}
@@ -1079,6 +1439,18 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 						sse,
 					); err != nil {
 						s.LogErr("handling PageProjectDir.OnPrefsChanged", err)
+					}
+				case EvSubjSidebarResized:
+					eventSidebarResized = dpapp.EventSidebarResized{}
+					if err := json.Unmarshal(msg.Data, &eventSidebarResized); err != nil {
+						s.LogErr("unmarshaling EventSidebarResized JSON", err)
+						continue
+					}
+					if err := p.OnSidebarResized(
+						eventSidebarResized,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageProjectDir.OnSidebarResized", err)
 					}
 				}
 			}
@@ -1160,7 +1532,7 @@ func (s pageSettingsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 			App: s.app,
 		},
 	}
-	body, redirect, err := p.GET(r)
+	body, redirect, docAttrs, err := p.GET(r)
 	if err != nil {
 		s.httpErrIntern(w, r, nil, "handling PageSettings.GET", err)
 		return
@@ -1180,7 +1552,7 @@ func (s pageSettingsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.writeHTML(
-		w, r, http.StatusOK, genericHead, nil, body, bodyAttrs, bodySuffix,
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, bodyAttrs, bodySuffix,
 	); err != nil {
 		s.LogErr("rendering PageSettings", err)
 		return
@@ -1207,9 +1579,23 @@ func (s pageSettingsHandlers) GETStream(w http.ResponseWriter, r *http.Request) 
 			sse *dpsse.Stream, ch <-chan messaging.Message,
 		) {
 			defer s.recoverPanic(w, r, sse, "PageSettings stream")
+			var eventLangChanged dpapp.EventLangChanged
 			var eventPrefsChanged dpapp.EventPrefsChanged
+			var eventSidebarResized dpapp.EventSidebarResized
 			for msg := range ch {
 				switch msg.Subject {
+				case EvSubjLangChanged:
+					eventLangChanged = dpapp.EventLangChanged{}
+					if err := json.Unmarshal(msg.Data, &eventLangChanged); err != nil {
+						s.LogErr("unmarshaling EventLangChanged JSON", err)
+						continue
+					}
+					if err := p.OnLangChanged(
+						eventLangChanged,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageSettings.OnLangChanged", err)
+					}
 				case EvSubjPrefsChanged:
 					eventPrefsChanged = dpapp.EventPrefsChanged{}
 					if err := json.Unmarshal(msg.Data, &eventPrefsChanged); err != nil {
@@ -1222,9 +1608,55 @@ func (s pageSettingsHandlers) GETStream(w http.ResponseWriter, r *http.Request) 
 					); err != nil {
 						s.LogErr("handling PageSettings.OnPrefsChanged", err)
 					}
+				case EvSubjSidebarResized:
+					eventSidebarResized = dpapp.EventSidebarResized{}
+					if err := json.Unmarshal(msg.Data, &eventSidebarResized); err != nil {
+						s.LogErr("unmarshaling EventSidebarResized JSON", err)
+						continue
+					}
+					if err := p.OnSidebarResized(
+						eventSidebarResized,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageSettings.OnSidebarResized", err)
+					}
 				}
 			}
 		})
+}
+
+func (s pageSettingsHandlers) POSTSetLang(
+	w http.ResponseWriter, r *http.Request,
+) {
+	defer s.recoverPanic(w, r, nil, "PageSettings.SetLang")
+	if !s.CheckDatastarRequest(w, r) {
+		return
+	}
+	httpserve.LimitRequestBody(w, r, s.BodySizeLimit())
+	var signals datapages.Signals[struct {
+		Lang string `json:"lang"`
+	}]
+	if err := dpsse.ReadSignals(r, &signals.Values); err != nil {
+		s.HTTPErrBad(w, "reading signals", err)
+		return
+	}
+
+	dispatchLangChanged := dispatcherEventLangChanged{s: s.Server, ctx: r.Context()}
+	p := dpapp.PageSettings{
+		App: s.app,
+		PrefsSync: dpapp.PrefsSync{
+			App: s.app,
+		},
+	}
+	err := p.POSTSetLang(
+		r,
+		dispatchLangChanged,
+		signals,
+	)
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "handling action PageSettings.SetLang", err)
+		return
+	}
 }
 
 func (s pageSettingsHandlers) POSTSetPref(
@@ -1287,7 +1719,7 @@ func (s pageTIKHandlers) GET(w http.ResponseWriter, r *http.Request) {
 			App: s.app,
 		},
 	}
-	body, redirect, enableBackgroundStreaming, disableRefreshAfterHidden, err := p.GET(
+	body, redirect, docAttrs, enableBackgroundStreaming, disableRefreshAfterHidden, err := p.GET(
 		r,
 		path,
 	)
@@ -1321,7 +1753,7 @@ func (s pageTIKHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.writeHTML(
-		w, r, http.StatusOK, genericHead, nil, body, bodyAttrs, bodySuffix,
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, bodyAttrs, bodySuffix,
 	); err != nil {
 		s.LogErr("rendering PageTIK", err)
 		return
@@ -1349,6 +1781,20 @@ func (s pageTIKHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer s.releaseStateTIK(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
 	stateID := stateRouteKey(instanceID)
 
 	p := dpapp.PageTIK{
@@ -1365,9 +1811,8 @@ func (s pageTIKHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 			streamID datapages.StreamID,
 			sse *dpsse.Stream,
 		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
 			defer s.recoverPanicInto(&err, "PageTIK.StreamOpen")
-			slot.mu.Lock()
-			defer slot.mu.Unlock()
 			return p.StreamOpen(
 				r,
 				datapages.State[dpapp.StateTIK]{Values: slot.state},
@@ -1382,7 +1827,9 @@ func (s pageTIKHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		) {
 			defer s.recoverPanic(w, r, sse, "PageTIK stream")
 			var eventUpdated dpapp.EventUpdated
+			var eventLangChanged dpapp.EventLangChanged
 			var eventPrefsChanged dpapp.EventPrefsChanged
+			var eventSidebarResized dpapp.EventSidebarResized
 			var eventReset dpapp.EventReset
 			for msg := range ch {
 				switch msg.Subject {
@@ -1408,6 +1855,18 @@ func (s pageTIKHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 							s.LogErr("handling PageTIK.OnUpdated", err)
 						}
 					}()
+				case EvSubjLangChanged:
+					eventLangChanged = dpapp.EventLangChanged{}
+					if err := json.Unmarshal(msg.Data, &eventLangChanged); err != nil {
+						s.LogErr("unmarshaling EventLangChanged JSON", err)
+						continue
+					}
+					if err := p.OnLangChanged(
+						eventLangChanged,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageTIK.OnLangChanged", err)
+					}
 				case EvSubjPrefsChanged:
 					eventPrefsChanged = dpapp.EventPrefsChanged{}
 					if err := json.Unmarshal(msg.Data, &eventPrefsChanged); err != nil {
@@ -1419,6 +1878,18 @@ func (s pageTIKHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 						sse,
 					); err != nil {
 						s.LogErr("handling PageTIK.OnPrefsChanged", err)
+					}
+				case EvSubjSidebarResized:
+					eventSidebarResized = dpapp.EventSidebarResized{}
+					if err := json.Unmarshal(msg.Data, &eventSidebarResized); err != nil {
+						s.LogErr("unmarshaling EventSidebarResized JSON", err)
+						continue
+					}
+					if err := p.OnSidebarResized(
+						eventSidebarResized,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageTIK.OnSidebarResized", err)
 					}
 				case EvSubjReset:
 					eventReset = dpapp.EventReset{}
@@ -1508,6 +1979,52 @@ func (s pageTIKHandlers) POSTSet(
 	}
 }
 
+func (s pageTIKHandlers) POSTSetSectionOpen(
+	w http.ResponseWriter, r *http.Request,
+) {
+	defer s.recoverPanic(w, r, nil, "PageTIK.SetSectionOpen")
+	if !s.CheckDatastarRequest(w, r) {
+		return
+	}
+	httpserve.LimitRequestBody(w, r, s.BodySizeLimit())
+	var signals datapages.Signals[struct {
+		Section string `json:"section"`
+		Open    bool   `json:"open"`
+	}]
+	if err := dpsse.ReadSignals(r, &signals.Values); err != nil {
+		s.HTTPErrBad(w, "reading signals", err)
+		return
+	}
+
+	var path datapages.Path[struct {
+		ID string `path:"id"`
+	}]
+	path.Values.ID = r.PathValue("id")
+
+	sse := s.OpenSSE(w, r)
+	defer sse.Close()
+	defer s.recoverPanic(w, r, sse, "PageTIK.SetSectionOpen")
+	p := dpapp.PageTIK{
+		App: s.app,
+		PrefsSync: dpapp.PrefsSync{
+			App: s.app,
+		},
+		ResetSync: dpapp.ResetSync{
+			App: s.app,
+		},
+	}
+	err := p.POSTSetSectionOpen(
+		r,
+		path,
+		sse,
+		signals,
+	)
+	if err != nil {
+		s.httpErrIntern(w, r, sse, "handling action PageTIK.SetSectionOpen", err)
+		return
+	}
+}
+
 type pageTIKsHandlers struct{ *Server }
 
 func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
@@ -1564,7 +2081,7 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 			App: s.app,
 		},
 	}
-	body, redirect, enableBackgroundStreaming, disableRefreshAfterHidden, err := p.GET(
+	body, redirect, docAttrs, enableBackgroundStreaming, disableRefreshAfterHidden, err := p.GET(
 		r,
 		query,
 	)
@@ -1629,7 +2146,7 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.writeHTML(
-		w, r, http.StatusOK, genericHead, nil, body, bodyAttrs, bodySuffix,
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, bodyAttrs, bodySuffix,
 	); err != nil {
 		s.LogErr("rendering PageTIKs", err)
 		return
@@ -1670,6 +2187,20 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer s.releaseStateTIKs(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
 	stateID := stateRouteKey(instanceID)
 
 	p := dpapp.PageTIKs{
@@ -1686,9 +2217,8 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 			streamID datapages.StreamID,
 			sse *dpsse.Stream,
 		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
 			defer s.recoverPanicInto(&err, "PageTIKs.StreamOpen")
-			slot.mu.Lock()
-			defer slot.mu.Unlock()
 			return p.StreamOpen(
 				r,
 				datapages.State[dpapp.StateTIKs]{Values: slot.state},
@@ -1704,7 +2234,9 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		) {
 			defer s.recoverPanic(w, r, sse, "PageTIKs stream")
 			var eventUpdated dpapp.EventUpdated
+			var eventLangChanged dpapp.EventLangChanged
 			var eventPrefsChanged dpapp.EventPrefsChanged
+			var eventSidebarResized dpapp.EventSidebarResized
 			var eventReset dpapp.EventReset
 			for msg := range ch {
 				switch msg.Subject {
@@ -1730,6 +2262,18 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 							s.LogErr("handling PageTIKs.OnUpdated", err)
 						}
 					}()
+				case EvSubjLangChanged:
+					eventLangChanged = dpapp.EventLangChanged{}
+					if err := json.Unmarshal(msg.Data, &eventLangChanged); err != nil {
+						s.LogErr("unmarshaling EventLangChanged JSON", err)
+						continue
+					}
+					if err := p.OnLangChanged(
+						eventLangChanged,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageTIKs.OnLangChanged", err)
+					}
 				case EvSubjPrefsChanged:
 					eventPrefsChanged = dpapp.EventPrefsChanged{}
 					if err := json.Unmarshal(msg.Data, &eventPrefsChanged); err != nil {
@@ -1741,6 +2285,18 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 						sse,
 					); err != nil {
 						s.LogErr("handling PageTIKs.OnPrefsChanged", err)
+					}
+				case EvSubjSidebarResized:
+					eventSidebarResized = dpapp.EventSidebarResized{}
+					if err := json.Unmarshal(msg.Data, &eventSidebarResized); err != nil {
+						s.LogErr("unmarshaling EventSidebarResized JSON", err)
+						continue
+					}
+					if err := p.OnSidebarResized(
+						eventSidebarResized,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageTIKs.OnSidebarResized", err)
 					}
 				case EvSubjReset:
 					eventReset = dpapp.EventReset{}
@@ -2288,6 +2844,52 @@ func (d dispatcherEventReset) DispatchCtx(
 	err = d.s.messageBroker.Publish(ctx, d.s.messageBrokerMetrics, EvSubjReset, j)
 	if err != nil {
 		return fmt.Errorf("publishing subject %q: %w", EvSubjReset, err)
+	}
+	return nil
+}
+
+type dispatcherEventSidebarResized struct {
+	s   *Server
+	ctx context.Context
+}
+
+func (d dispatcherEventSidebarResized) Dispatch(e dpapp.EventSidebarResized) error {
+	return d.DispatchCtx(d.ctx, e)
+}
+
+func (d dispatcherEventSidebarResized) DispatchCtx(
+	ctx context.Context, e dpapp.EventSidebarResized,
+) error {
+	j, err := json.Marshal(e)
+	if err != nil {
+		return fmt.Errorf("marshaling EventSidebarResized JSON: %w", err)
+	}
+	err = d.s.messageBroker.Publish(ctx, d.s.messageBrokerMetrics, EvSubjSidebarResized, j)
+	if err != nil {
+		return fmt.Errorf("publishing subject %q: %w", EvSubjSidebarResized, err)
+	}
+	return nil
+}
+
+type dispatcherEventLangChanged struct {
+	s   *Server
+	ctx context.Context
+}
+
+func (d dispatcherEventLangChanged) Dispatch(e dpapp.EventLangChanged) error {
+	return d.DispatchCtx(d.ctx, e)
+}
+
+func (d dispatcherEventLangChanged) DispatchCtx(
+	ctx context.Context, e dpapp.EventLangChanged,
+) error {
+	j, err := json.Marshal(e)
+	if err != nil {
+		return fmt.Errorf("marshaling EventLangChanged JSON: %w", err)
+	}
+	err = d.s.messageBroker.Publish(ctx, d.s.messageBrokerMetrics, EvSubjLangChanged, j)
+	if err != nil {
+		return fmt.Errorf("publishing subject %q: %w", EvSubjLangChanged, err)
 	}
 	return nil
 }

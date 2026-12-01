@@ -8,7 +8,8 @@
 //
 // After writing the source files, it runs:
 //  1. go get ./...       — resolve dependencies and populate go.sum
-//  2. toki generate      — parse TIKs, create ARB catalogs and bundle code
+//  2. toki generate      — parse TIKs, create ARB catalogs and bundle code,
+//     with the toki of this repository
 //  3. go mod tidy        — add indirect deps introduced by the generated bundle
 //
 // The generated TIKs cover all placeholder types:
@@ -40,6 +41,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -117,8 +119,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	// The module uses package toki and the toki command of this repository.
+	_, file, _, _ := runtime.Caller(0)
+	repo := filepath.Join(filepath.Dir(file), "..", "..")
+
 	// Step 1: Write go.mod and a dummy main.go (no tokibundle import).
-	if err := writeGoMod(absOut); err != nil {
+	if err := writeGoMod(absOut, repo); err != nil {
 		fmt.Fprintf(os.Stderr, "error writing go.mod: %v\n", err)
 		os.Exit(1)
 	}
@@ -144,14 +150,17 @@ func main() {
 	}
 
 	// Step 3: Bootstrap the bundle with toki generate (creates bundle_gen.go + ARBs).
-	tokiArgs := []string{"generate", "-l", *defaultLoc, "-b", *bundlePkg}
+	tokiArgs := []string{
+		"run", "./cmd/toki", "generate",
+		"-m", absOut, "-l", *defaultLoc, "-b", *bundlePkg,
+	}
 	for _, loc := range locales {
 		if loc != *defaultLoc {
 			tokiArgs = append(tokiArgs, "-t", loc)
 		}
 	}
 	fmt.Println("Bootstrapping bundle with toki generate...")
-	if err := run(absOut, "toki", tokiArgs...); err != nil {
+	if err := run(repo, "go", tokiArgs...); err != nil {
 		fmt.Fprintf(os.Stderr, "toki generate (bootstrap) failed: %v\n", err)
 		os.Exit(1)
 	}
@@ -173,7 +182,7 @@ func main() {
 
 	// Step 6: Run toki generate again to discover TIKs and update ARBs.
 	fmt.Println("Running toki generate...")
-	if err := run(absOut, "toki", tokiArgs...); err != nil {
+	if err := run(repo, "go", tokiArgs...); err != nil {
 		fmt.Fprintf(os.Stderr, "toki generate failed: %v\n", err)
 		os.Exit(1)
 	}
@@ -233,7 +242,7 @@ func tikGenerators() []tikGenerator {
 				{Name: "var0", Type: "String", Desc: "arbitrary string"},
 			}
 		},
-		// {name} placeholder (text-with-gender, requires tokibundle.String).
+		// {name} placeholder (text-with-gender, requires toki.String).
 		func(rng *rand.Rand) (string, string, []tikParam) {
 			p := templates.NamePlaceholder[rng.IntN(len(templates.NamePlaceholder))]
 			return p.TIK, p.Desc, []tikParam{
@@ -350,12 +359,11 @@ func writeGoSources(dir, bundlePkg string, tiks []tikEntry) error {
 		var b strings.Builder
 		b.WriteString("package main\n\n")
 		if needsTime {
-			fmt.Fprintf(&b,
-				"import (\n\t\"%s/%s\"\n\t\"time\"\n)\n\n", "largecodebase", bundlePkg)
+			b.WriteString("import (\n\t\"time\"\n\n\t\"github.com/romshark/toki\"\n)\n\n")
 		} else {
-			fmt.Fprintf(&b, "import \"%s/%s\"\n\n", "largecodebase", bundlePkg)
+			b.WriteString("import \"github.com/romshark/toki\"\n\n")
 		}
-		fmt.Fprintf(&b, "func texts%d(r tokibundle.Reader) {\n", i)
+		fmt.Fprintf(&b, "func texts%d(r toki.Reader) {\n", i)
 
 		for _, t := range chunk {
 			if t.Comment != "" {
@@ -375,11 +383,11 @@ func writeGoSources(dir, bundlePkg string, tiks []tikEntry) error {
 	// Write main.go.
 	var b strings.Builder
 	b.WriteString("package main\n\n")
-	fmt.Fprintf(&b,
-		"import (\n\t\"%s/%s\"\n\t\"golang.org/x/text/language\"\n)\n\n",
+	fmt.Fprintf(&b, "import (\n\t\"github.com/romshark/toki\"\n"+
+		"\t_ \"%s/%s\"\n\t\"golang.org/x/text/language\"\n)\n\n",
 		"largecodebase", bundlePkg)
 	b.WriteString("func main() {\n")
-	b.WriteString("\tr, _ := tokibundle.Match(language.English)\n")
+	b.WriteString("\tr, _ := toki.Match(language.English)\n")
 	for i := range filesCount {
 		fmt.Fprintf(&b, "\ttexts%d(r)\n", i)
 	}
@@ -399,7 +407,7 @@ func tikGoArgs(t tikEntry) string {
 			args = append(args, `"example"`)
 		case "StringGender":
 			args = append(args,
-				`tokibundle.String{Value: "Example", Gender: tokibundle.GenderNeutral}`)
+				`toki.String{Value: "Example", Gender: toki.GenderNeutral}`)
 		case "num":
 			args = append(args, "42")
 		case "DateTime":
@@ -411,6 +419,12 @@ func tikGoArgs(t tikEntry) string {
 	return ", " + strings.Join(args, ", ")
 }
 
-func writeGoMod(dir string) error {
-	return run(dir, "go", "mod", "init", "largecodebase")
+// writeGoMod creates the module in dir. It requires package toki from repo.
+func writeGoMod(dir, repo string) error {
+	if err := run(dir, "go", "mod", "init", "largecodebase"); err != nil {
+		return err
+	}
+	return run(dir, "go", "mod", "edit",
+		"-require=github.com/romshark/toki@v0.0.0",
+		"-replace=github.com/romshark/toki="+repo)
 }

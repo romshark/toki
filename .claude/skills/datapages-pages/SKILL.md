@@ -183,4 +183,4 @@ type PageChat struct {
 
 A method declared on a page replaces the embedded method only for that page. The replacement can call `p.Base.OnMessageSent(event, sse)` to wrap the embedded method.
 
-<!-- written by datapages v0.11.4 sha256:ce1395517b08483b -->
+<!-- written by datapages v0.11.8 sha256:ce1395517b08483b -->

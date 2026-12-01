@@ -174,11 +174,12 @@ func WithRequestCancellationController(expr string) Option {
 var App app
 
 type app struct {
-	OpenNewWindow  app_OpenNewWindow
-	Regenerate     app_Regenerate
-	Repair         app_Repair
-	Reset          app_Reset
-	SetLocaleOrder app_SetLocaleOrder
+	OpenNewWindow   app_OpenNewWindow
+	Regenerate      app_Regenerate
+	Repair          app_Repair
+	Reset           app_Reset
+	SetLocaleOrder  app_SetLocaleOrder
+	SetSidebarWidth app_SetSidebarWidth
 }
 
 type app_OpenNewWindow struct{}
@@ -271,6 +272,24 @@ func (app_SetLocaleOrder) POST(options ...Option) string {
 	return b.String()
 }
 
+type app_SetSidebarWidth struct{}
+
+// POST references /set-sidebar-width/
+func (app_SetSidebarWidth) POST(options ...Option) string {
+	if len(options) == 0 {
+		return "@post('/set-sidebar-width/')"
+	}
+	var b strings.Builder
+	bl, al := actionexpr.BeforeAfterLen(options)
+	b.Grow(bl + len("@post('/set-sidebar-width/'") + actionexpr.OptionsLen(options) + len(")") + al)
+	actionexpr.WriteBefore(&b, options)
+	b.WriteString("@post('/set-sidebar-width/'")
+	actionexpr.WriteOptions(&b, options)
+	b.WriteByte(')')
+	actionexpr.WriteAfter(&b, options)
+	return b.String()
+}
+
 var PageProjectDir pageProjectDir
 
 type pageProjectDir struct {
@@ -317,7 +336,26 @@ func (pageProjectDir_Pick) POST(options ...Option) string {
 var PageSettings pageSettings
 
 type pageSettings struct {
+	SetLang pageSettings_SetLang
 	SetPref pageSettings_SetPref
+}
+
+type pageSettings_SetLang struct{}
+
+// POST references /settings/set-lang/
+func (pageSettings_SetLang) POST(options ...Option) string {
+	if len(options) == 0 {
+		return "@post('/settings/set-lang/')"
+	}
+	var b strings.Builder
+	bl, al := actionexpr.BeforeAfterLen(options)
+	b.Grow(bl + len("@post('/settings/set-lang/'") + actionexpr.OptionsLen(options) + len(")") + al)
+	actionexpr.WriteBefore(&b, options)
+	b.WriteString("@post('/settings/set-lang/'")
+	actionexpr.WriteOptions(&b, options)
+	b.WriteByte(')')
+	actionexpr.WriteAfter(&b, options)
+	return b.String()
 }
 
 type pageSettings_SetPref struct{}
@@ -341,7 +379,8 @@ func (pageSettings_SetPref) POST(options ...Option) string {
 var PageTIK pageTIK
 
 type pageTIK struct {
-	Set pageTIK_Set
+	Set            pageTIK_Set
+	SetSectionOpen pageTIK_SetSectionOpen
 }
 
 type pageTIK_Set struct{}
@@ -410,6 +449,27 @@ func (pageTIK_Set) POSTQuery(vLocale string) pageTIK_Set_POSTQuery {
 	return pageTIK_Set_POSTQuery{
 		Locale: vLocale,
 	}
+}
+
+type pageTIK_SetSectionOpen struct{}
+
+// POST references /tik/{id}/set-section-open/
+func (pageTIK_SetSectionOpen) POST(
+	id string,
+	options ...Option,
+) string {
+	s_id := url.PathEscape(id)
+	var b strings.Builder
+	bl, al := actionexpr.BeforeAfterLen(options)
+	b.Grow(bl + len("@post('/tik/") + len(s_id) + len("/set-section-open/'") + actionexpr.OptionsLen(options) + len(")") + al)
+	actionexpr.WriteBefore(&b, options)
+	b.WriteString("@post('/tik/")
+	b.WriteString(s_id)
+	b.WriteString("/set-section-open/'")
+	actionexpr.WriteOptions(&b, options)
+	b.WriteByte(')')
+	actionexpr.WriteAfter(&b, options)
+	return b.String()
 }
 
 var PageTIKs pageTIKs

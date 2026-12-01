@@ -26,7 +26,6 @@ type DB struct {
 // Catalog represents a locale catalog stored in the index DB.
 type Catalog struct {
 	Locale          string
-	Name            string
 	IsDefault       bool
 	MessagesCorrupt int
 	MessagesMissing int
@@ -90,7 +89,6 @@ func createSchema(sq *sqinn.Sqinn) error {
 		)`,
 		`CREATE TABLE IF NOT EXISTS catalog (
 			locale TEXT PRIMARY KEY,
-			name TEXT NOT NULL,
 			is_default INTEGER NOT NULL DEFAULT 0,
 			messages_corrupt INTEGER NOT NULL DEFAULT 0,
 			messages_missing INTEGER NOT NULL DEFAULT 0
@@ -123,7 +121,8 @@ func createSchema(sq *sqinn.Sqinn) error {
 	}
 	// FTS5 search index.
 	if err := sq.ExecSql(
-		`CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(tik_id UNINDEXED, content)`,
+		`CREATE VIRTUAL TABLE IF NOT EXISTS search_index ` +
+			`USING fts5(tik_id UNINDEXED, content)`,
 	); err != nil {
 		return fmt.Errorf("creating FTS5 index: %w", err)
 	}
@@ -133,9 +132,11 @@ func createSchema(sq *sqinn.Sqinn) error {
 		`ALTER TABLE catalog ADD COLUMN messages_corrupt INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE tik ADD COLUMN domain TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE catalog ADD COLUMN messages_missing INTEGER NOT NULL DEFAULT 0`,
+		// The editor names the locales in the language of its interface.
+		`ALTER TABLE catalog DROP COLUMN name`,
 	}
 	for _, m := range migrations {
-		_ = sq.ExecSql(m) // Ignore "duplicate column" errors.
+		_ = sq.ExecSql(m) // Ignore "duplicate column" and "no such column" errors.
 	}
 	return nil
 }
@@ -310,12 +311,11 @@ func (db *DB) InsertCatalog(c Catalog) error {
 	}
 	return db.sq.ExecParams(
 		"INSERT OR REPLACE INTO catalog "+
-			"(locale, name, is_default, messages_corrupt, messages_missing) "+
-			"VALUES (?, ?, ?, ?, ?)",
-		1, 5,
+			"(locale, is_default, messages_corrupt, messages_missing) "+
+			"VALUES (?, ?, ?, ?)",
+		1, 4,
 		[]sqinn.Value{
 			sqinn.StringValue(c.Locale),
-			sqinn.StringValue(c.Name),
 			sqinn.Int32Value(isDefault),
 			sqinn.Int32Value(c.MessagesCorrupt),
 			sqinn.Int32Value(c.MessagesMissing),
@@ -358,7 +358,9 @@ func (db *DB) InsertMessage(m Message) error {
 		isReadOnly = 1
 	}
 	return db.sq.ExecParams(
-		"INSERT OR REPLACE INTO message (tik_id, locale, icu_message, original_icu_message, is_read_only) VALUES (?, ?, ?, ?, ?)",
+		"INSERT OR REPLACE INTO message "+
+			"(tik_id, locale, icu_message, original_icu_message, is_read_only) "+
+			"VALUES (?, ?, ?, ?, ?)",
 		1, 5,
 		[]sqinn.Value{
 			sqinn.StringValue(m.TIKID),
@@ -392,12 +394,10 @@ func (db *DB) CommitMessages() error {
 // LoadCatalogs returns all catalogs from the database.
 func (db *DB) LoadCatalogs() ([]Catalog, error) {
 	rows, err := db.sq.QueryRows(
-		"SELECT locale, name, is_default, messages_corrupt, messages_missing "+
+		"SELECT locale, is_default, messages_corrupt, messages_missing "+
 			"FROM catalog ORDER BY is_default DESC, locale",
 		nil,
-		[]byte{
-			sqinn.ValString, sqinn.ValString, sqinn.ValInt32, sqinn.ValInt32, sqinn.ValInt32,
-		},
+		[]byte{sqinn.ValString, sqinn.ValInt32, sqinn.ValInt32, sqinn.ValInt32},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("loading catalogs: %w", err)
@@ -406,10 +406,9 @@ func (db *DB) LoadCatalogs() ([]Catalog, error) {
 	for i, row := range rows {
 		catalogs[i] = Catalog{
 			Locale:          row[0].String,
-			Name:            row[1].String,
-			IsDefault:       row[2].Int32 != 0,
-			MessagesCorrupt: row[3].Int32,
-			MessagesMissing: row[4].Int32,
+			IsDefault:       row[1].Int32 != 0,
+			MessagesCorrupt: row[2].Int32,
+			MessagesMissing: row[3].Int32,
 		}
 	}
 	return catalogs, nil
@@ -462,9 +461,13 @@ func (db *DB) LoadOccurrences() ([]Occurrence, error) {
 // LoadMessages returns all messages from the database.
 func (db *DB) LoadMessages() ([]Message, error) {
 	rows, err := db.sq.QueryRows(
-		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only FROM message ORDER BY tik_id, locale",
+		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only "+
+			"FROM message ORDER BY tik_id, locale",
 		nil,
-		[]byte{sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValInt32},
+		[]byte{
+			sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString,
+			sqinn.ValInt32,
+		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("loading messages: %w", err)
@@ -485,9 +488,13 @@ func (db *DB) LoadMessages() ([]Message, error) {
 // ChangedMessages returns messages where icu_message differs from original.
 func (db *DB) ChangedMessages() ([]Message, error) {
 	rows, err := db.sq.QueryRows(
-		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only FROM message WHERE icu_message != original_icu_message",
+		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only "+
+			"FROM message WHERE icu_message != original_icu_message",
 		nil,
-		[]byte{sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValInt32},
+		[]byte{
+			sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString,
+			sqinn.ValInt32,
+		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("loading changed messages: %w", err)

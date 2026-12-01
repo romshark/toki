@@ -39,11 +39,15 @@ func TestSection(t *testing.T) {
 		want    string
 		ok      bool
 	}{
-		"ends at next heading":    {version: "0.11.0", want: "### Added\n\n- Newer entry.\n", ok: true},
-		"ends at link definition": {version: "0.10.1", want: "### Security\n\n- Older entry.\n", ok: true},
-		"missing":                 {version: "0.9.0"},
-		"prefix of a version":     {version: "0.1"},
-		"empty":                   {version: "Unreleased"},
+		"ends at next heading": {
+			version: "0.11.0", want: "### Added\n\n- Newer entry.\n", ok: true,
+		},
+		"ends at link definition": {
+			version: "0.10.1", want: "### Security\n\n- Older entry.\n", ok: true,
+		},
+		"missing":             {version: "0.9.0"},
+		"prefix of a version": {version: "0.1"},
+		"empty":               {version: "Unreleased"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, ok := section(changelog, tc.version)

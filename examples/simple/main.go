@@ -4,11 +4,13 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"tokiexample/greatings"
-	"tokiexample/tokibundle"
+	_ "tokiexample/tokibundle" // Registers the catalogs.
 
+	"github.com/romshark/toki"
 	"golang.org/x/text/language"
 )
 
@@ -17,11 +19,11 @@ func main() {
 	flag.Parse()
 	locale := language.MustParse(*fLocale)
 
-	fmt.Println("Supported locales:", tokibundle.Locales())
+	fmt.Println("Supported locales:", slices.Collect(toki.Locales()))
 
 	// Get a localized reader for the locale provided.
 	// Toki will automatically select the most appropriate available translation catalog.
-	reader, conf := tokibundle.Match(locale)
+	reader, conf := toki.Match(locale)
 	fmt.Println("Selected", reader.Locale(), "with confidence:", conf)
 
 	fmt.Println(reader.String("translated text"))
@@ -33,7 +35,7 @@ func main() {
 	fmt.Println(reader.String(
 		"{# projects were} finished on {date-full} at {time-full} by {name}",
 		4, time.Now(), time.Now(),
-		tokibundle.String{Value: "Rafael", Gender: tokibundle.GenderMale}))
+		toki.String{Value: "Rafael", Gender: toki.GenderMale}))
 
 	fmt.Println(reader.String("searched {# files} in {# folders}", 56, 21))
 
@@ -62,9 +64,9 @@ Cras gravida vulputate elit, sit amet facilisis est consectetur vitae. Aliquam e
 
 Nulla eget sodales sem, dignissim elementum nulla. Sed sed elit feugiat, fringilla leo sit amet, vestibulum purus. Mauris suscipit felis id ante vestibulum, ut scelerisque felis faucibus. Cras tempus est non scelerisque rutrum. Vivamus augue libero, auctor eget mi sit amet, varius volutpat dolor. Praesent est tortor, gravida ut justo ut, pellentesque sollicitudin metus. Nullam scelerisque velit vitae suscipit elementum. Ut mattis diam et consectetur aliquet. Morbi consequat urna nisl. Duis dolor tellus, faucibus in hendrerit vitae, egestas vel ipsum. Sed sem lacus, rhoncus in purus ut, consequat fringilla tortor. Integer velit nisl, egestas blandit dui id, vulputate mollis velit. Nullam metus lectus, pharetra lobortis sem vel, accumsan mollis nisl.`)
 
-	greatings.Casual(reader, tokibundle.String{Value: "Bob"})
-	greatings.Formal(reader, tokibundle.String{Value: "Alice"})
-	greatings.Farewell(reader, tokibundle.String{Value: "Joe"})
+	greatings.Casual(reader, toki.String{Value: "Bob"})
+	greatings.Formal(reader, toki.String{Value: "Alice"})
+	greatings.Farewell(reader, toki.String{Value: "Joe"})
 
 	_, _ = reader.Write(os.Stdout, "Your score: {integer}", 42)
 }

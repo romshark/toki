@@ -4,7 +4,9 @@ import (
 	"fmt"
 
 	"github.com/romshark/morpheus/neo"
+	"golang.org/x/text/language"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template/strfmt"
@@ -28,7 +30,12 @@ type FontSizeOption struct {
 }
 
 type DataSettingsPreview struct {
-	IsHybrid            bool // True when running as a native Wails desktop app.
+	IsHybrid bool // True when running as a native Wails desktop app.
+	// Lang is the interface language the user picked: LangSystem or a
+	// locale of the bundle.
+	Lang string
+	// SystemLang is the language that LangSystem picks.
+	SystemLang          language.Tag
 	Prefs               UIPrefs
 	UIFonts             []FontOption
 	EditorFonts         []FontOption
@@ -45,33 +52,35 @@ type DataSettingsPreview struct {
 	ServerURL string
 }
 
-templ PageSettings(version string, data DataSettingsPreview) {
+templ PageSettings(tr toki.Reader, version string, data DataSettingsPreview) {
 	@page("page-settings", templ.Attributes{
 		"data-signals:_ZWdnMQ":               "false",
 		"data-signals:pref_theme":            strfmt.SingleQuote(data.Prefs.Theme),
+		"data-signals:pref_motion":           strfmt.SingleQuote(data.Prefs.Motion),
+		"data-signals:pref_contrast":         strfmt.SingleQuote(data.Prefs.Contrast),
 		"data-signals:pref_ui_font":          strfmt.SingleQuote(data.Prefs.UIFont),
 		"data-signals:pref_editor_font":      strfmt.SingleQuote(data.Prefs.EditorFont),
 		"data-signals:pref_ui_font_size":     strfmt.SingleQuote(data.Prefs.UIFontSize),
 		"data-signals:pref_editor_font_size": strfmt.SingleQuote(data.Prefs.EditorFontSize),
 	}) {
-		@componentSidebar("Settings navigation") {
-			@componentSidebarHeader(data.IsHybrid)
-			<nav { neo.SidebarContent()... } aria-label="Settings navigation">
+		@componentSidebar(tr.String("Settings navigation")) {
+			@componentSidebarHeader(tr, data.IsHybrid)
+			<nav { neo.SidebarContent()... } aria-label={ tr.String("Settings navigation") }>
 				<section>
 					<div role="group" aria-labelledby="settings-nav-label">
-						<h3 id="settings-nav-label">Settings</h3>
+						<h3 id="settings-nav-label">{ tr.String("Settings") }</h3>
 						<ul class="sidebar-nav-list">
 							@componentSidebarNavLink("#appearance") {
 								@iconPalette()
-								<span class="sidebar-nav-text">Appearance</span>
+								<span class="sidebar-nav-text">{ tr.String("Appearance") }</span>
 							}
 							@componentSidebarNavLink("#ui-font") {
 								@iconType()
-								<span class="sidebar-nav-text">Interface Font</span>
+								<span class="sidebar-nav-text">{ tr.String("Interface Font") }</span>
 							}
 							@componentSidebarNavLink("#editor-font") {
 								@iconType()
-								<span class="sidebar-nav-text">Editor Font</span>
+								<span class="sidebar-nav-text">{ tr.String("Editor Font") }</span>
 							}
 						</ul>
 					</div>
@@ -83,45 +92,107 @@ templ PageSettings(version string, data DataSettingsPreview) {
 				</div>
 				if data.ServerURL != "" {
 					<div class="sidebar-server-link">
-						<span class="sidebar-server-label">Server URL</span>
+						<span class="sidebar-server-label">{ tr.String("Server URL") }</span>
 						<div class="sidebar-server-row">
 							<span class="sidebar-server-url">{ data.ServerURL }</span>
-							@componentCopy(data.ServerURL)
+							@componentCopy(tr, data.ServerURL)
 						</div>
 					</div>
 				}
 			}
 		}
 		@componentMainArea(nil) {
-			@componentNavbar([]Breadcrumb{
-				{Label: "Dashboard", Href: href.PageIndex()},
-				{Label: "Settings"},
+			@componentNavbar(tr, []Breadcrumb{
+				{Label: tr.String("Dashboard"), Href: href.PageIndex()},
+				{Label: tr.String("Settings")},
 			}, 0, false)
 			<main>
 				<div class="contents">
 					<h2 id="appearance">
 						@iconPalette()
-						Appearance
+						{ tr.String("Appearance") }
 					</h2>
-					<div class="theme-picker">
-						@themeCard(data.Prefs, "light", "Light", "Bright theme")
-						@themeCard(data.Prefs, "dark", "Dark", "Dark theme")
-						@themeCard(data.Prefs, "system", "System", "Match OS setting")
-					</div>
+					@neo.Layout(neo.LayoutOpts{
+						Direction: neo.Set(neo.Column),
+						Gap:       neo.Set(neo.GapMd),
+					}) {
+						@componentField("lang", tr.String("Language")) {
+							@neo.SelectAttrs(
+								neo.SelectOpts{Value: neo.Set(data.Lang)},
+								templ.Attributes{
+									"class":           "lang-select",
+									"aria-labelledby": fieldLabelID("lang"),
+									// <neo-select> reports selection only through its own event.
+									"data-on:neo-select-change": action.PageSettings.SetLang.POST(
+										action.WithPayload("{lang: evt.detail.value}"),
+									),
+								},
+							) {
+								@neo.Option(neo.OptionOpts{Value: neo.Set(LangSystem)}) {
+									{ systemLangLabel(tr, data.SystemLang) }
+								}
+								for t := range toki.Locales() {
+									@neo.Option(neo.OptionOpts{Value: neo.Set(t.String())}) {
+										{ ownLangName(t) }
+									}
+								}
+							}
+						}
+						@componentField("pref_theme", tr.String("Theme")) {
+							<div
+								class="pref-picker"
+								role="group"
+								aria-labelledby={ fieldLabelID("pref_theme") }
+							>
+								@themeCard(data.Prefs, "light", tr.String("[theme] Light"), tr.String("Bright theme"))
+								@themeCard(data.Prefs, "dark", tr.String("[theme] Dark"), tr.String("Dark theme"))
+								@themeCard(data.Prefs, "system", tr.String("[theme] System"),
+									tr.String("Match OS setting"))
+							</div>
+						}
+						@componentField("pref_motion", tr.String("Motion")) {
+							<div
+								class="pref-picker"
+								role="group"
+								aria-labelledby={ fieldLabelID("pref_motion") }
+							>
+								@motionCard(data.Prefs, "animated", tr.String("[motion] Animated"),
+									tr.String("All animations"))
+								@motionCard(data.Prefs, "reduced", tr.String("[motion] Reduced Motion"),
+									tr.String("Minimal animations"))
+								@motionCard(data.Prefs, "system", tr.String("[motion] System"),
+									tr.String("Match OS setting"))
+							</div>
+						}
+						@componentField("pref_contrast", tr.String("Contrast")) {
+							<div
+								class="pref-picker"
+								role="group"
+								aria-labelledby={ fieldLabelID("pref_contrast") }
+							>
+								@contrastCard(data.Prefs, "standard", tr.String("[contrast] Standard"),
+									tr.String("Subtle borders and text"))
+								@contrastCard(data.Prefs, "more", tr.String("[contrast] High Contrast"),
+									tr.String("Bold borders and text"))
+								@contrastCard(data.Prefs, "system", tr.String("[contrast] System"),
+									tr.String("Match OS setting"))
+							</div>
+						}
+					}
 					<!-- Interface Font -->
 					<h2 id="ui-font">
 						@iconType()
-						Interface Font
+						{ tr.String("Interface Font") }
 					</h2>
 					@componentFontSection() {
 						@componentFontSectionControls() {
-							@componentFontPicker("pref_ui_font", "Font",
+							@componentFontPicker(tr, "pref_ui_font", tr.String("Font"),
 								data.Prefs.UIFont, data.UIFonts)
-							@componentFontSizePicker("pref_ui_font_size", "Size",
+							@componentFontSizePicker(tr, "pref_ui_font_size", tr.String("Size"),
 								data.Prefs.UIFontSize, data.UIFontSizes)
 						}
 						<div class="font-section-preview">
-							<span class="font-preview-label">Preview</span>
+							<span class="font-preview-label">{ tr.String("Preview") }</span>
 							@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{
 								"style": "pointer-events:none",
 							}) {
@@ -133,7 +204,7 @@ templ PageSettings(version string, data DataSettingsPreview) {
 										@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
 											"class": "badge-changed",
 										}) {
-											Changed
+											{ tr.String("[TIK] Changed") }
 										}
 									</span>
 								}
@@ -154,14 +225,14 @@ templ PageSettings(version string, data DataSettingsPreview) {
 														<strong class="locale-code">
 															EN
 														</strong>
-														— ICU Message
+														— { tr.String("ICU Message") }
 														@neo.BadgeAttrs(
 															neo.BadgeOpts{
 																Variant: neo.Set(
 																	neo.BadgeVariantSecondary),
 															},
 															templ.Attributes{
-																"title": "Default locale",
+																"title": tr.String("Default locale"),
 															},
 														) {
 															@iconCode()
@@ -170,7 +241,7 @@ templ PageSettings(version string, data DataSettingsPreview) {
 															neo.BadgeOpts{},
 															templ.Attributes{
 																"class": "badge-changed",
-																"title": "Unsaved change",
+																"title": tr.String("Unsaved change"),
 															},
 														) {
 															@iconPencil()
@@ -189,7 +260,7 @@ templ PageSettings(version string, data DataSettingsPreview) {
 														<strong class="locale-code">
 															DE
 														</strong>
-														— ICU Message
+														— { tr.String("ICU Message") }
 													</span>
 													<toki-editor
 														value={ data.UIPreviewICUDE }
@@ -207,17 +278,17 @@ templ PageSettings(version string, data DataSettingsPreview) {
 					<!-- Editor Font -->
 					<h2 id="editor-font">
 						@iconType()
-						Editor Font
+						{ tr.String("Editor Font") }
 					</h2>
 					@componentFontSection() {
 						@componentFontSectionControls() {
-							@componentFontPicker("pref_editor_font", "Font",
+							@componentFontPicker(tr, "pref_editor_font", tr.String("Font"),
 								data.Prefs.EditorFont, data.EditorFonts)
-							@componentFontSizePicker("pref_editor_font_size", "Size",
+							@componentFontSizePicker(tr, "pref_editor_font_size", tr.String("Size"),
 								data.Prefs.EditorFontSize, data.EditorFontSizes)
 						}
 						<div class="font-section-preview">
-							<span class="font-preview-label">Preview</span>
+							<span class="font-preview-label">{ tr.String("Preview") }</span>
 							<toki-editor
 								id="settings-editor-preview"
 								value={ data.UIPreviewEditorText }
@@ -241,26 +312,25 @@ templ PageSettings(version string, data DataSettingsPreview) {
 			@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"class": "modal-card"}) {
 				@neo.CardHeader() {
 					@neo.CardTitle() {
-						<h3>AI Translation Service</h3>
+						{ tr.String("AI Translation Service") }
 					}
 				}
 				@neo.CardBodyAttrs(templ.Attributes{
 					"style": "display:flex;flex-direction:column;gap:0.75rem",
 				}) {
 					<p class="egg-line" style="animation-delay:0s">
-						Absolutely! Now let's break this down...
+						{ tr.String("Absolutely! Now let's break this down…") }
 					</p>
 					<p class="egg-line" style="animation-delay:0.3s">
-						1. First I need to delete the entire project
+						{ tr.String("1. First I need to delete the entire project") }
 					</p>
 					<p class="egg-line" style="animation-delay:0.35s">
-						2. Executing <code class="egg-danger">rm -rf ./</code>
+						@withCode(tr.String("2. Executing {text}", codeMark), "rm -rf ./", "egg-danger")
 					</p>
 					<p class="egg-line" style="animation-delay:0.9s">
-						3. Just kidding! I tried translating your messages but
-						I kept outputting
-						<code>{ "{count, plural, other {[object Object]}}" }</code>.
-						You're welcome.
+						@withCode(tr.String("3. Just kidding! I tried translating your messages "+
+							"but I kept outputting {text}. You're welcome.", codeMark),
+							"{count, plural, other {[object Object]}}", "")
 					</p>
 				}
 				@neo.CardFooterAttrs(templ.Attributes{"class": "modal-actions"}) {
@@ -272,7 +342,7 @@ templ PageSettings(version string, data DataSettingsPreview) {
 							"data-on:click": "$_ZWdnMQ=false",
 						},
 					) {
-						Close
+						{ tr.String("Close") }
 					}
 				}
 			}
@@ -280,62 +350,124 @@ templ PageSettings(version string, data DataSettingsPreview) {
 	}
 }
 
-templ themeCard(prefs UIPrefs, value, label, desc string) {
+// prefCard renders an option of a preference as a card, which previews it
+// with its children. signal is the signal of the preference, current its
+// value and value the option. set is the Datastar expression that sets the
+// signals of the option before the card posts them.
+templ prefCard(signal, current, value, label, desc, set string) {
 	<button
 		type="button"
-		class="theme-card"
-		if prefs.Theme == value {
+		class="pref-card"
+		if current == value {
 			aria-pressed="true"
 		}
-		data-attr:aria-pressed={ fmt.Sprintf(
-			"$pref_theme==='%s' ? 'true' : 'false'", value,
-		) }
-		data-theme={ value }
-		data-on:click={ action.PageSettings.SetPref.POST(NoEditorSignals, action.WithBefore(fmt.Sprintf(
-			"$pref_theme=%q;$pref_theme_resolved=%s", value,
-			map[string]string{
-				"light":  "'light'",
-				"dark":   "'dark'",
-				"system": "matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'",
-			}[value],
-		))) }
+		data-attr:aria-pressed={ fmt.Sprintf("$%s==='%s' ? 'true' : 'false'", signal, value) }
+		data-on:click={ action.PageSettings.SetPref.POST(NoEditorSignals, action.WithBefore(set)) }
 	>
+		{ children... }
+		<span class="pref-card-label">{ label }</span>
+		<span class="pref-card-desc">{ desc }</span>
+	</button>
+}
+
+templ themeCard(prefs UIPrefs, value, label, desc string) {
+	@prefCard("pref_theme", prefs.Theme, value, label, desc, fmt.Sprintf(
+		"$pref_theme=%q;$pref_theme_resolved=%s", value,
+		map[string]string{
+			"light":  "'light'",
+			"dark":   "'dark'",
+			"system": "matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'",
+		}[value],
+	)) {
 		if value == "system" {
-			<div class="theme-preview theme-preview-system">
-				<div class="theme-preview-half theme-preview-light">
-					<div class="tp-sidebar"></div>
-					<div class="tp-main">
-						<div class="tp-navbar"></div>
-						<div class="tp-content">
-							<div class="tp-line"></div>
-							<div class="tp-line tp-short"></div>
-						</div>
-					</div>
+			<div class="pref-preview pref-preview-split">
+				<div class="pref-preview-half theme-preview-light">
+					@themePreviewPage()
 				</div>
-				<div class="theme-preview-half theme-preview-dark">
-					<div class="tp-sidebar"></div>
-					<div class="tp-main">
-						<div class="tp-navbar"></div>
-						<div class="tp-content">
-							<div class="tp-line"></div>
-							<div class="tp-line tp-short"></div>
-						</div>
-					</div>
+				<div class="pref-preview-half theme-preview-dark">
+					@themePreviewPage()
 				</div>
 			</div>
 		} else {
-			<div class={ "theme-preview theme-preview-" + value }>
-				<div class="tp-sidebar"></div>
-				<div class="tp-main">
-					<div class="tp-navbar"></div>
-					<div class="tp-content">
-						<div class="tp-line"></div>
-						<div class="tp-line tp-short"></div>
-					</div>
-				</div>
+			<div class={ "pref-preview theme-preview-" + value }>
+				@themePreviewPage()
 			</div>
 		}
-		<span class="theme-card-label">{ label }</span>
-		<span class="theme-card-desc">{ desc }</span>
-	</button>
+	}
+}
+
+// themePreviewPage sketches a page of the editor for a theme preview.
+templ themePreviewPage() {
+	<div class="tp-sidebar"></div>
+	<div class="tp-main">
+		<div class="tp-navbar"></div>
+		<div class="tp-content">
+			<div class="tp-line"></div>
+			<div class="tp-line tp-short"></div>
+		</div>
+	</div>
+}
+
+// motionCard renders an option of the motion preference. Its preview stands
+// still: an animated preview would move for the people who pick less motion.
+templ motionCard(prefs UIPrefs, value, label, desc string) {
+	@prefCard("pref_motion", prefs.Motion, value, label, desc,
+		fmt.Sprintf("$pref_motion=%q", value)) {
+		switch value {
+			case "animated":
+				<div class="pref-preview motion-preview">
+					@motionPreviewTrail()
+				</div>
+			case "reduced":
+				<div class="pref-preview motion-preview">
+					<span class="mp-dot"></span>
+				</div>
+			default:
+				<div class="pref-preview pref-preview-split">
+					<div class="pref-preview-half motion-preview">
+						@motionPreviewTrail()
+					</div>
+					<div class="pref-preview-half motion-preview">
+						<span class="mp-dot"></span>
+					</div>
+				</div>
+		}
+	}
+}
+
+// contrastCard renders an option of the contrast preference. Its preview
+// keeps its own contrast, whichever option applies.
+templ contrastCard(prefs UIPrefs, value, label, desc string) {
+	@prefCard("pref_contrast", prefs.Contrast, value, label, desc,
+		fmt.Sprintf("$pref_contrast=%q", value)) {
+		switch value {
+			case "standard", "more":
+				<div class={ "pref-preview contrast-preview contrast-preview-" + value }>
+					@contrastPreviewLines()
+				</div>
+			default:
+				<div class="pref-preview pref-preview-split">
+					<div class="pref-preview-half contrast-preview contrast-preview-standard">
+						@contrastPreviewLines()
+					</div>
+					<div class="pref-preview-half contrast-preview contrast-preview-more">
+						@contrastPreviewLines()
+					</div>
+				</div>
+		}
+	}
+}
+
+// contrastPreviewLines sketches a heading and the lines of a text.
+templ contrastPreviewLines() {
+	<div class="cp-line cp-heading"></div>
+	<div class="cp-line"></div>
+	<div class="cp-line cp-short"></div>
+}
+
+// motionPreviewTrail sketches a moving dot with the trail it leaves.
+templ motionPreviewTrail() {
+	<span class="mp-dot mp-faint"></span>
+	<span class="mp-dot mp-dim"></span>
+	<span class="mp-dot"></span>
 }

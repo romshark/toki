@@ -17,10 +17,10 @@ brew install --cask romshark/tools/toki
 With Go 1.27.4 or later:
 
 ```sh
-go install github.com/romshark/toki@latest
+go install github.com/romshark/toki/cmd/toki@latest
 ```
 
-Or skip the install and run `go run github.com/romshark/toki@latest` in place of `toki`.
+Or skip the install and run `go run github.com/romshark/toki/cmd/toki@latest` in place of `toki`.
 
 ## Release binaries
 
@@ -34,7 +34,7 @@ The [releases](https://github.com/romshark/toki/releases) hold binaries for Linu
 > On Linux, a build with cgo needs the development packages of GTK 4 and WebKitGTK 6.0, as `libgtk-4-dev` and `libwebkitgtk-6.0-dev` on Debian and Ubuntu. Without them, `go install` and `go run` fail. Build without cgo instead, and serve the editor with `-server`:
 >
 > ```sh
-> CGO_ENABLED=0 go install github.com/romshark/toki@latest
+> CGO_ENABLED=0 go install github.com/romshark/toki/cmd/toki@latest
 > ```
 
 ## Check the installation

@@ -11,8 +11,8 @@ toki lint{{.Flags}}     # runs the same checks without writing files
 ```
 
 {{if .Version -}}
-This module uses Toki {{.Version}}. When `toki version` prints another version, or `toki` isn't installed, run `go run github.com/romshark/toki@{{.Version}}` in place of `toki`. Another version rewrites every generated file.
+This module uses Toki {{.Version}}. When `toki version` prints another version, or `toki` isn't installed, run `go run github.com/romshark/toki/cmd/toki@{{.Version}}` in place of `toki`. Another version rewrites every generated file.
 {{- else -}}
-Where `toki` isn't installed, run `go run github.com/romshark/toki@latest` in its place.
+Where `toki` isn't installed, run `go run github.com/romshark/toki/cmd/toki@latest` in its place.
 {{- end}}
 {{- end}}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -107,8 +106,9 @@ func Setup(
 		datapagesgen.Server,
 	](a, inmem.New(messaging.DefaultBrokerChanBuffer),
 		datapages.WithAssets(app.StaticFS, false),
-		// Self-hosted: the editor must work offline.
-		datapages.WithDatastarJS(assets.Path("datastar.js")),
+		// Self-hosted: the editor must work offline. It loads Datastar after
+		// Morpheus, which data-bind on Morpheus elements needs.
+		datapages.WithDatastarJS(assets.Path("datastar-morpheus.js")),
 		datapages.WithMiddleware(noBFCache),
 	)
 	if err != nil {
@@ -122,7 +122,6 @@ func RunServer(s datapages.Server, host string) int {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
-	log.Info("listening", slog.String("host", host))
 	err := s.ListenAndServe(ctx, host)
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Error("listening and serving HTTP", err)

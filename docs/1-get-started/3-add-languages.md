@@ -3,7 +3,7 @@
 Run the generator with `-t` for each new locale:
 
 ```sh
-go run github.com/romshark/toki@latest generate -t en-US -t de -t fr
+go run github.com/romshark/toki/cmd/toki@latest generate -t en-US -t de -t fr
 ```
 
 This creates 3 new catalogs: American English (`en-US`), German (`de`) and French (`fr`). Every message of a new catalog starts blank.
@@ -11,7 +11,7 @@ This creates 3 new catalogs: American English (`en-US`), German (`de`) and Frenc
 Provide your translators with the new `.arb` files, or translate the messages yourself in the `.arb` files or with `toki edit`. Once you have the translated `.arb` files, replace the ones in the bundle package and rerun the generator to update it:
 
 ```sh
-go run github.com/romshark/toki@latest generate
+go run github.com/romshark/toki/cmd/toki@latest generate
 ```
 
 Toki rejects plural options that the locale of a catalog doesn't have, and reports how complete each catalog is. Add `-v` to list the options that each message is missing.

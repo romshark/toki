@@ -32,6 +32,8 @@ toki <command> [flags]
 | `-v` | Logs more details, among them the options that each message lacks. |
 | `-trimpath` | Logs the positions of TIKs relative to the module. Default: `true`. Turn it off with `-trimpath=false`. |
 
+Every TIK in the module goes into the bundle package that `-b` names. Each main package that uses TIKs, in its own files or through the packages it imports, must import the bundle package, whose import registers its catalogs. Tests may leave it out. When `toki generate` creates the bundle package, it adds the import to the file that declares `func main` in each main package.
+
 Toki scans the packages that the current build configuration includes. TIKs in files that build constraints leave out, as a file with `//go:build windows` on macOS, stay unseen, and `toki generate` removes their messages. `GOOS`, `GOARCH` and `GOFLAGS=-tags=…` change what Toki scans.
 
 ## edit
@@ -66,6 +68,16 @@ The desktop app needs a toki built with cgo, which `go install` and `go run` use
 | Flag | What it does |
 | --- | --- |
 | `-full` | Also prints the build information with the module dependencies. |
+
+## Language
+
+Toki prints its usage, its log messages and its errors in English, German, French, Russian or Ukrainian, following the locale of the terminal as GNU gettext does: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set, preceded by the languages that `LANGUAGE` lists. The locale `C` and the languages that Toki has no translation for get English. `-json` output is always English.
+
+```sh
+LANG=de_DE.UTF-8 toki help
+```
+
+The editor that `toki edit` opens shows the language you pick in its settings. Until you pick one, the desktop app follows the terminal, and `-server` follows the language the browser prefers.
 
 ## Exit codes
 

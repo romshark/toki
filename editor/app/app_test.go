@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,11 +11,14 @@ import (
 	"time"
 
 	"github.com/romshark/datapages"
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/editor/app/template"
 	"github.com/romshark/toki/editor/indexdb"
 	tokisqinn "github.com/romshark/toki/editor/sqinn"
 	"github.com/romshark/toki/internal/cli"
+	"github.com/romshark/toki/internal/testmod"
+	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
 
 	"github.com/stretchr/testify/require"
 )
@@ -219,14 +221,12 @@ func newProject(t *testing.T, tiks ...string) *project {
 		}
 	})
 
-	cmd := exec.Command("go", "mod", "init", "tstmod")
-	cmd.Dir = p.dir
-	require.NoError(t, cmd.Run())
+	testmod.Init(t, p.dir, "tstmod")
 	p.writeMain(tiks...)
 	t.Chdir(p.dir)
 	res, exitCode := cli.Run(
 		[]string{"toki", "generate", "-l=en", "-t=de"},
-		env, io.Discard, io.Discard, time.Now(),
+		env, toki.Default(), io.Discard, io.Discard, time.Now(),
 	)
 	require.NoError(t, res.Err)
 	require.Zero(t, exitCode)
@@ -239,10 +239,11 @@ func (p *project) writeMain(tiks ...string) {
 	var b strings.Builder
 	b.WriteString(`package main
 		import "fmt"
-		import "tstmod/tokibundle"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
 		import "golang.org/x/text/language"
 		func main() {
-			r, _ := tokibundle.Match(language.English)
+			r, _ := toki.Match(language.English)
 	`)
 	for _, s := range tiks {
 		fmt.Fprintf(&b, "fmt.Println(r.String(%q))\n", s)
