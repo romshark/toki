@@ -64,6 +64,11 @@
 	"@msg1b2ec9bba2cafae0": {
 		"type": "text"
 	},
+	"msg1ceae75ed0527a02": "Warnung eines Plugins",
+	"@msg1ceae75ed0527a02": {
+		"description": "Log message of a warning of a plugin, which follows in English.",
+		"type": "text"
+	},
 	"msg1e94eb7cfa2c00d7": "Parameter -l („{var0}“) muss entweder DefaultLocale („{var1}“) im Paket „{var2}“ entsprechen oder ganz weggelassen werden",
 	"@msg1e94eb7cfa2c00d7": {
 		"description": "Keep -l, a flag, and DefaultLocale, a Go constant. The placeholders are the locale of the flag, the default locale of the bundle and the path of the bundle package.",
@@ -241,6 +246,11 @@
 	},
 	"msg4874f214657f527e": "Kontrast",
 	"@msg4874f214657f527e": {
+		"type": "text"
+	},
+	"msg48f9b7bbb2988420": "kein Plugin unterstützt diese Dateien",
+	"@msg48f9b7bbb2988420": {
+		"description": "Log message about the files of a programming language, as Python, whose texts Toki can't find: no plugin supports the language. The fields name the language, count the files and name one of them.",
 		"type": "text"
 	},
 	"msg49302ee4a0e443c": "TIK-Navigation",

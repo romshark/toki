@@ -161,9 +161,15 @@ type Scan struct {
 	Catalogs      *sync.Slice[*Catalog]
 	Domains       *DomainTree // Domain hierarchy discovered during scan.
 
-	// Plugins holds the results of the plugins of the module,
-	// in the order of its project file.
+	// Plugins holds the results of the projects of the plugins of the module.
 	Plugins []PluginScan
+
+	// Unsupported lists the files of the languages that neither Toki nor a plugin
+	// supports.
+	Unsupported []pluginhost.Unsupported
+
+	// PluginWarnings lists the warnings of the plugins about their files.
+	PluginWarnings []pluginhost.Warning
 }
 
 // Parse parses Go source code and ARB files to produce a Scan, and runs the plugins
@@ -257,20 +263,10 @@ func (p *Parser) Parse(
 			trimDir, trimpath, scan)
 	}
 
-	project, err := config.ReadProject(dir)
-	if err != nil {
+	if err := p.collectPluginsTexts(
+		dir, bundlePkgPath, trimDir, trimpath, pluginStderr, texts,
+	); err != nil {
 		return scan, err
-	}
-	for _, plugin := range project.Plugins {
-		if err := plugin.CheckBundle(bundlePkgPath); err != nil {
-			return scan, err
-		}
-		res, err := pluginhost.Analyze(context.Background(), dir, plugin, pluginStderr)
-		if err != nil {
-			return scan, err
-		}
-		scan.Plugins = append(scan.Plugins, p.collectPluginTexts(
-			dir, plugin, res, trimDir, trimpath, texts))
 	}
 
 	p.classifyNativeMessages(scan)
@@ -278,21 +274,59 @@ func (p *Parser) Parse(
 	return scan, nil
 }
 
-// PluginScan is the result of a plugin.
+// PluginScan is the result of a project of a plugin.
 type PluginScan struct {
-	Plugin config.Plugin
+	Project pluginhost.Project
 
 	// ModDir is the absolute path of the module root.
 	ModDir string
 
-	// IDs lists the IDs of the texts of the source code of the plugin, sorted.
+	// IDs lists the IDs of the texts of the source code of the project, sorted.
 	IDs []string
+
+	// BundleMissing reports whether the source code imports the bundle of the
+	// project, which doesn't exist yet. The project has no texts.
+	BundleMissing bool
 }
 
-// collectPluginTexts adds the texts and source errors of res, the result of plugin
-// in the module in modDir, to texts.
+// collectPluginsTexts runs the plugins of the module in dir, whose Go bundle
+// package is at bundlePkgPath relative to dir, and adds their texts to texts.
+// The plugins write their logs to stderr.
+func (p *Parser) collectPluginsTexts(
+	dir, bundlePkgPath, trimDir string, trimpath bool, stderr io.Writer,
+	texts *textSet,
+) error {
+	scan := texts.scan
+	project, err := config.ReadProject(dir)
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	r, err := pluginhost.Resolve(ctx, dir, bundlePkgPath, project, stderr)
+	if err != nil {
+		return err
+	}
+	scan.Unsupported, scan.PluginWarnings = r.Unsupported, r.Warnings
+	for _, proj := range r.Projects {
+		res, err := pluginhost.Analyze(ctx, dir, proj, stderr)
+		if errors.Is(err, pluginhost.ErrBundleMissing) {
+			scan.Plugins = append(scan.Plugins,
+				PluginScan{Project: proj, ModDir: dir, BundleMissing: true})
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		scan.Plugins = append(scan.Plugins, p.collectPluginTexts(
+			dir, proj, res, trimDir, trimpath, texts))
+	}
+	return nil
+}
+
+// collectPluginTexts adds the texts and source errors of res, the result of
+// project proj of the module in modDir, to texts.
 func (p *Parser) collectPluginTexts(
-	modDir string, plugin config.Plugin, res *pluginpb.AnalyzeResponse,
+	modDir string, proj pluginhost.Project, res *pluginpb.AnalyzeResponse,
 	trimDir string, trimpath bool, texts *textSet,
 ) PluginScan {
 	scan := texts.scan
@@ -332,7 +366,7 @@ func (p *Parser) collectPluginTexts(
 		})
 	}
 	scan.FilesTraversed.Add(res.FilesTraversed)
-	return PluginScan{Plugin: plugin, ModDir: modDir, IDs: slices.Sorted(maps.Keys(ids))}
+	return PluginScan{Project: proj, ModDir: modDir, IDs: slices.Sorted(maps.Keys(ids))}
 }
 
 func findBundlePkg(bundleDir string, pkgs []*packages.Package) *packages.Package {

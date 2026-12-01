@@ -24,6 +24,7 @@ import (
 	"github.com/romshark/toki/internal/gengo"
 	"github.com/romshark/toki/internal/icu"
 	"github.com/romshark/toki/internal/log"
+	"github.com/romshark/toki/internal/pluginhost"
 	"github.com/romshark/toki/internal/sync"
 	tikutil "github.com/romshark/toki/internal/tik"
 
@@ -124,31 +125,47 @@ func (g *Generate) Run(
 			)
 			return result
 		}
-
-		// The source code of a plugin imports its bundle, which the plugin
-		// needs before it analyzes the source code.
-		if err := bootstrapPluginBundles(stderr, conf.ModPath, conf.BundlePkgPath,
-			conf.Locale, headTxt); err != nil {
-			result.Err = err
-			return result
-		}
 	}
 
 	parser := codeparse.NewParser(g.hasher, g.tikParser, g.tikICUTranslator)
 
-	// Parse source code and bundle.
-	result.Scan, result.Err = parser.Parse(
-		env, conf.ModPath, ".", conf.BundlePkgPath, conf.TrimPath, stderr,
-	)
-	if result.Err != nil {
-		result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, result.Err)
+	// parse parses the source code and the bundle.
+	parse := func() (ok bool) {
+		result.Scan, result.Err = parser.Parse(
+			env, conf.ModPath, ".", conf.BundlePkgPath, conf.TrimPath, stderr,
+		)
+		if result.Err != nil {
+			result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, result.Err)
+			return false
+		}
+		if result.Scan.SourceErrors.Len() > 0 {
+			result.Err = ErrSourceErrors
+			return false
+		}
+		return true
+	}
+	if !parse() {
 		return result
+	}
+	if missing := missingPluginBundles(result.Scan); len(missing) > 0 {
+		p := missing[0].Project
+		if lintOnly {
+			result.Err = fmt.Errorf("%w: plugin %s: %s, run toki generate",
+				pluginhost.ErrBundleMissing, p.Plugin.Name, p.Bundle)
+			return result
+		}
+		// The plugins find the texts of the source code that imports a bundle
+		// once the bundle exists.
+		err := generatePluginBundles(stderr, result.Scan, missing, headTxt)
+		if err != nil {
+			result.Err = err
+			return result
+		}
+		if !parse() {
+			return result
+		}
 	}
 	scan := result.Scan
-	if scan.SourceErrors.Len() > 0 {
-		result.Err = ErrSourceErrors
-		return result
-	}
 
 	// Refuse to run if the bundle is corrupt — generate can only fix
 	// missing entries, not resolve ARB/TIK disagreements. See `toki repair`.
@@ -329,7 +346,7 @@ func (g *Generate) Run(
 			return result
 		}
 
-		if err := generatePluginBundles(stderr, scan, headTxt); err != nil {
+		if err := generatePluginBundles(stderr, scan, scan.Plugins, headTxt); err != nil {
 			result.Err = err
 			return result
 		}
@@ -685,7 +702,7 @@ func GenerateBundle(bundlePkgPath string, scan *codeparse.Scan) error {
 	if err := generateGoBundle(bundlePkgPath, scan, headTxtLines); err != nil {
 		return err
 	}
-	return generatePluginBundles(os.Stderr, scan, headTxtLines)
+	return generatePluginBundles(os.Stderr, scan, scan.Plugins, headTxtLines)
 }
 
 // ApplyChangesAndBuild applies in-memory ARB message edits, writes the

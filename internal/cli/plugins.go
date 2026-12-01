@@ -14,10 +14,7 @@ import (
 	"slices"
 	"strings"
 
-	"golang.org/x/text/language"
-
 	"github.com/romshark/toki/internal/codeparse"
-	"github.com/romshark/toki/internal/config"
 	"github.com/romshark/toki/internal/pluginhost"
 	"github.com/romshark/toki/plugin"
 	"github.com/romshark/toki/plugin/pluginpb"
@@ -25,68 +22,50 @@ import (
 
 var ErrPluginFilePath = errors.New("plugin file path must be relative and local")
 
-// bootstrapPluginBundles writes an empty bundle for each plugin of the module in
-// modDir whose bundle has no generated files yet, which lets the source code
-// import it before the plugin analyzes the source code. goBundle is the path
-// of the Go bundle package relative to modDir. The plugins write their logs
-// to stderr.
-func bootstrapPluginBundles(
-	stderr io.Writer, modDir, goBundle string, defaultLocale language.Tag,
+// generatePluginBundles writes the bundles of plugins, projects of plugins
+// of scan. It leaves out a project without texts and without a bundle,
+// unless its source code imports the bundle: source code that doesn't use Toki.
+// The plugins write their logs to stderr.
+func generatePluginBundles(
+	stderr io.Writer, scan *codeparse.Scan, plugins []codeparse.PluginScan,
 	headTxt []string,
 ) error {
-	project, err := config.ReadProject(modDir)
-	if err != nil {
-		return err
-	}
-	for _, p := range project.Plugins {
-		if err := p.CheckBundle(goBundle); err != nil {
-			return err
-		}
-		dir := filepath.Join(modDir, p.Bundle)
+	for _, ps := range plugins {
+		dir := filepath.Join(ps.ModDir, ps.Project.Bundle)
 		has, err := hasGeneratedFiles(dir)
 		if err != nil {
 			return err
 		}
-		if has {
+		if !has && !ps.BundleMissing && len(ps.IDs) == 0 {
 			continue
 		}
-		res, err := pluginhost.Generate(context.Background(), modDir, p, stderr,
-			&pluginpb.GenerateRequest{
-				TokiVersion:   Version,
-				DefaultLocale: defaultLocale.String(),
-				Header:        headTxt,
-			})
+		name := ps.Project.Plugin.Name
+		req, err := pluginGenerateRequest(scan, ps, headTxt)
+		if err != nil {
+			return fmt.Errorf("plugin %s: %w", name, err)
+		}
+		res, err := pluginhost.Generate(
+			context.Background(), ps.ModDir, ps.Project, stderr, req)
 		if err != nil {
 			return err
 		}
 		if err := writePluginBundle(dir, res.Files); err != nil {
-			return fmt.Errorf("plugin %s: %w", p.Name, err)
+			return fmt.Errorf("plugin %s: %w", name, err)
 		}
 	}
 	return nil
 }
 
-// generatePluginBundles writes the bundle of each plugin of scan.
-// The plugins write their logs to stderr.
-func generatePluginBundles(
-	stderr io.Writer, scan *codeparse.Scan, headTxt []string,
-) error {
+// missingPluginBundles returns the projects of the plugins of scan whose source
+// code imports their bundle, which doesn't exist yet.
+func missingPluginBundles(scan *codeparse.Scan) []codeparse.PluginScan {
+	var missing []codeparse.PluginScan
 	for _, ps := range scan.Plugins {
-		req, err := pluginGenerateRequest(scan, ps, headTxt)
-		if err != nil {
-			return fmt.Errorf("plugin %s: %w", ps.Plugin.Name, err)
-		}
-		res, err := pluginhost.Generate(
-			context.Background(), ps.ModDir, ps.Plugin, stderr, req)
-		if err != nil {
-			return err
-		}
-		dir := filepath.Join(ps.ModDir, ps.Plugin.Bundle)
-		if err := writePluginBundle(dir, res.Files); err != nil {
-			return fmt.Errorf("plugin %s: %w", ps.Plugin.Name, err)
+		if ps.BundleMissing {
+			missing = append(missing, ps)
 		}
 	}
-	return nil
+	return missing
 }
 
 // pluginGenerateRequest returns the request that generates the bundle of the

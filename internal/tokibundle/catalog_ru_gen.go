@@ -184,6 +184,9 @@ var catalog_ru = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg1ceae75ed0527a02: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "предупреждение плагина")
+		},
 		msg1e94eb7cfa2c00d7: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "параметр -l («")
@@ -580,6 +583,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Контраст")
+		},
+		msg48f9b7bbb2988420: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "ни один плагин не поддерживает эти файлы")
 		},
 		msg49302ee4a0e443c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Навигация по TIK")

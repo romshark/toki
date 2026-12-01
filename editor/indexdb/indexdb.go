@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	sqinn "github.com/cvilsmeier/sqinn-go/v2"
@@ -530,23 +531,32 @@ func (db *DB) Rollback() error {
 
 // ComputeChecksum computes a SHA-256 checksum over the project files a scan
 // reads: Go sources, .arb catalogs, domain files, the project file and the files
-// in the source directories of plugins. It walks modDir the way the go command
-// matches "./...", skipping directories whose names start with "." or "_",
-// testdata and node_modules directories and nested modules.
+// that plugins read. It walks modDir the way the go command matches "./...",
+// skipping directories whose names start with "." or "_", testdata and
+// node_modules directories and nested modules.
 func ComputeChecksum(modDir string) (string, error) {
 	project, err := config.ReadProject(modDir)
 	if err != nil {
 		return "", err
 	}
-	// The plugins read files of any extension.
-	inPluginSource := func(path string) bool {
+	// The plugins read the files of their extensions, configuration files, as
+	// tsconfig.json, and any file in the source directory of a project that the
+	// project file names.
+	readByPlugin := func(path string) bool {
+		ext := filepath.Ext(path)
 		for _, p := range project.Plugins {
+			if slices.Contains(p.Extensions, ext) {
+				return true
+			}
+			if p.Source == "" {
+				continue
+			}
 			rel, err := filepath.Rel(filepath.Join(modDir, p.Source), path)
 			if err == nil && filepath.IsLocal(rel) {
 				return true
 			}
 		}
-		return false
+		return ext == ".json"
 	}
 	h := sha256.New()
 	err = filepath.WalkDir(modDir, func(path string, d fs.DirEntry, err error) error {
@@ -570,7 +580,7 @@ func ComputeChecksum(modDir string) (string, error) {
 		ext := filepath.Ext(name)
 		if !d.Type().IsRegular() ||
 			(ext != ".go" && ext != ".arb" && name != codeparse.DomainFileName &&
-				name != config.ProjectFileName && !inPluginSource(path)) {
+				name != config.ProjectFileName && !readByPlugin(path)) {
 			return nil
 		}
 		f, err := os.Open(path)

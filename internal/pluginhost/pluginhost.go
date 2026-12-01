@@ -28,21 +28,54 @@ import (
 var (
 	ErrPlugin    = errors.New("plugin")
 	ErrHandshake = errors.New("plugin didn't start the protocol")
+
+	// ErrBundleMissing is the error of Analyze for source code that imports
+	// a bundle that doesn't exist yet.
+	ErrBundleMissing = errors.New("plugin bundle doesn't exist")
 )
 
 // ExitTimeout is how long a plugin gets to exit after Toki closes its standard
 // input before Toki kills it.
 var ExitTimeout = 10 * time.Second
 
-// Analyze runs plugin p of the module in modDir and returns the texts of the source
-// code of p. The plugin writes its logs to stderr.
-func Analyze(
-	ctx context.Context, modDir string, p config.Plugin, stderr io.Writer,
-) (res *pluginpb.AnalyzeResponse, err error) {
+// Project is source code that a plugin localizes, with a bundle of its own.
+type Project struct {
+	Plugin config.Plugin
+
+	// Source and Bundle are the directories of the source code and of the bundle,
+	// relative to the module root.
+	Source, Bundle string
+}
+
+// Discover runs plugin p of the module in modDir and returns the projects that
+// files, the absolute paths of the files with the extensions of p, belong to.
+// The plugin writes its logs to stderr.
+func Discover(
+	ctx context.Context, modDir string, p config.Plugin, files []string,
+	stderr io.Writer,
+) (res *pluginpb.DiscoverResponse, err error) {
 	if modDir, err = filepath.Abs(modDir); err != nil {
 		return nil, err
 	}
 	err = run(modDir, p, stderr, func(c pluginpb.PluginClient) error {
+		res, err = c.Discover(ctx, &pluginpb.DiscoverRequest{
+			ModuleDir: modDir, Files: files,
+		})
+		return err
+	})
+	return res, err
+}
+
+// Analyze runs the plugin of project p of the module in modDir and returns the
+// texts of the source code of p. It returns [ErrBundleMissing] for source code
+// that imports its bundle before it exists. The plugin writes its logs to stderr.
+func Analyze(
+	ctx context.Context, modDir string, p Project, stderr io.Writer,
+) (res *pluginpb.AnalyzeResponse, err error) {
+	if modDir, err = filepath.Abs(modDir); err != nil {
+		return nil, err
+	}
+	err = run(modDir, p.Plugin, stderr, func(c pluginpb.PluginClient) error {
 		res, err = c.Analyze(ctx, &pluginpb.AnalyzeRequest{
 			SourceDir: filepath.Join(modDir, p.Source),
 			BundleDir: filepath.Join(modDir, p.Bundle),
@@ -52,10 +85,11 @@ func Analyze(
 	return res, err
 }
 
-// Generate runs plugin p of the module in modDir and returns the files of the bundle
-// of p for req, whose directories it sets. The plugin writes its logs to stderr.
+// Generate runs the plugin of project p of the module in modDir and returns the
+// files of the bundle of p for req, whose directories it sets. The plugin writes
+// its logs to stderr.
 func Generate(
-	ctx context.Context, modDir string, p config.Plugin, stderr io.Writer,
+	ctx context.Context, modDir string, p Project, stderr io.Writer,
 	req *pluginpb.GenerateRequest,
 ) (res *pluginpb.GenerateResponse, err error) {
 	if modDir, err = filepath.Abs(modDir); err != nil {
@@ -63,7 +97,7 @@ func Generate(
 	}
 	req.SourceDir = filepath.Join(modDir, p.Source)
 	req.BundleDir = filepath.Join(modDir, p.Bundle)
-	err = run(modDir, p, stderr, func(c pluginpb.PluginClient) error {
+	err = run(modDir, p.Plugin, stderr, func(c pluginpb.PluginClient) error {
 		res, err = c.Generate(ctx, req)
 		return err
 	})
@@ -151,13 +185,17 @@ func runProcess(
 
 // rpcError returns the message of err, the error of a call. An error that the plugin
 // returned has the code Unknown, which the message leaves out.
+// The code FailedPrecondition is [ErrBundleMissing].
 func rpcError(err error) error {
 	s, ok := status.FromError(err)
 	if !ok {
 		return err
 	}
-	if s.Code() == codes.Unknown {
+	switch s.Code() {
+	case codes.Unknown:
 		return errors.New(s.Message())
+	case codes.FailedPrecondition:
+		return fmt.Errorf("%w: %s", ErrBundleMissing, s.Message())
 	}
 	return fmt.Errorf("%s: %s", s.Code(), s.Message())
 }

@@ -1,0 +1,8 @@
+# The configuration of Toki for this module.
+
+# The TypeScript and the JavaScript of the editor have no TIKs: the server writes
+# the texts of the editor. The runtime of the TypeScript plugin is a template.
+ignore:
+  - editor/js
+  - editor/app/static
+  - internal/plugins/typescript/toki.ts

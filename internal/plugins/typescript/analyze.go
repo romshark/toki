@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -20,6 +22,8 @@ import (
 	"github.com/buke/typescript-go-internal/pkg/tspath"
 	"github.com/buke/typescript-go-internal/pkg/vfs/osvfs"
 	tik "github.com/romshark/tik/tik-go"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/romshark/toki/plugin/pluginpb"
 )
@@ -27,22 +31,26 @@ import (
 // FileConfig is the name of the configuration file of the source code.
 const FileConfig = "tsconfig.json"
 
-var ErrNoRuntime = errors.New("the bundle has no runtime, run toki generate")
+var ErrNoRuntime = errors.New("the bundle has no runtime")
 
 // analyze returns the texts of the source code in sourceDir, which imports the
-// bundle in bundleDir. It writes warnings to stderr.
+// bundle in bundleDir. It returns the code FailedPrecondition for source code
+// that imports the bundle before it exists. It writes warnings to stderr.
 func analyze(
 	ctx context.Context, sourceDir, bundleDir string, stderr io.Writer,
 ) (*pluginpb.AnalyzeResponse, error) {
-	runtime := tsPath(filepath.Join(bundleDir, FileRuntime))
-	if _, err := os.Stat(filepath.FromSlash(runtime)); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrNoRuntime, err)
-	}
 	program, err := loadProgram(sourceDir, stderr)
 	if err != nil {
 		return nil, err
 	}
 	res := new(pluginpb.AnalyzeResponse)
+	runtime := tsPath(filepath.Join(bundleDir, FileRuntime))
+	if _, err := os.Stat(filepath.FromSlash(runtime)); errors.Is(err, os.ErrNotExist) {
+		if importsBundle(program, sourceDir, bundleDir) {
+			return nil, status.Error(codes.FailedPrecondition, ErrNoRuntime.Error())
+		}
+		return res, nil // Source code that doesn't use Toki.
+	}
 	runtimeFile := program.GetSourceFile(runtime)
 	if runtimeFile == nil {
 		// No source file imports the bundle, which leaves no TIKs.
@@ -60,19 +68,50 @@ func analyze(
 	if a.placeholders == nil {
 		return nil, fmt.Errorf("%w: it exports no Placeholders", ErrNoRuntime)
 	}
-	source := tsPath(sourceDir) + "/"
-	bundle := tsPath(bundleDir) + "/"
-	for _, f := range program.SourceFiles() {
-		name := f.FileName()
-		if f.IsDeclarationFile || !strings.HasPrefix(name, source) ||
-			strings.HasPrefix(name, bundle) || strings.Contains(name, "/node_modules/") {
-			continue
-		}
+	for f := range sourceFiles(program, sourceDir, bundleDir) {
 		res.FilesTraversed++
 		a.file = f
 		f.AsNode().ForEachChild(a.visit)
 	}
 	return res, nil
+}
+
+// sourceFiles yields the files of program in sourceDir that aren't in bundleDir,
+// in node_modules or declaration files.
+func sourceFiles(
+	program *compiler.Program, sourceDir, bundleDir string,
+) iter.Seq[*ast.SourceFile] {
+	source := tsPath(sourceDir) + "/"
+	bundle := tsPath(bundleDir) + "/"
+	return func(yield func(*ast.SourceFile) bool) {
+		for _, f := range program.SourceFiles() {
+			name := f.FileName()
+			if f.IsDeclarationFile || !strings.HasPrefix(name, source) ||
+				strings.HasPrefix(name, bundle) ||
+				strings.Contains(name, "/node_modules/") {
+				continue
+			}
+			if !yield(f) {
+				return
+			}
+		}
+	}
+}
+
+// importsBundle reports whether a source file of program imports a module of the
+// bundle in bundleDir by a relative path.
+func importsBundle(program *compiler.Program, sourceDir, bundleDir string) bool {
+	bundle := tsPath(bundleDir)
+	for f := range sourceFiles(program, sourceDir, bundleDir) {
+		dir := path.Dir(f.FileName())
+		for _, spec := range f.Imports() {
+			s := spec.Text()
+			if strings.HasPrefix(s, ".") && path.Dir(path.Join(dir, s)) == bundle {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // tsPath returns path the way TypeScript spells it.
