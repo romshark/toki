@@ -132,7 +132,8 @@ var bundle = sync.OnceValue(func() *registry {
 	defaultLocale, catalogs, ok := tokiruntime.Registered()
 	if !ok {
 		panic(`toki: no bundle registered: import the bundle package that ` +
-			`toki generate writes in package main, as import _ "example.com/app/tokibundle"`)
+			`toki generate writes in package main, ` +
+			`as import _ "example.com/app/tokibundle"`)
 	}
 	return newRegistry(defaultLocale, catalogs)
 })

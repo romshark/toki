@@ -48,13 +48,16 @@ type command struct{ name, synopsis string }
 func commands(tr toki.Reader) []command {
 	return []command{
 		// The synopsis of toki generate in the list of commands.
-		{"generate", tr.String("Extract texts from the source code and generate the localization bundle")},
+		{"generate", tr.String(
+			"Extract texts from the source code and generate the localization bundle")},
 		// The synopsis of toki lint in the list of commands.
-		{"lint", tr.String("Check the source code and the catalogs without writing any files")},
+		{"lint", tr.String(
+			"Check the source code and the catalogs without writing any files")},
 		// The synopsis of toki edit in the list of commands.
 		{"edit", tr.String("Open the translation editor")},
 		// The synopsis of toki repair in the list of commands.
-		{"repair", tr.String("Rewrite native-locale messages that disagree with their TIK")},
+		{"repair", tr.String(
+			"Rewrite native-locale messages that disagree with their TIK")},
 		// The synopsis of toki version in the list of commands.
 		{"version", tr.String("Print version information")},
 		// The synopsis of toki help in the list of commands.
@@ -194,7 +197,8 @@ func printCommandUsage(tr toki.Reader, w io.Writer, fs *flag.FlagSet) {
 	if !hasFlags {
 		// The usage line of a command without flags. The placeholder is the
 		// command, as version.
-		_, _ = fmt.Fprintf(w, "%s\n\n%s.\n", tr.String("Usage: toki {text}", fs.Name()), synopsis)
+		usage := tr.String("Usage: toki {text}", fs.Name())
+		_, _ = fmt.Fprintf(w, "%s\n\n%s.\n", usage, synopsis)
 		return
 	}
 	_, _ = fmt.Fprintf(w, "%s\n\n%s.\n\n%s\n",

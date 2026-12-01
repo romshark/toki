@@ -23,7 +23,8 @@ func Init(tb testing.TB, dir, name string) {
 	repo := filepath.Join(filepath.Dir(file), "..", "..")
 	path := reflect.TypeFor[toki.Reader]().PkgPath()
 	run(tb, dir, "go", "mod", "init", name)
-	run(tb, dir, "go", "mod", "edit", "-require="+path+"@v0.0.0", "-replace="+path+"="+repo)
+	run(tb, dir, "go", "mod", "edit",
+		"-require="+path+"@v0.0.0", "-replace="+path+"="+repo)
 }
 
 func run(tb testing.TB, dir, name string, args ...string) {

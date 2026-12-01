@@ -40,7 +40,9 @@ func (p PageProjectDir) GET(r *http.Request) (
 	return
 }
 
-func (p PageProjectDir) StreamOpen(r *http.Request, state datapages.State[StateLang]) error {
+func (p PageProjectDir) StreamOpen(
+	r *http.Request, state datapages.State[StateLang],
+) error {
 	state.Values.Reader = p.App.readerFor(r)
 	return nil
 }

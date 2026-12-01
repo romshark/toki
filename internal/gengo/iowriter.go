@@ -99,7 +99,8 @@ func (w *Writer) writeSimpleArg() {
 				}
 			case icumsg.TokenTypeArgStyleInteger:
 				w.printf("switch a := args[%d].(type) {\n", arg.Index)
-				w.printf("case int,uint,int8,uint8,int16,uint16,int32,uint32,int64,uint64:"+
+				w.printf("case int,uint,int8,uint8,int16,uint16,"+
+					"int32,uint32,int64,uint64:"+
 					"n, err = fmt.Fprintf(w, \"%s\", a);\n", "%d")
 				w.printf("}\n")
 				w.println("if err != nil {return written, err}; written += n;")

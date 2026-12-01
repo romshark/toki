@@ -34,7 +34,8 @@ func TestWrite(t *testing.T) {
 	for _, f := range skillFiles {
 		t.Run(f, func(t *testing.T) {
 			content := readFile(t, dir, f)
-			front, body, ok := strings.Cut(strings.TrimPrefix(content, "---\n"), "\n---\n")
+			front, body, ok := strings.Cut(
+				strings.TrimPrefix(content, "---\n"), "\n---\n")
 			require.True(t, ok && strings.HasPrefix(content, "---\n"),
 				"no frontmatter: %q", content)
 
@@ -52,7 +53,8 @@ func TestWrite(t *testing.T) {
 			require.Contains(t, body, "`catalog_en.arb`")
 			require.NotContains(t, body, "<no value>")
 			require.NotContains(t, body, "\n\n\n")
-			require.True(t, strings.HasSuffix(body, "\n") && !strings.HasSuffix(body, "\n\n"),
+			require.True(t,
+				strings.HasSuffix(body, "\n") && !strings.HasSuffix(body, "\n\n"),
 				"doesn't end with 1 line break")
 		})
 	}
@@ -91,7 +93,8 @@ func TestWriteProject(t *testing.T) {
 		for _, f := range skillFiles {
 			content := readFile(t, dir, f)
 			require.Contains(t, content, "toki generate #")
-			require.Contains(t, content, "go run github.com/romshark/toki/cmd/toki@latest")
+			require.Contains(t, content,
+				"go run github.com/romshark/toki/cmd/toki@latest")
 			require.NotContains(t, content, "toki version")
 		}
 	})
@@ -109,7 +112,8 @@ func TestWriteProject(t *testing.T) {
 			content := readFile(t, dir, f)
 			require.Contains(t, content, "toki generate -b internal/i18n #")
 			require.Contains(t, content, "`internal/i18n/`")
-			require.Contains(t, content, "go run github.com/romshark/toki/cmd/toki@v1.2.3")
+			require.Contains(t, content,
+				"go run github.com/romshark/toki/cmd/toki@v1.2.3")
 			require.NotContains(t, content, "@latest")
 		}
 		require.Contains(t, readFile(t, dir, skillFiles[0]),

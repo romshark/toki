@@ -121,7 +121,8 @@ func createSchema(sq *sqinn.Sqinn) error {
 	}
 	// FTS5 search index.
 	if err := sq.ExecSql(
-		`CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(tik_id UNINDEXED, content)`,
+		`CREATE VIRTUAL TABLE IF NOT EXISTS search_index ` +
+			`USING fts5(tik_id UNINDEXED, content)`,
 	); err != nil {
 		return fmt.Errorf("creating FTS5 index: %w", err)
 	}
@@ -357,7 +358,9 @@ func (db *DB) InsertMessage(m Message) error {
 		isReadOnly = 1
 	}
 	return db.sq.ExecParams(
-		"INSERT OR REPLACE INTO message (tik_id, locale, icu_message, original_icu_message, is_read_only) VALUES (?, ?, ?, ?, ?)",
+		"INSERT OR REPLACE INTO message "+
+			"(tik_id, locale, icu_message, original_icu_message, is_read_only) "+
+			"VALUES (?, ?, ?, ?, ?)",
 		1, 5,
 		[]sqinn.Value{
 			sqinn.StringValue(m.TIKID),
@@ -458,9 +461,13 @@ func (db *DB) LoadOccurrences() ([]Occurrence, error) {
 // LoadMessages returns all messages from the database.
 func (db *DB) LoadMessages() ([]Message, error) {
 	rows, err := db.sq.QueryRows(
-		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only FROM message ORDER BY tik_id, locale",
+		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only "+
+			"FROM message ORDER BY tik_id, locale",
 		nil,
-		[]byte{sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValInt32},
+		[]byte{
+			sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString,
+			sqinn.ValInt32,
+		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("loading messages: %w", err)
@@ -481,9 +488,13 @@ func (db *DB) LoadMessages() ([]Message, error) {
 // ChangedMessages returns messages where icu_message differs from original.
 func (db *DB) ChangedMessages() ([]Message, error) {
 	rows, err := db.sq.QueryRows(
-		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only FROM message WHERE icu_message != original_icu_message",
+		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only "+
+			"FROM message WHERE icu_message != original_icu_message",
 		nil,
-		[]byte{sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValInt32},
+		[]byte{
+			sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString,
+			sqinn.ValInt32,
+		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("loading changed messages: %w", err)

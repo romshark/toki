@@ -75,7 +75,8 @@ func TestHelp(t *testing.T) {
 
 	t.Run("no command", func(t *testing.T) {
 		var stderr, stdout bytes.Buffer
-		res, exitCode := cli.Run([]string{"toki"}, osEnv(), english, &stderr, &stdout, TimeNow)
+		res, exitCode := cli.Run([]string{"toki"}, osEnv(), english,
+			&stderr, &stdout, TimeNow)
 		require.Equal(t, 2, exitCode)
 		require.Zero(t, res)
 		require.Empty(t, stdout.String())
@@ -87,9 +88,8 @@ func TestHelp(t *testing.T) {
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			var stderr, stdout bytes.Buffer
-			res, exitCode := cli.Run(
-				append([]string{"toki"}, args...), osEnv(), english, &stderr, &stdout, TimeNow,
-			)
+			res, exitCode := cli.Run(append([]string{"toki"}, args...),
+				osEnv(), english, &stderr, &stdout, TimeNow)
 			require.Equal(t, 0, exitCode)
 			require.Zero(t, res)
 			require.Empty(t, stderr.String())
@@ -106,9 +106,8 @@ func TestHelp(t *testing.T) {
 		} {
 			t.Run(strings.Join(args, " "), func(t *testing.T) {
 				var stderr, stdout bytes.Buffer
-				res, exitCode := cli.Run(
-					append([]string{"toki"}, args...), osEnv(), english, &stderr, &stdout, TimeNow,
-				)
+				res, exitCode := cli.Run(append([]string{"toki"}, args...),
+					osEnv(), english, &stderr, &stdout, TimeNow)
 				require.Equal(t, 0, exitCode)
 				require.Zero(t, res)
 				require.Empty(t, stderr.String())
@@ -127,7 +126,8 @@ func TestRenderTIK(t *testing.T) {
 
 	f(t, "finished", "finished")
 	f(t, "Complete", "[TIKs] Complete")
-	f(t, `unknown command "x", run 'toki help'`, `unknown command "{text}", run 'toki help'`, "x")
+	f(t, `unknown command "x", run 'toki help'`,
+		`unknown command "{text}", run 'toki help'`, "x")
 	f(t, "3 files in docs copied", "{# files in {text}} copied", 3, "docs")
 	f(t, "Ada joined", "{name} joined",
 		toki.String{Value: "Ada", Gender: toki.GenderFemale})
@@ -166,9 +166,8 @@ func TestCLIArgsErr(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
 			var stderr, stdout bytes.Buffer
-			res, exitCode := cli.Run(
-				append([]string{"toki"}, tt.args...), osEnv(), english, &stderr, &stdout, TimeNow,
-			)
+			res, exitCode := cli.Run(append([]string{"toki"}, tt.args...),
+				osEnv(), english, &stderr, &stdout, TimeNow)
 			require.Equal(t, 2, exitCode)
 			require.ErrorIs(t, res.Err, tt.expectErr)
 			require.Empty(t, stderr.String())
@@ -201,7 +200,7 @@ func TestGenerateAndRun(t *testing.T) {
 
 				fmt.Println(r.String("text: {text}", "something"))
 				fmt.Println(r.String(
-					"texts: {text}|{text}|{text}|{text}|{text}|{text}|{text}|{text}|{text}|{text}|{text}",
+					"texts: ` + strings.Repeat("{text}|", 10) + `{text}",
 					"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
 				))
 
@@ -240,7 +239,8 @@ func TestGenerateAndRun(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
@@ -321,14 +321,16 @@ func TestGenerateAndRunFallback(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
@@ -374,14 +376,16 @@ func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
@@ -548,7 +552,8 @@ func TestGenerateAndRunSelectOnName(t *testing.T) {
 			generate := func(args ...string) {
 				t.Helper()
 				runInDir(t, dir, func() {
-					result, exitCode := cli.Run(append([]string{"toki", "generate"}, args...),
+					result, exitCode := cli.Run(
+						append([]string{"toki", "generate"}, args...),
 						osEnv(), english, io.Discard, io.Discard, TimeNow)
 					require.NoError(t, result.Err)
 					require.Zero(t, exitCode)
@@ -594,7 +599,8 @@ func TestGenerateAndRunApostrophes(t *testing.T) {
 	generate := func() {
 		runInDir(t, dir, func() {
 			args := []string{"toki", "generate", "-l=en"}
-			result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+			result, exitCode := cli.Run(args, osEnv(), english,
+				io.Discard, io.Discard, TimeNow)
 			require.NoError(t, result.Err)
 			require.Zero(t, exitCode)
 		})
@@ -707,7 +713,8 @@ func TestApplyChangesAndBuild(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
@@ -770,7 +777,8 @@ func TestGenerateCrossCompile(t *testing.T) {
 	generate := func() {
 		runInDir(t, dir, func() {
 			args := []string{"toki", "generate", "-l=en"}
-			result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+			result, exitCode := cli.Run(args, osEnv(), english,
+				io.Discard, io.Discard, TimeNow)
 			require.NoError(t, result.Err)
 			require.Zero(t, exitCode)
 		})
@@ -847,17 +855,7 @@ func TestGenerate(t *testing.T) {
 				}`,
 					TimeNow.Format(time.RFC3339), cli.Version,
 				),
-				".tokidomain.yml": "# The TIK domain for this directory tree.\n" +
-					"# The description provides context for translators working on this domain.\n" +
-					"# Also see: https://github.com/romshark/tik/blob/main/SPECIFICATION.md#domains\n" +
-					"\n" +
-					"# This defines the name of the domain.\n" +
-					"name: " + ModName + "\n" +
-					"\n" +
-					"# The description provides translators with additional context and instructions on\n" +
-					"# how to translate within a directory tree, such as the expected tone, style,\n" +
-					"# target audience, or terminology conventions.\n" +
-					"description: \"\"\n",
+				".tokidomain.yml": rootDomainFile,
 			},
 		},
 		{
@@ -977,7 +975,9 @@ func TestGenerate(t *testing.T) {
 						package main
 						import "testing"
 						import "github.com/romshark/toki"
-						func TestText(t *testing.T) { _ = toki.Default().String("translated") }
+						func TestText(t *testing.T) {
+							_ = toki.Default().String("translated")
+						}
 					`,
 				},
 			},
@@ -1275,7 +1275,8 @@ func TestGenerateDomainFileNotOverwritten(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
@@ -1306,7 +1307,8 @@ func TestGenerateAISkills(t *testing.T) {
 			for _, c := range commands {
 				args := append([]string{"toki"}, c...)
 				args = append(args, "-m="+dir)
-				result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+				result, exitCode := cli.Run(args, osEnv(), english,
+					io.Discard, io.Discard, TimeNow)
 				require.NoError(t, result.Err)
 				require.Zero(t, exitCode)
 			}
@@ -1372,7 +1374,8 @@ func TestGenerateSameTextDifferentDomains(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
@@ -1408,7 +1411,8 @@ func TestGenerateSimilarlyNamedPackage(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
@@ -1423,28 +1427,33 @@ func TestGenerateImportsBundle(t *testing.T) {
 	testmod.Init(t, dir, ModName)
 	unchanged := map[string]string{
 		"cmd/app/flags.go": "package main\n\nvar verbose bool\n",
-		"cmd/done/main.go": "package main\n\nimport _ \"tstmod/tokibundle\"\n\nfunc main() {}\n",
-		"lib/lib.go":       "package lib\n\nfunc F() {}\n",
+		"cmd/done/main.go": "package main\n\nimport _ \"tstmod/tokibundle\"\n\n" +
+			"func main() {}\n",
+		"lib/lib.go": "package lib\n\nfunc F() {}\n",
 	}
 	writeFiles(t, dir, unchanged)
 	writeFiles(t, dir, map[string]string{
-		"main.go": "package main\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"hi\") }\n",
+		"main.go": "package main\n\nimport \"fmt\"\n\n" +
+			"func main() { fmt.Println(\"hi\") }\n",
 		"cmd/app/main.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\n" +
 			"func main() { fmt.Fprintln(os.Stdout, verbose) }\n",
 	})
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		result, exitCode := cli.Run(args, osEnv(), english,
+			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
 
 	checkFiles(t, dir, map[string]string{
-		"main.go": "package main\n\nimport \"fmt\"\n\nimport _ \"tstmod/tokibundle\"\n\n" +
+		"main.go": "package main\n\nimport \"fmt\"\n\n" +
+			"import _ \"tstmod/tokibundle\"\n\n" +
 			"func main() { fmt.Println(\"hi\") }\n",
 		"cmd/app/main.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n" +
-			"\t_ \"tstmod/tokibundle\"\n)\n\nfunc main() { fmt.Fprintln(os.Stdout, verbose) }\n",
+			"\t_ \"tstmod/tokibundle\"\n)\n\n" +
+			"func main() { fmt.Fprintln(os.Stdout, verbose) }\n",
 	})
 	for path, content := range unchanged {
 		c, err := os.ReadFile(filepath.Join(dir, path))
@@ -1772,7 +1781,7 @@ func TestGenerateErrSource(t *testing.T) {
 						fmt.Println(r.String("Expect {integer}", "a string"))
 						fmt.Println(r.String("Expect {integer}", 2.5))
 						fmt.Println(r.String("Expect {number}", int(42)))
-						fmt.Println(r.String("Expect {time-short}", "2025-06-08T10:02:06+00:00"))
+						fmt.Println(r.String("Expect {time-short}", "2025-06-08"))
 						fmt.Println(r.String("Broken TIK: {time-verylong}", time.Now()))
 					}
 					`,
@@ -1961,6 +1970,21 @@ func BenchmarkOKGenerate(b *testing.B) {
 var TimeNow = time.Date(2025, 1, 1, 1, 1, 1, 0, time.UTC)
 
 const ModName = "tstmod"
+
+// rootDomainFile is the .tokidomain.yml that toki generate writes
+// in the root of module [ModName].
+const rootDomainFile = `# The TIK domain for this directory tree.
+# The description provides context for translators working on this domain.
+# Also see: https://github.com/romshark/tik/blob/main/SPECIFICATION.md#domains
+
+# This defines the name of the domain.
+name: ` + ModName + `
+
+# The description provides translators with additional context and instructions on
+# how to translate within a directory tree, such as the expected tone, style,
+# target audience, or terminology conventions.
+description: ""
+`
 
 func runInDir(tb testing.TB, dir string, fn func()) {
 	tb.Helper()

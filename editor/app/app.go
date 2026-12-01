@@ -272,7 +272,9 @@ func (a *App) tryInitLocked() error {
 		})
 	case err != nil:
 		return a.failInitLocked(template.ProjectError{
-			Kind: template.ProjectErrorBundleCheck, Path: mainBundleFile, Err: err.Error(),
+			Kind: template.ProjectErrorBundleCheck,
+			Path: mainBundleFile,
+			Err:  err.Error(),
 		})
 	}
 
@@ -281,10 +283,11 @@ func (a *App) tryInitLocked() error {
 		currentChecksum, err := indexdb.ComputeChecksum(a.dir)
 		if err == nil && currentChecksum != "" {
 			storedChecksum, dbErr := a.indexDB.GetChecksum()
+			checksumOK := dbErr == nil && storedChecksum == currentChecksum
 			schemaOK := a.indexDB.GetSchemaVersion() == indexdb.SchemaVersion
 			storedVersion := a.indexDB.GetTokiVersion()
 			versionOK := storedVersion == a.Version && storedVersion != "dev"
-			if dbErr == nil && schemaOK && versionOK && currentChecksum == storedChecksum {
+			if checksumOK && schemaOK && versionOK {
 				// Fast path: checksums and schema version match, load from DB.
 				if err := a.loadFromDBLocked(); err == nil {
 					a.discoverDomainsLocked()
@@ -1113,12 +1116,10 @@ func (a *App) buildDashboardStats() template.DashboardStats {
 	}
 
 	for i := range localeStats {
-		total := localeStats[i].Complete +
-			localeStats[i].Incomplete +
-			localeStats[i].Untranslated +
-			localeStats[i].Invalid
+		ls := &localeStats[i]
+		total := ls.Complete + ls.Incomplete + ls.Untranslated + ls.Invalid
 		if total > 0 {
-			localeStats[i].Completeness = float64(localeStats[i].Complete) / float64(total)
+			ls.Completeness = float64(ls.Complete) / float64(total)
 		}
 	}
 	// Record the native (default) locale separately for the Overview card,
@@ -1444,7 +1445,8 @@ func normalizeFilterType(filterType string) string {
 
 func (a *App) regenerateLocked() error {
 	if a.RegenerateBundle == nil {
-		return errors.New("regenerate is not available: no RegenerateBundle callback configured")
+		return errors.New(
+			"regenerate is not available: no RegenerateBundle callback configured")
 	}
 	if err := a.RegenerateBundle(a.env, a.dir, a.bundlePkgPath); err != nil {
 		return err
@@ -1643,33 +1645,33 @@ func (a *App) buildFilterDataIndex(
 		if data.ShownDomains != nil && !data.ShownDomains[tk.Domain] {
 			continue
 		}
-		hasChanged, hasUntranslated, hasIncomplete, hasInvalid := a.tikStatusFlags(tk, showLocales)
-		isComplete := !hasIncomplete && !hasUntranslated && !hasInvalid
+		changed, untranslated, incomplete, invalid := a.tikStatusFlags(tk, showLocales)
+		isComplete := !incomplete && !untranslated && !invalid
 
 		data.NumAll++
 		if isComplete {
 			data.NumComplete++
 		}
-		if hasIncomplete {
+		if incomplete {
 			data.NumIncomplete++
 		}
-		if hasUntranslated {
+		if untranslated {
 			data.NumUntranslated++
 		}
-		if hasInvalid {
+		if invalid {
 			data.NumInvalid++
 		}
-		if hasChanged {
+		if changed {
 			data.NumChanged++
 		}
 
 		switch filterType {
 		case "changed":
-			if !hasChanged {
+			if !changed {
 				continue
 			}
 		case "untranslated":
-			if !hasUntranslated {
+			if !untranslated {
 				continue
 			}
 		case "complete":
@@ -1677,11 +1679,11 @@ func (a *App) buildFilterDataIndex(
 				continue
 			}
 		case "incomplete":
-			if !hasIncomplete {
+			if !incomplete {
 				continue
 			}
 		case "invalid":
-			if !hasInvalid {
+			if !invalid {
 				continue
 			}
 		}
@@ -1782,20 +1784,20 @@ func (a *App) buildDomainData() template.DataDomains {
 			statsByName[tk.Domain] = ds
 		}
 		ds.numTIKs++
-		hasChanged, hasUntranslated, hasIncomplete, hasInvalid := a.tikStatusFlags(tk, nil)
-		if hasChanged {
+		changed, untranslated, incomplete, invalid := a.tikStatusFlags(tk, nil)
+		if changed {
 			ds.changed++
 		}
-		if !hasIncomplete && !hasUntranslated && !hasInvalid {
+		if !incomplete && !untranslated && !invalid {
 			ds.complete++
 		}
-		if hasIncomplete {
+		if incomplete {
 			ds.incomplete++
 		}
-		if hasUntranslated {
+		if untranslated {
 			ds.untranslated++
 		}
-		if hasInvalid {
+		if invalid {
 			ds.invalid++
 		}
 	}

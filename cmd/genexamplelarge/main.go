@@ -151,7 +151,8 @@ func main() {
 
 	// Step 3: Bootstrap the bundle with toki generate (creates bundle_gen.go + ARBs).
 	tokiArgs := []string{
-		"run", "./cmd/toki", "generate", "-m", absOut, "-l", *defaultLoc, "-b", *bundlePkg,
+		"run", "./cmd/toki", "generate",
+		"-m", absOut, "-l", *defaultLoc, "-b", *bundlePkg,
 	}
 	for _, loc := range locales {
 		if loc != *defaultLoc {
@@ -424,5 +425,6 @@ func writeGoMod(dir, repo string) error {
 		return err
 	}
 	return run(dir, "go", "mod", "edit",
-		"-require=github.com/romshark/toki@v0.0.0", "-replace=github.com/romshark/toki="+repo)
+		"-require=github.com/romshark/toki@v0.0.0",
+		"-replace=github.com/romshark/toki="+repo)
 }

@@ -40,9 +40,11 @@ type LocaleFlagError struct {
 
 func (e *LocaleFlagError) Error() string {
 	if e.Err == nil {
-		return fmt.Sprintf("argument %s=%q: %v: is und", e.Flag, e.Value, ErrLocaleNotBCP47)
+		return fmt.Sprintf("argument %s=%q: %v: is und",
+			e.Flag, e.Value, ErrLocaleNotBCP47)
 	}
-	return fmt.Sprintf("argument %s=%q: %v: %v", e.Flag, e.Value, ErrLocaleNotBCP47, e.Err)
+	return fmt.Sprintf("argument %s=%q: %v: %v",
+		e.Flag, e.Value, ErrLocaleNotBCP47, e.Err)
 }
 
 func (e *LocaleFlagError) Unwrap() []error {
@@ -85,7 +87,8 @@ func ParseCLIArgsGenerate(
 	// The usage of a flag.
 	cli.StringVar(&c.ModPath, "m", ".", tr.String("path to Go module"))
 	// The usage of a flag.
-	cli.BoolVar(&c.TrimPath, "trimpath", true, tr.String("enable source code path trimming"))
+	cli.BoolVar(&c.TrimPath, "trimpath", true, tr.String(
+		"enable source code path trimming"))
 	// The usage of a flag.
 	cli.BoolVar(&c.JSON, "json", false, tr.String("enables JSON output"))
 	// The usage of a flag.

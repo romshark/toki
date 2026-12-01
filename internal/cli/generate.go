@@ -446,7 +446,8 @@ func writeMissingARBFilesAndUpdateCatalogs(
 	}
 	for locale := range missing {
 		// Log message about the catalog of a locale that toki generate creates.
-		log.Info(tr.String("generate new catalog"), slog.String("locale", locale.String()))
+		log.Info(tr.String("generate new catalog"),
+			slog.String("locale", locale.String()))
 
 		name := gengo.FileNameWithLocale(locale, "catalog", ".arb")
 		filePath := filepath.Join(bundlePkgPath, name)
@@ -519,20 +520,18 @@ func generateTokiDomainFile(modPath string) error {
 	// Use the last path segment of the module path as the domain name.
 	name := path.Base(modulePath)
 
-	content := fmt.Sprintf(
-		"# The TIK domain for this directory tree.\n"+
-			"# The description provides context for translators working on this domain.\n"+
-			"# Also see: https://github.com/romshark/tik/blob/main/SPECIFICATION.md#domains\n"+
-			"\n"+
-			"# This defines the name of the domain.\n"+
-			"name: %s\n"+
-			"\n"+
-			"# The description provides translators with additional context and instructions on\n"+
-			"# how to translate within a directory tree, such as the expected tone, style,\n"+
-			"# target audience, or terminology conventions.\n"+
-			"description: \"\"\n",
-		name,
-	)
+	content := fmt.Sprintf(`# The TIK domain for this directory tree.
+# The description provides context for translators working on this domain.
+# Also see: https://github.com/romshark/tik/blob/main/SPECIFICATION.md#domains
+
+# This defines the name of the domain.
+name: %s
+
+# The description provides translators with additional context and instructions on
+# how to translate within a directory tree, such as the expected tone, style,
+# target audience, or terminology conventions.
+description: ""
+`, name)
 	return os.WriteFile(domainFilePath, []byte(content), 0o644)
 }
 
@@ -608,7 +607,8 @@ func importBundle(tr toki.Reader, env []string, conf *config.ConfigGenerate) err
 func prepareBundlePackageDir(tr toki.Reader, bundlePkgPath string) error {
 	if _, err := os.Stat(bundlePkgPath); errors.Is(err, os.ErrNotExist) {
 		// Verbose log message.
-		log.Verbose(tr.String("create new bundle package"), slog.String("path", bundlePkgPath))
+		log.Verbose(tr.String("create new bundle package"),
+			slog.String("path", bundlePkgPath))
 	}
 	if err := os.MkdirAll(bundlePkgPath, 0o755); err != nil {
 		return fmt.Errorf("mkdir: bundle package path: %w", err)

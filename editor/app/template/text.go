@@ -38,8 +38,9 @@ func fmtPercent(tr toki.Reader, ratio float64) string {
 // FmtDuration formats d for the language of tr.
 func FmtDuration(tr toki.Reader, d time.Duration) string {
 	if d < time.Second {
+		ms := tr.Translator().FmtNumber(float64(d.Milliseconds()), 0)
 		// A duration in milliseconds, as 250 ms.
-		return tr.String("{text} ms", tr.Translator().FmtNumber(float64(d.Milliseconds()), 0))
+		return tr.String("{text} ms", ms)
 	}
 	// A duration in seconds, as 1.5 s.
 	return tr.String("{text} s", tr.Translator().FmtNumber(d.Seconds(), 1))
@@ -129,7 +130,8 @@ func icuErrorText(tr toki.Reader, e *ICUError) string {
 	case errors.Is(e.Err, icumsg.ErrMissingOptionOther):
 		// ICU syntax error. Keep "other", the name of an ICU option. The
 		// placeholder is the byte index of the error.
-		return tr.String("Missing the mandatory option other at index {integer}.", e.Index)
+		return tr.String("Missing the mandatory option other at index {integer}.",
+			e.Index)
 	case errors.Is(e.Err, icumsg.ErrInvalidOption):
 		// ICU syntax error. The placeholder is the byte index of the error.
 		return tr.String("Invalid option at index {integer}.", e.Index)
@@ -147,7 +149,8 @@ func icuErrorText(tr toki.Reader, e *ICUError) string {
 		return tr.String("Invalid offset at index {integer}.", e.Index)
 	case errors.Is(e.Err, icumsg.ErrUnsupportedPluralRule):
 		// ICU syntax error. The placeholder is the byte index of the error.
-		return tr.String("The locale doesn't support this plural rule at index {integer}.", e.Index)
+		return tr.String(
+			"The locale doesn't support this plural rule at index {integer}.", e.Index)
 	}
 	// ICU syntax error that the editor has no text for. The first placeholder
 	// is the byte index of the error, the second the error in English.
@@ -159,7 +162,8 @@ func problemText(tr toki.Reader, p icu.Problem) string {
 	if p.Invalid != "" {
 		// Note under an ICU message editor. The first placeholder is the name of
 		// an ICU argument, the second the name of a select option.
-		return tr.String("Argument {text} has the invalid select option {text}.", p.Arg, p.Invalid)
+		return tr.String("Argument {text} has the invalid select option {text}.",
+			p.Arg, p.Invalid)
 	}
 	// Note under an ICU message editor. The first placeholder is the name of
 	// an ICU argument, the last lists the names of the plural or select options

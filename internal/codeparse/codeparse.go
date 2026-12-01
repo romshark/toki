@@ -556,8 +556,12 @@ func (p *Parser) collectTexts(
 							existing := scan.Texts.At(existingIdx)
 							scan.SourceErrors.Append(SourceError{
 								Position: posCall,
-								Err: fmt.Errorf("%w: %q (also at %s)",
-									ErrTIKInMultipleDomains, tikVal.Raw, existing.Position),
+								Err: fmt.Errorf(
+									"%w: %q (also at %s)",
+									ErrTIKInMultipleDomains,
+									tikVal.Raw,
+									existing.Position,
+								),
 							})
 							return nil
 						}

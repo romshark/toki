@@ -40,7 +40,10 @@ func catalogEN() tokiruntime.Catalog {
 	return tokiruntime.Catalog{
 		Locale:     language.English,
 		Translator: en.New(),
-		Messages:   messages(map[string]string{"hello {text}": "hello %s", "only en": "only en"}),
+		Messages: messages(map[string]string{
+			"hello {text}": "hello %s",
+			"only en":      "only en",
+		}),
 	}
 }
 
@@ -110,6 +113,7 @@ func TestMissingTranslation(t *testing.T) {
 // TestNoBundle runs in a program that imports no bundle package.
 func TestNoBundle(t *testing.T) {
 	require.PanicsWithValue(t, `toki: no bundle registered: import the bundle package `+
-		`that toki generate writes in package main, as import _ "example.com/app/tokibundle"`,
+		`that toki generate writes in package main, `+
+		`as import _ "example.com/app/tokibundle"`,
 		func() { Default() })
 }

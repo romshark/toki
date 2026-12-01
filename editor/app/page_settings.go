@@ -107,7 +107,8 @@ func (p PageSettings) GET(
 			"  other {You have # new messages}\n}",
 		ServerURL: serverURL(r),
 	}
-	return template.PageSettings(tr, p.App.Version, data), redirect, documentAttrs(tr), nil
+	page := template.PageSettings(tr, p.App.Version, data)
+	return page, redirect, documentAttrs(tr), nil
 }
 
 // fontSizeOptions builds the selectable font sizes, rendering the sample in

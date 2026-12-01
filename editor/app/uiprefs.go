@@ -41,7 +41,7 @@ type UIPrefs struct {
 	Motion         string `json:"motion"`           // "animated", "reduced", "system"
 	Contrast       string `json:"contrast"`         // "standard", "more", "system"
 	UIFont         string `json:"ui_font"`          // "system", "georgia", "helvetica"
-	EditorFont     string `json:"editor_font"`      // "mono-system", "mono-firacode", etc.
+	EditorFont     string `json:"editor_font"`      // "mono-system", "mono-monaco", etc.
 	UIFontSize     string `json:"ui_font_size"`     // "default", "small", "big", etc.
 	EditorFontSize string `json:"editor_font_size"` // "default", "small", "big", etc.
 	// SidebarWidth is the width in pixels the user dragged the sidebar to,
@@ -147,7 +147,8 @@ func ReadUIPrefs(r *http.Request) UIPrefs {
 		p.EditorFontSize = c.Value
 	}
 	if c, err := r.Cookie(sidebarWidthCookie); err == nil {
-		if w, err := strconv.Atoi(c.Value); err == nil && isValidSidebarWidth(float64(w)) {
+		w, err := strconv.Atoi(c.Value)
+		if err == nil && isValidSidebarWidth(float64(w)) {
 			p.SidebarWidth = w
 		}
 	}

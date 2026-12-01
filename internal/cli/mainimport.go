@@ -16,7 +16,9 @@ import (
 // addBundleImport adds a blank import of bundlePath to the func main file of
 // each main package in modDir that lacks it. It skips files that don't parse,
 // which loading the packages reports later.
-func addBundleImport(env []string, modDir, bundlePath string) (changed []string, err error) {
+func addBundleImport(
+	env []string, modDir, bundlePath string,
+) (changed []string, err error) {
 	// No types: the module may not type-check before
 	// go.mod requires the bundle's imports.
 	pkgs, err := packages.Load(&packages.Config{
@@ -85,7 +87,9 @@ func addImportToMainFile(files []string, importPath string) (string, error) {
 // insertImport adds a blank import of importPath to src, the source of f:
 // as a new group in the last import block, or else as its own declaration,
 // which keeps import "C" and its preamble intact.
-func insertImport(fset *token.FileSet, f *ast.File, src []byte, importPath string) []byte {
+func insertImport(
+	fset *token.FileSet, f *ast.File, src []byte, importPath string,
+) []byte {
 	spec := "_ " + strconv.Quote(importPath)
 	var last *ast.GenDecl
 	for _, decl := range f.Decls {

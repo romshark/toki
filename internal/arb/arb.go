@@ -348,7 +348,8 @@ func Encode(w io.Writer, file *File, indent string) error {
 	// Global metadata.
 	entries = append(entries, kv{"@@locale", file.Locale.String()})
 	if !file.LastModified.IsZero() {
-		entries = append(entries, kv{"@@last_modified", file.LastModified.Format(time.RFC3339)})
+		entries = append(entries,
+			kv{"@@last_modified", file.LastModified.Format(time.RFC3339)})
 	}
 	if file.Context != "" {
 		entries = append(entries, kv{"@@context", file.Context})
@@ -371,8 +372,9 @@ func Encode(w io.Writer, file *File, indent string) error {
 		msg := file.Messages[id]
 		entries = append(entries, kv{id, msg.ICUMessage})
 
-		hasMeta := msg.Description != "" || msg.Comment != "" || msg.Type != "" ||
-			msg.Context != "" || len(msg.Placeholders) > 0 || len(msg.CustomAttributes) > 0
+		hasMeta := msg.Description != "" || msg.Comment != "" ||
+			msg.Type != "" || msg.Context != "" ||
+			len(msg.Placeholders) > 0 || len(msg.CustomAttributes) > 0
 
 		if !hasMeta {
 			continue

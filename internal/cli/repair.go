@@ -29,7 +29,9 @@ import (
 type Repair struct{}
 
 // Run runs the command of osArgs, logging in the language of tr.
-func (e *Repair) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer) error {
+func (e *Repair) Run(
+	osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer,
+) error {
 	fs := newFlagSet("repair")
 	// The usage of a flag.
 	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(

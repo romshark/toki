@@ -24,7 +24,8 @@ func (*UnknownCommandError) Is(target error) bool { return target == ErrUnknownC
 type BundleCorruptError struct{ Corrupt int64 }
 
 func (e *BundleCorruptError) Error() string {
-	return fmt.Sprintf("%v (%d corrupt native-locale entries)", ErrBundleCorrupt, e.Corrupt)
+	return fmt.Sprintf("%v (%d corrupt native-locale entries)",
+		ErrBundleCorrupt, e.Corrupt)
 }
 
 func (*BundleCorruptError) Is(target error) bool { return target == ErrBundleCorrupt }
@@ -65,12 +66,14 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.As(err, &unknownCommand):
 		// The placeholder is the command that toki doesn't have. Keep toki
 		// help, a command.
-		return tr.String("unknown command \"{text}\", run 'toki help' for a list of commands",
+		return tr.String(
+			"unknown command \"{text}\", run 'toki help' for a list of commands",
 			unknownCommand.Command)
 	case errors.As(err, &bundleCorrupt):
 		// Keep toki repair, a command.
-		return tr.String("bundle contains corrupt native-locale messages — run `toki repair` "+
-			"({# corrupt native-locale entries})", bundleCorrupt.Corrupt)
+		return tr.String(
+			"bundle contains corrupt native-locale messages — run `toki repair` "+
+				"({# corrupt native-locale entries})", bundleCorrupt.Corrupt)
 	case errors.As(err, &localeMismatch):
 		// Keep -l, a flag, and DefaultLocale, a Go constant. The placeholders
 		// are the locale of the flag, the default locale of the bundle and the

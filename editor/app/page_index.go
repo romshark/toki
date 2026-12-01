@@ -43,7 +43,8 @@ func (p PageIndex) GET(
 		return nil, datapages.Redirect{URL: href.PageProjectDir()}, nil, nil
 	}
 
-	return template.PageDashboard(tr, p.App.buildDashboardStats()), redirect, docAttrs, nil
+	stats := p.App.buildDashboardStats()
+	return template.PageDashboard(tr, stats), redirect, docAttrs, nil
 }
 
 func (p PageIndex) StreamOpen(r *http.Request, state datapages.State[StateLang]) error {

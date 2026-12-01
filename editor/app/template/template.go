@@ -86,13 +86,15 @@ func sectionTogglePayload(key string) string {
 // tiksSectionToggle is the action that collapsible section key of the TIKs
 // page calls when the user opens or closes it.
 func tiksSectionToggle(key string) string {
-	return action.PageTIKs.SetSectionOpen.POST(action.WithPayload(sectionTogglePayload(key)))
+	return action.PageTIKs.SetSectionOpen.POST(
+		action.WithPayload(sectionTogglePayload(key)))
 }
 
 // tikSectionToggle is the action that collapsible section key of the page
 // of TIK id calls when the user opens or closes it.
 func tikSectionToggle(id, key string) string {
-	return action.PageTIK.SetSectionOpen.POST(id, action.WithPayload(sectionTogglePayload(key)))
+	return action.PageTIK.SetSectionOpen.POST(id,
+		action.WithPayload(sectionTogglePayload(key)))
 }
 
 // localeOrderItemIDPrefix starts the element id of each item of a sortable
