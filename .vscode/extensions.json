@@ -1,3 +1,10 @@
 {
-  "recommendations": ["bufbuild.vscode-buf"]
+  "recommendations": [
+    "golang.go",
+    "a-h.templ",
+    "starfederation.datastar-vscode",
+    "bufbuild.vscode-buf",
+    "redhat.vscode-yaml",
+    "yzhang.markdown-all-in-one"
+  ]
 }
