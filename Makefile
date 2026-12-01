@@ -4,6 +4,7 @@ GOLANGCI_LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@la
 TEMPL = go run github.com/a-h/templ/cmd/templ@v0.3.1118
 DATAPAGES = go run github.com/romshark/datapages/cmd/datapages@v0.11.8
 DOCPAGES = go run github.com/romshark/docpages/cmd/docpages@v0.4.0
+BUF = go run github.com/bufbuild/buf/cmd/buf@v1.75.0
 # MORPHEUS runs Morpheus at the version go.mod requires.
 MORPHEUS = go run github.com/romshark/morpheus@$$(go list -m -f '{{.Version}}' github.com/romshark/morpheus)
 
@@ -54,6 +55,10 @@ morpheus:
 dev-editor: templ
 	cd editor/js && npm install
 	TEMPL_DEV_MODE_WATCH_ROOT=$(CURDIR) $(DATAPAGES) watch
+
+# proto generates the Go code of the plugin protocol.
+proto:
+	cd plugin/pluginpb && $(BUF) generate
 
 gen-example-large:
 	go run ./cmd/genexamplelarge

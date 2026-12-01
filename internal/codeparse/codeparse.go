@@ -2,6 +2,7 @@ package codeparse
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -9,8 +10,10 @@ import (
 	"go/format"
 	"go/token"
 	"go/types"
+	"io"
 	"iter"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -20,9 +23,12 @@ import (
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/arb"
+	"github.com/romshark/toki/internal/config"
 	"github.com/romshark/toki/internal/log"
+	"github.com/romshark/toki/internal/pluginhost"
 	"github.com/romshark/toki/internal/sync"
 	tikutil "github.com/romshark/toki/internal/tik"
+	"github.com/romshark/toki/plugin/pluginpb"
 
 	"github.com/cespare/xxhash/v2"
 	"github.com/romshark/icumsg"
@@ -154,14 +160,21 @@ type Scan struct {
 	SourceErrors  *sync.Slice[SourceError]
 	Catalogs      *sync.Slice[*Catalog]
 	Domains       *DomainTree // Domain hierarchy discovered during scan.
+
+	// Plugins holds the results of the plugins of the module,
+	// in the order of its project file.
+	Plugins []PluginScan
 }
 
-// Parse parses Go source code and ARB files to produce a Scan.
+// Parse parses Go source code and ARB files to produce a Scan, and runs the plugins
+// of the module, which add the texts of the source code in other languages.
+// The plugins write their logs to pluginStderr.
 // If dir is non-empty, package loading is rooted there instead of the
 // process working directory. Callers should prefer passing dir over
 // using os.Chdir, which is process-global and unsafe in servers.
 func (p *Parser) Parse(
 	env []string, dir, pathPattern, bundlePkgPath string, trimpath bool,
+	pluginStderr io.Writer,
 ) (scan *Scan, err error) {
 	fset := token.NewFileSet()
 
@@ -235,7 +248,8 @@ func (p *Parser) Parse(
 
 	// Trim positions relative to the directory the pattern is rooted in.
 	trimDir := filepath.Join(dir, strings.TrimSuffix(pathPattern, "/..."))
-	filesWithTIKs := p.collectTexts(fset, pkgs, bundleDir, trimDir, trimpath, scan)
+	texts := newTextSet(p.hasher, scan)
+	filesWithTIKs := p.collectTexts(fset, pkgs, bundleDir, trimDir, trimpath, texts)
 
 	// Without a bundle, there's nothing to import.
 	if pkgBundle != nil {
@@ -243,9 +257,82 @@ func (p *Parser) Parse(
 			trimDir, trimpath, scan)
 	}
 
+	project, err := config.ReadProject(dir)
+	if err != nil {
+		return scan, err
+	}
+	for _, plugin := range project.Plugins {
+		if err := plugin.CheckBundle(bundlePkgPath); err != nil {
+			return scan, err
+		}
+		res, err := pluginhost.Analyze(context.Background(), dir, plugin, pluginStderr)
+		if err != nil {
+			return scan, err
+		}
+		scan.Plugins = append(scan.Plugins, p.collectPluginTexts(
+			dir, plugin, res, trimDir, trimpath, texts))
+	}
+
 	p.classifyNativeMessages(scan)
 
 	return scan, nil
+}
+
+// PluginScan is the result of a plugin.
+type PluginScan struct {
+	Plugin config.Plugin
+
+	// ModDir is the absolute path of the module root.
+	ModDir string
+
+	// IDs lists the IDs of the texts of the source code of the plugin, sorted.
+	IDs []string
+}
+
+// collectPluginTexts adds the texts and source errors of res, the result of plugin
+// in the module in modDir, to texts.
+func (p *Parser) collectPluginTexts(
+	modDir string, plugin config.Plugin, res *pluginpb.AnalyzeResponse,
+	trimDir string, trimpath bool, texts *textSet,
+) PluginScan {
+	scan := texts.scan
+	position := func(pos *pluginpb.Position) token.Position {
+		filename := pos.GetFile()
+		if trimpath {
+			filename = mustTrimPath(trimDir, filename)
+		}
+		return token.Position{
+			Filename: filename, Line: int(pos.GetLine()), Column: int(pos.GetColumn()),
+		}
+	}
+	ids := make(map[string]struct{}, len(res.Texts))
+	for _, t := range res.Texts {
+		pos := position(t.Position)
+		tk, err := p.tikParser.Parse(t.Tik)
+		if err != nil {
+			scan.SourceErrors.Append(SourceError{
+				Position: pos, Err: fmt.Errorf("TIK: %w", err),
+			})
+			continue
+		}
+		var domain *Domain
+		if scan.Domains != nil {
+			domain = scan.Domains.ForDir(filepath.Dir(t.Position.GetFile()))
+		}
+		id := texts.add(Text{
+			Position: pos, TIK: tk, Comments: t.Comments, Domain: domain,
+		})
+		if id != "" {
+			ids[id] = struct{}{}
+		}
+	}
+	for _, e := range res.Errors {
+		scan.SourceErrors.Append(SourceError{
+			Position: position(e.Position), Err: errors.New(e.Message),
+		})
+	}
+	scan.FilesTraversed.Add(res.FilesTraversed)
+	return PluginScan{Plugin: plugin, ModDir: modDir, IDs: slices.Sorted(maps.Keys(ids))}
 }
 
 func findBundlePkg(bundleDir string, pkgs []*packages.Package) *packages.Package {
@@ -447,15 +534,76 @@ func PlaceholdersMismatch(tk tik.TIK, msg arb.Message) bool {
 	return len(msg.Placeholders) != n
 }
 
-// collectTexts adds the TIKs of pkgs to scan and returns the files using TIKs.
+// textSet adds texts to a scan. Texts of the same TIK in the same domain
+// share their ID and are added once.
+type textSet struct {
+	hasher     *xxhash.Digest
+	scan       *Scan
+	indexByTIK map[string]int
+}
+
+func newTextSet(hasher *xxhash.Digest, scan *Scan) *textSet {
+	return &textSet{hasher: hasher, scan: scan, indexByTIK: make(map[string]int)}
+}
+
+// add adds t to the scan unless the scan has its ID and returns its ID.
+// It returns "" for a TIK whose ID collides with another one and for a TIK of
+// another domain, which it reports as source errors.
+func (s *textSet) add(t Text) (id string) {
+	scan := s.scan
+	t.IDHash = HashMessage(s.hasher, t.Domain, t.TIK.Raw)
+	_ = scan.TextIndexByID.Access(func(byID map[string]int) error {
+		if existingIdx, ok := byID[t.IDHash]; ok {
+			existing := scan.Texts.At(existingIdx)
+			if existing.TIK.Raw != t.TIK.Raw {
+				scan.SourceErrors.Append(SourceError{
+					Position: t.Position,
+					Err: fmt.Errorf(
+						"%w: %q collides with %q (at %s)",
+						ErrTIKCollision,
+						t.TIK.Raw,
+						existing.TIK.Raw,
+						existing.Position,
+					),
+				})
+				return nil
+			}
+			id = t.IDHash
+			return nil
+		}
+		// Each domain gives the TIK a different ID, but the bundle
+		// looks up translations by TIK and can't tell them apart.
+		if existingIdx, ok := s.indexByTIK[t.TIK.Raw]; ok {
+			existing := scan.Texts.At(existingIdx)
+			scan.SourceErrors.Append(SourceError{
+				Position: t.Position,
+				Err: fmt.Errorf(
+					"%w: %q (also at %s)",
+					ErrTIKInMultipleDomains,
+					t.TIK.Raw,
+					existing.Position,
+				),
+			})
+			return nil
+		}
+		index := scan.Texts.Append(t)
+		byID[t.IDHash] = index
+		s.indexByTIK[t.TIK.Raw] = index
+		id = t.IDHash
+		return nil
+	})
+	return id
+}
+
+// collectTexts adds the TIKs of pkgs to texts and returns the files using TIKs.
 func (p *Parser) collectTexts(
 	fset *token.FileSet, pkgs []*packages.Package,
 	bundleDir, trimDir string, trimpath bool,
-	scan *Scan,
+	texts *textSet,
 ) (filesWithTIKs map[string]struct{}) {
+	scan := texts.scan
 	filesWithTIKs = make(map[string]struct{})
 	seenFiles := make(map[string]struct{})
-	textIndexByTIK := make(map[string]int)
 	for _, pkg := range pkgs {
 		if isPkgBundle(bundleDir, pkg) || isPkgToki(pkg) {
 			continue
@@ -528,53 +676,13 @@ func (p *Parser) collectTexts(
 						posCall.Filename = mustTrimPath(trimDir, posCall.Filename)
 					}
 
-					comments := findLeadingComments(fset, file, call)
-
-					id := HashMessage(p.hasher, fileDomain, tikVal.Raw)
 					log.Verbose(funcType,
 						slog.String("pos", log.FmtPos(posCall)))
-					_ = scan.TextIndexByID.Access(func(s map[string]int) error {
-						if existingIdx, ok := s[id]; ok {
-							existing := scan.Texts.At(existingIdx)
-							if existing.TIK.Raw != tikVal.Raw {
-								scan.SourceErrors.Append(SourceError{
-									Position: posCall,
-									Err: fmt.Errorf(
-										"%w: %q collides with %q (at %s)",
-										ErrTIKCollision,
-										tikVal.Raw,
-										existing.TIK.Raw,
-										existing.Position,
-									),
-								})
-							}
-							return nil
-						}
-						// Each domain gives the TIK a different ID, but the bundle
-						// looks up translations by TIK and can't tell them apart.
-						if existingIdx, ok := textIndexByTIK[tikVal.Raw]; ok {
-							existing := scan.Texts.At(existingIdx)
-							scan.SourceErrors.Append(SourceError{
-								Position: posCall,
-								Err: fmt.Errorf(
-									"%w: %q (also at %s)",
-									ErrTIKInMultipleDomains,
-									tikVal.Raw,
-									existing.Position,
-								),
-							})
-							return nil
-						}
-						index := scan.Texts.Append(Text{
-							Position: posCall,
-							IDHash:   id,
-							TIK:      tikVal,
-							Comments: comments,
-							Domain:   fileDomain,
-						})
-						s[id] = index
-						textIndexByTIK[tikVal.Raw] = index
-						return nil
+					texts.add(Text{
+						Position: posCall,
+						TIK:      tikVal,
+						Comments: findLeadingComments(fset, file, call),
+						Domain:   fileDomain,
 					})
 
 					return true

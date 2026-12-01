@@ -124,13 +124,21 @@ func (g *Generate) Run(
 			)
 			return result
 		}
+
+		// The source code of a plugin imports its bundle, which the plugin
+		// needs before it analyzes the source code.
+		if err := bootstrapPluginBundles(stderr, conf.ModPath, conf.BundlePkgPath,
+			conf.Locale, headTxt); err != nil {
+			result.Err = err
+			return result
+		}
 	}
 
 	parser := codeparse.NewParser(g.hasher, g.tikParser, g.tikICUTranslator)
 
 	// Parse source code and bundle.
 	result.Scan, result.Err = parser.Parse(
-		env, conf.ModPath, ".", conf.BundlePkgPath, conf.TrimPath,
+		env, conf.ModPath, ".", conf.BundlePkgPath, conf.TrimPath, stderr,
 	)
 	if result.Err != nil {
 		result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, result.Err)
@@ -317,6 +325,11 @@ func (g *Generate) Run(
 		}
 
 		if err := writeGoFiles(bundleDir, files); err != nil {
+			result.Err = err
+			return result
+		}
+
+		if err := generatePluginBundles(stderr, scan, headTxt); err != nil {
 			result.Err = err
 			return result
 		}
@@ -661,14 +674,18 @@ func RegenerateBundle(env []string, modDir, bundlePkgPath string) error {
 
 // GenerateBundle generates Go code from the scan data.
 // It reads head.txt from the bundle directory and generates the Go bundle
-// and per-locale catalog files.
+// and per-locale catalog files, and the bundles of the plugins of the scan,
+// which write their logs to the standard error.
 func GenerateBundle(bundlePkgPath string, scan *codeparse.Scan) error {
 	headTxtPath := filepath.Join(bundlePkgPath, "head.txt")
 	var headTxtLines []string
 	if fc, err := os.ReadFile(headTxtPath); err == nil && len(fc) > 0 {
 		headTxtLines = strings.Split(string(fc), "\n")
 	}
-	return generateGoBundle(bundlePkgPath, scan, headTxtLines)
+	if err := generateGoBundle(bundlePkgPath, scan, headTxtLines); err != nil {
+		return err
+	}
+	return generatePluginBundles(os.Stderr, scan, headTxtLines)
 }
 
 // ApplyChangesAndBuild applies in-memory ARB message edits, writes the
@@ -713,7 +730,7 @@ func ApplyChangesAndBuild(
 		tik.NewParser(tik.DefaultConfig),
 		tik.NewICUTranslator(tik.DefaultConfig),
 	)
-	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath, false)
+	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath, false, os.Stderr)
 	if err != nil {
 		return nil, fmt.Errorf("analyzing source: %w", err)
 	}

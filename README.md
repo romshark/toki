@@ -16,6 +16,8 @@ extracts localized texts and generates a localization bundle.
 Package `github.com/romshark/toki` reads the localized texts. The main package
 imports the bundle package, which makes its catalogs available to package `toki`.
 `toki edit` opens a desktop editor app for comfortable manual translation editing.
+[Plugins](docs/2-guide/4-plugins.md) add languages other than Go, such as
+[TypeScript](docs/2-guide/5-typescript.md).
 
 ## Documentation
 
@@ -29,6 +31,8 @@ built from [docs/](docs/README.md) with [docpages](https://github.com/romshark/d
 - [Domains](docs/2-guide/1-domains.md)
 - [Bundle files](docs/2-guide/2-bundle-files.md)
 - [AI coding agents](docs/2-guide/3-ai-agents.md)
+- [Plugins](docs/2-guide/4-plugins.md)
+- [TypeScript](docs/2-guide/5-typescript.md)
 - [CLI](docs/3-reference/1-cli.md)
 - [TIK cheatsheet](https://romshark.github.io/tik/cheatsheet/)
 - [TIK specification](https://github.com/romshark/tik/blob/main/SPECIFICATION.md)

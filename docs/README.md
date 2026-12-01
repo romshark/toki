@@ -15,6 +15,8 @@ Toki is an i18n framework for Go and a Textual Internationalization Key ([TIK](h
 
 `toki edit` opens a desktop editor app for comfortable manual translation editing.
 
+[Plugins](2-guide/4-plugins.md) add languages other than Go, such as [TypeScript](2-guide/5-typescript.md), whose texts share the catalogs of the Go code.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/editor-dark.webp">
   <img src="img/editor-light.webp" alt="The messages page of the Toki editor: the English, Ukrainian and Japanese messages of each TIK side by side, with the domains, locales and filters in the sidebar">

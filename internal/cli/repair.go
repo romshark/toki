@@ -85,7 +85,7 @@ func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 	// can't know it until we parse once, so we do a best-effort parse
 	// first; if it fails because the generated bundle is broken, fall
 	// back to cleaning blindly with the default language tag guess.
-	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath, false)
+	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath, false, os.Stderr)
 	if err != nil {
 		return 0, fmt.Errorf("analyzing source: %w", err)
 	}

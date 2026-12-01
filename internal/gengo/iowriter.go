@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/romshark/toki/internal/icu"
+
 	"github.com/romshark/icumsg"
 )
 
@@ -21,7 +23,7 @@ func (w *Writer) writeFunc(id, icuMsg string, tokens []icumsg.Token) {
 	w.printf("%s: func(w io.Writer, args ...any) (written int, err error) {\n", id)
 	endIndex := len(w.t)
 	if s := w.literalConcat(endIndex); s != "" {
-		w.printf("return wrs(w, %q)\n", unescapeICULiteral(s))
+		w.printf("return wrs(w, %q)\n", icu.UnescapeLiteral(s))
 	} else if endIndex == 0 {
 		// No tokens but non-empty message. Write raw ICU as literal.
 		w.printf("return wrs(w, %q)\n", icuMsg)
@@ -36,7 +38,7 @@ func (w *Writer) writeFunc(id, icuMsg string, tokens []icumsg.Token) {
 func (w *Writer) writeExpr(endIndex int) {
 	if s := w.literalConcat(endIndex); s != "" {
 		w.println("_ = args")
-		w.printf("n, err = wrs(w, %q);\n", unescapeICULiteral(s))
+		w.printf("n, err = wrs(w, %q);\n", icu.UnescapeLiteral(s))
 		w.println("if err != nil {return written, err}; written += n;")
 		return
 	}
@@ -45,7 +47,7 @@ func (w *Writer) writeExpr(endIndex int) {
 		t := w.t[w.i]
 		switch t.Type {
 		case icumsg.TokenTypeLiteral:
-			w.printf("n, err = wrs(w, %q)\n", unescapeICULiteral(t.String(w.m, w.t)))
+			w.printf("n, err = wrs(w, %q)\n", icu.UnescapeLiteral(t.String(w.m, w.t)))
 			w.println("if err != nil {return written, err}; written += n;")
 			w.i++ // Advance.
 		case icumsg.TokenTypeSimpleArg:
@@ -66,13 +68,13 @@ func (w *Writer) writeExpr(endIndex int) {
 
 func (w *Writer) writeSimpleArg() {
 	argNameToken := w.t[w.i+1].String(w.m, w.t)
-	arg, err := parseArgName(argNameToken)
+	arg, err := icu.ParseArgName(argNameToken)
 	if err != nil {
 		// This should never happen because argument names are checked
 		// before the Go bundle code is generated.
 		panic(err)
 	}
-	if w.i+2 >= len(w.t) || !isTokenArgType(w.t[w.i+2].Type) {
+	if w.i+2 >= len(w.t) || !icu.IsArgType(w.t[w.i+2].Type) {
 		// No argument type.
 		w.printf("{s, _ := sv(args[%d]); n, err = wrs(w, s)};\n", arg.Index)
 		w.println("if err != nil {return written, err}; written += n;")
@@ -125,7 +127,7 @@ func (w *Writer) writeSimpleArg() {
 	}
 
 	tokStyle := w.t[w.i+3]
-	if !isTokenArgStyle(tokStyle.Type) {
+	if !icu.IsArgStyle(tokStyle.Type) {
 		// Argument type only.
 		w.i += 3
 		w.printf("n, err = wrs(w, args[%d].(string));\n", arg.Index)
@@ -185,7 +187,7 @@ func (w *Writer) writeArgTime(argIndex int) {
 func (w *Writer) writePlural(ordinal bool) {
 	t := w.t[w.i]
 	argNameToken := w.t[w.i+1].String(w.m, w.t)
-	argIndex, err := parseArgName(argNameToken)
+	argIndex, err := icu.ParseArgName(argNameToken)
 	if err != nil {
 		panic(err)
 	}
@@ -292,7 +294,7 @@ func (w *Writer) writePlural(ordinal bool) {
 	w.i = t.IndexEnd + 1 // Skip the whole block.
 }
 
-func (w *Writer) writePluralOption(arg argName, offset uint64) {
+func (w *Writer) writePluralOption(arg icu.ArgName, offset uint64) {
 	indexEnd := w.t[w.i].IndexEnd
 	defer func() { w.i = indexEnd + 1 }()
 	w.i++
@@ -300,7 +302,7 @@ func (w *Writer) writePluralOption(arg argName, offset uint64) {
 		t := w.t[w.i]
 		switch t.Type {
 		case icumsg.TokenTypeLiteral:
-			for s, numberSign := range iterLiteralParts(t.String(w.m, w.t), true) {
+			for s, numberSign := range icu.LiteralParts(t.String(w.m, w.t), true) {
 				if numberSign {
 					if offset != 0 {
 						w.printf(
@@ -338,7 +340,7 @@ func (w *Writer) writePluralOption(arg argName, offset uint64) {
 func (w *Writer) writeSelect() {
 	t := w.t[w.i]
 	argNameToken := w.t[w.i+1].String(w.m, w.t)
-	argIndex, err := parseArgName(argNameToken)
+	argIndex, err := icu.ParseArgName(argNameToken)
 	if err != nil {
 		panic(err)
 	}

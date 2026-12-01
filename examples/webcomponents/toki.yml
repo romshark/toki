@@ -1,0 +1,9 @@
+# The plugins that find the TIKs of the source code in languages other than Go.
+plugins:
+  - name: typescript
+    # The directory of tsconfig.json.
+    source: web
+    # The bundle that the web components import.
+    bundle: web/src/tokibundle
+    # Runs the plugin of the version that go.mod requires.
+    command: [go, tool, toki-plugin-typescript]

@@ -34,6 +34,8 @@ toki <command> [flags]
 
 Every TIK in the module goes into the bundle package that `-b` names. Each main package that uses TIKs, in its own files or through the packages it imports, must import the bundle package, whose import registers its catalogs. Tests may leave it out. When `toki generate` creates the bundle package, it adds the import to the file that declares `func main` in each main package.
 
+The [plugins](../2-guide/4-plugins.md) that `toki.yml` lists add the TIKs of the source code in other languages, check them and, in `toki generate`, write their bundles.
+
 Toki scans the packages that the current build configuration includes. TIKs in files that build constraints leave out, as a file with `//go:build windows` on macOS, stay unseen, and `toki generate` removes their messages. `GOOS`, `GOARCH` and `GOFLAGS=-tags=…` change what Toki scans.
 
 ## edit
