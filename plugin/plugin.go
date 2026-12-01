@@ -1,6 +1,6 @@
-// Package plugin serves a Toki plugin: a program that adds a language other than
-// Go to Toki. Toki starts the plugin and calls it over the protocol of package
-// [pluginpb], which documents what a plugin does:
+// Package plugin serves a Toki plugin: a program that provides Toki with support
+// for a programming language other than Go. Toki starts the plugin and calls it
+// over the protocol of package [pluginpb], which documents what a plugin does:
 //
 //	func main() {
 //		if err := plugin.Serve(new(server)); err != nil {

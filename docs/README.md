@@ -11,7 +11,7 @@ Toki is an i18n framework built on Textual Internationalization Keys ([TIK](http
 
 `toki generate` finds the TIKs in the source code, checks how the code uses them and keeps the catalogs up to date: [app resource bundle (.arb)](https://github.com/google/app-resource-bundle) files of [ICU messages](https://unicode-org.github.io/icu/userguide/format_parse/messages/). It compiles the catalogs into a bundle for each programming language of the project.
 
-Toki supports Go out of the box and other languages through [plugins](2-guide/4-plugins.md), such as [TypeScript](2-guide/5-typescript.md). All languages share the same catalogs, which gives a text one translation wherever the code uses it.
+Toki supports Go out of the box and other languages through [plugins](3-plugins/1-introduction.md), such as [TypeScript](3-plugins/2-typescript.md). All languages share the same catalogs, which gives a text one translation wherever the code uses it.
 
 `toki edit` opens an editor for translating the catalogs.
 
@@ -55,4 +55,4 @@ tr.t("You had {# messages} at {time-short}.", numberOfMessages, dateTime);
 
 ## Next steps
 
-[Install toki](1-get-started/1-installation.md), follow the [quick start](1-get-started/2-quick-start.md) to internationalize a Go program, then [add languages](1-get-started/3-add-languages.md) to it. To localize TypeScript as well, set up the [TypeScript plugin](2-guide/5-typescript.md).
+[Install toki](1-get-started/1-installation.md), follow the [quick start](1-get-started/2-quick-start.md) to internationalize a Go program, then [add languages](1-get-started/3-add-languages.md) to it. To localize TypeScript as well, set up the [TypeScript plugin](3-plugins/2-typescript.md).

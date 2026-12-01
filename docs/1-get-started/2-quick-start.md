@@ -4,7 +4,7 @@ suggested: true
 
 # Quick start
 
-This guide internationalizes a small Go program. To start with a Go module of your own, skip to [Generate a bundle](#generate-a-bundle) and run the commands in the root of your module. To localize TypeScript, generate the bundle the same way, then set up the [TypeScript plugin](../2-guide/5-typescript.md).
+This guide internationalizes a small Go program. To start with a Go module of your own, skip to [Generate a bundle](#generate-a-bundle) and run the commands in the root of your module. To localize TypeScript, generate the bundle the same way, then set up the [TypeScript plugin](../3-plugins/2-typescript.md).
 
 You need Go 1.27.4 or later. On Linux, check the [requirements of the desktop editor](1-installation.md#the-desktop-editor) first.
 

@@ -17,7 +17,7 @@ toki <command> [flags]
 
 ## generate and lint
 
-`toki generate` finds the TIKs in the source code of the module, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md) and the bundles of the [plugins](../2-guide/4-plugins.md) that `toki.yml` lists. `toki lint` runs the same checks without writing any files.
+`toki generate` finds the TIKs in the source code of the module, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md) and the bundles of the [plugins](../3-plugins/1-introduction.md) that `toki.yml` lists. `toki lint` runs the same checks without writing any files.
 
 | Flag | What it does |
 | --- | --- |

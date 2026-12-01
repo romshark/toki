@@ -14,8 +14,8 @@ key of its translations.
 `toki generate` finds the TIKs in the source code, checks how the code uses them,
 keeps the catalogs up to date and compiles them into a bundle for each
 programming language of the project. Toki supports Go out of the box and other
-languages through [plugins](docs/2-guide/4-plugins.md), such as
-[TypeScript](docs/2-guide/5-typescript.md). All languages share the same
+languages through [plugins](docs/3-plugins/1-introduction.md), such as
+[TypeScript](docs/3-plugins/2-typescript.md). All languages share the same
 catalogs. `toki edit` opens an editor for translating them.
 
 ## Documentation
@@ -30,9 +30,9 @@ built from [docs/](docs/README.md) with [docpages](https://github.com/romshark/d
 - [Domains](docs/2-guide/1-domains.md)
 - [Bundle files](docs/2-guide/2-bundle-files.md)
 - [AI coding agents](docs/2-guide/3-ai-agents.md)
-- [Plugins](docs/2-guide/4-plugins.md)
-- [TypeScript](docs/2-guide/5-typescript.md)
-- [CLI](docs/3-reference/1-cli.md)
+- [Plugins](docs/3-plugins/1-introduction.md)
+  - [TypeScript](docs/3-plugins/2-typescript.md)
+- [CLI](docs/4-reference/1-cli.md)
 - [TIK cheatsheet](https://romshark.github.io/tik/cheatsheet/)
 - [TIK specification](https://github.com/romshark/tik/blob/main/SPECIFICATION.md)
 - [Changelog](CHANGELOG.md)

@@ -12,7 +12,7 @@ The [web components example](https://github.com/romshark/toki/tree/main/examples
    go get -tool github.com/romshark/toki/cmd/toki-plugin-typescript
    ```
 
-2. List the plugin in [`toki.yml`](4-plugins.md#configuration). `source` is the directory of `tsconfig.json`:
+2. List the plugin in [`toki.yml`](1-introduction.md#configuration). `source` is the directory of `tsconfig.json`:
 
    ```yaml title="toki.yml"
    plugins:
