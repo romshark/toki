@@ -207,6 +207,9 @@ func TestGenerateAndRun(t *testing.T) {
 				fmt.Println(r.String("number: {number}", 3.1415912))
 				fmt.Println(r.String("number: {number}", float64(10.1000)))
 				fmt.Println(r.String("number: {number}", float32(123)))
+				fmt.Println(r.String("{number} items", 2.5))
+				fmt.Println(r.String("number and text: {number}{text}", 2.5, "!"))
+				fmt.Println(r.String("{# files weigh {number}}", 2, 2.5))
 
 				fmt.Println(r.String("integer: {integer}", 1024))
 				fmt.Println(r.String("integer: {integer}", byte(42)))
@@ -257,6 +260,9 @@ func TestGenerateAndRun(t *testing.T) {
 		number: 3.1415912
 		number: 10.1
 		number: 123
+		2.5 items
+		number and text: 2.5!
+		2 files weigh 2.5
 		integer: 1024
 		integer: 42
 		integer: 42

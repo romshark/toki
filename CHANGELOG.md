@@ -119,6 +119,7 @@ Run `toki generate` to apply these.
 - Unescape apostrophes in catalog messages like ICU does. "He's here" rendered as "Hes here".
 - Generate valid Go for TIKs that contain a backtick. Generation failed with a formatting error.
 - Render a translation that selects on the gender of a `{name}`, as `{var0_gender, select, ...}`, or on its value. The bundle panicked with "interface conversion: interface {} is tokibundle.String, not string".
+- Generate a `{number}` followed by text, by another placeholder or by the end of an option, as in `{number} items`. `toki generate` panicked with "unsupported number style".
 
 #### `toki version`
 
