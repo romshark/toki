@@ -10,8 +10,8 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageTIKs renders the whole TIKs list page. It is both the GET body and
@@ -20,7 +20,7 @@ import (
 // The URL-synced signals (filter, search, page, page size) are seeded by
 // the query's reflectsignal tags, and the server patches the ones it owns
 // before each morph, which is why the seeds here don't overwrite them.
-func PageTIKs(tr tokibundle.Reader, data DataIndex) templ.Component {
+func PageTIKs(tr toki.Reader, data DataIndex) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

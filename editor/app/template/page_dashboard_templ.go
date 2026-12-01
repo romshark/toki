@@ -12,11 +12,11 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
-func PageDashboard(tr tokibundle.Reader, stats DashboardStats) templ.Component {
+func PageDashboard(tr toki.Reader, stats DashboardStats) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2128,7 +2128,7 @@ func PageDashboard(tr tokibundle.Reader, stats DashboardStats) templ.Component {
 	})
 }
 
-func dashboardDomainCard(tr tokibundle.Reader, d DomainInfo) templ.Component {
+func dashboardDomainCard(tr toki.Reader, d DomainInfo) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

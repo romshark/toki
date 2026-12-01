@@ -2,7 +2,7 @@
 	"@@locale": "de",
 	"@@last_modified": "2025-06-16T00:23:28+02:00",
 	"@@x-generator": "github.com/romshark/toki",
-	"@@x-generator-version": "dev",
+	"@@x-generator-version": "(devel)",
 	"msg40298b0dfa835a18": "Im Ordner {var0} wurde nichts gefunden",
 	"@msg40298b0dfa835a18": {
 		"type": "text"

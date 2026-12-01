@@ -17,7 +17,7 @@ import (
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 
-	"github.com/romshark/toki/internal/tokibundle"
+	"github.com/romshark/toki"
 )
 
 var (
@@ -45,7 +45,7 @@ const MainBundleFileGo = "bundle_gen.go"
 type command struct{ name, synopsis string }
 
 // commands lists the commands for the usage text, described in the language of tr.
-func commands(tr tokibundle.Reader) []command {
+func commands(tr toki.Reader) []command {
 	return []command{
 		// The synopsis of toki generate in the list of commands.
 		{"generate", tr.String("Extract texts from the source code and generate the localization bundle")},
@@ -65,7 +65,7 @@ func commands(tr tokibundle.Reader) []command {
 // Run runs the command of osArgs. It writes its text for the user in the
 // language of tr. The output of -json, which programs read, is English.
 func Run(
-	osArgs, env []string, tr tokibundle.Reader, stderr, stdout io.Writer, now time.Time,
+	osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer, now time.Time,
 ) (result Result, exitCode int) {
 	if len(osArgs) < 2 {
 		printUsage(tr, stderr)
@@ -135,7 +135,7 @@ func isHelp(arg string) bool {
 }
 
 // printUsage prints the usage of toki to w in the language of tr.
-func printUsage(tr tokibundle.Reader, w io.Writer) {
+func printUsage(tr toki.Reader, w io.Writer) {
 	var b strings.Builder
 	// The first line of the usage of toki.
 	b.WriteString(tr.String("Toki is an i18n framework for Go."))
@@ -168,7 +168,7 @@ func newFlagSet(command string) *flag.FlagSet {
 // the error of parsing them. On a help request it prints the usage of the command
 // to stdout in the language of tr and returns [flag.ErrHelp]. It wraps any
 // other error in [ErrInvalidCLIArgs].
-func flagError(tr tokibundle.Reader, fs *flag.FlagSet, stdout io.Writer, err error) error {
+func flagError(tr toki.Reader, fs *flag.FlagSet, stdout io.Writer, err error) error {
 	switch {
 	case err == nil:
 		return nil
@@ -181,7 +181,7 @@ func flagError(tr tokibundle.Reader, fs *flag.FlagSet, stdout io.Writer, err err
 
 // printCommandUsage prints the usage of the command of fs to w in the
 // language of tr.
-func printCommandUsage(tr tokibundle.Reader, w io.Writer, fs *flag.FlagSet) {
+func printCommandUsage(tr toki.Reader, w io.Writer, fs *flag.FlagSet) {
 	var synopsis string
 	for _, c := range commands(tr) {
 		if c.name == fs.Name() {
@@ -208,7 +208,7 @@ func printCommandUsage(tr tokibundle.Reader, w io.Writer, fs *flag.FlagSet) {
 
 // printFlags prints the flags of fs to w as [flag.FlagSet.PrintDefaults] does,
 // in the language of tr.
-func printFlags(tr tokibundle.Reader, w io.Writer, fs *flag.FlagSet) {
+func printFlags(tr toki.Reader, w io.Writer, fs *flag.FlagSet) {
 	var b strings.Builder
 	fs.VisitAll(func(f *flag.Flag) {
 		b.WriteString("  -")

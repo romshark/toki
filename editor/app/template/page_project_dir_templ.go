@@ -14,10 +14,10 @@ import (
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template/strfmt"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // Trigger ids the folder field's Enter chord activates, and the Datastar
@@ -45,7 +45,7 @@ func openProjectClickAttr(numChanges int) templ.Attributes {
 // PageProjectDir renders the whole project-directory page. It is both the
 // GET body and what PageProjectDir.OnUpdated morphs.
 func PageProjectDir(
-	tr tokibundle.Reader,
+	tr toki.Reader,
 	dir string, projectErr ProjectError, repairErr string,
 	numChanges int, numCorrupt int, numMissing int,
 	sourceErrors []SourceError,
@@ -1145,7 +1145,7 @@ func componentProjectDirAlert(variant neo.AlertVariant, icon templ.Component) te
 
 // componentOpenProjectLabel swaps the button label for a spinner while
 // the open request is in flight.
-func componentOpenProjectLabel(tr tokibundle.Reader, idle string) templ.Component {
+func componentOpenProjectLabel(tr toki.Reader, idle string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

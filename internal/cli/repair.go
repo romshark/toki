@@ -12,12 +12,12 @@ import (
 	"github.com/romshark/icumsg"
 	"github.com/romshark/tik/tik-go"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/bundlerepair"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/config"
 	"github.com/romshark/toki/internal/log"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // Repair implements the command `toki repair`.
@@ -29,7 +29,7 @@ import (
 type Repair struct{}
 
 // Run runs the command of osArgs, logging in the language of tr.
-func (e *Repair) Run(osArgs, env []string, tr tokibundle.Reader, stderr, stdout io.Writer) error {
+func (e *Repair) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer) error {
 	fs := newFlagSet("repair")
 	// The usage of a flag.
 	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(

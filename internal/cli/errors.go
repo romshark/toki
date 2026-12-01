@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/config"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // UnknownCommandError is the error of a command that toki doesn't have.
@@ -45,7 +45,7 @@ func (e *LocaleMismatchError) Error() string {
 // errorText describes err in the language of tr. It translates the errors
 // of the command line, and leaves the details that the errors of other
 // layers add in English.
-func errorText(tr tokibundle.Reader, err error) string {
+func errorText(tr toki.Reader, err error) string {
 	var (
 		unknownCommand *UnknownCommandError
 		bundleCorrupt  *BundleCorruptError

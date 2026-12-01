@@ -20,6 +20,7 @@ import (
 	"github.com/romshark/datapages"
 	"github.com/romshark/icumsg"
 	"github.com/romshark/tik/tik-go"
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
 	"github.com/romshark/toki/editor/indexdb"
@@ -27,7 +28,6 @@ import (
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/icu"
 	tikutil "github.com/romshark/toki/internal/tik"
-	"github.com/romshark/toki/internal/tokibundle"
 	"golang.org/x/text/language"
 )
 
@@ -143,7 +143,7 @@ type App struct {
 	// the terminal that started it, unless the user picks another language.
 	// Set by `toki edit` before it serves. Nil in server mode, where the
 	// languages each browser accepts decide.
-	SystemReader tokibundle.Reader
+	SystemReader toki.Reader
 
 	// Version is the Toki version string. Set by editor.Setup.
 	Version string

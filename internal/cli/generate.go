@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/romshark/toki"
 	editorapp "github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/internal/agentskills"
 	"github.com/romshark/toki/internal/arb"
@@ -25,7 +26,6 @@ import (
 	"github.com/romshark/toki/internal/log"
 	"github.com/romshark/toki/internal/sync"
 	tikutil "github.com/romshark/toki/internal/tik"
-	"github.com/romshark/toki/internal/tokibundle"
 
 	"github.com/cespare/xxhash/v2"
 	"github.com/romshark/icumsg"
@@ -44,7 +44,7 @@ type Generate struct {
 
 // Run runs the command of osArgs, logging in the language of tr.
 func (g *Generate) Run(
-	osArgs, env []string, tr tokibundle.Reader, lintOnly bool,
+	osArgs, env []string, tr toki.Reader, lintOnly bool,
 	stderr, stdout io.Writer, now time.Time,
 ) (result Result) {
 	result.Start = now
@@ -107,12 +107,14 @@ func (g *Generate) Run(
 			}
 
 			scan := codeparse.NewScan(conf.Locale, Version)
-			// Need to generate an empty bundle package first.
-			// Otherwise if the bundle existed and was imported before, later got removed
-			// and then toki generate was rerun it will first generate an incorrect bundle
-			// codeparse will be missing method receiver type information on first scan.
+			// Create the empty bundle and import it in the main packages
+			// before loading them.
 			if err := generateGoBundle(bundleDir, scan, headTxt); err != nil {
 				result.Err = err
+				return result
+			}
+			if err := importBundle(tr, env, conf); err != nil {
+				result.Err = fmt.Errorf("importing the bundle package: %w", err)
 				return result
 			}
 		} else if err != nil {
@@ -388,7 +390,7 @@ func deleteAllTokiGeneratedFiles(dir string) error {
 
 // writeARBFiles writes the .arb files of catalogs, logging in the language of tr.
 func writeARBFiles(
-	tr tokibundle.Reader, bundlePkgPath string, catalogs *sync.Slice[*codeparse.Catalog],
+	tr toki.Reader, bundlePkgPath string, catalogs *sync.Slice[*codeparse.Catalog],
 ) error {
 	for catalog := range catalogs.SeqRead() {
 		locale := catalog.ARB.Locale
@@ -424,7 +426,7 @@ func writeARBFiles(
 // writeMissingARBFilesAndUpdateCatalogs writes a catalog for each locale of
 // translations that has none, logging in the language of tr.
 func writeMissingARBFilesAndUpdateCatalogs(
-	tr tokibundle.Reader, now time.Time, bundlePkgPath string, defaultLocale language.Tag,
+	tr toki.Reader, now time.Time, bundlePkgPath string, defaultLocale language.Tag,
 	translations []language.Tag, nativeARB *arb.File,
 	catalogs *sync.Slice[*codeparse.Catalog],
 ) error {
@@ -547,7 +549,7 @@ func readModulePath(modDir string) (string, error) {
 // writeAgentSkills writes the skills for AI coding agents into the module
 // and logs the files it changed in the language of tr.
 func writeAgentSkills(
-	tr tokibundle.Reader, conf *config.ConfigGenerate, defaultLocale language.Tag,
+	tr toki.Reader, conf *config.ConfigGenerate, defaultLocale language.Tag,
 ) error {
 	modulePath, err := readModulePath(conf.ModPath)
 	if err != nil {
@@ -573,9 +575,33 @@ func writeAgentSkills(
 	return err
 }
 
+// importBundle adds the bundle import to the main packages,
+// logging each changed file in the language of tr.
+func importBundle(tr toki.Reader, env []string, conf *config.ConfigGenerate) error {
+	modDir, err := filepath.Abs(conf.ModPath)
+	if err != nil {
+		return err
+	}
+	modulePath, err := readModulePath(modDir)
+	if err != nil {
+		return err
+	}
+	bundlePath := path.Join(modulePath, filepath.ToSlash(conf.BundlePkgPath))
+	changed, err := addBundleImport(env, modDir, bundlePath)
+	for _, f := range changed {
+		if rel, err := filepath.Rel(modDir, f); err == nil {
+			f = rel
+		}
+		// Log message about a main package whose file toki generate gave the
+		// import of the bundle package.
+		log.Info(tr.String("added the bundle package import"), slog.String("file", f))
+	}
+	return err
+}
+
 // prepareBundlePackageDir creates the directory of the bundle package,
 // logging in the language of tr.
-func prepareBundlePackageDir(tr tokibundle.Reader, bundlePkgPath string) error {
+func prepareBundlePackageDir(tr toki.Reader, bundlePkgPath string) error {
 	if _, err := os.Stat(bundlePkgPath); errors.Is(err, os.ErrNotExist) {
 		// Verbose log message.
 		log.Verbose(tr.String("create new bundle package"), slog.String("path", bundlePkgPath))
@@ -625,7 +651,7 @@ func RegenerateBundle(env []string, modDir, bundlePkgPath string) error {
 		"toki", "generate", "-m", modDir, "-b", bundlePkgPath, "-q", "-ai-skills=false",
 	}
 	// The run writes nothing: its error goes to the editor.
-	r := g.Run(osArgs, env, tokibundle.Default(), false, io.Discard, io.Discard, time.Now())
+	r := g.Run(osArgs, env, toki.Default(), false, io.Discard, io.Discard, time.Now())
 	return r.Err
 }
 
@@ -803,7 +829,7 @@ func writeGoFiles(bundlePkgPath string, files []goFile) error {
 // readOrCreateHeadTxt reads the head.txt file if it exists, otherwise creates it.
 // It logs in the language of tr.
 func readOrCreateHeadTxt(
-	tr tokibundle.Reader, bundleDir string, createIfNotExist bool,
+	tr toki.Reader, bundleDir string, createIfNotExist bool,
 ) ([]string, error) {
 	headFilePath := filepath.Join(bundleDir, "head.txt")
 	if fc, err := os.ReadFile(headFilePath); errors.Is(err, os.ErrNotExist) {

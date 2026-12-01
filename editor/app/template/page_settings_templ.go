@@ -15,10 +15,10 @@ import (
 	"github.com/romshark/morpheus/neo"
 	"golang.org/x/text/language"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template/strfmt"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // FontOption describes a selectable font in the settings page.
@@ -61,7 +61,7 @@ type DataSettingsPreview struct {
 	ServerURL string
 }
 
-func PageSettings(tr tokibundle.Reader, version string, data DataSettingsPreview) templ.Component {
+func PageSettings(tr toki.Reader, version string, data DataSettingsPreview) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -471,7 +471,7 @@ func PageSettings(tr tokibundle.Reader, version string, data DataSettingsPreview
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
-							for _, t := range tokibundle.Locales() {
+							for t := range toki.Locales() {
 								templ_7745c5c3_Var23 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 									templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 									templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)

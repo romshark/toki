@@ -7,9 +7,9 @@ import (
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // Breadcrumb represents a single breadcrumb entry. It aliases the
@@ -20,7 +20,7 @@ type Breadcrumb = neo.BreadcrumbItem
 // sidebarContent renders the sidebar's scrollable middle region.
 // Morpheus requires it to be a direct child of <neo-sidebar>, next to the
 // header and footer slots.
-templ sidebarContent(tr tokibundle.Reader, data DataIndex) {
+templ sidebarContent(tr toki.Reader, data DataIndex) {
 	<nav
 		{ neo.SidebarContent()... }
 		id="sidebar-content"
@@ -207,7 +207,7 @@ templ componentSidebarSection(key, title string, closed map[string]bool, toggle 
 
 // componentSidebarFooter renders the sidebar's project-directory link.
 // It sits in Morpheus's footer slot, a direct child of <neo-sidebar>.
-templ componentSidebarFooter(tr tokibundle.Reader, dir string) {
+templ componentSidebarFooter(tr toki.Reader, dir string) {
 	@neo.SidebarFooter() {
 		@neo.LinkAttrs(
 			neo.LinkOpts{
@@ -230,7 +230,7 @@ templ componentSidebarFooter(tr tokibundle.Reader, dir string) {
 // TiksContentList renders the current page of TIKs surrounded by a
 // pagination bar at the top and bottom. The whole list is morphed in
 // place on page or page-size change.
-templ TiksContentList(tr tokibundle.Reader, data DataIndex) {
+templ TiksContentList(tr toki.Reader, data DataIndex) {
 	<div id="tiks-list" class="contents">
 		if data.TotalFiltered == 0 {
 			<div class="no-results">
@@ -256,7 +256,7 @@ templ TiksContentList(tr tokibundle.Reader, data DataIndex) {
 // componentPaginationBar groups the per-page selector and the
 // pagination nav into a single bar rendered above and below the list.
 // position is "top" or "bottom" — used purely to keep ids unique.
-templ componentPaginationBar(tr tokibundle.Reader, data DataIndex, position string) {
+templ componentPaginationBar(tr toki.Reader, data DataIndex, position string) {
 	@neo.LayoutAttrs(
 		neo.LayoutOpts{
 			Wrap:           neo.Set(neo.Wrap),
@@ -276,7 +276,7 @@ templ componentPaginationBar(tr tokibundle.Reader, data DataIndex, position stri
 // POST to /tiks/set-page-size/. The control reports selection only via
 // neo-select-change, so $pagesize is assigned from the event detail
 // (coerced back to a number, since the signal is an int server-side).
-templ componentPageSizeSelector(tr tokibundle.Reader, data DataIndex, position string) {
+templ componentPageSizeSelector(tr toki.Reader, data DataIndex, position string) {
 	<label class="pagination-page-size">
 		<span>{ tr.String("Per page") }</span>
 		@neo.SelectAttrs(
@@ -300,7 +300,7 @@ templ componentPageSizeSelector(tr tokibundle.Reader, data DataIndex, position s
 
 // componentPaginationStatus shows the current item range out of total.
 // TiksContentList renders it only when the filter leaves TIKs.
-templ componentPaginationStatus(tr tokibundle.Reader, data DataIndex) {
+templ componentPaginationStatus(tr toki.Reader, data DataIndex) {
 	{{ first := data.PageIdx*data.PageSize + 1 }}
 	{{ last := first + len(data.TIKs) - 1 }}
 	<span class="pagination-status">
@@ -314,7 +314,7 @@ templ componentPaginationStatus(tr tokibundle.Reader, data DataIndex) {
 // and re-measures its own chip structure (prev / boundary / window /
 // boundary / next), so the page window and ellipsis collapsing are the
 // component's job rather than the server's.
-templ componentPagination(tr tokibundle.Reader, data DataIndex) {
+templ componentPagination(tr toki.Reader, data DataIndex) {
 	{{ totalPages := data.TotalPages() }}
 	if totalPages > 1 {
 		@neo.PaginationAttrs(
@@ -349,7 +349,7 @@ templ componentPagination(tr tokibundle.Reader, data DataIndex) {
 
 // TikSectionFull renders the full TIK card with ICU messages and editors.
 // Its id lets a morph match the card across patches.
-templ TikSectionFull(tr tokibundle.Reader, tik TIK) {
+templ TikSectionFull(tr toki.Reader, tik TIK) {
 	@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{
 		"id": fmt.Sprintf("tik-%s", tik.ID),
 	}) {

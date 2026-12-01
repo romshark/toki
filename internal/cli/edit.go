@@ -8,10 +8,10 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor"
 	"github.com/romshark/toki/internal/config"
 	"github.com/romshark/toki/internal/log"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // ErrDesktopUnavailable is the error of `toki edit` without -server in a
@@ -28,7 +28,7 @@ type Edit struct{}
 // Run runs the command of osArgs, logging in the language of tr. The desktop
 // app speaks it too, unless the user picks another language.
 func (e *Edit) Run(
-	osArgs, env []string, tr tokibundle.Reader, stderr, stdout io.Writer,
+	osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer,
 ) error {
 	fs := newFlagSet("edit")
 	// The usage of a flag.

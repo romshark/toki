@@ -3,11 +3,11 @@ package template
 import (
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
-templ PageDashboard(tr tokibundle.Reader, stats DashboardStats) {
+templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 	@page("page-dashboard", nil) {
 		@componentSidebar(tr.String("Dashboard navigation")) {
 			@componentSidebarHeader(tr, stats.IsHybrid)
@@ -367,7 +367,7 @@ templ PageDashboard(tr tokibundle.Reader, stats DashboardStats) {
 	}
 }
 
-templ dashboardDomainCard(tr tokibundle.Reader, d DomainInfo) {
+templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 	@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"class": "domain-card"}) {
 		@neo.CardHeader() {
 			@neo.CardTitle() {

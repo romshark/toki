@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
 
+	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
 	"github.com/romshark/toki/internal/uilang"
 )
 

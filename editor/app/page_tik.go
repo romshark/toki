@@ -5,9 +5,9 @@ import (
 
 	"github.com/romshark/datapages"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageTIK is /tik/{id}
@@ -22,7 +22,7 @@ type StateTIK struct {
 	// TIKID is the TIK the tab shows, taken from the page URL.
 	TIKID string
 	// Reader renders the text of the tab.
-	Reader tokibundle.Reader
+	Reader toki.Reader
 }
 
 func (p PageTIK) GET(

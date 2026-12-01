@@ -13,19 +13,19 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/icu"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // fmtInt formats n for the language of tr, as 10,000 in English.
-func fmtInt(tr tokibundle.Reader, n int) string {
+func fmtInt(tr toki.Reader, n int) string {
 	return tr.Translator().FmtNumber(float64(n), 0)
 }
 
 // fmtPercent formats ratio, from 0 to 1, as a percentage for the language of
 // tr, with up to 2 decimals and no trailing zeros, as 12.5% in English. A
 // positive ratio too small for 2 decimals shows as <0.01%.
-func fmtPercent(tr tokibundle.Reader, ratio float64) string {
+func fmtPercent(tr toki.Reader, ratio float64) string {
 	pct := ratio * 100
 	if pct > 0 && pct < 0.01 {
 		return "<" + tr.Translator().FmtPercent(0.01, 2)
@@ -36,7 +36,7 @@ func fmtPercent(tr tokibundle.Reader, ratio float64) string {
 }
 
 // FmtDuration formats d for the language of tr.
-func FmtDuration(tr tokibundle.Reader, d time.Duration) string {
+func FmtDuration(tr toki.Reader, d time.Duration) string {
 	if d < time.Second {
 		// A duration in milliseconds, as 250 ms.
 		return tr.String("{text} ms", tr.Translator().FmtNumber(float64(d.Milliseconds()), 0))
@@ -47,7 +47,7 @@ func FmtDuration(tr tokibundle.Reader, d time.Duration) string {
 
 // localeName names locale in the language of tr, as German for de in
 // English. It returns "" when it knows no name.
-func localeName(tr tokibundle.Reader, locale string) string {
+func localeName(tr toki.Reader, locale string) string {
 	tag, err := language.Parse(locale)
 	if err != nil {
 		return ""
@@ -61,7 +61,7 @@ func localeName(tr tokibundle.Reader, locale string) string {
 
 // systemLangLabel labels the option of the language picker that follows
 // the system, which picks language t.
-func systemLangLabel(tr tokibundle.Reader, t language.Tag) string {
+func systemLangLabel(tr toki.Reader, t language.Tag) string {
 	// The option of the language picker that follows the language of the browser,
 	// or of the terminal in the desktop app. The placeholder names
 	// that language in itself, as Deutsch, as the other options do.
@@ -85,7 +85,7 @@ func capitalize(s string) string {
 }
 
 // notFoundText is the text of [PageNotFound].
-func notFoundText(tr tokibundle.Reader) string {
+func notFoundText(tr toki.Reader) string {
 	// The page for a URL that doesn't exist shows this text as if it were an
 	// ICU message. The placeholders show {name} and {text} as they are, as
 	// placeholders that nothing fills. Keep the line breaks.
@@ -103,7 +103,7 @@ type ICUError struct {
 }
 
 // icuErrorText describes e in the language of tr.
-func icuErrorText(tr tokibundle.Reader, e *ICUError) string {
+func icuErrorText(tr toki.Reader, e *ICUError) string {
 	switch {
 	case errors.Is(e.Err, icumsg.ErrUnclosedQuote):
 		// ICU syntax error. The placeholder is the byte index of the error.
@@ -155,7 +155,7 @@ func icuErrorText(tr tokibundle.Reader, e *ICUError) string {
 }
 
 // problemText describes problem p of an ICU message in the language of tr.
-func problemText(tr tokibundle.Reader, p icu.Problem) string {
+func problemText(tr toki.Reader, p icu.Problem) string {
 	if p.Invalid != "" {
 		// Note under an ICU message editor. The first placeholder is the name of
 		// an ICU argument, the second the name of a select option.
@@ -221,7 +221,7 @@ func (e ProjectError) Error() string {
 }
 
 // projectErrorText describes e in the language of tr.
-func projectErrorText(tr tokibundle.Reader, e ProjectError) string {
+func projectErrorText(tr toki.Reader, e ProjectError) string {
 	switch e.Kind {
 	case ProjectErrorNoDir:
 		return tr.String("No project folder selected.")

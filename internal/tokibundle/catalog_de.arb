@@ -266,6 +266,11 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
+	"msg4bbd1aeb3af9d642": "Import des Bundle-Pakets hinzugefügt",
+	"@msg4bbd1aeb3af9d642": {
+		"description": "Log message about a main package whose file toki generate gave the import of the bundle package.",
+		"type": "text"
+	},
 	"msg4d6c5cf2b3db4a32": "Projekt öffnen",
 	"@msg4d6c5cf2b3db4a32": {
 		"type": "text"

@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"text/template"
 )
@@ -54,9 +53,6 @@ type Project struct {
 	// It's empty for a build that isn't a release.
 	Version string
 }
-
-// BundlePkg returns the name of the bundle package.
-func (p Project) BundlePkg() string { return path.Base(p.BundleDir) }
 
 // Write writes the skills for p into every directory of dirs in moduleDir.
 // It returns the files whose content it changed, relative to moduleDir.

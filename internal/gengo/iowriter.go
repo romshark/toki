@@ -88,7 +88,7 @@ func (w *Writer) writeSimpleArg() {
 				switch s := w.t[w.i+3].String(w.m, w.t); s {
 				case "::currency/auto":
 					w.println("{")
-					w.printf("c := args[%d].(Currency);\n", arg.Index)
+					w.printf("c := args[%d].(toki.Currency);\n", arg.Index)
 					w.printf("s := %s.FmtCurrency(c.Amount, 2, c.Type);\n",
 						w.translatorVar)
 					w.println("n, err = wrs(w, s);")

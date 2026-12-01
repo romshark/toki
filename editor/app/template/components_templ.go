@@ -15,9 +15,9 @@ import (
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // resolvedThemeExpr returns a JS expression that evaluates to "dark" or "light"
@@ -117,7 +117,7 @@ func componentPageCardTitle() templ.Component {
 }
 
 // --- Navbar ---
-func componentNavbarBuildBtn(tr tokibundle.Reader, totalChanges int, canApplyChanges bool) templ.Component {
+func componentNavbarBuildBtn(tr toki.Reader, totalChanges int, canApplyChanges bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -210,7 +210,7 @@ func componentNavbarBuildBtn(tr tokibundle.Reader, totalChanges int, canApplyCha
 	})
 }
 
-func componentNavbarCore(tr tokibundle.Reader, breadcrumbs []Breadcrumb) templ.Component {
+func componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -624,7 +624,7 @@ func componentNavbarCore(tr tokibundle.Reader, breadcrumbs []Breadcrumb) templ.C
 }
 
 func componentNavbar(
-	tr tokibundle.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
+	tr toki.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
 ) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -690,7 +690,7 @@ func componentNavbar(
 // mod+K opens the search from anywhere on the page. userAgent is as in
 // [DataIndex.UserAgent].
 func componentNavbarSearch(
-	tr tokibundle.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
+	tr toki.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
 	userAgent string,
 ) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -1325,7 +1325,7 @@ func componentLocaleSortableItem(locale string) templ.Component {
 	})
 }
 
-func componentSidebarHeader(tr tokibundle.Reader, isHybrid bool) templ.Component {
+func componentSidebarHeader(tr toki.Reader, isHybrid bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1494,7 +1494,7 @@ func componentSidebarHeader(tr tokibundle.Reader, isHybrid bool) templ.Component
 // componentFilterRadio renders one row of the filter <neo-radio-group>.
 // The wrapping <label> is what makes a click anywhere on the row select
 // the radio — the same pattern <neo-switch> uses.
-func componentFilterRadio(tr tokibundle.Reader, value, label string, count int) templ.Component {
+func componentFilterRadio(tr toki.Reader, value, label string, count int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1576,7 +1576,7 @@ func componentFilterRadio(tr tokibundle.Reader, value, label string, count int) 
 // componentICUMessageStatusButtons renders the status of an ICU message as
 // icon buttons, each opening a popover that explains what it means. The
 // labels match the sidebar filters that count the same states.
-func componentICUMessageStatusButtons(tr tokibundle.Reader, msg *ICUMessage) templ.Component {
+func componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2021,7 +2021,7 @@ func componentStatusButton(
 // carries the data-on:toki-change handler of an editable message: each
 // page passes its own set action, which reports the editing tab.
 func componentICUMessageForm(
-	tr tokibundle.Reader, tikID string, msg *ICUMessage, showLabel bool, onChange templ.Attributes,
+	tr toki.Reader, tikID string, msg *ICUMessage, showLabel bool, onChange templ.Attributes,
 ) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2505,7 +2505,7 @@ func componentAlertDanger() templ.Component {
 }
 
 // --- Modals ---
-func componentEditorModals(tr tokibundle.Reader) templ.Component {
+func componentEditorModals(tr toki.Reader) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2530,7 +2530,7 @@ func componentEditorModals(tr tokibundle.Reader) templ.Component {
 	})
 }
 
-func componentResetModal(tr tokibundle.Reader) templ.Component {
+func componentResetModal(tr toki.Reader) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2745,7 +2745,7 @@ func componentResetModal(tr tokibundle.Reader) templ.Component {
 // componentCopy renders a copy-to-clipboard button. Morpheus's
 // <neo-clipcopy> owns the clipboard write and the transient `copied`
 // state, so each instance stays independently scoped without signals.
-func componentCopy(tr tokibundle.Reader, text string) templ.Component {
+func componentCopy(tr toki.Reader, text string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -3168,7 +3168,7 @@ func componentFontSectionControls() templ.Component {
 // the font being offered, while the font's name sits underneath it in the
 // interface font so the list stays readable whatever the sample looks like.
 func componentFontPicker(
-	tr tokibundle.Reader, signalName, label, currentValue string, fonts []FontOption,
+	tr toki.Reader, signalName, label, currentValue string, fonts []FontOption,
 ) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -3389,7 +3389,7 @@ func componentFontSample(f FontOption) templ.Component {
 // mirroring componentFontPicker: the sample is set at the size being
 // offered, with the step's name underneath it at the interface size.
 func componentFontSizePicker(
-	tr tokibundle.Reader, signalName, label, currentValue string, sizes []FontSizeOption,
+	tr toki.Reader, signalName, label, currentValue string, sizes []FontSizeOption,
 ) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -3682,7 +3682,7 @@ func componentFontSizeSample(sz FontSizeOption) templ.Component {
 }
 
 // --- Dashboard ---
-func componentCompletenessBar(tr tokibundle.Reader, completeness float64) templ.Component {
+func componentCompletenessBar(tr toki.Reader, completeness float64) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

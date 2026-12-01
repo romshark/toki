@@ -6,10 +6,10 @@ import (
 	"github.com/romshark/morpheus/neo"
 	"golang.org/x/text/language"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template/strfmt"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // FontOption describes a selectable font in the settings page.
@@ -52,7 +52,7 @@ type DataSettingsPreview struct {
 	ServerURL string
 }
 
-templ PageSettings(tr tokibundle.Reader, version string, data DataSettingsPreview) {
+templ PageSettings(tr toki.Reader, version string, data DataSettingsPreview) {
 	@page("page-settings", templ.Attributes{
 		"data-signals:_ZWdnMQ":               "false",
 		"data-signals:pref_theme":            strfmt.SingleQuote(data.Prefs.Theme),
@@ -131,7 +131,7 @@ templ PageSettings(tr tokibundle.Reader, version string, data DataSettingsPrevie
 								@neo.Option(neo.OptionOpts{Value: neo.Set(LangSystem)}) {
 									{ systemLangLabel(tr, data.SystemLang) }
 								}
-								for _, t := range tokibundle.Locales() {
+								for t := range toki.Locales() {
 									@neo.Option(neo.OptionOpts{Value: neo.Set(t.String())}) {
 										{ ownLangName(t) }
 									}

@@ -32,7 +32,7 @@ toki generate -b internal/tokibundle # updates the catalogs and regenerates the 
 toki lint -b internal/tokibundle     # runs the same checks without writing files
 ```
 
-Where `toki` isn't installed, run `go run github.com/romshark/toki@latest` in its place.
+Where `toki` isn't installed, run `go run github.com/romshark/toki/cmd/toki@latest` in its place.
 
 ## Find what to translate
 

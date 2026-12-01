@@ -12,13 +12,13 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageBuildBundle renders the whole build page. It is both the GET body
 // and what PageBuildBundle.OnUpdated morphs as the build progresses.
-func PageBuildBundle(tr tokibundle.Reader, state BuildBundleState) templ.Component {
+func PageBuildBundle(tr toki.Reader, state BuildBundleState) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -181,7 +181,7 @@ func buildBundleCard(title string) templ.Component {
 
 // componentDashboardLink renders the "Go to Dashboard" call to action
 // shared by the build page's terminal states.
-func componentDashboardLink(tr tokibundle.Reader) templ.Component {
+func componentDashboardLink(tr toki.Reader) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -233,7 +233,7 @@ func componentDashboardLink(tr tokibundle.Reader) templ.Component {
 }
 
 // buildBundleStatus renders the card of the current build state.
-func buildBundleStatus(tr tokibundle.Reader, state BuildBundleState) templ.Component {
+func buildBundleStatus(tr toki.Reader, state BuildBundleState) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

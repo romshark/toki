@@ -20,7 +20,7 @@ lint:
 	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest run ./...
 
 test: fmtcheck lint
-	go test -coverpkg=./... -v .
+	go test -coverpkg=./... -v . ./cmd/toki
 
 templ:
 	go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate

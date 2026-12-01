@@ -5,9 +5,9 @@ import (
 
 	"github.com/romshark/datapages"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageSettings is /settings
@@ -113,7 +113,7 @@ func (p PageSettings) GET(
 // fontSizeOptions builds the selectable font sizes, rendering the sample in
 // the given family so the editor's sizes preview in a monospace face.
 func fontSizeOptions(
-	tr tokibundle.Reader, preview, family string,
+	tr toki.Reader, preview, family string,
 ) []template.FontSizeOption {
 	steps := []struct{ value, size, label string }{
 		{"very-small", "0.8rem", tr.String("[font size] Very Small")},

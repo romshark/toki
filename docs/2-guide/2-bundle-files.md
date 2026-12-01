@@ -2,7 +2,7 @@
 
 `toki generate` writes the bundle package, `tokibundle/` by default:
 
-- `bundle_gen.go` contains Toki's core source code and package API.
+- `bundle_gen.go` makes the catalogs available to package `github.com/romshark/toki` when a program imports the bundle package, and holds the helpers of the message writers.
   - **Not editable** 🤖 Any manual change is always overwritten.
 - `catalog_<locale>_gen.go` contains the localized catalog and message writers.
   - **Not editable** 🤖 Any manual change is always overwritten.

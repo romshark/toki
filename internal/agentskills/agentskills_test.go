@@ -91,7 +91,7 @@ func TestWriteProject(t *testing.T) {
 		for _, f := range skillFiles {
 			content := readFile(t, dir, f)
 			require.Contains(t, content, "toki generate #")
-			require.Contains(t, content, "go run github.com/romshark/toki@latest")
+			require.Contains(t, content, "go run github.com/romshark/toki/cmd/toki@latest")
 			require.NotContains(t, content, "toki version")
 		}
 	})
@@ -109,10 +109,11 @@ func TestWriteProject(t *testing.T) {
 			content := readFile(t, dir, f)
 			require.Contains(t, content, "toki generate -b internal/i18n #")
 			require.Contains(t, content, "`internal/i18n/`")
-			require.Contains(t, content, "go run github.com/romshark/toki@v1.2.3")
+			require.Contains(t, content, "go run github.com/romshark/toki/cmd/toki@v1.2.3")
 			require.NotContains(t, content, "@latest")
 		}
-		require.Contains(t, readFile(t, dir, skillFiles[0]), "i18n.Match(")
+		require.Contains(t, readFile(t, dir, skillFiles[0]),
+			`import _ "example.com/app/internal/i18n"`)
 	})
 }
 

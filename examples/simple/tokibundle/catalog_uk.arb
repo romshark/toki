@@ -2,7 +2,7 @@
 	"@@locale": "uk",
 	"@@last_modified": "2026-11-22T14:03:48+01:00",
 	"@@x-generator": "github.com/romshark/toki",
-	"@@x-generator-version": "dev",
+	"@@x-generator-version": "(devel)",
 	"msg40298b0dfa835a18": "У теці {var0} нічого не знайдено",
 	"@msg40298b0dfa835a18": {
 		"placeholders": {

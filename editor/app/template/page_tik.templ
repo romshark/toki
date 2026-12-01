@@ -5,14 +5,14 @@ import (
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageTIK renders the whole page of one TIK. It is both the GET body and
 // what PageTIK.OnUpdated morphs. closedSections is as in [DataIndex.ClosedSections].
-templ PageTIK(tr tokibundle.Reader, tk *TIK, isHybrid bool, closedSections map[string]bool) {
+templ PageTIK(tr toki.Reader, tk *TIK, isHybrid bool, closedSections map[string]bool) {
 	@page("page-tik", templ.Attributes{
 		"data-signals:icumsg":            "''",
 		"data-signals:resettikid":        "''",
@@ -33,7 +33,7 @@ templ PageTIK(tr tokibundle.Reader, tk *TIK, isHybrid bool, closedSections map[s
 
 // tikSidebarNav links to the parts of the TIK page. The links to the ICU
 // messages are a collapsible section, whose locales the user reorders.
-templ tikSidebarNav(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool) {
+templ tikSidebarNav(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 	<nav
 		{ neo.SidebarContent()... }
 		id="tik-sidebar-content"
@@ -105,7 +105,7 @@ templ tikSidebarNav(tr tokibundle.Reader, tk *TIK, closedSections map[string]boo
 	</nav>
 }
 
-templ tikMainArea(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool) {
+templ tikMainArea(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 	@componentMainArea(templ.Attributes{"id": "tik-main-area"}) {
 		@componentNavbar(tr, []Breadcrumb{
 			{Label: tr.String("Dashboard"), Href: href.PageIndex()},
@@ -191,7 +191,7 @@ templ tikMainArea(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool)
 
 // tikOccurrences lists where the source code uses tk, in a section that the
 // user closes when the list pushes the ICU messages too far down.
-templ tikOccurrences(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool) {
+templ tikOccurrences(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 	@neo.CollapsibleAttrs(neo.CollapsibleOpts{
 		Open: sectionOpen(closedSections, SectionOccurrences),
 	}, templ.Attributes{

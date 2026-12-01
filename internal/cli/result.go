@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/config"
 	"github.com/romshark/toki/internal/gengo"
 	"github.com/romshark/toki/internal/log"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 type Result struct {
@@ -98,16 +98,16 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 // logReader returns the reader of what a command with conf logs: tr, or
 // English in JSON mode, whose output programs read. conf is nil for the
 // commands without -json.
-func logReader(tr tokibundle.Reader, conf *config.ConfigGenerate) tokibundle.Reader {
+func logReader(tr toki.Reader, conf *config.ConfigGenerate) toki.Reader {
 	if conf != nil && conf.JSON {
-		return tokibundle.Default()
+		return toki.Default()
 	}
 	return tr
 }
 
 // Print logs r in the language of tr and, in JSON mode, writes it to stdout
 // as JSON.
-func (r Result) Print(tr tokibundle.Reader, stdout io.Writer) {
+func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 	tr = logReader(tr, r.Config)
 	if r.Err != nil {
 		log.Error(errorText(tr, r.Err), nil)

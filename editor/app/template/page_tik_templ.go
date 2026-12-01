@@ -14,14 +14,14 @@ import (
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageTIK renders the whole page of one TIK. It is both the GET body and
 // what PageTIK.OnUpdated morphs. closedSections is as in [DataIndex.ClosedSections].
-func PageTIK(tr tokibundle.Reader, tk *TIK, isHybrid bool, closedSections map[string]bool) templ.Component {
+func PageTIK(tr toki.Reader, tk *TIK, isHybrid bool, closedSections map[string]bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -104,7 +104,7 @@ func PageTIK(tr tokibundle.Reader, tk *TIK, isHybrid bool, closedSections map[st
 
 // tikSidebarNav links to the parts of the TIK page. The links to the ICU
 // messages are a collapsible section, whose locales the user reorders.
-func tikSidebarNav(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool) templ.Component {
+func tikSidebarNav(tr toki.Reader, tk *TIK, closedSections map[string]bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -468,7 +468,7 @@ func tikSidebarNav(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool
 	})
 }
 
-func tikMainArea(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool) templ.Component {
+func tikMainArea(tr toki.Reader, tk *TIK, closedSections map[string]bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -877,7 +877,7 @@ func tikMainArea(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool) 
 
 // tikOccurrences lists where the source code uses tk, in a section that the
 // user closes when the list pushes the ICU messages too far down.
-func tikOccurrences(tr tokibundle.Reader, tk *TIK, closedSections map[string]bool) templ.Component {
+func tikOccurrences(tr toki.Reader, tk *TIK, closedSections map[string]bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

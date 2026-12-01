@@ -17,6 +17,8 @@ Releases up to v0.8.5 have their notes on
 #### `toki generate` and `toki lint`
 
 - Write skills for AI coding agents to `.claude/skills/` and `.agents/skills/` in the module: `toki` for writing TIKs and `toki-translate` for translating the catalogs. Toki owns these files and rewrites them whenever they differ from what it writes. `-ai-skills=false` turns this off.
+- Report a main package that uses TIKs, in its own files or through the packages it imports, without importing the bundle package: "package main uses TIKs but doesn't import the bundle package". Tests may leave it out.
+- Add the import of the bundle package to the file that declares `func main` in each main package when creating the bundle package.
 
 #### `toki edit`
 
@@ -46,13 +48,29 @@ Releases up to v0.8.5 have their notes on
 
 ### Changed
 
+#### All commands
+
+- Move the command to `github.com/romshark/toki/cmd/toki`, which makes `github.com/romshark/toki` the package that reads the texts. Install it with `go install github.com/romshark/toki/cmd/toki@latest`, or run it with `go run github.com/romshark/toki/cmd/toki@latest`.
+
 #### `toki generate` and `toki lint`
 
+- Find the TIKs passed to `String` and `Write` of `toki.Reader` instead of the `Reader` of the bundle package.
 - Fail with "bundle contains corrupt native-locale messages — run `toki repair`" when a native-locale message disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
 - Fill an empty native-locale message from its TIK instead of keeping it empty.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr.
 - Print the usage for `-h` to stdout, headed by the name of the command and what it does instead of "Usage of toki:". Report an unknown flag in one line, without the usage.
+
+#### Generated bundle
+
+Run `toki generate` to apply these.
+
+- Move the API of the bundle package to package `github.com/romshark/toki`. Importing the bundle package makes its catalogs available to package `toki`. To migrate:
+  1. Run `toki generate`, then `go mod tidy`, which adds `github.com/romshark/toki` to `go.mod`.
+  2. Replace `Reader`, `Match`, `Default`, `Locales`, `Readers`, `String`, `Gender`, `GenderNeutral`, `GenderMale`, `GenderFemale`, `Currency`, `MissingTranslation` and `BufferCap` of the bundle package with those of package `toki`. `Locales` and `Readers` return iterators instead of slices. `slices.Collect` makes a slice of one.
+  3. Import the bundle package for its side effect, as `import _ "example.com/app/tokibundle"`, in each main package and in each test that renders texts. Other packages import only `toki`.
+- Remove `Catalogs`. Use `toki.Readers`.
+- Remove `ForBase`, which found only a catalog of the bare language, as `pt`, and missed `pt-BR`. Use `toki.Match`.
 
 #### `toki version`
 
@@ -63,6 +81,10 @@ Releases up to v0.8.5 have their notes on
 - Require Go 1.27.4.
 
 ### Removed
+
+#### `toki generate` and `toki lint`
+
+- Remove the support for several bundle packages in 1 module. Every TIK of the module goes into the bundle package that `-b` names. Merge the bundle packages of a module into 1.
 
 #### `toki webedit`
 

@@ -39,14 +39,16 @@ func main() {
 Generate a new Toki bundle package with the default language `en` (English):
 
 ```sh
-go run github.com/romshark/toki@latest generate -l en && go mod tidy
+go run github.com/romshark/toki/cmd/toki@latest generate -l en && go mod tidy
 ```
 
-This creates the bundle package `tokibundle/`, the [domain](../2-guide/1-domains.md) file `.tokidomain.yml` and the [skills for AI coding agents](../2-guide/3-ai-agents.md) in `.claude/skills/` and `.agents/skills/`.
+This creates the bundle package `tokibundle/`, the [domain](../2-guide/1-domains.md) file `.tokidomain.yml` and the [skills for AI coding agents](../2-guide/3-ai-agents.md) in `.claude/skills/` and `.agents/skills/`. It also adds the import of the bundle package to `main.go`.
 
 ## Write TIKs
 
-Adjust the messages in your source code to TIKs. Use the [TIK cheatsheet](https://romshark.github.io/tik/cheatsheet/) for help and guidance. The bundle package is `tokibundle` in the root of the module, imported here as `tokiexample/tokibundle`.
+Adjust the messages in your source code to TIKs. Use the [TIK cheatsheet](https://romshark.github.io/tik/cheatsheet/) for help and guidance. Package `github.com/romshark/toki` reads the localized texts.
+
+The bundle package is `tokibundle` in the root of the module, imported here as `tokiexample/tokibundle`. Importing it makes its catalogs available to package `toki`. The main package imports it for this side effect alone, as `toki generate` set up, and other packages use only package `toki`. `toki generate` and `toki lint` report a main package that uses TIKs without importing the bundle package.
 
 ```go title="main.go"
 package main
@@ -55,8 +57,9 @@ import (
 	"fmt"
 	"time"
 
-	"tokiexample/tokibundle"
+	_ "tokiexample/tokibundle" // Registers the catalogs.
 
+	"github.com/romshark/toki"
 	"golang.org/x/text/language"
 )
 
@@ -65,7 +68,7 @@ func main() {
 
 	// Get a localized reader for British English.
 	// Toki will automatically select the most appropriate translation catalog available.
-	reader, _ := tokibundle.Match(language.BritishEnglish)
+	reader, _ := toki.Match(language.BritishEnglish)
 
 	// This comment describes the text below and is included in the translator context.
 	fmt.Println(reader.String(
@@ -78,7 +81,7 @@ func main() {
 Regenerate the bundle to include the new localized message:
 
 ```sh
-go run github.com/romshark/toki@latest generate
+go run github.com/romshark/toki/cmd/toki@latest generate
 ```
 
 This adds the new message to `tokibundle/catalog_en.arb`. Toki can't translate your messages fully: the message has only the `other` plural option, and the generator report shows that the translation for `en` is still incomplete.
@@ -110,7 +113,7 @@ You can also make it a bit better by adding a special case for `0`:
 After editing the catalog files, rerun the generator to update your bundle:
 
 ```sh
-go run github.com/romshark/toki@latest generate
+go run github.com/romshark/toki/cmd/toki@latest generate
 ```
 
 Next, [add languages](3-add-languages.md) to your program.

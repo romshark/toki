@@ -2,7 +2,7 @@
 	"@@locale": "ru",
 	"@@last_modified": "2025-06-16T00:23:28+02:00",
 	"@@x-generator": "github.com/romshark/toki",
-	"@@x-generator-version": "dev",
+	"@@x-generator-version": "(devel)",
 	"msg40298b0dfa835a18": "В папке {var0} ничего не найдено",
 	"@msg40298b0dfa835a18": {
 		"type": "text"

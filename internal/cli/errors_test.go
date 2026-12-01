@@ -8,8 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/config"
-	"github.com/romshark/toki/internal/tokibundle"
+	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
 	"github.com/romshark/toki/internal/uilang"
 )
 
@@ -17,7 +18,7 @@ import (
 // errorText translates is the text of the error, which the logs showed
 // before the command line had translations and -json still shows.
 func TestErrorTextEnglish(t *testing.T) {
-	en := tokibundle.Default()
+	en := toki.Default()
 	for _, err := range []error{
 		&UnknownCommandError{Command: "nope"},
 		&BundleCorruptError{Corrupt: 3},

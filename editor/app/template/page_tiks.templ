@@ -1,8 +1,8 @@
 package template
 
 import (
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageTIKs renders the whole TIKs list page. It is both the GET body and
@@ -11,7 +11,7 @@ import (
 // The URL-synced signals (filter, search, page, page size) are seeded by
 // the query's reflectsignal tags, and the server patches the ones it owns
 // before each morph, which is why the seeds here don't overwrite them.
-templ PageTIKs(tr tokibundle.Reader, data DataIndex) {
+templ PageTIKs(tr toki.Reader, data DataIndex) {
 	@page("page-tiks", templ.Attributes{
 		"data-signals:icumsg":                 "''",
 		"data-signals:resettikid":             "''",

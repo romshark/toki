@@ -13,6 +13,7 @@ Toki is an i18n (internationalization) framework for Go. See [README.md](README.
 - **Watch for accidental complexity** — before adding a new abstraction, layer, or mechanism, ask whether the problem can be solved with what already exists. For example, don't introduce client-side signal manipulation when a server POST action achieves the same result. Don't add a wrapper component when an attribute on an existing element suffices. Every indirection has a cost — if the simpler path works, take it, unless there's a good reason not to.
 - **Never suppress errors or warnings** — do not add `nolint`, `//datapages:nolint`, or similar suppression directives unless the user explicitly asks for it. Errors and warnings exist for a reason — fix the underlying issue instead of silencing it. If there's no other way but to suppress the error then ask the user first and state the reason.
 - **Never edit generated files**: `*_templ.go`, `*_gen.go`, and any file with the "DO NOT EDIT" header comment. Only edit source files owned by the user.
+- **Code style**: follow @STYLE.md in Go code.
 
 ## Changelog
 
@@ -22,12 +23,12 @@ Read `.claude/skills/changelog/SKILL.md` before writing a `CHANGELOG.md` entry o
 
 The editor and the command line localize their text with Toki itself. Follow the `toki` and `toki-translate` skills in `.claude/skills/`, written by `toki generate`: `toki` for any text users read, `toki-translate` for the catalogs. This section only records what is specific to this repository. Where it differs from the skills, this section wins.
 
-- **Run this repository's toki**: where the skills say `toki`, run `go run .` in the repository root, as `go run . generate -b internal/tokibundle`. Never an installed `toki` or `go run github.com/romshark/toki@latest`: another version rewrites every generated file. Until `go run . generate` adds a new TIK to the catalogs, `toki` writes the TIK itself where the bundle would panic: see `missingtik.go`.
+- **Run this repository's toki**: where the skills say `toki`, run `go run ./cmd/toki` in the repository root, as `go run ./cmd/toki generate -b internal/tokibundle`. Never an installed `toki` or `go run github.com/romshark/toki/cmd/toki@latest`: another version rewrites every generated file. Until `go run ./cmd/toki generate` adds a new TIK to the catalogs, `toki` writes the TIK itself where the bundle would panic: see `cmd/toki/missingtik.go`.
 - **Domains**: the editor's texts belong to the domain of `editor/.tokidomain.yml`, the command line's to the domain of `internal/.tokidomain.yml`.
 - **Translate every new TIK into every locale** before you finish. The catalogs stay complete.
-- **Reader**: pass the `tokibundle.Reader` down as a parameter named `tr`. `main` picks it from the environment with `uilang`, and tests pass English. In the editor, every template that renders text takes it as its first parameter. A `GET` gets it from `App.readerFor(r)`. An `On` handler has no request: it reads the reader from the page's state, which `StreamOpen` sets.
+- **Reader**: pass the `toki.Reader` down as a parameter named `tr`. `main` picks it from the environment with `uilang`, and tests pass English. The main packages and the tests that render text import `internal/tokibundle` for its side effect, which registers the catalogs. In the editor, every template that renders text takes it as its first parameter. A `GET` gets it from `App.readerFor(r)`. An `On` handler has no request: it reads the reader from the page's state, which `StreamOpen` sets.
 - **English for programs**: `-json` output stays English. The errors of the command line stay English values for `errors.Is`, `-json` and the tests: `errorText` translates the command line's own ones when it prints them. Keep the English TIK of such an error identical to its `Error()`, which `TestErrorTextEnglish` checks.
-- **TIKs in templates**: Templ drops Go comments, which leaves a TIK in a `.templ` file without a translator comment. Give a short, ambiguous TIK a context, as `[TIKs] Complete`, or write a TIK that needs a comment in a Go function, as in `editor/app/template/text.go`. Let `datapages watch` regenerate the templates before `go run . generate`: Toki reads the TIKs of a template from its `_templ.go` file.
+- **TIKs in templates**: Templ drops Go comments, which leaves a TIK in a `.templ` file without a translator comment. Give a short, ambiguous TIK a context, as `[TIKs] Complete`, or write a TIK that needs a comment in a Go function, as in `editor/app/template/text.go`. Let `datapages watch` regenerate the templates before `go run ./cmd/toki generate`: Toki reads the TIKs of a template from its `_templ.go` file.
 
 ## Editor
 

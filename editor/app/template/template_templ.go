@@ -16,9 +16,9 @@ import (
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // Breadcrumb represents a single breadcrumb entry. It aliases the
@@ -29,7 +29,7 @@ type Breadcrumb = neo.BreadcrumbItem
 // sidebarContent renders the sidebar's scrollable middle region.
 // Morpheus requires it to be a direct child of <neo-sidebar>, next to the
 // header and footer slots.
-func sidebarContent(tr tokibundle.Reader, data DataIndex) templ.Component {
+func sidebarContent(tr toki.Reader, data DataIndex) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -668,7 +668,7 @@ func componentSidebarSection(key, title string, closed map[string]bool, toggle s
 
 // componentSidebarFooter renders the sidebar's project-directory link.
 // It sits in Morpheus's footer slot, a direct child of <neo-sidebar>.
-func componentSidebarFooter(tr tokibundle.Reader, dir string) templ.Component {
+func componentSidebarFooter(tr toki.Reader, dir string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -811,7 +811,7 @@ func componentSidebarFooter(tr tokibundle.Reader, dir string) templ.Component {
 // TiksContentList renders the current page of TIKs surrounded by a
 // pagination bar at the top and bottom. The whole list is morphed in
 // place on page or page-size change.
-func TiksContentList(tr tokibundle.Reader, data DataIndex) templ.Component {
+func TiksContentList(tr toki.Reader, data DataIndex) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -919,7 +919,7 @@ func TiksContentList(tr tokibundle.Reader, data DataIndex) templ.Component {
 // componentPaginationBar groups the per-page selector and the
 // pagination nav into a single bar rendered above and below the list.
 // position is "top" or "bottom" — used purely to keep ids unique.
-func componentPaginationBar(tr tokibundle.Reader, data DataIndex, position string) templ.Component {
+func componentPaginationBar(tr toki.Reader, data DataIndex, position string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -982,7 +982,7 @@ func componentPaginationBar(tr tokibundle.Reader, data DataIndex, position strin
 // POST to /tiks/set-page-size/. The control reports selection only via
 // neo-select-change, so $pagesize is assigned from the event detail
 // (coerced back to a number, since the signal is an int server-side).
-func componentPageSizeSelector(tr tokibundle.Reader, data DataIndex, position string) templ.Component {
+func componentPageSizeSelector(tr toki.Reader, data DataIndex, position string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1082,7 +1082,7 @@ func componentPageSizeSelector(tr tokibundle.Reader, data DataIndex, position st
 
 // componentPaginationStatus shows the current item range out of total.
 // TiksContentList renders it only when the filter leaves TIKs.
-func componentPaginationStatus(tr tokibundle.Reader, data DataIndex) templ.Component {
+func componentPaginationStatus(tr toki.Reader, data DataIndex) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1128,7 +1128,7 @@ func componentPaginationStatus(tr tokibundle.Reader, data DataIndex) templ.Compo
 // and re-measures its own chip structure (prev / boundary / window /
 // boundary / next), so the page window and ellipsis collapsing are the
 // component's job rather than the server's.
-func componentPagination(tr tokibundle.Reader, data DataIndex) templ.Component {
+func componentPagination(tr toki.Reader, data DataIndex) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1235,7 +1235,7 @@ func componentPagination(tr tokibundle.Reader, data DataIndex) templ.Component {
 
 // TikSectionFull renders the full TIK card with ICU messages and editors.
 // Its id lets a morph match the card across patches.
-func TikSectionFull(tr tokibundle.Reader, tik TIK) templ.Component {
+func TikSectionFull(tr toki.Reader, tik TIK) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

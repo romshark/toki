@@ -5,9 +5,9 @@ import (
 
 	"github.com/romshark/datapages"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageProjectDir is /project-dir
@@ -59,7 +59,7 @@ func (p PageProjectDir) OnUpdated(
 
 // pageLocked renders the page from the current project state in the
 // language of tr. Caller holds the App lock.
-func (p PageProjectDir) pageLocked(tr tokibundle.Reader) datapages.Component {
+func (p PageProjectDir) pageLocked(tr toki.Reader) datapages.Component {
 	return template.PageProjectDir(
 		tr,
 		p.App.dir,

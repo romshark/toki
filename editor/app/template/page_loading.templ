@@ -3,10 +3,10 @@ package template
 import (
 	"github.com/romshark/morpheus/neo"
 
-	"github.com/romshark/toki/internal/tokibundle"
+	"github.com/romshark/toki"
 )
 
-templ PageLoading(tr tokibundle.Reader) {
+templ PageLoading(tr toki.Reader) {
 	@page("page-loading", nil) {
 		<div class="page-center">
 			<meta http-equiv="refresh" content="1"/>

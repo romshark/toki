@@ -15,6 +15,7 @@ linters:
     - iface # Redundant/unused interface declarations
     - inamedparam # Unnamed params in interface method signatures
     - intrange # for i := 0; i < n; i++  ->  for i := range n
+    - lll # Lines longer than STYLE.md allows
     - makezero # make([]T, n) followed by append
     - misspell # Commonly misspelled English words
     - nilnesserr # return nil after a non-nil error check
@@ -30,6 +31,15 @@ linters:
     - usestdlibvars # http.MethodGet over "GET", etc.
     - wastedassign # Assignments never read
 
+  settings:
+    lll:
+      line-length: 90
+      tab-width: 4
+
   exclusions:
     paths:
       - cmd/editor
+    rules:
+      # STYLE.md lets a line holding only a URL be longer.
+      - linters: [lll]
+        source: '^\s*//\s*(\[[^\]]*\]:\s*)?["''(<\[]*https?://\S+$'

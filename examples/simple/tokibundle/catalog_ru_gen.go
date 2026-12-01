@@ -10,6 +10,8 @@ import (
 
 	locales "github.com/go-playground/locales"
 	locale "github.com/go-playground/locales/ru"
+	"github.com/romshark/toki"
+	tokiruntime "github.com/romshark/toki/runtime"
 	language "golang.org/x/text/language"
 )
 
@@ -17,111 +19,88 @@ import (
 var (
 	_ fmt.Formatter = nil
 	_ time.Time
+	_ locales.PluralRule
+	_ toki.Gender
 
-	tr_ru  = locale.New()
-	loc_ru = language.MustParse("ru")
+	tr_ru = locale.New()
 )
 
-type catalog_ru struct{}
-
-var writers_ru = map[string]func(w io.Writer, args ...any) (int, error){
-	msg40298b0dfa835a18: func(w io.Writer, args ...any) (written int, err error) {
-		var n int
-		n, err = wrs(w, "В папке ")
-		if err != nil {
-			return written, err
-		}
-		written += n
-		{
-			s, _ := sv(args[0])
-			n, err = wrs(w, s)
-		}
-		if err != nil {
-			return written, err
-		}
-		written += n
-		n, err = wrs(w, " ничего не найдено")
-		if err != nil {
-			return written, err
-		}
-		written += n
-		return written, nil
+var catalog_ru = tokiruntime.Catalog{
+	Locale:     language.MustParse("ru"),
+	Translator: tr_ru,
+	Messages: map[string]func(w io.Writer, args ...any) (int, error){
+		msg40298b0dfa835a18: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "В папке ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " ничего не найдено")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
+		msg73df838e3688e65c: nil,
+		msg7b4460496c4dc063: nil,
+		msg7ba5e4f7ff9e557f: nil,
+		msga386be7d32b02521: nil,
+		msgba9076fe8292afb0: nil,
+		msgbad1abc0cf003582: nil,
+		msgbcdb3dde88d7bbb2: nil,
+		msgca9572938a754c86: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Добрый день, ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, ". Добро пожаловать.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
+		msgd402b253f75c3b74: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Увидимся позже, ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "!")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 	},
-	msg73df838e3688e65c: nil,
-	msg7b4460496c4dc063: nil,
-	msg7ba5e4f7ff9e557f: nil,
-	msga386be7d32b02521: nil,
-	msgba9076fe8292afb0: nil,
-	msgbad1abc0cf003582: nil,
-	msgbcdb3dde88d7bbb2: nil,
-	msgca9572938a754c86: func(w io.Writer, args ...any) (written int, err error) {
-		var n int
-		n, err = wrs(w, "Добрый день, ")
-		if err != nil {
-			return written, err
-		}
-		written += n
-		{
-			s, _ := sv(args[0])
-			n, err = wrs(w, s)
-		}
-		if err != nil {
-			return written, err
-		}
-		written += n
-		n, err = wrs(w, ". Добро пожаловать.")
-		if err != nil {
-			return written, err
-		}
-		written += n
-		return written, nil
-	},
-	msgd402b253f75c3b74: func(w io.Writer, args ...any) (written int, err error) {
-		var n int
-		n, err = wrs(w, "Увидимся позже, ")
-		if err != nil {
-			return written, err
-		}
-		written += n
-		{
-			s, _ := sv(args[0])
-			n, err = wrs(w, s)
-		}
-		if err != nil {
-			return written, err
-		}
-		written += n
-		n, err = wrs(w, "!")
-		if err != nil {
-			return written, err
-		}
-		written += n
-		return written, nil
-	},
-}
-
-func (catalog_ru) Locale() language.Tag { return loc_ru }
-
-func (catalog_ru) Translator() locales.Translator { return tr_ru }
-
-func (catalog_ru) String(tik string, args ...any) string {
-	b := poolBufGet()
-	defer poolBufPut(b)
-	f := writers_ru[tik]
-	if f == nil {
-		_, _ = MissingTranslation(b, loc_ru, tik, args...)
-	} else {
-		_, _ = f(b, args...)
-	}
-	return b.String()
-}
-
-func (catalog_ru) Write(
-	writer io.Writer, tik string, args ...any,
-) (written int, err error) {
-	f := writers_ru[tik]
-	if f == nil {
-		return MissingTranslation(writer, loc_ru, tik, args...)
-	}
-	return f(writer, args...)
 }

@@ -5,9 +5,9 @@ import (
 
 	"github.com/romshark/datapages"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageTIKs is /tiks
@@ -26,7 +26,7 @@ type StateTIKs struct {
 	SearchQuery string
 	PageIdx     int // 0-based
 	PageSize    int
-	Reader      tokibundle.Reader // Renders the text of the tab.
+	Reader      toki.Reader // Renders the text of the tab.
 }
 
 func (p PageTIKs) GET(

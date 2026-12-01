@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/text/language"
 
-	"github.com/romshark/toki/internal/tokibundle"
+	"github.com/romshark/toki"
 )
 
 // FromEnv returns the languages that the environment env asks for, most
@@ -62,11 +62,11 @@ func parseLocale(v string) (language.Tag, bool) {
 
 // Reader returns the reader of the catalog that best matches tags, most
 // preferred first, and the reader of the default locale when none matches.
-func Reader(tags ...language.Tag) tokibundle.Reader {
-	reader, confidence := tokibundle.Match(tags...)
+func Reader(tags ...language.Tag) toki.Reader {
+	reader, confidence := toki.Match(tags...)
 	if confidence == language.No {
 		// Match then returns the first catalog, which needn't be the default.
-		return tokibundle.Default()
+		return toki.Default()
 	}
 	return reader
 }

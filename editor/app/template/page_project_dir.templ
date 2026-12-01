@@ -5,10 +5,10 @@ import (
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template/strfmt"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // Trigger ids the folder field's Enter chord activates, and the Datastar
@@ -36,7 +36,7 @@ func openProjectClickAttr(numChanges int) templ.Attributes {
 // PageProjectDir renders the whole project-directory page. It is both the
 // GET body and what PageProjectDir.OnUpdated morphs.
 templ PageProjectDir(
-	tr tokibundle.Reader,
+	tr toki.Reader,
 	dir string, projectErr ProjectError, repairErr string,
 	numChanges int, numCorrupt int, numMissing int,
 	sourceErrors []SourceError,
@@ -309,7 +309,7 @@ templ componentProjectDirAlert(variant neo.AlertVariant, icon templ.Component) {
 
 // componentOpenProjectLabel swaps the button label for a spinner while
 // the open request is in flight.
-templ componentOpenProjectLabel(tr tokibundle.Reader, idle string) {
+templ componentOpenProjectLabel(tr toki.Reader, idle string) {
 	<span data-show="!$opening">{ idle }</span>
 	<span
 		class="btn-loading-label"

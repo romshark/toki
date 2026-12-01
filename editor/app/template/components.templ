@@ -6,9 +6,9 @@ import (
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // resolvedThemeExpr returns a JS expression that evaluates to "dark" or "light"
@@ -42,7 +42,7 @@ templ componentPageCardTitle() {
 }
 
 // --- Navbar ---
-templ componentNavbarBuildBtn(tr tokibundle.Reader, totalChanges int, canApplyChanges bool) {
+templ componentNavbarBuildBtn(tr toki.Reader, totalChanges int, canApplyChanges bool) {
 	if totalChanges > 0 {
 		@neo.Link(neo.LinkOpts{
 			Href:     neo.Set(href.PageBuildBundle()),
@@ -58,7 +58,7 @@ templ componentNavbarBuildBtn(tr tokibundle.Reader, totalChanges int, canApplyCh
 	}
 }
 
-templ componentNavbarCore(tr tokibundle.Reader, breadcrumbs []Breadcrumb) {
+templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 	<!-- Desktop: burger + history nav + breadcrumbs -->
 	@neo.LayoutAttrs(
 		neo.LayoutOpts{
@@ -159,7 +159,7 @@ templ componentNavbarCore(tr tokibundle.Reader, breadcrumbs []Breadcrumb) {
 }
 
 templ componentNavbar(
-	tr tokibundle.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
+	tr toki.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
 ) {
 	<nav class="navbar">
 		@componentNavbarCore(tr, breadcrumbs)
@@ -179,7 +179,7 @@ templ componentNavbar(
 // mod+K opens the search from anywhere on the page. userAgent is as in
 // [DataIndex.UserAgent].
 templ componentNavbarSearch(
-	tr tokibundle.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
+	tr toki.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
 	userAgent string,
 ) {
 	<nav
@@ -398,7 +398,7 @@ templ componentLocaleSortableItem(locale string) {
 	}
 }
 
-templ componentSidebarHeader(tr tokibundle.Reader, isHybrid bool) {
+templ componentSidebarHeader(tr toki.Reader, isHybrid bool) {
 	@neo.SidebarHeader() {
 		@neo.LayoutAttrs(
 			neo.LayoutOpts{
@@ -443,7 +443,7 @@ templ componentSidebarHeader(tr tokibundle.Reader, isHybrid bool) {
 // componentFilterRadio renders one row of the filter <neo-radio-group>.
 // The wrapping <label> is what makes a click anywhere on the row select
 // the radio — the same pattern <neo-switch> uses.
-templ componentFilterRadio(tr tokibundle.Reader, value, label string, count int) {
+templ componentFilterRadio(tr toki.Reader, value, label string, count int) {
 	<label class="filter-option" data-keep-mobile-sidebar-open>
 		@neo.Radio(neo.RadioOpts{Value: neo.Set(value)})
 		<span class="filter-option-label">{ label }</span>
@@ -458,7 +458,7 @@ templ componentFilterRadio(tr tokibundle.Reader, value, label string, count int)
 // componentICUMessageStatusButtons renders the status of an ICU message as
 // icon buttons, each opening a popover that explains what it means. The
 // labels match the sidebar filters that count the same states.
-templ componentICUMessageStatusButtons(tr tokibundle.Reader, msg *ICUMessage) {
+templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 	if msg.Catalog.Default {
 		@componentStatusButton(tr.String("Default locale"), neo.ButtonVariantSecondary, "", iconCode()) {
 			<p>
@@ -554,7 +554,7 @@ templ componentStatusButton(
 // carries the data-on:toki-change handler of an editable message: each
 // page passes its own set action, which reports the editing tab.
 templ componentICUMessageForm(
-	tr tokibundle.Reader, tikID string, msg *ICUMessage, showLabel bool, onChange templ.Attributes,
+	tr toki.Reader, tikID string, msg *ICUMessage, showLabel bool, onChange templ.Attributes,
 ) {
 	@neo.LayoutAttrs(
 		neo.LayoutOpts{
@@ -654,11 +654,11 @@ templ componentAlertDanger() {
 }
 
 // --- Modals ---
-templ componentEditorModals(tr tokibundle.Reader) {
+templ componentEditorModals(tr toki.Reader) {
 	@componentResetModal(tr)
 }
 
-templ componentResetModal(tr tokibundle.Reader) {
+templ componentResetModal(tr toki.Reader) {
 	<div
 		id="reset-modal"
 		class="modal-overlay"
@@ -706,7 +706,7 @@ templ componentResetModal(tr tokibundle.Reader) {
 // componentCopy renders a copy-to-clipboard button. Morpheus's
 // <neo-clipcopy> owns the clipboard write and the transient `copied`
 // state, so each instance stays independently scoped without signals.
-templ componentCopy(tr tokibundle.Reader, text string) {
+templ componentCopy(tr toki.Reader, text string) {
 	@neo.ClipcopyAttrs(
 		neo.ClipcopyOpts{Value: neo.Set(text)},
 		templ.Attributes{"class": "copy-btn"},
@@ -808,7 +808,7 @@ templ componentFontSectionControls() {
 // the font being offered, while the font's name sits underneath it in the
 // interface font so the list stays readable whatever the sample looks like.
 templ componentFontPicker(
-	tr tokibundle.Reader, signalName, label, currentValue string, fonts []FontOption,
+	tr toki.Reader, signalName, label, currentValue string, fonts []FontOption,
 ) {
 	@componentField(signalName, label) {
 		@neo.ComboboxAttrs(
@@ -862,7 +862,7 @@ templ componentFontSample(f FontOption) {
 // mirroring componentFontPicker: the sample is set at the size being
 // offered, with the step's name underneath it at the interface size.
 templ componentFontSizePicker(
-	tr tokibundle.Reader, signalName, label, currentValue string, sizes []FontSizeOption,
+	tr toki.Reader, signalName, label, currentValue string, sizes []FontSizeOption,
 ) {
 	@componentField(signalName, label) {
 		@neo.ComboboxAttrs(
@@ -921,7 +921,7 @@ templ componentFontSizeSample(sz FontSizeOption) {
 }
 
 // --- Dashboard ---
-templ componentCompletenessBar(tr tokibundle.Reader, completeness float64) {
+templ componentCompletenessBar(tr toki.Reader, completeness float64) {
 	<div class="locale-stats">
 		<div class="locale-stat-row">
 			<span>{ tr.String("Completeness") }</span>

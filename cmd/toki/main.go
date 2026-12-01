@@ -5,8 +5,9 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/cli"
-	"github.com/romshark/toki/internal/tokibundle"
+	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
 	"github.com/romshark/toki/internal/uilang"
 )
 
@@ -33,7 +34,7 @@ func main() {
 	cli.Version = version
 	cli.Commit = commit
 	cli.Date = date
-	tokibundle.MissingTranslation = writeMissingTIK(tokibundle.MissingTranslation)
+	toki.MissingTranslation = writeMissingTIK(toki.MissingTranslation)
 	env := os.Environ()
 	// Speak the language of the terminal.
 	tr := uilang.Reader(uilang.FromEnv(env)...)

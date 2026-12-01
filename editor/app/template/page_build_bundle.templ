@@ -3,13 +3,13 @@ package template
 import (
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageBuildBundle renders the whole build page. It is both the GET body
 // and what PageBuildBundle.OnUpdated morphs as the build progresses.
-templ PageBuildBundle(tr tokibundle.Reader, state BuildBundleState) {
+templ PageBuildBundle(tr toki.Reader, state BuildBundleState) {
 	@page("page-build-bundle", nil) {
 		<div class="page-center">
 			@buildBundleStatus(tr, state)
@@ -35,7 +35,7 @@ templ buildBundleCard(title string) {
 
 // componentDashboardLink renders the "Go to Dashboard" call to action
 // shared by the build page's terminal states.
-templ componentDashboardLink(tr tokibundle.Reader) {
+templ componentDashboardLink(tr toki.Reader) {
 	@neo.Link(neo.LinkOpts{
 		Href:    neo.Set(href.PageIndex()),
 		Variant: neo.Set(neo.LinkVariantButtonPrimary),
@@ -45,7 +45,7 @@ templ componentDashboardLink(tr tokibundle.Reader) {
 }
 
 // buildBundleStatus renders the card of the current build state.
-templ buildBundleStatus(tr tokibundle.Reader, state BuildBundleState) {
+templ buildBundleStatus(tr toki.Reader, state BuildBundleState) {
 	<div id="build-bundle-content">
 		if state.Building {
 			@buildBundleCard(tr.String("Building Bundle")) {

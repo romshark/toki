@@ -14,11 +14,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/romshark/toki"
 	editorapp "github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
-	"github.com/romshark/toki/internal/tokibundle"
+	"github.com/romshark/toki/internal/testmod"
 	"github.com/romshark/toki/internal/uilang"
 
 	"github.com/romshark/tik/tik-go"
@@ -129,7 +130,7 @@ func TestRenderTIK(t *testing.T) {
 	f(t, `unknown command "x", run 'toki help'`, `unknown command "{text}", run 'toki help'`, "x")
 	f(t, "3 files in docs copied", "{# files in {text}} copied", 3, "docs")
 	f(t, "Ada joined", "{name} joined",
-		tokibundle.String{Value: "Ada", Gender: tokibundle.GenderFemale})
+		toki.String{Value: "Ada", Gender: toki.GenderFemale})
 	f(t, "{n} stays", `\{n\} stays`)
 	f(t, "missing: ", "missing: {text}")
 }
@@ -178,7 +179,7 @@ func TestCLIArgsErr(t *testing.T) {
 
 func TestGenerateAndRun(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
@@ -186,13 +187,14 @@ func TestGenerateAndRun(t *testing.T) {
 				"fmt"
 				"os"
 				"time"
-				"tstmod/tokibundle"
+				"github.com/romshark/toki"
+				_ "tstmod/tokibundle"
 
 				"github.com/go-playground/locales/currency"
 				"golang.org/x/text/language"
 			)
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				fmt.Println(r.String("just text"))
 				fmt.Println(r.String("It's okay!")) // Escaping single quote.
 				_, _ = r.Write(os.Stdout, "write to stdout writer")
@@ -231,7 +233,7 @@ func TestGenerateAndRun(t *testing.T) {
 				fmt.Println(r.String("time-short: {time-short}", tm))
 
 				fmt.Println(r.String("currency: {currency}",
-					tokibundle.Currency{Amount: 3.99, Type: currency.USD}))
+					toki.Currency{Amount: 3.99, Type: currency.USD}))
 			}
 		`,
 	})
@@ -285,18 +287,19 @@ func TestGenerateAndRun(t *testing.T) {
 // matches a particular locale.
 func TestGenerateAndRunFallback(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				rEN, _ := tokibundle.Match(language.English)
-				rDE, _ := tokibundle.Match(language.German)
-				rES, _ := tokibundle.Match(language.Spanish) // Fall back to German.
-				rZU, _ := tokibundle.Match(language.Zulu) // Fall back to English.
+				rEN, _ := toki.Match(language.English)
+				rDE, _ := toki.Match(language.German)
+				rES, _ := toki.Match(language.Spanish) // Fall back to German.
+				rZU, _ := toki.Match(language.Zulu) // Fall back to English.
 				fmt.Println("EN:", rEN.String("translated")) // translated
 				fmt.Println("DE:", rDE.String("translated")) // übersetzt
 				fmt.Println("ES:", rES.String("translated")) // fallback to DE
@@ -348,18 +351,19 @@ func TestGenerateAndRunFallback(t *testing.T) {
 // when no translation is available for a particular TIK.
 func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				rEN, _ := tokibundle.Match(language.English)
-				rDE, _ := tokibundle.Match(language.German)
-				rES, _ := tokibundle.Match(language.Spanish) // Fall back to German.
-				rZU, _ := tokibundle.Match(language.Zulu) // Fall back to English.
+				rEN, _ := toki.Match(language.English)
+				rDE, _ := toki.Match(language.German)
+				rES, _ := toki.Match(language.Spanish) // Fall back to German.
+				rZU, _ := toki.Match(language.Zulu) // Fall back to English.
 				fmt.Println("EN:", rEN.String("translated")) // translated
 				fmt.Println("DE:", rDE.String("translated")) // übersetzt
 				fmt.Println("ES:", rES.String("translated")) // fallback to DE
@@ -400,15 +404,16 @@ func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 // generate valid Go.
 func TestGenerateAndRunBacktick(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				fmt.Println(r.String("Run \x60toki generate\x60 first"))
 			}
 		`,
@@ -426,15 +431,16 @@ func TestGenerateAndRunBacktick(t *testing.T) {
 // stay readable raw strings in the generated bundle.
 func TestGenerateMultiLineTIK(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				fmt.Println(r.String("first line\nsecond line"))
 			}
 		`,
@@ -450,15 +456,16 @@ func TestGenerateMultiLineTIK(t *testing.T) {
 // pick their option by the locale's ordinal plural rules.
 func TestGenerateAndRunSelectOrdinal(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				for _, n := range []int{1, 2, 3, 4, 11, 12, 13, 21, 22, 23} {
 					fmt.Println(r.String("You finished {ordinal}!", n))
 				}
@@ -496,7 +503,7 @@ func TestGenerateAndRunSelectOrdinal(t *testing.T) {
 }
 
 // TestGenerateAndRunSelectOnName makes sure a translation can select on
-// a {name} argument, which is a tokibundle.String, and on its gender.
+// a {name} argument, which is a toki.String, and on its gender.
 func TestGenerateAndRunSelectOnName(t *testing.T) {
 	for _, tt := range []struct {
 		name   string
@@ -517,19 +524,20 @@ func TestGenerateAndRunSelectOnName(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
-			initGoMod(t, dir, "tstmod")
+			testmod.Init(t, dir, "tstmod")
 			writeFiles(t, dir, map[string]string{
 				"main.go": `
 					package main
 					import "fmt"
-					import "tstmod/tokibundle"
+					import "github.com/romshark/toki"
+					import _ "tstmod/tokibundle"
 					import "golang.org/x/text/language"
 					func main() {
-						r, _ := tokibundle.Match(language.German)
-						for _, s := range []tokibundle.String{
-							{Value: "Alex", Gender: tokibundle.GenderMale},
-							{Value: "Alex", Gender: tokibundle.GenderFemale},
-							{Value: "Kim", Gender: tokibundle.GenderNeutral},
+						r, _ := toki.Match(language.German)
+						for _, s := range []toki.String{
+							{Value: "Alex", Gender: toki.GenderMale},
+							{Value: "Alex", Gender: toki.GenderFemale},
+							{Value: "Kim", Gender: toki.GenderNeutral},
 						} {
 							fmt.Println(r.String("{name} is ready", s))
 						}
@@ -563,15 +571,16 @@ func TestGenerateAndRunSelectOnName(t *testing.T) {
 // edited by translators are unescaped like ICU does.
 func TestGenerateAndRunApostrophes(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, ModName)
+	testmod.Init(t, dir, ModName)
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.German)
+				r, _ := toki.Match(language.German)
 				fmt.Println(r.String("apostrophe"))
 				fmt.Println(r.String("doubled apostrophe"))
 				fmt.Println(r.String("quoted braces"))
@@ -639,15 +648,16 @@ func TestGenerateAndRunApostrophes(t *testing.T) {
 // against the argument and pick the plural rule for the argument minus the offset.
 func TestGenerateAndRunPluralExactAndOffset(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				for _, n := range []int{0, 1, 2, 3} {
 					fmt.Println(r.String("{# people} liked this", n))
 				}
@@ -680,15 +690,16 @@ func TestGenerateAndRunPluralExactAndOffset(t *testing.T) {
 // messages and leave all files untouched when an edit isn't valid ICU.
 func TestApplyChangesAndBuild(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.German)
+				r, _ := toki.Match(language.German)
 				fmt.Println(r.String("Hello {text}!", "Welt"))
 			}
 		`,
@@ -737,15 +748,16 @@ func TestApplyChangesAndBuild(t *testing.T) {
 // compiles for targets where int and uint are 32 bits wide.
 func TestGenerateCrossCompile(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, ModName)
+	testmod.Init(t, dir, ModName)
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				fmt.Println(r.String("integer: {integer}", int(1)))
 				fmt.Println(r.String("integer: {integer}", uint(1)))
 				fmt.Println(r.String("integer: {integer}", int64(1)))
@@ -925,10 +937,11 @@ func TestGenerate(t *testing.T) {
 					"main.go": `
 						package main
 						import "fmt"
-						import "tstmod/tokibundle"
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
 						import "golang.org/x/text/language"
 						func main() {
-							r, _ := tokibundle.Match(language.English)
+							r, _ := toki.Match(language.English)
 							fmt.Println(r.String("removed later"))
 						}
 					`,
@@ -951,6 +964,38 @@ func TestGenerate(t *testing.T) {
 			},
 		},
 		{
+			// Tests needn't import the bundle, unlike the programs that use TIKs.
+			name: "TIKs only in the tests of package main",
+			setup: Setup{
+				InitGoMod: true, InitBundle: true,
+				FilesAfterInit: map[string]string{
+					"main.go": `
+						package main
+						func main() {}
+					`,
+					"main_test.go": `
+						package main
+						import "testing"
+						import "github.com/romshark/toki"
+						func TestText(t *testing.T) { _ = toki.Default().String("translated") }
+					`,
+				},
+			},
+			expectFiles: map[string]string{
+				"tokibundle/catalog_en.arb": fmt.Sprintf(`{
+					"@@locale": "en",
+					"@@last_modified": %q,
+					"@@x-generator": "github.com/romshark/toki",
+					"@@x-generator-version": %q,
+					"msg9d21e6c2519b8be9": "translated",
+					"@msg9d21e6c2519b8be9": {
+						"type": "text"
+					}
+				}`,
+					TimeNow.Format(time.RFC3339), cli.Version),
+			},
+		},
+		{
 			// Generation fills empty native messages from their TIKs,
 			// which completes the catalog.
 			name: "require completeness with empty native message",
@@ -959,8 +1004,9 @@ func TestGenerate(t *testing.T) {
 				Files: map[string]string{
 					"main.go": `
 						package main
-						import "tstmod/tokibundle"
-						func main() { print(tokibundle.Default().String("translated")) }
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
+						func main() { print(toki.Default().String("translated")) }
 					`,
 				},
 				FilesAfterInit: map[string]string{
@@ -991,10 +1037,11 @@ func TestGenerate(t *testing.T) {
 					"main.go": `
 						package main
 						import "fmt"
-						import "tstmod/tokibundle"
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
 						import "golang.org/x/text/language"
 						func main() {
-							r, _ := tokibundle.Match(language.English)
+							r, _ := toki.Match(language.English)
 							fmt.Println(r.String("duplicated"))
 							fmt.Println(r.String("duplicated"))
 						}
@@ -1011,10 +1058,11 @@ func TestGenerate(t *testing.T) {
 					"main.go": `
 						package main
 						import "fmt"
-						import "tstmod/tokibundle"
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
 						import "golang.org/x/text/language"
 						func main() {
-							r, _ := tokibundle.Match(language.English)
+							r, _ := toki.Match(language.English)
 							fmt.Println(r.String(" duplicated "))
 							fmt.Println(r.String("duplicated"))
 						}
@@ -1030,8 +1078,9 @@ func TestGenerate(t *testing.T) {
 				Files: map[string]string{
 					"main.go": `
 						package main
-						import "tstmod/tokibundle"
-						func main() { print(tokibundle.Default().String("translated")) }
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
+						func main() { print(toki.Default().String("translated")) }
 					`,
 				},
 				FilesAfterInit: map[string]string{
@@ -1079,10 +1128,11 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 	const mainHeader = `
 		package main
 		import "fmt"
-		import "tstmod/tokibundle"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
 		import "golang.org/x/text/language"
 		func main() {
-			r, _ := tokibundle.Match(language.English)
+			r, _ := toki.Match(language.English)
 	`
 	generate := func(t *testing.T, dir string, args ...string) error {
 		t.Helper()
@@ -1099,7 +1149,7 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 
 	t.Run("new blank translation", func(t *testing.T) {
 		dir := t.TempDir()
-		initGoMod(t, dir, ModName)
+		testmod.Init(t, dir, ModName)
 		writeFiles(t, dir, map[string]string{
 			"main.go": mainHeader + `fmt.Println(r.String("first")) }`,
 		})
@@ -1118,7 +1168,7 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 
 	t.Run("obsolete incomplete translation", func(t *testing.T) {
 		dir := t.TempDir()
-		initGoMod(t, dir, ModName)
+		testmod.Init(t, dir, ModName)
 		writeFiles(t, dir, map[string]string{
 			"main.go": mainHeader + `fmt.Println(r.String("{# apples}", 2)) }`,
 		})
@@ -1141,21 +1191,22 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 // outside the module of the working directory.
 func TestGenerateModPath(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, ModName)
+	testmod.Init(t, dir, ModName)
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				fmt.Println(r.String("hello"))
 			}
 		`,
 	})
 	other := t.TempDir()
-	initGoMod(t, other, "othermod")
+	testmod.Init(t, other, "othermod")
 
 	var result cli.Result
 	runInDir(t, other, func() {
@@ -1183,7 +1234,7 @@ func TestGenerateModPath(t *testing.T) {
 // that stop the source scan.
 func TestGenerateJSONPackageError(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, ModName)
+	testmod.Init(t, dir, ModName)
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
@@ -1215,7 +1266,7 @@ func TestGenerateJSONPackageError(t *testing.T) {
 // is preserved when running `toki generate` again.
 func TestGenerateDomainFileNotOverwritten(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 
 	customDomain := "name: custom\ndescription: my custom domain"
 	writeFiles(t, dir, map[string]string{
@@ -1249,7 +1300,7 @@ func TestGenerateAISkills(t *testing.T) {
 	run := func(t *testing.T, commands ...[]string) (dir string) {
 		t.Helper()
 		dir = t.TempDir()
-		initGoMod(t, dir, ModName)
+		testmod.Init(t, dir, ModName)
 		other := t.TempDir()
 		runInDir(t, other, func() {
 			for _, c := range commands {
@@ -1292,27 +1343,28 @@ func TestGenerateAISkills(t *testing.T) {
 // (including parent vs. sub-domain) can share a text when their contexts differ.
 func TestGenerateSameTextDifferentDomains(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, "tstmod")
+	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
 		".tokidomain.yml": "name: root\ndescription: \"\"",
 		"main.go": `
 			package main
 			import "fmt"
 			import "tstmod/sub"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				fmt.Println(r.String("hello world"), sub.Hello())
 			}
 		`,
 		"sub/.tokidomain.yml": "name: sub\ndescription: \"\"",
 		"sub/sub.go": `
 			package sub
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
 			import "golang.org/x/text/language"
 			func Hello() string {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				return r.String("[sub] hello world")
 			}
 		`,
@@ -1332,24 +1384,25 @@ func TestGenerateSameTextDifferentDomains(t *testing.T) {
 // in the bundle package name is scanned and isn't mistaken for the bundle.
 func TestGenerateSimilarlyNamedPackage(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, ModName)
+	testmod.Init(t, dir, ModName)
 	_ = initBundle(t, dir, language.English, "tokibundle", io.Discard, io.Discard)
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
 			import "fmt"
 			import "tstmod/internal/mytokibundle"
-			import "tstmod/tokibundle"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
 			import "golang.org/x/text/language"
 			func main() {
-				r, _ := tokibundle.Match(language.English)
+				r, _ := toki.Match(language.English)
 				fmt.Println(mytokibundle.Greet(r))
 			}
 		`,
 		"internal/mytokibundle/mytokibundle.go": `
 			package mytokibundle
-			import "tstmod/tokibundle"
-			func Greet(r tokibundle.Reader) string { return r.String("hello") }
+			import "github.com/romshark/toki"
+			func Greet(r toki.Reader) string { return r.String("hello") }
 		`,
 	})
 
@@ -1363,47 +1416,42 @@ func TestGenerateSimilarlyNamedPackage(t *testing.T) {
 	requireRunOutput(t, dir, ".", "hello")
 }
 
-// TestGenerateBundlesWithSameName verifies that -b selects the bundle package
-// by its path when several bundles in a module share a package name.
-func TestGenerateBundlesWithSameName(t *testing.T) {
+// TestGenerateImportsBundle verifies that creating the bundle adds its import
+// to the file that declares func main in each main package without it.
+func TestGenerateImportsBundle(t *testing.T) {
 	dir := t.TempDir()
-	initGoMod(t, dir, ModName)
-	_ = initBundle(t, dir, language.English, "app1/tokibundle", io.Discard, io.Discard)
-	_ = initBundle(t, dir, language.English, "app2/tokibundle", io.Discard, io.Discard)
+	testmod.Init(t, dir, ModName)
+	unchanged := map[string]string{
+		"cmd/app/flags.go": "package main\n\nvar verbose bool\n",
+		"cmd/done/main.go": "package main\n\nimport _ \"tstmod/tokibundle\"\n\nfunc main() {}\n",
+		"lib/lib.go":       "package lib\n\nfunc F() {}\n",
+	}
+	writeFiles(t, dir, unchanged)
 	writeFiles(t, dir, map[string]string{
-		"app1/main.go": `
-			package main
-			import "fmt"
-			import "tstmod/app1/tokibundle"
-			import "golang.org/x/text/language"
-			func main() {
-				r, _ := tokibundle.Match(language.English)
-				fmt.Println(r.String("app one"))
-			}
-		`,
-		"app2/main.go": `
-			package main
-			import "fmt"
-			import "tstmod/app2/tokibundle"
-			import "golang.org/x/text/language"
-			func main() {
-				r, _ := tokibundle.Match(language.English)
-				fmt.Println(r.String("app two"))
-			}
-		`,
+		"main.go": "package main\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"hi\") }\n",
+		"cmd/app/main.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\n" +
+			"func main() { fmt.Fprintln(os.Stdout, verbose) }\n",
 	})
 
 	runInDir(t, dir, func() {
-		for _, bundle := range []string{"app1/tokibundle", "app2/tokibundle"} {
-			args := []string{"toki", "generate", "-b", bundle}
-			result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
-			require.NoError(t, result.Err, bundle)
-			require.Zero(t, exitCode, bundle)
-		}
+		args := []string{"toki", "generate", "-l=en"}
+		result, exitCode := cli.Run(args, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		require.NoError(t, result.Err)
+		require.Zero(t, exitCode)
 	})
 
-	requireRunOutput(t, dir, "./app1", "app one")
-	requireRunOutput(t, dir, "./app2", "app two")
+	checkFiles(t, dir, map[string]string{
+		"main.go": "package main\n\nimport \"fmt\"\n\nimport _ \"tstmod/tokibundle\"\n\n" +
+			"func main() { fmt.Println(\"hi\") }\n",
+		"cmd/app/main.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n" +
+			"\t_ \"tstmod/tokibundle\"\n)\n\nfunc main() { fmt.Fprintln(os.Stdout, verbose) }\n",
+	})
+	for path, content := range unchanged {
+		c, err := os.ReadFile(filepath.Join(dir, path))
+		require.NoError(t, err)
+		require.Equal(t, strings.TrimSpace(content), string(c), path)
+	}
+	requireRunOutput(t, dir, ".", "hi")
 }
 
 // requireRunOutput runs the main package pkg in dir and requires it to print expect.
@@ -1475,10 +1523,10 @@ func TestGenerateErr(t *testing.T) {
 						package main
 						import (
 							"fmt"
-							"example/i18n/tokibundle"
+							"github.com/romshark/toki"
 						)
 						func main() {
-							reader, _ := tokibundle.Default()
+							reader := toki.Default()
 							fmt.Println(reader.String("with {text}, "something"))
 						}
 					`,
@@ -1567,10 +1615,11 @@ func TestGenerateErr(t *testing.T) {
 					"main.go": `
 						package main
 						import "fmt"
-						import "tstmod/tokibundle"
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
 						import "golang.org/x/text/language"
 						func main() {
-							r, _ := tokibundle.Match(language.English)
+							r, _ := toki.Match(language.English)
 							fmt.Println(r.String("localized string"))
 						}
 					`,
@@ -1605,9 +1654,10 @@ func TestGenerateErr(t *testing.T) {
 				Files: map[string]string{
 					"main.go": `
 						package main
-						import "tstmod/tokibundle"
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
 						func main() {
-							r := tokibundle.Default()
+							r := toki.Default()
 							print(r.String("There are {# errors}", 0))
 						}
 					`,
@@ -1627,8 +1677,9 @@ func TestGenerateErr(t *testing.T) {
 				Files: map[string]string{
 					"main.go": `
 						package main
-						import "tstmod/tokibundle"
-						func main() { print(tokibundle.Default().String("translated")) }
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
+						func main() { print(toki.Default().String("translated")) }
 					`,
 				},
 				FilesAfterInit: map[string]string{
@@ -1651,8 +1702,9 @@ func TestGenerateErr(t *testing.T) {
 				Files: map[string]string{
 					"main.go": `
 						package main
-						import "tstmod/tokibundle"
-						func main() { print(tokibundle.Default().String("translated")) }
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
+						func main() { print(toki.Default().String("translated")) }
 					`,
 				},
 				FilesAfterInit: map[string]string{
@@ -1711,10 +1763,11 @@ func TestGenerateErrSource(t *testing.T) {
 					package main
 					import "fmt"
 					import "time"
-					import "tstmod/tokibundle"
+					import "github.com/romshark/toki"
+					import _ "tstmod/tokibundle"
 					import "golang.org/x/text/language"
 					func main() {
-						r, _ := tokibundle.Match(language.English)
+						r, _ := toki.Match(language.English)
 						fmt.Println(r.String("Expect {text}", int(42)))
 						fmt.Println(r.String("Expect {integer}", "a string"))
 						fmt.Println(r.String("Expect {integer}", 2.5))
@@ -1728,26 +1781,26 @@ func TestGenerateErrSource(t *testing.T) {
 			args: []string{"lint", "-l=en"},
 			expectSrcErrs: []SourceError{
 				{
-					"main.go:8:28",
+					"main.go:9:28",
 					errHasMsg("TIK: arg 0 must be a string but received: int"),
 				},
 				{
-					"main.go:9:28",
+					"main.go:10:28",
 					errHasMsg("TIK: arg 0 must be an integer but received: string"),
 				},
 				{
-					"main.go:10:28",
+					"main.go:11:28",
 					errHasMsg("TIK: arg 0 must be an integer but received: float64"),
 				},
 				{
-					"main.go:11:28",
+					"main.go:12:28",
 					errHasMsg("TIK: arg 0 must be a float but received: int"),
 				},
 				{
-					"main.go:12:28",
+					"main.go:13:28",
 					errHasMsg("TIK: arg 0 must be time.Time but received: string"),
 				},
-				{"main.go:13:28", func(tt require.TestingT, err error, i ...any) {
+				{"main.go:14:28", func(tt require.TestingT, err error, i ...any) {
 					require.ErrorAs(t, err, &tik.ParseError{})
 					require.Equal(t, "TIK: at index 12: unknown placeholder", err.Error())
 				}},
@@ -1761,9 +1814,10 @@ func TestGenerateErrSource(t *testing.T) {
 					"main.go": `
 					package main
 					import "fmt"
-					import "tstmod/tokibundle"
+					import "github.com/romshark/toki"
+					import _ "tstmod/tokibundle"
 					func main() {
-						fmt.Println(tokibundle.Default().String(
+						fmt.Println(toki.Default().String(
 							"There are no placeholders here",
 							int(42),
 						))
@@ -1774,7 +1828,7 @@ func TestGenerateErrSource(t *testing.T) {
 			args: []string{"lint", "-l=en"},
 			expectSrcErrs: []SourceError{
 				{
-					"main.go:6:8",
+					"main.go:7:8",
 					errHasMsg("TIK: arg int(42) doesn't match any TIK placeholder"),
 				},
 			},
@@ -1786,14 +1840,15 @@ func TestGenerateErrSource(t *testing.T) {
 				FilesAfterInit: map[string]string{
 					"main.go": `
 					package main
-					import "tstmod/tokibundle"
-					func main() { print(tokibundle.Default().String("hello world")) }
+					import "github.com/romshark/toki"
+					import _ "tstmod/tokibundle"
+					func main() { print(toki.Default().String("hello world")) }
 					`,
 					"sub/.tokidomain.yml": "name: sub",
 					"sub/sub.go": `
 					package sub
-					import "tstmod/tokibundle"
-					func Hello() string { return tokibundle.Default().String("hello world") }
+					import "github.com/romshark/toki"
+					func Hello() string { return toki.Default().String("hello world") }
 					`,
 				},
 			},
@@ -1801,7 +1856,54 @@ func TestGenerateErrSource(t *testing.T) {
 				{"sub.go:3:35", func(tt require.TestingT, err error, i ...any) {
 					require.ErrorIs(tt, err, codeparse.ErrTIKInMultipleDomains)
 					require.ErrorContains(tt, err, `"hello world" (also at `)
-					require.ErrorContains(tt, err, "main.go:3:26)")
+					require.ErrorContains(tt, err, "main.go:4:26)")
+				}},
+			},
+		},
+		{
+			name: "ERR main package uses TIKs without importing the bundle",
+			setup: Setup{
+				InitGoMod: true, InitBundle: true,
+				FilesAfterInit: map[string]string{
+					"main.go": `
+					package main
+					import "github.com/romshark/toki"
+					func main() { print(toki.Default().String("hello")) }
+					`,
+				},
+			},
+			expectSrcErrs: []SourceError{
+				{"main.go:1:1", func(tt require.TestingT, err error, i ...any) {
+					require.ErrorIs(tt, err, codeparse.ErrBundleNotImported)
+					require.EqualError(tt, err, "package main uses TIKs but doesn't "+
+						`import the bundle package: add import _ "tstmod/tokibundle"`)
+				}},
+			},
+		},
+		{
+			name: "ERR main package imports TIKs without importing the bundle",
+			setup: Setup{
+				InitGoMod: true, InitBundle: true,
+				FilesAfterInit: map[string]string{
+					"cmd/app/flags.go": `
+					package main
+					var verbose bool
+					`,
+					"cmd/app/main.go": `
+					package main
+					import "tstmod/greet"
+					func main() { print(greet.Hello()) }
+					`,
+					"greet/greet.go": `
+					package greet
+					import "github.com/romshark/toki"
+					func Hello() string { return toki.Default().String("hello") }
+					`,
+				},
+			},
+			expectSrcErrs: []SourceError{
+				{"main.go:1:1", func(tt require.TestingT, err error, i ...any) {
+					require.ErrorIs(tt, err, codeparse.ErrBundleNotImported)
 				}},
 			},
 		},
@@ -1854,14 +1956,6 @@ func BenchmarkOKGenerate(b *testing.B) {
 			b.Fatalf("unexpected exit code: %v", exitCode)
 		}
 	}
-}
-
-func initGoMod(tb testing.TB, dir, name string) {
-	tb.Helper()
-	cmd := exec.Command("go", "mod", "init", name)
-	cmd.Dir = dir
-	err := cmd.Run()
-	require.NoError(tb, err)
 }
 
 var TimeNow = time.Date(2025, 1, 1, 1, 1, 1, 0, time.UTC)
@@ -1954,7 +2048,7 @@ func (s Setup) generate(
 	}
 
 	if s.InitGoMod {
-		initGoMod(tb, dir, ModName)
+		testmod.Init(tb, dir, ModName)
 	}
 	writeFiles(tb, dir, s.Files)
 	if s.InitBundle {
@@ -2045,7 +2139,7 @@ func stripLeadingSpaces(s string) string {
 
 // english renders the output of the commands that the tests run, which
 // they check in English.
-var english = tokibundle.Default()
+var english = toki.Default()
 
 func osEnv() []string {
 	// go test sets GOFLAGS to "-mod=readonly" which stops nested go commands

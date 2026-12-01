@@ -3,13 +3,13 @@ package template
 import (
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
-	"github.com/romshark/toki/internal/tokibundle"
 )
 
 // PageNotFound shows its message as if it were an ICU message, with
 // placeholders that nothing fills.
-templ PageNotFound(tr tokibundle.Reader) {
+templ PageNotFound(tr toki.Reader) {
 	@page("page-not-found", nil) {
 		<div class="page-center">
 			<header>

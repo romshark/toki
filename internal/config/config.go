@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/text/language"
 
-	"github.com/romshark/toki/internal/tokibundle"
+	"github.com/romshark/toki"
 )
 
 // DefaultBundlePkgPath is the bundle package path that the flag -b defaults to.
@@ -68,7 +68,7 @@ func parseLocaleFlag(name, value string) (language.Tag, error) {
 // ParseCLIArgsGenerate defines the flags of the commands "generate" and "lint"
 // on cli, describing them in the language of tr, and parses args with it.
 func ParseCLIArgsGenerate(
-	tr tokibundle.Reader, cli *flag.FlagSet, args []string,
+	tr toki.Reader, cli *flag.FlagSet, args []string,
 ) (*ConfigGenerate, error) {
 	c := &ConfigGenerate{}
 
