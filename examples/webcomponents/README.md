@@ -1,19 +1,11 @@
 # Toki Example: Web Components
 
-A Go server writes a page in the language that the browser prefers, or that the
-query parameter `lang` picks. The web components on the page, written in
-TypeScript, write their texts in the language of the page. Toki finds the TIKs of
-both languages, Go itself and TypeScript with the plugin `typescript` that
-[toki.yml](toki.yml) lists, and keeps their translations in the same catalogs.
+This example shows how one set of catalogs translates both a Go server and the
+TypeScript web components on its page. Toki finds the texts in Go on its own and
+in TypeScript with the `typescript` plugin that [toki.yml](toki.yml) sets up.
+The server picks the language of the page, and the web components follow it.
 
-- [main.go](main.go): the server.
-- [web/src](web/src): the web components.
-- [tokibundle](tokibundle): the catalogs and the Go bundle.
-- [web/src/tokibundle](web/src/tokibundle): the TypeScript bundle, with the texts
-  of the web components only.
-
-`go.mod` pins toki and the plugin as tools. Generate the bundles, compile the web
-components with TypeScript 7 and run the server in this directory:
+## Run it
 
 ```sh
 go tool toki generate
@@ -21,11 +13,12 @@ go tool toki generate
 go run .
 ```
 
-Then open http://localhost:8080, or http://localhost:8080/?lang=uk for Ukrainian.
+Open http://localhost:8080 and switch the language with the links at the top.
 
-The types of the TypeScript bundle check each TIK and its arguments as you write
-them. A call like `tr.t("You have {# unread messages}", "3")` fails to compile:
+## Change a text
 
-```
-Argument of type 'string' is not assignable to parameter of type 'number'.
-```
+1. Edit a text in [main.go](main.go) or in [web/src](web/src).
+2. Run `go tool toki generate` to add it to the catalogs.
+3. Translate it with `go tool toki edit`, or in `tokibundle/catalog_*.arb`
+   followed by another `go tool toki generate`.
+4. Run `npm run build` in `web` and restart the server.
