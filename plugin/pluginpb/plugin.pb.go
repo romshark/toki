@@ -17,7 +17,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: plugin.proto
+// source: toki/plugin/v1/plugin.proto
 
 package pluginpb
 
@@ -87,11 +87,11 @@ func (x Format) String() string {
 }
 
 func (Format) Descriptor() protoreflect.EnumDescriptor {
-	return file_plugin_proto_enumTypes[0].Descriptor()
+	return file_toki_plugin_v1_plugin_proto_enumTypes[0].Descriptor()
 }
 
 func (Format) Type() protoreflect.EnumType {
-	return &file_plugin_proto_enumTypes[0]
+	return &file_toki_plugin_v1_plugin_proto_enumTypes[0]
 }
 
 func (x Format) Number() protoreflect.EnumNumber {
@@ -100,7 +100,7 @@ func (x Format) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Format.Descriptor instead.
 func (Format) EnumDescriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{0}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{0}
 }
 
 type Style int32
@@ -142,11 +142,11 @@ func (x Style) String() string {
 }
 
 func (Style) Descriptor() protoreflect.EnumDescriptor {
-	return file_plugin_proto_enumTypes[1].Descriptor()
+	return file_toki_plugin_v1_plugin_proto_enumTypes[1].Descriptor()
 }
 
 func (Style) Type() protoreflect.EnumType {
-	return &file_plugin_proto_enumTypes[1]
+	return &file_toki_plugin_v1_plugin_proto_enumTypes[1]
 }
 
 func (x Style) Number() protoreflect.EnumNumber {
@@ -155,7 +155,7 @@ func (x Style) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Style.Descriptor instead.
 func (Style) EnumDescriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{1}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{1}
 }
 
 type DiscoverRequest struct {
@@ -171,7 +171,7 @@ type DiscoverRequest struct {
 
 func (x *DiscoverRequest) Reset() {
 	*x = DiscoverRequest{}
-	mi := &file_plugin_proto_msgTypes[0]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -183,7 +183,7 @@ func (x *DiscoverRequest) String() string {
 func (*DiscoverRequest) ProtoMessage() {}
 
 func (x *DiscoverRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[0]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -196,7 +196,7 @@ func (x *DiscoverRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverRequest.ProtoReflect.Descriptor instead.
 func (*DiscoverRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{0}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *DiscoverRequest) GetModuleDir() string {
@@ -225,7 +225,7 @@ type DiscoverResponse struct {
 
 func (x *DiscoverResponse) Reset() {
 	*x = DiscoverResponse{}
-	mi := &file_plugin_proto_msgTypes[1]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -237,7 +237,7 @@ func (x *DiscoverResponse) String() string {
 func (*DiscoverResponse) ProtoMessage() {}
 
 func (x *DiscoverResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[1]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -250,7 +250,7 @@ func (x *DiscoverResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverResponse.ProtoReflect.Descriptor instead.
 func (*DiscoverResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{1}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *DiscoverResponse) GetProjects() []*Project {
@@ -283,7 +283,7 @@ type Project struct {
 
 func (x *Project) Reset() {
 	*x = Project{}
-	mi := &file_plugin_proto_msgTypes[2]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -295,7 +295,7 @@ func (x *Project) String() string {
 func (*Project) ProtoMessage() {}
 
 func (x *Project) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[2]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -308,7 +308,7 @@ func (x *Project) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Project.ProtoReflect.Descriptor instead.
 func (*Project) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{2}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Project) GetSourceDir() string {
@@ -338,7 +338,7 @@ type AnalyzeRequest struct {
 
 func (x *AnalyzeRequest) Reset() {
 	*x = AnalyzeRequest{}
-	mi := &file_plugin_proto_msgTypes[3]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -350,7 +350,7 @@ func (x *AnalyzeRequest) String() string {
 func (*AnalyzeRequest) ProtoMessage() {}
 
 func (x *AnalyzeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[3]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -363,7 +363,7 @@ func (x *AnalyzeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalyzeRequest.ProtoReflect.Descriptor instead.
 func (*AnalyzeRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{3}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *AnalyzeRequest) GetSourceDir() string {
@@ -396,7 +396,7 @@ type AnalyzeResponse struct {
 
 func (x *AnalyzeResponse) Reset() {
 	*x = AnalyzeResponse{}
-	mi := &file_plugin_proto_msgTypes[4]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -408,7 +408,7 @@ func (x *AnalyzeResponse) String() string {
 func (*AnalyzeResponse) ProtoMessage() {}
 
 func (x *AnalyzeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[4]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -421,7 +421,7 @@ func (x *AnalyzeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalyzeResponse.ProtoReflect.Descriptor instead.
 func (*AnalyzeResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{4}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *AnalyzeResponse) GetTexts() []*Text {
@@ -460,7 +460,7 @@ type Text struct {
 
 func (x *Text) Reset() {
 	*x = Text{}
-	mi := &file_plugin_proto_msgTypes[5]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -472,7 +472,7 @@ func (x *Text) String() string {
 func (*Text) ProtoMessage() {}
 
 func (x *Text) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[5]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -485,7 +485,7 @@ func (x *Text) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Text.ProtoReflect.Descriptor instead.
 func (*Text) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{5}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Text) GetTik() string {
@@ -524,7 +524,7 @@ type Position struct {
 
 func (x *Position) Reset() {
 	*x = Position{}
-	mi := &file_plugin_proto_msgTypes[6]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -536,7 +536,7 @@ func (x *Position) String() string {
 func (*Position) ProtoMessage() {}
 
 func (x *Position) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[6]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -549,7 +549,7 @@ func (x *Position) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Position.ProtoReflect.Descriptor instead.
 func (*Position) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{6}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Position) GetFile() string {
@@ -583,7 +583,7 @@ type SourceError struct {
 
 func (x *SourceError) Reset() {
 	*x = SourceError{}
-	mi := &file_plugin_proto_msgTypes[7]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -595,7 +595,7 @@ func (x *SourceError) String() string {
 func (*SourceError) ProtoMessage() {}
 
 func (x *SourceError) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[7]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -608,7 +608,7 @@ func (x *SourceError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceError.ProtoReflect.Descriptor instead.
 func (*SourceError) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{7}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SourceError) GetPosition() *Position {
@@ -646,7 +646,7 @@ type GenerateRequest struct {
 
 func (x *GenerateRequest) Reset() {
 	*x = GenerateRequest{}
-	mi := &file_plugin_proto_msgTypes[8]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -658,7 +658,7 @@ func (x *GenerateRequest) String() string {
 func (*GenerateRequest) ProtoMessage() {}
 
 func (x *GenerateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[8]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -671,7 +671,7 @@ func (x *GenerateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateRequest.ProtoReflect.Descriptor instead.
 func (*GenerateRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{8}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GenerateRequest) GetSourceDir() string {
@@ -729,7 +729,7 @@ type GenerateResponse struct {
 
 func (x *GenerateResponse) Reset() {
 	*x = GenerateResponse{}
-	mi := &file_plugin_proto_msgTypes[9]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -741,7 +741,7 @@ func (x *GenerateResponse) String() string {
 func (*GenerateResponse) ProtoMessage() {}
 
 func (x *GenerateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[9]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -754,7 +754,7 @@ func (x *GenerateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateResponse.ProtoReflect.Descriptor instead.
 func (*GenerateResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{9}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GenerateResponse) GetFiles() []*File {
@@ -775,7 +775,7 @@ type File struct {
 
 func (x *File) Reset() {
 	*x = File{}
-	mi := &file_plugin_proto_msgTypes[10]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -787,7 +787,7 @@ func (x *File) String() string {
 func (*File) ProtoMessage() {}
 
 func (x *File) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[10]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -800,7 +800,7 @@ func (x *File) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use File.ProtoReflect.Descriptor instead.
 func (*File) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{10}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *File) GetPath() string {
@@ -831,7 +831,7 @@ type Catalog struct {
 
 func (x *Catalog) Reset() {
 	*x = Catalog{}
-	mi := &file_plugin_proto_msgTypes[11]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -843,7 +843,7 @@ func (x *Catalog) String() string {
 func (*Catalog) ProtoMessage() {}
 
 func (x *Catalog) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[11]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -856,7 +856,7 @@ func (x *Catalog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Catalog.ProtoReflect.Descriptor instead.
 func (*Catalog) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{11}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Catalog) GetLocale() string {
@@ -886,7 +886,7 @@ type Message struct {
 
 func (x *Message) Reset() {
 	*x = Message{}
-	mi := &file_plugin_proto_msgTypes[12]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -898,7 +898,7 @@ func (x *Message) String() string {
 func (*Message) ProtoMessage() {}
 
 func (x *Message) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[12]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -911,7 +911,7 @@ func (x *Message) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Message.ProtoReflect.Descriptor instead.
 func (*Message) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{12}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Message) GetTik() string {
@@ -945,7 +945,7 @@ type Part struct {
 
 func (x *Part) Reset() {
 	*x = Part{}
-	mi := &file_plugin_proto_msgTypes[13]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -957,7 +957,7 @@ func (x *Part) String() string {
 func (*Part) ProtoMessage() {}
 
 func (x *Part) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[13]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -970,7 +970,7 @@ func (x *Part) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Part.ProtoReflect.Descriptor instead.
 func (*Part) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{13}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Part) GetKind() isPart_Kind {
@@ -1079,7 +1079,7 @@ type Argument struct {
 
 func (x *Argument) Reset() {
 	*x = Argument{}
-	mi := &file_plugin_proto_msgTypes[14]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1091,7 +1091,7 @@ func (x *Argument) String() string {
 func (*Argument) ProtoMessage() {}
 
 func (x *Argument) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[14]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1104,7 +1104,7 @@ func (x *Argument) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Argument.ProtoReflect.Descriptor instead.
 func (*Argument) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{14}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Argument) GetIndex() int32 {
@@ -1143,7 +1143,7 @@ type Plural struct {
 
 func (x *Plural) Reset() {
 	*x = Plural{}
-	mi := &file_plugin_proto_msgTypes[15]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1155,7 +1155,7 @@ func (x *Plural) String() string {
 func (*Plural) ProtoMessage() {}
 
 func (x *Plural) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[15]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1168,7 +1168,7 @@ func (x *Plural) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Plural.ProtoReflect.Descriptor instead.
 func (*Plural) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{15}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Plural) GetIndex() int32 {
@@ -1213,7 +1213,7 @@ type PluralOption struct {
 
 func (x *PluralOption) Reset() {
 	*x = PluralOption{}
-	mi := &file_plugin_proto_msgTypes[16]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1225,7 +1225,7 @@ func (x *PluralOption) String() string {
 func (*PluralOption) ProtoMessage() {}
 
 func (x *PluralOption) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[16]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1238,7 +1238,7 @@ func (x *PluralOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluralOption.ProtoReflect.Descriptor instead.
 func (*PluralOption) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{16}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PluralOption) GetSelector() isPluralOption_Selector {
@@ -1307,7 +1307,7 @@ type Select struct {
 
 func (x *Select) Reset() {
 	*x = Select{}
-	mi := &file_plugin_proto_msgTypes[17]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1319,7 +1319,7 @@ func (x *Select) String() string {
 func (*Select) ProtoMessage() {}
 
 func (x *Select) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[17]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1332,7 +1332,7 @@ func (x *Select) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Select.ProtoReflect.Descriptor instead.
 func (*Select) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{17}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Select) GetIndex() int32 {
@@ -1366,7 +1366,7 @@ type SelectOption struct {
 
 func (x *SelectOption) Reset() {
 	*x = SelectOption{}
-	mi := &file_plugin_proto_msgTypes[18]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1378,7 +1378,7 @@ func (x *SelectOption) String() string {
 func (*SelectOption) ProtoMessage() {}
 
 func (x *SelectOption) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[18]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1391,7 +1391,7 @@ func (x *SelectOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SelectOption.ProtoReflect.Descriptor instead.
 func (*SelectOption) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{18}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SelectOption) GetValue() string {
@@ -1417,7 +1417,7 @@ type PluralNumber struct {
 
 func (x *PluralNumber) Reset() {
 	*x = PluralNumber{}
-	mi := &file_plugin_proto_msgTypes[19]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1429,7 +1429,7 @@ func (x *PluralNumber) String() string {
 func (*PluralNumber) ProtoMessage() {}
 
 func (x *PluralNumber) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[19]
+	mi := &file_toki_plugin_v1_plugin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1442,14 +1442,14 @@ func (x *PluralNumber) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluralNumber.ProtoReflect.Descriptor instead.
 func (*PluralNumber) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{19}
+	return file_toki_plugin_v1_plugin_proto_rawDescGZIP(), []int{19}
 }
 
-var File_plugin_proto protoreflect.FileDescriptor
+var File_toki_plugin_v1_plugin_proto protoreflect.FileDescriptor
 
-const file_plugin_proto_rawDesc = "" +
+const file_toki_plugin_v1_plugin_proto_rawDesc = "" +
 	"\n" +
-	"\fplugin.proto\x12\x0etoki.plugin.v1\"F\n" +
+	"\x1btoki/plugin/v1/plugin.proto\x12\x0etoki.plugin.v1\"F\n" +
 	"\x0fDiscoverRequest\x12\x1d\n" +
 	"\n" +
 	"module_dir\x18\x01 \x01(\tR\tmoduleDir\x12\x14\n" +
@@ -1547,27 +1547,27 @@ const file_plugin_proto_rawDesc = "" +
 	"\n" +
 	"STYLE_LONG\x10\x02\x12\x10\n" +
 	"\fSTYLE_MEDIUM\x10\x03\x12\x0f\n" +
-	"\vSTYLE_SHORT\x10\x042\xf2\x01\n" +
-	"\x06Plugin\x12M\n" +
+	"\vSTYLE_SHORT\x10\x042\xf9\x01\n" +
+	"\rPluginService\x12M\n" +
 	"\bDiscover\x12\x1f.toki.plugin.v1.DiscoverRequest\x1a .toki.plugin.v1.DiscoverResponse\x12J\n" +
 	"\aAnalyze\x12\x1e.toki.plugin.v1.AnalyzeRequest\x1a\x1f.toki.plugin.v1.AnalyzeResponse\x12M\n" +
 	"\bGenerate\x12\x1f.toki.plugin.v1.GenerateRequest\x1a .toki.plugin.v1.GenerateResponseB*Z(github.com/romshark/toki/plugin/pluginpbb\x06proto3"
 
 var (
-	file_plugin_proto_rawDescOnce sync.Once
-	file_plugin_proto_rawDescData []byte
+	file_toki_plugin_v1_plugin_proto_rawDescOnce sync.Once
+	file_toki_plugin_v1_plugin_proto_rawDescData []byte
 )
 
-func file_plugin_proto_rawDescGZIP() []byte {
-	file_plugin_proto_rawDescOnce.Do(func() {
-		file_plugin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_plugin_proto_rawDesc), len(file_plugin_proto_rawDesc)))
+func file_toki_plugin_v1_plugin_proto_rawDescGZIP() []byte {
+	file_toki_plugin_v1_plugin_proto_rawDescOnce.Do(func() {
+		file_toki_plugin_v1_plugin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_toki_plugin_v1_plugin_proto_rawDesc), len(file_toki_plugin_v1_plugin_proto_rawDesc)))
 	})
-	return file_plugin_proto_rawDescData
+	return file_toki_plugin_v1_plugin_proto_rawDescData
 }
 
-var file_plugin_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
-var file_plugin_proto_goTypes = []any{
+var file_toki_plugin_v1_plugin_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_toki_plugin_v1_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_toki_plugin_v1_plugin_proto_goTypes = []any{
 	(Format)(0),              // 0: toki.plugin.v1.Format
 	(Style)(0),               // 1: toki.plugin.v1.Style
 	(*DiscoverRequest)(nil),  // 2: toki.plugin.v1.DiscoverRequest
@@ -1591,7 +1591,7 @@ var file_plugin_proto_goTypes = []any{
 	(*SelectOption)(nil),     // 20: toki.plugin.v1.SelectOption
 	(*PluralNumber)(nil),     // 21: toki.plugin.v1.PluralNumber
 }
-var file_plugin_proto_depIdxs = []int32{
+var file_toki_plugin_v1_plugin_proto_depIdxs = []int32{
 	4,  // 0: toki.plugin.v1.DiscoverResponse.projects:type_name -> toki.plugin.v1.Project
 	7,  // 1: toki.plugin.v1.AnalyzeResponse.texts:type_name -> toki.plugin.v1.Text
 	9,  // 2: toki.plugin.v1.AnalyzeResponse.errors:type_name -> toki.plugin.v1.SourceError
@@ -1611,12 +1611,12 @@ var file_plugin_proto_depIdxs = []int32{
 	15, // 16: toki.plugin.v1.PluralOption.parts:type_name -> toki.plugin.v1.Part
 	20, // 17: toki.plugin.v1.Select.options:type_name -> toki.plugin.v1.SelectOption
 	15, // 18: toki.plugin.v1.SelectOption.parts:type_name -> toki.plugin.v1.Part
-	2,  // 19: toki.plugin.v1.Plugin.Discover:input_type -> toki.plugin.v1.DiscoverRequest
-	5,  // 20: toki.plugin.v1.Plugin.Analyze:input_type -> toki.plugin.v1.AnalyzeRequest
-	10, // 21: toki.plugin.v1.Plugin.Generate:input_type -> toki.plugin.v1.GenerateRequest
-	3,  // 22: toki.plugin.v1.Plugin.Discover:output_type -> toki.plugin.v1.DiscoverResponse
-	6,  // 23: toki.plugin.v1.Plugin.Analyze:output_type -> toki.plugin.v1.AnalyzeResponse
-	11, // 24: toki.plugin.v1.Plugin.Generate:output_type -> toki.plugin.v1.GenerateResponse
+	2,  // 19: toki.plugin.v1.PluginService.Discover:input_type -> toki.plugin.v1.DiscoverRequest
+	5,  // 20: toki.plugin.v1.PluginService.Analyze:input_type -> toki.plugin.v1.AnalyzeRequest
+	10, // 21: toki.plugin.v1.PluginService.Generate:input_type -> toki.plugin.v1.GenerateRequest
+	3,  // 22: toki.plugin.v1.PluginService.Discover:output_type -> toki.plugin.v1.DiscoverResponse
+	6,  // 23: toki.plugin.v1.PluginService.Analyze:output_type -> toki.plugin.v1.AnalyzeResponse
+	11, // 24: toki.plugin.v1.PluginService.Generate:output_type -> toki.plugin.v1.GenerateResponse
 	22, // [22:25] is the sub-list for method output_type
 	19, // [19:22] is the sub-list for method input_type
 	19, // [19:19] is the sub-list for extension type_name
@@ -1624,19 +1624,19 @@ var file_plugin_proto_depIdxs = []int32{
 	0,  // [0:19] is the sub-list for field type_name
 }
 
-func init() { file_plugin_proto_init() }
-func file_plugin_proto_init() {
-	if File_plugin_proto != nil {
+func init() { file_toki_plugin_v1_plugin_proto_init() }
+func file_toki_plugin_v1_plugin_proto_init() {
+	if File_toki_plugin_v1_plugin_proto != nil {
 		return
 	}
-	file_plugin_proto_msgTypes[13].OneofWrappers = []any{
+	file_toki_plugin_v1_plugin_proto_msgTypes[13].OneofWrappers = []any{
 		(*Part_Text)(nil),
 		(*Part_Argument)(nil),
 		(*Part_Plural)(nil),
 		(*Part_Select)(nil),
 		(*Part_PluralNumber)(nil),
 	}
-	file_plugin_proto_msgTypes[16].OneofWrappers = []any{
+	file_toki_plugin_v1_plugin_proto_msgTypes[16].OneofWrappers = []any{
 		(*PluralOption_Category)(nil),
 		(*PluralOption_Exact)(nil),
 	}
@@ -1644,18 +1644,18 @@ func file_plugin_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plugin_proto_rawDesc), len(file_plugin_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_toki_plugin_v1_plugin_proto_rawDesc), len(file_toki_plugin_v1_plugin_proto_rawDesc)),
 			NumEnums:      2,
 			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_plugin_proto_goTypes,
-		DependencyIndexes: file_plugin_proto_depIdxs,
-		EnumInfos:         file_plugin_proto_enumTypes,
-		MessageInfos:      file_plugin_proto_msgTypes,
+		GoTypes:           file_toki_plugin_v1_plugin_proto_goTypes,
+		DependencyIndexes: file_toki_plugin_v1_plugin_proto_depIdxs,
+		EnumInfos:         file_toki_plugin_v1_plugin_proto_enumTypes,
+		MessageInfos:      file_toki_plugin_v1_plugin_proto_msgTypes,
 	}.Build()
-	File_plugin_proto = out.File
-	file_plugin_proto_goTypes = nil
-	file_plugin_proto_depIdxs = nil
+	File_toki_plugin_v1_plugin_proto = out.File
+	file_toki_plugin_v1_plugin_proto_goTypes = nil
+	file_toki_plugin_v1_plugin_proto_depIdxs = nil
 }
