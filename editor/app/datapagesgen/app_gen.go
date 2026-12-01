@@ -442,12 +442,15 @@ type stateSlotStateLang struct {
 }
 
 // allocateStateLang reserves capacity and registers state before the stream opens.
+// It returns the slot locked, which makes an action that finds it wait
+// until the stream has initialized the state and unlocks it.
 // It returns nil at the instance limit. id must pass [wellFormedStateInstanceID].
 func (s *Server) allocateStateLang(id string) *stateSlotStateLang {
 	if !s.ReserveStateInstance() {
 		return nil
 	}
 	slot := &stateSlotStateLang{state: new(dpapp.StateLang)}
+	slot.mu.Lock()
 	s.stateInstancesStateLang.Store(id, slot)
 	return slot
 }
@@ -461,13 +464,17 @@ func (s *Server) lookupStateLang(id string) (*stateSlotStateLang, bool) {
 // under the same id while an older stream closes.
 func (s *Server) releaseStateLang(id string, slot *stateSlotStateLang) {
 	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	slot.releaseLocked(s, id)
+}
+
+// releaseLocked is [Server.releaseStateLang] for a caller that holds slot.mu.
+func (slot *stateSlotStateLang) releaseLocked(s *Server, id string) {
 	if slot.dead {
-		slot.mu.Unlock()
 		return
 	}
 	slot.dead = true
 	slot.state = nil
-	slot.mu.Unlock()
 	s.stateInstancesStateLang.CompareAndDelete(id, slot)
 	s.ReleaseStateInstance()
 }
@@ -481,12 +488,15 @@ type stateSlotStateTIK struct {
 }
 
 // allocateStateTIK reserves capacity and registers state before the stream opens.
+// It returns the slot locked, which makes an action that finds it wait
+// until the stream has initialized the state and unlocks it.
 // It returns nil at the instance limit. id must pass [wellFormedStateInstanceID].
 func (s *Server) allocateStateTIK(id string) *stateSlotStateTIK {
 	if !s.ReserveStateInstance() {
 		return nil
 	}
 	slot := &stateSlotStateTIK{state: new(dpapp.StateTIK)}
+	slot.mu.Lock()
 	s.stateInstancesStateTIK.Store(id, slot)
 	return slot
 }
@@ -500,13 +510,17 @@ func (s *Server) lookupStateTIK(id string) (*stateSlotStateTIK, bool) {
 // under the same id while an older stream closes.
 func (s *Server) releaseStateTIK(id string, slot *stateSlotStateTIK) {
 	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	slot.releaseLocked(s, id)
+}
+
+// releaseLocked is [Server.releaseStateTIK] for a caller that holds slot.mu.
+func (slot *stateSlotStateTIK) releaseLocked(s *Server, id string) {
 	if slot.dead {
-		slot.mu.Unlock()
 		return
 	}
 	slot.dead = true
 	slot.state = nil
-	slot.mu.Unlock()
 	s.stateInstancesStateTIK.CompareAndDelete(id, slot)
 	s.ReleaseStateInstance()
 }
@@ -520,12 +534,15 @@ type stateSlotStateTIKs struct {
 }
 
 // allocateStateTIKs reserves capacity and registers state before the stream opens.
+// It returns the slot locked, which makes an action that finds it wait
+// until the stream has initialized the state and unlocks it.
 // It returns nil at the instance limit. id must pass [wellFormedStateInstanceID].
 func (s *Server) allocateStateTIKs(id string) *stateSlotStateTIKs {
 	if !s.ReserveStateInstance() {
 		return nil
 	}
 	slot := &stateSlotStateTIKs{state: new(dpapp.StateTIKs)}
+	slot.mu.Lock()
 	s.stateInstancesStateTIKs.Store(id, slot)
 	return slot
 }
@@ -539,13 +556,17 @@ func (s *Server) lookupStateTIKs(id string) (*stateSlotStateTIKs, bool) {
 // under the same id while an older stream closes.
 func (s *Server) releaseStateTIKs(id string, slot *stateSlotStateTIKs) {
 	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	slot.releaseLocked(s, id)
+}
+
+// releaseLocked is [Server.releaseStateTIKs] for a caller that holds slot.mu.
+func (slot *stateSlotStateTIKs) releaseLocked(s *Server, id string) {
 	if slot.dead {
-		slot.mu.Unlock()
 		return
 	}
 	slot.dead = true
 	slot.state = nil
-	slot.mu.Unlock()
 	s.stateInstancesStateTIKs.CompareAndDelete(id, slot)
 	s.ReleaseStateInstance()
 }
@@ -939,6 +960,20 @@ func (s pageBuildBundleHandlers) GETStream(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	defer s.releaseStateLang(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
 
 	p := dpapp.PageBuildBundle{
 		App: s.app,
@@ -951,9 +986,8 @@ func (s pageBuildBundleHandlers) GETStream(w http.ResponseWriter, r *http.Reques
 			streamID datapages.StreamID,
 			sse *dpsse.Stream,
 		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
 			defer s.recoverPanicInto(&err, "PageBuildBundle.StreamOpen")
-			slot.mu.Lock()
-			defer slot.mu.Unlock()
 			return p.StreamOpen(
 				r,
 				datapages.State[dpapp.StateLang]{Values: slot.state},
@@ -1130,6 +1164,20 @@ func (s pageIndexHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer s.releaseStateLang(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
 
 	p := dpapp.PageIndex{
 		App: s.app,
@@ -1142,9 +1190,8 @@ func (s pageIndexHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 			streamID datapages.StreamID,
 			sse *dpsse.Stream,
 		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
 			defer s.recoverPanicInto(&err, "PageIndex.StreamOpen")
-			slot.mu.Lock()
-			defer slot.mu.Unlock()
 			return p.StreamOpen(
 				r,
 				datapages.State[dpapp.StateLang]{Values: slot.state},
@@ -1301,6 +1348,20 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 		return
 	}
 	defer s.releaseStateLang(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
 
 	p := dpapp.PageProjectDir{
 		App: s.app,
@@ -1313,9 +1374,8 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 			streamID datapages.StreamID,
 			sse *dpsse.Stream,
 		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
 			defer s.recoverPanicInto(&err, "PageProjectDir.StreamOpen")
-			slot.mu.Lock()
-			defer slot.mu.Unlock()
 			return p.StreamOpen(
 				r,
 				datapages.State[dpapp.StateLang]{Values: slot.state},
@@ -1721,6 +1781,20 @@ func (s pageTIKHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer s.releaseStateTIK(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
 	stateID := stateRouteKey(instanceID)
 
 	p := dpapp.PageTIK{
@@ -1737,9 +1811,8 @@ func (s pageTIKHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 			streamID datapages.StreamID,
 			sse *dpsse.Stream,
 		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
 			defer s.recoverPanicInto(&err, "PageTIK.StreamOpen")
-			slot.mu.Lock()
-			defer slot.mu.Unlock()
 			return p.StreamOpen(
 				r,
 				datapages.State[dpapp.StateTIK]{Values: slot.state},
@@ -2114,6 +2187,20 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer s.releaseStateTIKs(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
 	stateID := stateRouteKey(instanceID)
 
 	p := dpapp.PageTIKs{
@@ -2130,9 +2217,8 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 			streamID datapages.StreamID,
 			sse *dpsse.Stream,
 		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
 			defer s.recoverPanicInto(&err, "PageTIKs.StreamOpen")
-			slot.mu.Lock()
-			defer slot.mu.Unlock()
 			return p.StreamOpen(
 				r,
 				datapages.State[dpapp.StateTIKs]{Values: slot.state},
