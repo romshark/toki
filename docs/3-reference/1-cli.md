@@ -17,7 +17,7 @@ toki <command> [flags]
 
 ## generate and lint
 
-`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files.
+`toki generate` finds the TIKs in the source code of the module, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md) and the bundles of the [plugins](../2-guide/4-plugins.md) that `toki.yml` lists. `toki lint` runs the same checks without writing any files.
 
 | Flag | What it does |
 | --- | --- |
@@ -32,11 +32,9 @@ toki <command> [flags]
 | `-v` | Logs more details, among them the options that each message lacks. |
 | `-trimpath` | Logs the positions of TIKs relative to the module. Default: `true`. Turn it off with `-trimpath=false`. |
 
-Every TIK in the module goes into the bundle package that `-b` names. Each main package that uses TIKs, in its own files or through the packages it imports, must import the bundle package, whose import registers its catalogs. Tests may leave it out. When `toki generate` creates the bundle package, it adds the import to the file that declares `func main` in each main package.
+Every TIK in the module goes into the bundle package that `-b` names. In Go, each main package that uses TIKs, in its own files or through the packages it imports, must import the bundle package, whose import registers its catalogs. Tests may leave it out. When `toki generate` creates the bundle package, it adds the import to the file that declares `func main` in each main package.
 
-The [plugins](../2-guide/4-plugins.md) that `toki.yml` lists add the TIKs of the source code in other languages, check them and, in `toki generate`, write their bundles.
-
-Toki scans the packages that the current build configuration includes. TIKs in files that build constraints leave out, as a file with `//go:build windows` on macOS, stay unseen, and `toki generate` removes their messages. `GOOS`, `GOARCH` and `GOFLAGS=-tags=…` change what Toki scans.
+In Go, Toki scans the packages that the current build configuration includes. TIKs in files that build constraints leave out, as a file with `//go:build windows` on macOS, stay unseen, and `toki generate` removes their messages. `GOOS`, `GOARCH` and `GOFLAGS=-tags=…` change what Toki scans.
 
 ## edit
 

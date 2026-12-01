@@ -1,6 +1,9 @@
 # Plugins
 
-Toki reads the TIKs of Go source code itself. Plugins add other languages: a plugin finds the TIKs of the source code in its language, checks how the code uses them and generates a bundle for it. Toki keeps one set of catalogs for all languages, which gives a TIK used in Go and in TypeScript one translation.
+Plugins add programming languages to Toki. A plugin finds the TIKs in the source code of its language, checks how the code uses them and generates a bundle for it. All languages share the same catalogs, which gives a TIK one translation wherever the code uses it. Go needs no plugin.
+
+> [!NOTE]
+> The project needs a `go.mod` file in its root. Toki keeps the catalogs in the Go bundle package.
 
 | Plugin | Language | Command |
 | --- | --- | --- |

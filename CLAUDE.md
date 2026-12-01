@@ -1,6 +1,6 @@
 # AI Instructions
 
-Toki is an i18n (internationalization) framework for Go. See [README.md](README.md) for more information.
+Toki is an i18n (internationalization) framework built on TIKs. It supports Go out of the box and other languages through plugins. See [README.md](README.md) for more information.
 
 ## General Engineering
 
