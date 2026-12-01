@@ -173,6 +173,9 @@ var catalog_fr = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg1ceae75ed0527a02: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "avertissement d’un plugin")
+		},
 		msg1e94eb7cfa2c00d7: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "le paramètre -l («\u00a0")
@@ -558,6 +561,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Contraste")
+		},
+		msg48f9b7bbb2988420: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "aucun plugin ne prend en charge ces fichiers")
 		},
 		msg49302ee4a0e443c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Navigation du TIK")

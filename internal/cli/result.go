@@ -34,6 +34,18 @@ type ResultJSONSourceError struct {
 	Col   int    `json:"col"`
 }
 
+// ResultJSONUnsupported lists the files of a language that neither Toki nor
+// a plugin supports.
+type ResultJSONUnsupported struct {
+	Language string   `json:"language"`
+	Files    []string `json:"files"`
+}
+
+type ResultJSONPluginWarning struct {
+	Plugin  string `json:"plugin"`
+	Warning string `json:"warning"`
+}
+
 type ResultJSON struct {
 	Error          string                  `json:"error,omitempty"`
 	StringCalls    int64                   `json:"string-calls"`
@@ -45,6 +57,9 @@ type ResultJSON struct {
 	SourceErrors   []ResultJSONSourceError `json:"source-errors,omitempty"`
 	TimeMS         int64                   `json:"time-ms"`
 	Catalogs       []ResultJSONCatalog     `json:"catalogs"`
+
+	Unsupported    []ResultJSONUnsupported   `json:"unsupported,omitempty"`
+	PluginWarnings []ResultJSONPluginWarning `json:"plugin-warnings,omitempty"`
 }
 
 func (r Result) mustPrintJSON(stdout io.Writer) {
@@ -65,6 +80,14 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 		data.TIKs = r.Scan.Texts.Len()
 		data.TIKsUnique = r.Scan.TextIndexByID.Len()
 		data.FilesTraversed = int(r.Scan.FilesTraversed.Load())
+		for _, u := range r.Scan.Unsupported {
+			data.Unsupported = append(data.Unsupported,
+				ResultJSONUnsupported{Language: u.Language, Files: u.Files})
+		}
+		for _, w := range r.Scan.PluginWarnings {
+			data.PluginWarnings = append(data.PluginWarnings,
+				ResultJSONPluginWarning{Plugin: w.Plugin, Warning: w.Message})
+		}
 		_ = r.Scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
 			data.SourceErrors = make([]ResultJSONSourceError, len(s))
 			for i, serr := range s {
@@ -121,6 +144,20 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 	}
 
 	if r.Scan != nil {
+		for _, u := range r.Scan.Unsupported {
+			// Log message about the files of a programming language, as Python,
+			// whose texts Toki can't find: no plugin supports the language.
+			// The fields name the language, count the files and name one of them.
+			log.Warn(tr.String("no plugin supports these files"),
+				slog.String("language", u.Language),
+				slog.Int("files", len(u.Files)),
+				slog.String("file", u.Files[0]))
+		}
+		for _, w := range r.Scan.PluginWarnings {
+			// Log message of a warning of a plugin, which follows in English.
+			log.Warn(tr.String("plugin warning"),
+				slog.String("plugin", w.Plugin), slog.String("warning", w.Message))
+		}
 		_ = r.Scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
 			if l := len(s); l > 0 {
 				// Log message that heads the list of the errors in the source code.

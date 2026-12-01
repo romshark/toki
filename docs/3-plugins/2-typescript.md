@@ -6,29 +6,33 @@ The [web components example](https://github.com/romshark/toki/tree/main/examples
 
 ## Setup
 
-1. Install the plugin, or pin it in `go.mod` as a tool:
+1. Install the plugin:
+
+   ```sh
+   go install github.com/romshark/toki/cmd/toki-plugin-typescript@latest
+   ```
+
+   Or pin it in `go.mod` as a tool and set its command in [`toki.yml`](1-introduction.md#configuration):
 
    ```sh
    go get -tool github.com/romshark/toki/cmd/toki-plugin-typescript
    ```
 
-2. List the plugin in [`toki.yml`](1-introduction.md#configuration). `source` is the directory of `tsconfig.json`:
-
    ```yaml title="toki.yml"
    plugins:
      - name: typescript
-       source: web
-       bundle: web/src/tokibundle
        command: [go, tool, toki-plugin-typescript]
    ```
 
-3. Keep the packages of npm out of the Go module with an [ignore directive](https://go.dev/ref/mod#go-mod-file-ignore) in `go.mod`:
+2. Keep the packages of npm out of the Go module with an [ignore directive](https://go.dev/ref/mod#go-mod-file-ignore) in `go.mod`:
 
    ```
    ignore ./web/node_modules
    ```
 
-4. Run `toki generate`, which writes the bundle.
+3. Import the bundle where your TypeScript uses Toki, and run `toki generate`, which writes it.
+
+Each `tsconfig.json` makes a project of the TypeScript files in its directory and below, as far as no other `tsconfig.json` is closer. The bundle of a project is the directory `tokibundle` in its `rootDir`, or else in the directory that holds all of its source files, as `web/src/tokibundle` for `web/tsconfig.json` with `"include": ["src"]`. There, the bundle leaves the layout of the output of `tsc` alone.
 
 ## Writing texts
 

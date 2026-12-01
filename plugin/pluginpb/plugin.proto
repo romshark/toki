@@ -7,10 +7,11 @@
 // closes the standard input of the plugin, the plugin exits. A plugin writes its
 // logs to its standard error.
 //
-// The plugin does the work that depends on the language: it finds the TIKs of
-// the source code, checks how the code uses them and writes the bundle that
-// localizes the texts at run time. Toki does the rest: it parses the TIKs,
-// assigns their IDs and domains and keeps the catalogs.
+// The plugin does the work that depends on the language: it groups the source
+// files of its languages into projects, finds the TIKs of each project, checks how
+// the code uses them and writes the bundle that localizes the texts at run time.
+// Toki does the rest: it finds the source files by their extensions, parses the
+// TIKs, assigns their IDs and domains and keeps the catalogs.
 syntax = "proto3";
 
 package toki.plugin.v1;
@@ -19,12 +20,50 @@ option go_package = "github.com/romshark/toki/plugin/pluginpb";
 
 // Plugin is the service of a plugin.
 service Plugin {
-  // Analyze returns the texts of the source code
+  // Discover returns the projects that the source files of the plugin belong to.
+  // Toki calls Analyze and Generate for each of them.
+  rpc Discover(DiscoverRequest) returns (DiscoverResponse);
+
+  // Analyze returns the texts of the source code of a project
   // and the errors in how the source code uses TIKs.
+  //
+  // Source code that doesn't import the bundle has no texts. If the source code
+  // imports the bundle and the bundle doesn't exist yet, Analyze fails with the
+  // code FAILED_PRECONDITION. Toki then generates an empty bundle and calls
+  // Analyze again.
   rpc Analyze(AnalyzeRequest) returns (AnalyzeResponse);
 
-  // Generate returns the files of the bundle, which Toki writes.
+  // Generate returns the files of the bundle of a project, which Toki writes.
   rpc Generate(GenerateRequest) returns (GenerateResponse);
+}
+
+message DiscoverRequest {
+  // module_dir is the absolute path of the module root.
+  string module_dir = 1;
+
+  // files lists the absolute paths of the files of the module
+  // with the extensions of the plugin.
+  repeated string files = 2;
+}
+
+message DiscoverResponse {
+  // projects lists the projects that the files belong to.
+  repeated Project projects = 1;
+
+  // warnings describe the files that belong to no project, which Toki reports.
+  repeated string warnings = 2;
+}
+
+// Project is source code with a bundle of its own. Toki takes the files in the
+// directory of the source code as supported by the plugin, whatever their
+// extension.
+message Project {
+  // source_dir is the absolute path of the directory of the source code.
+  string source_dir = 1;
+
+  // bundle_dir is the absolute path of the directory of the bundle,
+  // in the module.
+  string bundle_dir = 2;
 }
 
 message AnalyzeRequest {

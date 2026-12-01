@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/romshark/toki/internal/cli"
-	"github.com/romshark/toki/internal/config"
+	"github.com/romshark/toki/internal/pluginhost"
 	"github.com/romshark/toki/internal/testmod"
 	"github.com/romshark/toki/plugin"
 )
@@ -28,7 +28,8 @@ func buildPluginTypeScript(tb testing.TB) string {
 }
 
 // TestGeneratePluginTypeScript runs toki generate and toki lint on a module whose
-// TypeScript source code the plugin of TypeScript analyzes.
+// TypeScript source code the plugin of TypeScript analyzes. Toki finds the projects
+// of the plugin by the extensions of their files.
 func TestGeneratePluginTypeScript(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds the plugin of TypeScript")
@@ -42,8 +43,6 @@ func TestGeneratePluginTypeScript(t *testing.T) {
 		"toki.yml": `
 plugins:
   - name: typescript
-    source: web
-    bundle: web/src/tokibundle
     command: ` + string(command),
 		"main.go": `
 			package main
@@ -58,6 +57,11 @@ plugins:
 			"compilerOptions": {"target": "es2022", "module": "es2022", "strict": true},
 			"include": ["src"]
 		}`,
+		// A project that doesn't use Toki gets no bundle.
+		"tools/tsconfig.json": `{"include": ["*.ts"]}`,
+		"tools/build.ts":      `export const out = "dist";`,
+		// No plugin supports Python.
+		"scripts/release.py": `print("release")`,
 		"web/src/app.ts": `import type { Reader } from "./tokibundle/bundle_gen.js";
 
 export function render(tr: Reader, n: number): string[] {
@@ -79,9 +83,16 @@ export function render(tr: Reader, n: number): string[] {
 		return result
 	}
 
+	// Lint reports the bundle that the source code imports and that doesn't exist.
+	require.ErrorIs(t, run("lint").Err, pluginhost.ErrBundleMissing)
+
 	result := run("generate")
 	require.NoError(t, result.Err)
 	require.Equal(t, 3, result.Scan.TextIndexByID.Len())
+	require.NoDirExists(t, filepath.Join(dir, "tools", "tokibundle"))
+	require.Equal(t, []pluginhost.Unsupported{
+		{Language: "Python", Files: []string{"scripts/release.py"}},
+	}, result.Scan.Unsupported)
 	requireRunOutput(t, dir, ".", "Shared text Only in Go")
 
 	bundle := filepath.Join(dir, "web", "src", "tokibundle")
@@ -140,15 +151,41 @@ func TestGeneratePluginBundleInGoBundle(t *testing.T) {
 			dir := t.TempDir()
 			testmod.Init(t, dir, ModName)
 			writeFiles(t, dir, map[string]string{
-				"toki.yml": "plugins:\n  - name: typescript\n    bundle: " + bundle,
-				"main.go":  "package main\n\nfunc main() {}\n",
+				"toki.yml": "plugins:\n  - name: typescript\n" +
+					"    source: .\n    bundle: " + bundle,
+				"main.go": "package main\n\nfunc main() {}\n",
 			})
 			runInDir(t, dir, func() {
 				result, exitCode := cli.Run([]string{"toki", "generate", "-l=en"},
 					osEnv(), english, io.Discard, io.Discard, TimeNow)
-				require.ErrorIs(t, result.Err, config.ErrPluginBundleInGoBundle)
+				require.ErrorIs(t, result.Err, pluginhost.ErrBundleInGoBundle)
 				require.Equal(t, 1, exitCode)
 			})
 		})
 	}
+}
+
+// TestGeneratePluginNotInstalled makes sure that toki generate fails for the files
+// of a standard plugin that isn't installed instead of removing the messages
+// of their texts.
+func TestGeneratePluginNotInstalled(t *testing.T) {
+	// Leave only the go command in the PATH.
+	goCmd, err := exec.LookPath("go")
+	require.NoError(t, err)
+	t.Setenv("PATH", filepath.Dir(goCmd))
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"main.go":            "package main\n\nfunc main() {}\n",
+		"web/tsconfig.json":  "{}",
+		"web/src/app.ts":     "export {};",
+		"web/src/server.mjs": "export {};",
+	})
+	runInDir(t, dir, func() {
+		result, exitCode := cli.Run([]string{"toki", "generate", "-l=en"},
+			osEnv(), english, io.Discard, io.Discard, TimeNow)
+		require.ErrorIs(t, result.Err, pluginhost.ErrNotInstalled)
+		require.ErrorContains(t, result.Err, filepath.FromSlash("web/src/app.ts"))
+		require.Equal(t, 1, exitCode)
+	})
 }

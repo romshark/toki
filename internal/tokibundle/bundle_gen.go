@@ -172,6 +172,7 @@ const (
 	msg1979cff996e72e6d = `The bundle can't be built until you fix or reset this change.`
 	msg1b0e9c9d7cf5f880 = `linting mode`
 	msg1b2ec9bba2cafae0 = `3. Just kidding! I tried translating your messages but I kept outputting {text}. You're welcome.`
+	msg1ceae75ed0527a02 = `plugin warning`
 	msg1e94eb7cfa2c00d7 = `parameter -l ("{text}") must either match DefaultLocale ("{text}") in package "{text}" or not be set at all`
 	msg20457981691d7945 = `[TIKs] Untranslated`
 	msg2085c1027cfec53d = `Motion`
@@ -212,6 +213,7 @@ const (
 	msg47463dd161059ba9 = `Usage: toki {text} [flags]`
 	msg47b6749375b0a12d = `Close search`
 	msg4874f214657f527e = `Contrast`
+	msg48f9b7bbb2988420 = `no plugin supports these files`
 	msg49302ee4a0e443c  = `TIK navigation`
 	msg4a6a833acc1ecd24 = `[changes] Unsaved`
 	msg4a9e9b56b7b5a144 = `[font size] Bigger`

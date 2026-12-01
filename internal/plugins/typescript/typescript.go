@@ -20,6 +20,12 @@ type Server struct {
 	Stderr io.Writer
 }
 
+func (s *Server) Discover(
+	_ context.Context, req *pluginpb.DiscoverRequest,
+) (*pluginpb.DiscoverResponse, error) {
+	return discover(req.ModuleDir, req.Files, s.Stderr)
+}
+
 func (s *Server) Analyze(
 	ctx context.Context, req *pluginpb.AnalyzeRequest,
 ) (*pluginpb.AnalyzeResponse, error) {

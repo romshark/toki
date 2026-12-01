@@ -13,6 +13,8 @@ import (
 	"github.com/romshark/icumsg"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/romshark/toki/internal/pluginhost"
 	"github.com/romshark/toki/internal/plugins/typescript"
@@ -173,13 +175,80 @@ export const x = i18n.t("not a TIK " + Math.random());
 	}, errs(dir, res))
 }
 
-func TestAnalyzeNoRuntime(t *testing.T) {
-	dir := t.TempDir()
-	s := &typescript.Server{Stderr: io.Discard}
-	_, err := s.Analyze(t.Context(), &pluginpb.AnalyzeRequest{
-		SourceDir: dir, BundleDir: filepath.Join(dir, "tokibundle"),
+// TestAnalyzeWithoutBundle analyzes source code before its bundle exists.
+func TestAnalyzeWithoutBundle(t *testing.T) {
+	newProject := func(t *testing.T, main string) string {
+		t.Helper()
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(
+			filepath.Join(dir, "tsconfig.json"), []byte(tsconfig), 0o644))
+		require.NoError(t, os.WriteFile(
+			filepath.Join(dir, "main.ts"), []byte(main), 0o644))
+		return dir
+	}
+	analyze := func(dir string) (*pluginpb.AnalyzeResponse, error) {
+		s := &typescript.Server{Stderr: io.Discard}
+		return s.Analyze(t.Context(), &pluginpb.AnalyzeRequest{
+			SourceDir: dir, BundleDir: filepath.Join(dir, "tokibundle"),
+		})
+	}
+
+	t.Run("doesn't use Toki", func(t *testing.T) {
+		res, err := analyze(newProject(t, "export const x = 1;"))
+		require.NoError(t, err)
+		require.Empty(t, res.Texts)
 	})
-	require.ErrorIs(t, err, typescript.ErrNoRuntime)
+
+	t.Run("imports the bundle", func(t *testing.T) {
+		_, err := analyze(newProject(t,
+			`import { match } from "./tokibundle/bundle_gen.ts";`))
+		require.Equal(t, codes.FailedPrecondition, status.Code(err))
+	})
+}
+
+func TestDiscover(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"web/tsconfig.json":   `{"include": ["src"]}`,
+		"web/src/app.ts":      "export {};",
+		"web/src/ui/view.tsx": "export {};",
+		"api/tsconfig.json": `{"compilerOptions": {"rootDir": "lib"},
+			"include": ["lib/sub"]}`,
+		"api/lib/sub/server.ts": "export {};",
+		"loose/script.ts":       "export {};",
+	}
+	var paths []string
+	for name, content := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+		if !strings.HasSuffix(name, ".json") {
+			paths = append(paths, path)
+		}
+	}
+	s := &typescript.Server{Stderr: io.Discard}
+	res, err := s.Discover(t.Context(), &pluginpb.DiscoverRequest{
+		ModuleDir: dir, Files: paths,
+	})
+	require.NoError(t, err)
+
+	var projects [][2]string
+	for _, p := range res.Projects {
+		src, err := filepath.Rel(dir, p.SourceDir)
+		require.NoError(t, err)
+		bundle, err := filepath.Rel(dir, p.BundleDir)
+		require.NoError(t, err)
+		projects = append(projects,
+			[2]string{filepath.ToSlash(src), filepath.ToSlash(bundle)})
+	}
+	require.Equal(t, [][2]string{
+		{"api", "api/lib/tokibundle"}, // The rootDir of the project.
+		{"web", "web/src/tokibundle"}, // The common directory of its files.
+	}, projects)
+	require.Equal(t, []string{
+		filepath.FromSlash("loose/script.ts") +
+			" belongs to no project: no tsconfig.json is in the directories above",
+	}, res.Warnings)
 }
 
 // catalog returns the catalog of locale with the ICU messages of the TIKs.
