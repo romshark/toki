@@ -31,7 +31,7 @@ var (
 // extensions without configuration.
 var StandardPlugins = []Plugin{{
 	Name:       "typescript",
-	Extensions: detect.TypeScript.Extensions,
+	Extensions: slices.Concat(detect.TypeScript.Extensions, detect.JavaScript.Extensions),
 	Install:    "go install github.com/romshark/toki/cmd/toki-plugin-typescript@latest",
 }}
 

@@ -27,7 +27,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki-plugin-typescript`
 
-- Add the plugin of TypeScript, which finds the TIKs of calls of `Reader.t` with the type checker of TypeScript 7 and generates a bundle of TypeScript modules: a runtime, whose types make TypeScript report a TIK that isn't a constant and a missing, extra or mistyped argument as you write the call, and a catalog module for each locale, which `match` imports on demand.
+- Add the plugin of TypeScript and JavaScript, React's JSX included, which finds the TIKs of calls of `Reader.t` with the type checker of TypeScript 7 and generates a bundle of TypeScript modules: a runtime, whose types make TypeScript report a TIK that isn't a constant and a missing, extra or mistyped argument as you write the call, and a catalog module for each locale, which `match` imports on demand.
 
 #### `toki edit`
 

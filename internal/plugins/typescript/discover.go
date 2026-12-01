@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"os"
 	"path"
 	"path/filepath"
 	"slices"
@@ -16,9 +15,9 @@ import (
 // DirBundle is the name of the directory of a bundle.
 const DirBundle = "tokibundle"
 
-// discover returns the projects of files, the TypeScript files of the module in
-// moduleDir: the directories of the nearest tsconfig.json of each file.
-// It writes warnings about the configurations to stderr.
+// discover returns the projects of files, the TypeScript and JavaScript files of
+// the module in moduleDir: the directories of the nearest configuration file of
+// each file. It writes warnings about the configurations to stderr.
 func discover(
 	moduleDir string, files []string, stderr io.Writer,
 ) (*pluginpb.DiscoverResponse, error) {
@@ -26,8 +25,7 @@ func discover(
 	configIn := func(dir string) bool {
 		has, ok := hasConfig[dir]
 		if !ok {
-			_, err := os.Stat(filepath.Join(dir, FileConfig))
-			has = err == nil
+			has = configFile(dir) != ""
 			hasConfig[dir] = has
 		}
 		return has
@@ -63,7 +61,8 @@ func discover(
 			subject = fmt.Sprintf("%s and %d more files belong", rel, len(orphans)-1)
 		}
 		res.Warnings = append(res.Warnings, fmt.Sprintf(
-			"%s to no project: no %s is in the directories above", subject, FileConfig))
+			"%s to no project: no %s is in the directories above",
+			subject, strings.Join(ConfigFiles, " or ")))
 	}
 	return res, nil
 }
