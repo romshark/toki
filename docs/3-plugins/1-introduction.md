@@ -5,17 +5,20 @@ Plugins provide Toki with support for programming languages other than Go. A plu
 > [!NOTE]
 > The project needs a `go.mod` file in its root. Toki keeps the catalogs in the Go bundle package.
 
+## Supported languages
+
+| Language | Extensions | Ecosystems | Plugin |
+| --- | --- | --- | --- |
+| Go | `.go` | Any Go program | Built in |
+| [templ](https://templ.guide) | `.templ` | templ components, as of [Datapages](https://github.com/romshark/datapages) | Built in: templ generates Go code |
+| [TypeScript](2-typescript.md) | `.ts`, `.tsx`, `.mts`, `.cts` | React, web components, Node | [`typescript`](2-typescript.md) |
+| [JavaScript](2-typescript.md#javascript) | `.js`, `.jsx`, `.mjs`, `.cjs` | React, and other code that a bundler compiles | [`typescript`](2-typescript.md) |
+
+Not supported yet: Vue and Svelte components, and TIKs in the templates of Go's `html/template`, which get their texts from Go code instead.
+
 ## Detection
 
 Toki detects the languages of the module by the extensions of its files and runs the plugins of their languages, without configuration. Like the go command, it leaves out the files and directories whose names start with `.` or `_`, `testdata` and `vendor` directories and nested modules. It also leaves out `node_modules` directories, the files that git ignores and the paths that `ignore` lists in [`toki.yml`](#configuration).
-
-Toki supports these languages out of the box:
-
-| Language | Extensions | Plugin |
-| --- | --- | --- |
-| Go | `.go` | Built in |
-| [templ](https://templ.guide) | `.templ` | Built in: templ generates Go code |
-| [TypeScript](2-typescript.md) | `.ts`, `.tsx`, `.mts`, `.cts` | `typescript`, run as `toki-plugin-typescript` |
 
 A plugin groups the files of its languages into projects, each with a bundle of its own. The files in the directory of a project belong to it, whatever their extension, as the `eslint.config.js` of a TypeScript project.
 
@@ -58,6 +61,34 @@ Each project needs a bundle of its own, outside of the Go bundle package.
 
 > [!TIP]
 > In a Go module, pin the version of a plugin with a [tool directive](https://go.dev/doc/modules/managing-dependencies#tools), as `go get -tool github.com/romshark/toki/cmd/toki-plugin-typescript`, and run it with `command: [go, tool, toki-plugin-typescript]`.
+
+## How Toki runs plugins
+
+Toki starts a plugin as a subprocess for each call and stops it after the call:
+
+```mermaid
+sequenceDiagram
+    participant Toki
+    participant Plugin
+    Note over Toki: Finds files by extension
+    Toki->>Plugin: Discover(files)
+    Plugin-->>Toki: Projects
+    loop Each project
+        Toki->>Plugin: Analyze(project)
+        Plugin-->>Toki: TIKs and source errors
+    end
+    opt A project imports a missing bundle
+        Toki->>Plugin: Generate(no messages)
+        Plugin-->>Toki: Empty bundle
+        Note over Toki: Writes it and starts over
+    end
+    Note over Toki: Updates the catalogs<br/>(toki lint stops here)
+    loop Each project with texts or a bundle
+        Toki->>Plugin: Generate(messages)
+        Plugin-->>Toki: Bundle files
+        Note over Toki: Writes them, removes stale ones
+    end
+```
 
 ## Writing a plugin
 

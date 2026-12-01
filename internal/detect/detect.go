@@ -22,10 +22,15 @@ type Language struct {
 	Builtin bool
 }
 
-// TypeScript is the language of the standard plugin typescript.
-var TypeScript = Language{
-	Name: "TypeScript", Extensions: []string{".ts", ".tsx", ".mts", ".cts"},
-}
+// TypeScript and JavaScript are the languages of the standard plugin typescript.
+var (
+	TypeScript = Language{
+		Name: "TypeScript", Extensions: []string{".ts", ".tsx", ".mts", ".cts"},
+	}
+	JavaScript = Language{
+		Name: "JavaScript", Extensions: []string{".js", ".jsx", ".mjs", ".cjs"},
+	}
+)
 
 // Languages lists the languages that Toki recognizes.
 var Languages = []Language{
@@ -33,7 +38,7 @@ var Languages = []Language{
 	// Templ compiles templates into Go code, which Toki reads.
 	{Name: "templ", Extensions: []string{".templ"}, Builtin: true},
 	TypeScript,
-	{Name: "JavaScript", Extensions: []string{".js", ".jsx", ".mjs", ".cjs"}},
+	JavaScript,
 	{Name: "Svelte", Extensions: []string{".svelte"}},
 	{Name: "Vue", Extensions: []string{".vue"}},
 	{Name: "Python", Extensions: []string{".py"}},

@@ -175,6 +175,90 @@ export const x = i18n.t("not a TIK " + Math.random());
 	}, errs(dir, res))
 }
 
+// TestAnalyzeTSX finds the TIKs of React components in .tsx files.
+func TestAnalyzeTSX(t *testing.T) {
+	dir := newProject(t, map[string]string{
+		"src/greeting.tsx": `import type { Reader, TString }
+	from "../tokibundle/bundle_gen.ts";
+
+declare global {
+	namespace JSX {
+		interface IntrinsicElements {
+			[name: string]: unknown;
+		}
+	}
+}
+
+export function Greeting({ tr, name }: { tr: Reader; name: TString }) {
+	return (
+		<p title={tr.t("[tooltip] Greeting")}>
+			{/* Greets the user on the home page. */}
+			{tr.t("Hello {name}", name)}
+			{tr.t("You have {# messages}", "3")}
+		</p>
+	);
+}
+`,
+	})
+	res := analyze(t, dir)
+	require.Equal(t, []text{
+		{TIK: "[tooltip] Greeting", Pos: "src/greeting.tsx:14:13"},
+		{
+			TIK: "Hello {name}", Pos: "src/greeting.tsx:16:5",
+			Comments: []string{"Greets the user on the home page."},
+		},
+	}, texts(dir, res))
+	require.Equal(t, []string{
+		`src/greeting.tsx:17:35: arg 0 must be number but received: "3"`,
+	}, errs(dir, res))
+}
+
+// TestAnalyzeJSX finds the TIKs of React components in .jsx files of a JavaScript
+// project, whose jsconfig.json allows JavaScript. TypeScript infers the type
+// of a reader from match or from JSDoc.
+func TestAnalyzeJSX(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range map[string]string{
+		"jsconfig.json": `{"compilerOptions": {
+			"jsx": "preserve", "allowImportingTsExtensions": true
+		}}`,
+		"src/inbox.jsx": `import { match } from "../tokibundle/bundle_gen.ts";
+
+/** @param {{ tr: import("../tokibundle/bundle_gen.ts").Reader }} props */
+export function Inbox({ tr }) {
+	return (
+		<p>
+			{/* The number of unread messages. */}
+			{tr.t("You have {# messages}", 3)}
+		</p>
+	);
+}
+
+export async function title() {
+	const tr = await match("en");
+	// The title of the inbox.
+	return tr.t("Inbox {text}");
+}
+`,
+	} {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+	}
+	generate(t, dir, &pluginpb.GenerateRequest{DefaultLocale: "en"})
+
+	res := analyze(t, dir)
+	require.Equal(t, []text{
+		{
+			TIK: "You have {# messages}", Pos: "src/inbox.jsx:8:5",
+			Comments: []string{"The number of unread messages."},
+		},
+	}, texts(dir, res))
+	require.Equal(t, []string{
+		"src/inbox.jsx:16:14: missing argument 0 for placeholder (text)",
+	}, errs(dir, res))
+}
+
 // TestAnalyzeWithoutBundle analyzes source code before its bundle exists.
 func TestAnalyzeWithoutBundle(t *testing.T) {
 	newProject := func(t *testing.T, main string) string {
@@ -215,6 +299,9 @@ func TestDiscover(t *testing.T) {
 		"api/tsconfig.json": `{"compilerOptions": {"rootDir": "lib"},
 			"include": ["lib/sub"]}`,
 		"api/lib/sub/server.ts": "export {};",
+		"legacy/jsconfig.json":  "{}",
+		"legacy/app.jsx":        "export {};",
+		"legacy/old/util.js":    "export {};",
 		"loose/script.ts":       "export {};",
 	}
 	var paths []string
@@ -242,12 +329,14 @@ func TestDiscover(t *testing.T) {
 			[2]string{filepath.ToSlash(src), filepath.ToSlash(bundle)})
 	}
 	require.Equal(t, [][2]string{
-		{"api", "api/lib/tokibundle"}, // The rootDir of the project.
-		{"web", "web/src/tokibundle"}, // The common directory of its files.
+		{"api", "api/lib/tokibundle"},   // The rootDir of the project.
+		{"legacy", "legacy/tokibundle"}, // A JavaScript project.
+		{"web", "web/src/tokibundle"},   // The common directory of its files.
 	}, projects)
 	require.Equal(t, []string{
 		filepath.FromSlash("loose/script.ts") +
-			" belongs to no project: no tsconfig.json is in the directories above",
+			" belongs to no project: no tsconfig.json or jsconfig.json " +
+			"is in the directories above",
 	}, res.Warnings)
 }
 

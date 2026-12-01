@@ -1,6 +1,6 @@
 # TypeScript
 
-The plugin `typescript` localizes TypeScript code: it adds its TIKs to the catalogs and generates a bundle of TypeScript modules for them. It finds the TIKs with the type checker of [TypeScript 7](https://github.com/microsoft/typescript-go), and the types of its bundle check every TIK and its arguments as you write them, in the editor and in `tsc`.
+The plugin `typescript` localizes TypeScript and JavaScript code, React's included: it adds its TIKs to the catalogs and generates a bundle of TypeScript modules for them. It finds the TIKs with the type checker of [TypeScript 7](https://github.com/microsoft/typescript-go), and the types of its bundle check every TIK and its arguments as you write them, in the editor and in `tsc`.
 
 The [web components example](https://github.com/romshark/toki/tree/main/examples/webcomponents) serves a page from Go whose web components write their texts in the language of the page.
 
@@ -32,7 +32,7 @@ The [web components example](https://github.com/romshark/toki/tree/main/examples
 
 3. Import the bundle where your TypeScript uses Toki, and run `toki generate`, which writes it.
 
-Each `tsconfig.json` makes a project of the TypeScript files in its directory and below, as far as no other `tsconfig.json` is closer. The bundle of a project is the directory `tokibundle` in its `rootDir`, or else in the directory that holds all of its source files, as `web/src/tokibundle` for `web/tsconfig.json` with `"include": ["src"]`. There, the bundle leaves the layout of the output of `tsc` alone.
+Each `tsconfig.json` or `jsconfig.json` makes a project of the files in its directory and below, as far as no other one is closer. The bundle of a project is the directory `tokibundle` in its `rootDir`, or else in the directory that holds all of its source files, as `web/src/tokibundle` for `web/tsconfig.json` with `"include": ["src"]`. There, the bundle leaves the layout of the output of `tsc` alone.
 
 ## Writing texts
 
@@ -64,6 +64,23 @@ Argument of type 'string' is not assignable to parameter of type 'number'.
 ```
 
 `toki generate` and `toki lint` check the calls as well.
+
+In JSX, a comment in braces on the line above describes the text:
+
+```tsx
+<p>
+  {/* The number of messages in the inbox that the user hasn't read. */}
+  {tr.t("You have {# unread messages}", count)}
+</p>
+```
+
+## JavaScript
+
+A `jsconfig.json` makes a JavaScript project, as it does for `tsc` and editors. A `tsconfig.json` project reads its JavaScript files with `allowJs`.
+
+JavaScript has no types to name the reader, which leaves the plugin the readers that TypeScript can infer: the result of `match`, and a reader that JSDoc gives a type, as `/** @param {import("./tokibundle/bundle_gen.js").Reader} tr */`. The plugin misses the calls of a reader of unknown type. Editors and `tsc` check the arguments of TIKs with `checkJs`.
+
+The bundle is TypeScript, which the bundler of the project compiles, as Vite or esbuild do.
 
 ## The bundle
 

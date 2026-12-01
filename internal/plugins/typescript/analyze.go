@@ -28,10 +28,26 @@ import (
 	"github.com/romshark/toki/plugin/pluginpb"
 )
 
-// FileConfig is the name of the configuration file of the source code.
-const FileConfig = "tsconfig.json"
+// ConfigFiles lists the names of the configuration files that make a project,
+// in the order of preference: TypeScript's, and the one of JavaScript projects,
+// which allows JavaScript.
+var ConfigFiles = []string{"tsconfig.json", "jsconfig.json"}
 
-var ErrNoRuntime = errors.New("the bundle has no runtime")
+// configFile returns the path of the configuration file in dir, or "".
+func configFile(dir string) string {
+	for _, name := range ConfigFiles {
+		path := filepath.Join(dir, name)
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+	}
+	return ""
+}
+
+var (
+	ErrNoRuntime = errors.New("the bundle has no runtime")
+	ErrNoConfig  = errors.New("no tsconfig.json or jsconfig.json")
+)
 
 // analyze returns the texts of the source code in sourceDir, which imports the
 // bundle in bundleDir. It returns the code FailedPrecondition for source code
@@ -124,13 +140,17 @@ func newHost(dir string) compiler.CompilerHost {
 		tsPath(dir), bundled.WrapFS(osvfs.FS()), bundled.LibPath(), nil, nil)
 }
 
-// loadConfig reads the configuration of the source code in dir.
+// loadConfig reads the configuration file of the source code in dir.
 // It writes the errors in the configuration, which leave it usable, to stderr.
 // Such as an option that this version of TypeScript doesn't know.
 func loadConfig(
 	dir string, host compiler.CompilerHost, stderr io.Writer,
 ) (*tsoptions.ParsedCommandLine, error) {
-	path := tspath.CombinePaths(tsPath(dir), FileConfig)
+	file := configFile(dir)
+	if file == "" {
+		return nil, fmt.Errorf("%w in %s", ErrNoConfig, dir)
+	}
+	path := tsPath(file)
 	config, errs := tsoptions.GetParsedCommandLineOfConfigFile(
 		path, new(core.CompilerOptions), nil, host, nil)
 	if config == nil {
@@ -347,8 +367,12 @@ func (a *analyzer) comments(call *ast.Node) []string {
 		}
 		n = p
 	}
-	ranges := slices.Collect(scanner.GetLeadingCommentRanges(
-		new(ast.NodeFactory), a.file.Text(), n.Pos()))
+	var ranges []ast.CommentRange
+	if n.Kind == ast.KindJsxExpression {
+		ranges = a.jsxComments(n)
+	} else {
+		ranges = a.commentRanges(n.Pos())
+	}
 	// Collect the comments from the line above upward, while each ends on the
 	// line right above the next one.
 	first := len(ranges)
@@ -361,6 +385,46 @@ func (a *analyzer) comments(call *ast.Node) []string {
 		lines = append(lines, commentLines(a.file.Text()[r.Pos():r.End()], r.Kind)...)
 	}
 	return lines
+}
+
+// commentRanges returns the comments that the trivia at pos holds.
+func (a *analyzer) commentRanges(pos int) []ast.CommentRange {
+	return slices.Collect(scanner.GetLeadingCommentRanges(
+		new(ast.NodeFactory), a.file.Text(), pos))
+}
+
+// jsxComments returns the comments that precede the JSX expression n, a child of
+// a JSX element, as JSX writes them: in the children of the element that hold
+// nothing but comments, as {/* A comment. */}, before n, separated only by
+// white space.
+func (a *analyzer) jsxComments(n *ast.Node) []ast.CommentRange {
+	var children []*ast.Node
+	switch p := n.Parent; p.Kind {
+	case ast.KindJsxElement:
+		children = p.AsJsxElement().Children.Nodes
+	case ast.KindJsxFragment:
+		children = p.AsJsxFragment().Children.Nodes
+	default:
+		return nil
+	}
+	var groups [][]ast.CommentRange
+	for i := slices.Index(children, n) - 1; i >= 0; i-- {
+		c := children[i]
+		if c.Kind == ast.KindJsxText && c.AsJsxText().ContainsOnlyTriviaWhiteSpaces {
+			continue
+		}
+		if c.Kind != ast.KindJsxExpression || c.Expression() != nil {
+			break
+		}
+		// The comment of {/* A comment. */} trails the opening brace on its line.
+		// The lines below hold leading comments.
+		pos := a.start(c) + 1
+		groups = append(groups, slices.Concat(slices.Collect(
+			scanner.GetTrailingCommentRanges(new(ast.NodeFactory), a.file.Text(), pos),
+		), a.commentRanges(pos)))
+	}
+	slices.Reverse(groups)
+	return slices.Concat(groups...)
 }
 
 // commentLines returns the lines of the text of comment c of kind.

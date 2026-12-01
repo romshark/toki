@@ -1,8 +1,8 @@
 // Package toki.plugin.v1 is the protocol between Toki and the plugins that
 // provide it with support for programming languages other than Go.
 //
-// Toki starts a plugin as a process of its own and speaks gRPC with it over the
-// standard input and output of the process. Before it serves gRPC, the plugin
+// Toki starts a plugin as a subprocess and speaks gRPC with it over the standard
+// input and output of the subprocess. Before it serves gRPC, the plugin
 // writes the line "toki-plugin toki.plugin.v1" to its standard output. When Toki
 // closes the standard input of the plugin, the plugin exits. A plugin writes its
 // logs to its standard error.
