@@ -17,7 +17,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             (unknown)
-// source: plugin.proto
+// source: toki/plugin/v1/plugin.proto
 
 package pluginpb
 
@@ -34,17 +34,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Plugin_Discover_FullMethodName = "/toki.plugin.v1.Plugin/Discover"
-	Plugin_Analyze_FullMethodName  = "/toki.plugin.v1.Plugin/Analyze"
-	Plugin_Generate_FullMethodName = "/toki.plugin.v1.Plugin/Generate"
+	PluginService_Discover_FullMethodName = "/toki.plugin.v1.PluginService/Discover"
+	PluginService_Analyze_FullMethodName  = "/toki.plugin.v1.PluginService/Analyze"
+	PluginService_Generate_FullMethodName = "/toki.plugin.v1.PluginService/Generate"
 )
 
-// PluginClient is the client API for Plugin service.
+// PluginServiceClient is the client API for PluginService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Plugin is the service of a plugin.
-type PluginClient interface {
+type PluginServiceClient interface {
 	// Discover returns the projects that the source files of the plugin belong to.
 	// Toki calls Analyze and Generate for each of them.
 	Discover(ctx context.Context, in *DiscoverRequest, opts ...grpc.CallOption) (*DiscoverResponse, error)
@@ -60,50 +60,50 @@ type PluginClient interface {
 	Generate(ctx context.Context, in *GenerateRequest, opts ...grpc.CallOption) (*GenerateResponse, error)
 }
 
-type pluginClient struct {
+type pluginServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewPluginClient(cc grpc.ClientConnInterface) PluginClient {
-	return &pluginClient{cc}
+func NewPluginServiceClient(cc grpc.ClientConnInterface) PluginServiceClient {
+	return &pluginServiceClient{cc}
 }
 
-func (c *pluginClient) Discover(ctx context.Context, in *DiscoverRequest, opts ...grpc.CallOption) (*DiscoverResponse, error) {
+func (c *pluginServiceClient) Discover(ctx context.Context, in *DiscoverRequest, opts ...grpc.CallOption) (*DiscoverResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DiscoverResponse)
-	err := c.cc.Invoke(ctx, Plugin_Discover_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, PluginService_Discover_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *pluginClient) Analyze(ctx context.Context, in *AnalyzeRequest, opts ...grpc.CallOption) (*AnalyzeResponse, error) {
+func (c *pluginServiceClient) Analyze(ctx context.Context, in *AnalyzeRequest, opts ...grpc.CallOption) (*AnalyzeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(AnalyzeResponse)
-	err := c.cc.Invoke(ctx, Plugin_Analyze_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, PluginService_Analyze_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *pluginClient) Generate(ctx context.Context, in *GenerateRequest, opts ...grpc.CallOption) (*GenerateResponse, error) {
+func (c *pluginServiceClient) Generate(ctx context.Context, in *GenerateRequest, opts ...grpc.CallOption) (*GenerateResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GenerateResponse)
-	err := c.cc.Invoke(ctx, Plugin_Generate_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, PluginService_Generate_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// PluginServer is the server API for Plugin service.
-// All implementations must embed UnimplementedPluginServer
+// PluginServiceServer is the server API for PluginService service.
+// All implementations must embed UnimplementedPluginServiceServer
 // for forward compatibility.
 //
 // Plugin is the service of a plugin.
-type PluginServer interface {
+type PluginServiceServer interface {
 	// Discover returns the projects that the source files of the plugin belong to.
 	// Toki calls Analyze and Generate for each of them.
 	Discover(context.Context, *DiscoverRequest) (*DiscoverResponse, error)
@@ -117,120 +117,120 @@ type PluginServer interface {
 	Analyze(context.Context, *AnalyzeRequest) (*AnalyzeResponse, error)
 	// Generate returns the files of the bundle of a project, which Toki writes.
 	Generate(context.Context, *GenerateRequest) (*GenerateResponse, error)
-	mustEmbedUnimplementedPluginServer()
+	mustEmbedUnimplementedPluginServiceServer()
 }
 
-// UnimplementedPluginServer must be embedded to have
+// UnimplementedPluginServiceServer must be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedPluginServer struct{}
+type UnimplementedPluginServiceServer struct{}
 
-func (UnimplementedPluginServer) Discover(context.Context, *DiscoverRequest) (*DiscoverResponse, error) {
+func (UnimplementedPluginServiceServer) Discover(context.Context, *DiscoverRequest) (*DiscoverResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Discover not implemented")
 }
-func (UnimplementedPluginServer) Analyze(context.Context, *AnalyzeRequest) (*AnalyzeResponse, error) {
+func (UnimplementedPluginServiceServer) Analyze(context.Context, *AnalyzeRequest) (*AnalyzeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Analyze not implemented")
 }
-func (UnimplementedPluginServer) Generate(context.Context, *GenerateRequest) (*GenerateResponse, error) {
+func (UnimplementedPluginServiceServer) Generate(context.Context, *GenerateRequest) (*GenerateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Generate not implemented")
 }
-func (UnimplementedPluginServer) mustEmbedUnimplementedPluginServer() {}
-func (UnimplementedPluginServer) testEmbeddedByValue()                {}
+func (UnimplementedPluginServiceServer) mustEmbedUnimplementedPluginServiceServer() {}
+func (UnimplementedPluginServiceServer) testEmbeddedByValue()                       {}
 
-// UnsafePluginServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to PluginServer will
+// UnsafePluginServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to PluginServiceServer will
 // result in compilation errors.
-type UnsafePluginServer interface {
-	mustEmbedUnimplementedPluginServer()
+type UnsafePluginServiceServer interface {
+	mustEmbedUnimplementedPluginServiceServer()
 }
 
-func RegisterPluginServer(s grpc.ServiceRegistrar, srv PluginServer) {
-	// If the following call panics, it indicates UnimplementedPluginServer was
+func RegisterPluginServiceServer(s grpc.ServiceRegistrar, srv PluginServiceServer) {
+	// If the following call panics, it indicates UnimplementedPluginServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&Plugin_ServiceDesc, srv)
+	s.RegisterService(&PluginService_ServiceDesc, srv)
 }
 
-func _Plugin_Discover_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _PluginService_Discover_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DiscoverRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(PluginServer).Discover(ctx, in)
+		return srv.(PluginServiceServer).Discover(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Plugin_Discover_FullMethodName,
+		FullMethod: PluginService_Discover_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PluginServer).Discover(ctx, req.(*DiscoverRequest))
+		return srv.(PluginServiceServer).Discover(ctx, req.(*DiscoverRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Plugin_Analyze_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _PluginService_Analyze_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(AnalyzeRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(PluginServer).Analyze(ctx, in)
+		return srv.(PluginServiceServer).Analyze(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Plugin_Analyze_FullMethodName,
+		FullMethod: PluginService_Analyze_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PluginServer).Analyze(ctx, req.(*AnalyzeRequest))
+		return srv.(PluginServiceServer).Analyze(ctx, req.(*AnalyzeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Plugin_Generate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _PluginService_Generate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GenerateRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(PluginServer).Generate(ctx, in)
+		return srv.(PluginServiceServer).Generate(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Plugin_Generate_FullMethodName,
+		FullMethod: PluginService_Generate_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PluginServer).Generate(ctx, req.(*GenerateRequest))
+		return srv.(PluginServiceServer).Generate(ctx, req.(*GenerateRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// Plugin_ServiceDesc is the grpc.ServiceDesc for Plugin service.
+// PluginService_ServiceDesc is the grpc.ServiceDesc for PluginService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var Plugin_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "toki.plugin.v1.Plugin",
-	HandlerType: (*PluginServer)(nil),
+var PluginService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "toki.plugin.v1.PluginService",
+	HandlerType: (*PluginServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "Discover",
-			Handler:    _Plugin_Discover_Handler,
+			Handler:    _PluginService_Discover_Handler,
 		},
 		{
 			MethodName: "Analyze",
-			Handler:    _Plugin_Analyze_Handler,
+			Handler:    _PluginService_Analyze_Handler,
 		},
 		{
 			MethodName: "Generate",
-			Handler:    _Plugin_Generate_Handler,
+			Handler:    _PluginService_Generate_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "plugin.proto",
+	Metadata: "toki/plugin/v1/plugin.proto",
 }

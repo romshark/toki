@@ -35,7 +35,7 @@ const MaxMessageSize = 1 << 30
 // Serve serves srv over the standard input and output of the process until Toki
 // closes the standard input. While it serves, [os.Stdout] is [os.Stderr],
 // which keeps prints from corrupting the protocol.
-func Serve(srv pluginpb.PluginServer) error {
+func Serve(srv pluginpb.PluginServiceServer) error {
 	stdout := os.Stdout
 	os.Stdout = os.Stderr
 	defer func() { os.Stdout = stdout }()
@@ -46,7 +46,7 @@ func Serve(srv pluginpb.PluginServer) error {
 	conn := pipeconn.New(os.Stdin, stdout, os.Stdin.Close)
 	s := grpc.NewServer(
 		grpc.MaxRecvMsgSize(MaxMessageSize), grpc.MaxSendMsgSize(MaxMessageSize))
-	pluginpb.RegisterPluginServer(s, srv)
+	pluginpb.RegisterPluginServiceServer(s, srv)
 	// Serve ends when Toki closes the standard input, which closes conn.
 	if err := s.Serve(conn.Listener()); !errors.Is(err, net.ErrClosed) {
 		return err

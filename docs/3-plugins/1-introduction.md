@@ -61,7 +61,7 @@ Each project needs a bundle of its own, outside of the Go bundle package.
 
 ## Writing a plugin
 
-A plugin is a program that serves the gRPC service of [`plugin.proto`](https://github.com/romshark/toki/blob/main/plugin/pluginpb/plugin.proto), which documents the protocol:
+A plugin is a program that serves the gRPC service of [`plugin.proto`](https://github.com/romshark/toki/blob/main/proto/toki/plugin/v1/plugin.proto), which documents the protocol:
 
 - Toki starts the plugin and speaks gRPC with it over the standard input and output of the plugin, which writes `toki-plugin toki.plugin.v1` on a line of its own before it serves. The plugin exits when Toki closes its standard input and writes its logs to its standard error.
 - `Discover` gets the files of the module with the extensions of the plugin and groups them into projects, each with the directory of its source code and of its bundle.

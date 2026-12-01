@@ -57,7 +57,7 @@ func Discover(
 	if modDir, err = filepath.Abs(modDir); err != nil {
 		return nil, err
 	}
-	err = run(modDir, p, stderr, func(c pluginpb.PluginClient) error {
+	err = run(modDir, p, stderr, func(c pluginpb.PluginServiceClient) error {
 		res, err = c.Discover(ctx, &pluginpb.DiscoverRequest{
 			ModuleDir: modDir, Files: files,
 		})
@@ -75,7 +75,7 @@ func Analyze(
 	if modDir, err = filepath.Abs(modDir); err != nil {
 		return nil, err
 	}
-	err = run(modDir, p.Plugin, stderr, func(c pluginpb.PluginClient) error {
+	err = run(modDir, p.Plugin, stderr, func(c pluginpb.PluginServiceClient) error {
 		res, err = c.Analyze(ctx, &pluginpb.AnalyzeRequest{
 			SourceDir: filepath.Join(modDir, p.Source),
 			BundleDir: filepath.Join(modDir, p.Bundle),
@@ -97,7 +97,7 @@ func Generate(
 	}
 	req.SourceDir = filepath.Join(modDir, p.Source)
 	req.BundleDir = filepath.Join(modDir, p.Bundle)
-	err = run(modDir, p.Plugin, stderr, func(c pluginpb.PluginClient) error {
+	err = run(modDir, p.Plugin, stderr, func(c pluginpb.PluginServiceClient) error {
 		res, err = c.Generate(ctx, req)
 		return err
 	})
@@ -107,7 +107,7 @@ func Generate(
 // run starts plugin p in modDir, calls call with its client and stops it.
 func run(
 	modDir string, p config.Plugin, stderr io.Writer,
-	call func(pluginpb.PluginClient) error,
+	call func(pluginpb.PluginServiceClient) error,
 ) error {
 	err := runProcess(modDir, p.Executable(), stderr, call)
 	if err != nil {
@@ -118,7 +118,7 @@ func run(
 
 func runProcess(
 	dir string, command []string, stderr io.Writer,
-	call func(pluginpb.PluginClient) error,
+	call func(pluginpb.PluginServiceClient) error,
 ) error {
 	cmd := exec.Command(command[0], command[1:]...)
 	cmd.Dir = dir
@@ -171,7 +171,7 @@ func runProcess(
 		_ = wait()
 		return err
 	}
-	err = call(pluginpb.NewPluginClient(cc))
+	err = call(pluginpb.NewPluginServiceClient(cc))
 	_ = cc.Close()
 	waitErr := wait()
 	if err != nil {

@@ -56,9 +56,11 @@ dev-editor: templ
 	cd editor/js && npm install
 	TEMPL_DEV_MODE_WATCH_ROOT=$(CURDIR) $(DATAPAGES) watch
 
-# proto generates the Go code of the plugin protocol.
+# proto lints the plugin protocol and generates its Go code.
+.PHONY: proto
 proto:
-	cd plugin/pluginpb && $(BUF) generate
+	$(BUF) lint
+	$(BUF) generate
 
 gen-example-large:
 	go run ./cmd/genexamplelarge

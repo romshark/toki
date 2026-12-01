@@ -14,7 +14,7 @@ import (
 
 // Server serves the plugin.
 type Server struct {
-	pluginpb.UnimplementedPluginServer
+	pluginpb.UnimplementedPluginServiceServer
 
 	// Stderr receives the warnings of the plugin.
 	Stderr io.Writer

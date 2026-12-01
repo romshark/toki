@@ -37,7 +37,7 @@ func TestMain(m *testing.M) {
 }
 
 type fakePlugin struct {
-	pluginpb.UnimplementedPluginServer
+	pluginpb.UnimplementedPluginServiceServer
 }
 
 // Discover makes the directory of each file a project

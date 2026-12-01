@@ -19,7 +19,7 @@ package toki.plugin.v1;
 option go_package = "github.com/romshark/toki/plugin/pluginpb";
 
 // Plugin is the service of a plugin.
-service Plugin {
+service PluginService {
   // Discover returns the projects that the source files of the plugin belong to.
   // Toki calls Analyze and Generate for each of them.
   rpc Discover(DiscoverRequest) returns (DiscoverResponse);
