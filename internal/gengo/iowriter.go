@@ -82,7 +82,7 @@ func (w *Writer) writeSimpleArg() {
 
 	switch w.t[w.i+2].Type {
 	case icumsg.TokenTypeArgTypeNumber:
-		if w.i+3 < len(w.t) {
+		if w.i+3 < len(w.t) && isTokenArgStyle(w.t[w.i+3].Type) {
 			switch tp := w.t[w.i+3].Type; tp {
 			case icumsg.TokenTypeArgStyleSkeleton:
 				switch s := w.t[w.i+3].String(w.m, w.t); s {
