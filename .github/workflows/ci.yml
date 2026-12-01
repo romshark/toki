@@ -29,6 +29,11 @@ jobs:
       - name: Check the docs
         run: make docs
 
+      # buf lints the plugin protocol. The step fails if the generated code
+      # differs from what make proto writes.
+      - name: Check the plugin protocol
+        run: make protocheck
+
       - name: Run tests with coverage
         run: CGO_ENABLED=0 go test -covermode=atomic -coverpkg=./... -coverprofile=coverage.out ./...
 
