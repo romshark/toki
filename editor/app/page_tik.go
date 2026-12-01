@@ -5,6 +5,7 @@ import (
 
 	"github.com/romshark/datapages"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
 )
@@ -20,6 +21,8 @@ type PageTIK struct {
 type StateTIK struct {
 	// TIKID is the TIK the tab shows, taken from the page URL.
 	TIKID string
+	// Reader renders the text of the tab.
+	Reader toki.Reader
 }
 
 func (p PageTIK) GET(
@@ -30,15 +33,18 @@ func (p PageTIK) GET(
 ) (
 	body datapages.Component,
 	redirect datapages.Redirect,
+	docAttrs datapages.DocumentAttrs,
 	enableBackgroundStreaming datapages.EnableBackgroundStreaming,
 	disableRefreshAfterHidden datapages.DisableRefreshAfterHidden,
 	err error,
 ) {
 	enableBackgroundStreaming = true
 	disableRefreshAfterHidden = true
+	tr := p.App.readerFor(r)
+	docAttrs = documentAttrs(tr)
 
 	if p.App.IsLoading() {
-		body = template.PageLoading()
+		body = template.PageLoading(tr)
 		return
 	}
 
@@ -62,14 +68,15 @@ func (p PageTIK) GET(
 		err = datapages.ErrNotFound
 		return
 	}
-	body = template.PageTIK(tk, p.App.OpenNewWindow != nil)
+	body = template.PageTIK(tr, tk, p.App.OpenNewWindow != nil, readClosedSections(r))
 	return
 }
 
-func (PageTIK) StreamOpen(
+func (p PageTIK) StreamOpen(
 	r *http.Request, state datapages.State[StateTIK],
 ) error {
 	state.Values.TIKID = r.PathValue("id")
+	state.Values.Reader = p.App.readerFor(r)
 	return nil
 }
 
@@ -106,7 +113,10 @@ func (p PageTIK) OnUpdated(
 	}); err != nil {
 		return err
 	}
-	return sse.PatchElement(template.PageTIK(tk, p.App.OpenNewWindow != nil))
+	// nil closed sections leave each section as the user set it.
+	return sse.PatchElement(
+		template.PageTIK(state.Values.Reader, tk, p.App.OpenNewWindow != nil, nil),
+	)
 }
 
 // POSTSet is /tik/{id}/set/{$}
@@ -129,6 +139,24 @@ func (p PageTIK) POSTSet(
 		path.Values.ID, query.Values.Locale, signals.Values.ICUMsg,
 		stateID, updated,
 	)
+}
+
+// POSTSetSectionOpen is /tik/{id}/set-section-open/{$}
+//
+// A collapsible section of the sidebar sends whether the user opened or
+// closed it. Its cookie keeps that for the next page load.
+func (PageTIK) POSTSetSectionOpen(
+	r *http.Request,
+	_ datapages.Path[struct {
+		ID string `path:"id"`
+	}],
+	sse datapages.SSE,
+	signals datapages.Signals[struct {
+		Section string `json:"section"`
+		Open    bool   `json:"open"`
+	}],
+) error {
+	return setSectionOpen(sse, signals.Values.Section, signals.Values.Open)
 }
 
 // tikCopyLocked returns a copy of TIK id, or nil when there is no such TIK.

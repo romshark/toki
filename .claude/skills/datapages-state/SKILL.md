@@ -52,4 +52,4 @@ It must be the event's only subject field and cannot have a `signal` tag. A page
 
 Each server allows `datapages.DefaultMaxConcurrentInstances` live instances by default. Change the limit with `datapages.WithStateConfig(datapages.StateConfig{MaxConcurrentInstances: n})`. When the server reaches the limit, a new stream receives 503 with `Retry-After`.
 
-<!-- written by datapages v0.11.4 sha256:56a74611a8ff760d -->
+<!-- written by datapages v0.11.8 sha256:56a74611a8ff760d -->

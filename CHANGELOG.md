@@ -10,9 +10,15 @@ Releases up to v0.8.5 have their notes on
 
 ### Added
 
+#### All commands
+
+- Print the usage, the flags, the log messages and the errors in English, German, French, Russian or Ukrainian, as the locale of the terminal sets: `LANGUAGE`, then the first of `LC_ALL`, `LC_MESSAGES` and `LANG`. The locale `C` and other languages get English. `-json` output stays English, as do the details that Go, the file system and the source scan add to an error.
+
 #### `toki generate` and `toki lint`
 
 - Write skills for AI coding agents to `.claude/skills/` and `.agents/skills/` in the module: `toki` for writing TIKs and `toki-translate` for translating the catalogs. Toki owns these files and rewrites them whenever they differ from what it writes. `-ai-skills=false` turns this off.
+- Report a main package that uses TIKs, in its own files or through the packages it imports, without importing the bundle package: "package main uses TIKs but doesn't import the bundle package". Tests may leave it out.
+- Add the import of the bundle package to the file that declares `func main` in each main package when creating the bundle package.
 
 #### `toki edit`
 
@@ -21,7 +27,12 @@ Releases up to v0.8.5 have their notes on
 - Install toki on macOS with Homebrew: `brew install --cask romshark/tools/toki`.
 - Cache the scan of the module in `.toki/index.db`, together with the edits not yet written to the catalogs. Add `.toki/` to `.gitignore`.
 - Reorder the locales by dragging them in the sidebar. Every page shows them in that order, which `.toki/index.db` keeps. Until then, the default locale comes first.
-- Collapse the Domains, Locales and Filter sections of the sidebar. The browser remembers which ones you closed.
+- Open the search of the messages with ⌘K on macOS and Ctrl+K elsewhere, and close it with Escape. The search field shows the shortcut, except on touch screens.
+- Collapse the Domains, Locales and Filter sections of the sidebar, and the ICU Messages and Source Occurrences sections on the page of a TIK. The browser remembers which ones you closed.
+- Drag the right edge of the sidebar to resize it between 15rem and 32rem. The browser remembers the width.
+- Pick the motion of the editor in the settings: Animated, Reduced Motion, or System, which follows the reduced motion setting of the OS.
+- Pick the contrast of the editor in the settings: Standard, High Contrast, or System, which follows the contrast setting of the OS. High contrast shows dimmed text at full strength and draws borders as strong as the text.
+- Show the editor in English, German, French, Russian or Ukrainian: the language you pick in the settings, else the language of the terminal in the desktop app and the language the browser prefers with `-server`.
 
 #### `toki repair`
 
@@ -37,13 +48,30 @@ Releases up to v0.8.5 have their notes on
 
 ### Changed
 
+#### All commands
+
+- Move the command to `github.com/romshark/toki/cmd/toki`, which makes `github.com/romshark/toki` the package that reads the texts. Install it with `go install github.com/romshark/toki/cmd/toki@latest`, or run it with `go run github.com/romshark/toki/cmd/toki@latest`.
+
 #### `toki generate` and `toki lint`
 
+- Find the TIKs passed to `String` and `Write` of `toki.Reader` instead of the `Reader` of the bundle package.
 - Fail with "bundle contains corrupt native-locale messages — run `toki repair`" when a native-locale message disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
 - Fill an empty native-locale message from its TIK instead of keeping it empty.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr.
 - Print the usage for `-h` to stdout, headed by the name of the command and what it does instead of "Usage of toki:". Report an unknown flag in one line, without the usage.
+
+#### Generated bundle
+
+Run `toki generate` to apply these.
+
+- Move the API of the bundle package to package `github.com/romshark/toki`. Importing the bundle package makes its catalogs available to package `toki`. To migrate:
+  1. Run `toki generate`, then `go mod tidy`, which adds `github.com/romshark/toki` to `go.mod`.
+  2. Replace `Reader`, `Match`, `Default`, `Locales`, `Readers`, `String`, `Gender`, `GenderNeutral`, `GenderMale`, `GenderFemale`, `Currency`, `MissingTranslation` and `BufferCap` of the bundle package with those of package `toki`. `Locales` and `Readers` return iterators instead of slices. `slices.Collect` makes a slice of one.
+  3. Import the bundle package for its side effect, as `import _ "example.com/app/tokibundle"`, in each main package and in each test that renders texts. Other packages import only `toki`.
+- Remove `Catalogs`. Use `toki.Readers`.
+- Remove `ForBase`, which found only a catalog of the bare language, as `pt`, and missed `pt-BR`. Use `toki.Match`.
+- Start each generated `.go` file with `// Code generated by github.com/romshark/toki. DO NOT EDIT.` instead of `// Generated by …`. Go tools such as gopls and golangci-lint recognize only this form as generated code.
 
 #### `toki version`
 
@@ -54,6 +82,10 @@ Releases up to v0.8.5 have their notes on
 - Require Go 1.27.4.
 
 ### Removed
+
+#### `toki generate` and `toki lint`
+
+- Remove the support for several bundle packages in 1 module. Every TIK of the module goes into the bundle package that `-b` names. Merge the bundle packages of a module into 1.
 
 #### `toki webedit`
 

@@ -1,23 +1,27 @@
 package template
 
-import "github.com/romshark/morpheus/neo"
+import (
+	"github.com/romshark/morpheus/neo"
 
-templ PageLoading() {
+	"github.com/romshark/toki"
+)
+
+templ PageLoading(tr toki.Reader) {
 	@page("page-loading", nil) {
 		<div class="page-center">
 			<meta http-equiv="refresh" content="1"/>
 			@neo.Card(neo.CardOpts{}) {
 				@neo.CardHeader() {
-					@neo.CardTitle() {
-						<h1>Toki Editor</h1>
+					@componentPageCardTitle() {
+						Toki Editor
 					}
 				}
 				@neo.CardBody() {
 					<div class="loading-screen">
 						@componentLoadingDots()
-						<p>Rebuilding index database&hellip;</p>
+						<p>{ tr.String("Rebuilding the index database…") }</p>
 						<p class="loading-hint">
-							This may take a moment for large codebases.
+							{ tr.String("This may take a moment for large codebases.") }
 						</p>
 					</div>
 				}

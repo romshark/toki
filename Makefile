@@ -1,15 +1,24 @@
+GOVULNCHECK = go run golang.org/x/vuln/cmd/govulncheck@latest
+GOFUMPT = go run mvdan.cc/gofumpt@latest
+GOLANGCI_LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+TEMPL = go run github.com/a-h/templ/cmd/templ@v0.3.1118
+DATAPAGES = go run github.com/romshark/datapages/cmd/datapages@v0.11.8
+DOCPAGES = go run github.com/romshark/docpages/cmd/docpages@v0.4.0
+# MORPHEUS runs Morpheus at the version go.mod requires.
+MORPHEUS = go run github.com/romshark/morpheus@$$(go list -m -f '{{.Version}}' github.com/romshark/morpheus)
+
 # all regenerates the templates, then runs every check. As the first target,
 # it is what a plain `make` runs.
 all: templ test vulncheck
 
 vulncheck:
-	CGO_ENABLED=0 go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	CGO_ENABLED=0 $(GOVULNCHECK) ./...
 
 fmt:
-	go run mvdan.cc/gofumpt@latest -w .
+	$(GOFUMPT) -w .
 
 fmtcheck:
-	@unformatted=$$(go run mvdan.cc/gofumpt@latest -l .); \
+	@unformatted=$$($(GOFUMPT) -l .); \
 	if [ -n "$$unformatted" ]; then \
 		echo "Files not gofumpt formatted:"; \
 		echo "$$unformatted"; \
@@ -17,25 +26,23 @@ fmtcheck:
 	fi
 
 lint:
-	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest run ./...
+	$(GOLANGCI_LINT) run ./...
 
 test: fmtcheck lint
-	go test -coverpkg=./... -v .
+	go test -coverpkg=./... -v . ./cmd/toki
 
 templ:
-	go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate
+	$(TEMPL) generate
 
 # MORPHEUS_COMPONENTS lists the Morpheus components the editor uses.
 # Add a component when a template starts using it, then run `make morpheus`.
 MORPHEUS_COMPONENTS = alert badge breadcrumb button buttongroup card clipcopy collapsible \
-	combobox keys layout link navgroup pagination popover radio-group select \
-	sidebar sortable switch textinput tooltip
+	combobox kbd keys layout link navgroup pagination popover radio-group resizable \
+	select sidebar sortable switch textinput tooltip
 
-# morpheus bundles MORPHEUS_COMPONENTS into the editor's static assets
-# at the Morpheus version go.mod requires.
+# morpheus bundles MORPHEUS_COMPONENTS into the editor's static assets.
 morpheus:
-	go run github.com/romshark/morpheus@$$(go list -m -f '{{.Version}}' github.com/romshark/morpheus) \
-		bundle $(addprefix -components ,$(MORPHEUS_COMPONENTS)) -o editor/app/static
+	$(MORPHEUS) bundle $(addprefix -components ,$(MORPHEUS_COMPONENTS)) -o editor/app/static
 	mv editor/app/static/morpheus.min.js editor/app/static/morpheus.js
 	mv editor/app/static/morpheus.min.css editor/app/static/morpheus.css
 
@@ -46,13 +53,10 @@ morpheus:
 # Files outside the root fall back to their compiled-in literals.
 dev-editor: templ
 	cd editor/js && npm install
-	TEMPL_DEV_MODE_WATCH_ROOT=$(CURDIR) \
-		go run github.com/romshark/datapages/cmd/datapages@v0.11.4 watch
+	TEMPL_DEV_MODE_WATCH_ROOT=$(CURDIR) $(DATAPAGES) watch
 
 gen-example-large:
 	go run ./cmd/genexamplelarge
-
-DOCPAGES = go run github.com/romshark/docpages/cmd/docpages@v0.4.0
 
 # docs writes the documentation site into site/ and fails on mistakes
 # such as a broken link.

@@ -13,6 +13,8 @@ processor implementation.
 
 `toki generate` parses the source code, lints it reporting any misuse or errors,
 extracts localized texts and generates a localization bundle.
+Package `github.com/romshark/toki` reads the localized texts. The main package
+imports the bundle package, which makes its catalogs available to package `toki`.
 `toki edit` opens a desktop editor app for comfortable manual translation editing.
 
 ## Documentation

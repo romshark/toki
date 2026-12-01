@@ -9,6 +9,7 @@ import (
 	"github.com/romshark/toki/editor"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/log"
+	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
 )
 
 func main() {

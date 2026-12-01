@@ -3,7 +3,7 @@ name: toki
 description: >-
   Write user-facing text in Go with Toki: TIK syntax, placeholders and the
   argument types they take, translator comments, contexts, domains, the
-  {{.BundlePkg}} package API and running toki generate. Use when adding,
+  toki package API and running toki generate. Use when adding,
   changing or removing text that users read, or when toki generate or toki
   lint reports an error.
 ---
@@ -30,17 +30,23 @@ Run `toki generate` after every change to a TIK. It reports each error with its 
 
 ## Read a localized text
 
-A `{{.BundlePkg}}.Reader` renders the texts of 1 locale. Pass the reader the code already has down to where it renders text. Get one per user or request, not per text:
+Package `toki`, imported as `github.com/romshark/toki`, reads the texts. A `toki.Reader` renders the texts of 1 locale. Pass the reader the code already has down to where it renders text. Get one per user or request, not per text:
 
 ```go
 // The best catalog for the locales, in order of preference.
 tags, _, _ := language.ParseAcceptLanguage(r.Header.Get("Accept-Language"))
-reader, _ := {{.BundlePkg}}.Match(tags...)
+reader, _ := toki.Match(tags...)
 
-reader = {{.BundlePkg}}.Default() // The catalog of the default locale.
+reader = toki.Default() // The catalog of the default locale.
 ```
 
-`language` is `golang.org/x/text/language`. `{{.BundlePkg}}.Locales()` lists the locales of the bundle.
+`language` is `golang.org/x/text/language`. `toki.Locales()` iterates over the locales of the bundle.
+
+Importing the bundle package registers its catalogs. Each main package that renders texts imports it for this side effect alone, as does each test that renders texts. Other code uses only package `toki`:
+
+```go
+import _ "{{.BundleImportPath}}"
+```
 
 Pass a TIK and its arguments to `String`, or to `Write`, which writes to an `io.Writer`:
 
@@ -69,16 +75,16 @@ Each placeholder takes 1 argument, in the order the placeholders appear in the T
 | Placeholder | Argument | Example TIK |
 | --- | --- | --- |
 | `{text}` | a `string`, or a type whose underlying type is `string` | `Folder {text} is empty.` |
-| `{name}` | `{{.BundlePkg}}.String{Value: "Ada", Gender: {{.BundlePkg}}.GenderFemale}` | `{name} joined the team.` |
+| `{name}` | `toki.String{Value: "Ada", Gender: toki.GenderFemale}` | `{name} joined the team.` |
 | `{integer}` | any integer type | `Score: {integer}` |
 | `{number}` | `float32` or `float64` | `Ratio: {number}` |
 | `{# ...}` | any integer or float type | `{# files} copied.` |
 | `{ordinal}` | any integer or float type | `You're {ordinal} in line.` |
 | `{date-full}`, `{date-long}`, `{date-medium}`, `{date-short}` | `time.Time` | `Due on {date-short}.` |
 | `{time-full}`, `{time-long}`, `{time-medium}`, `{time-short}` | `time.Time` | `Sent at {time-short}.` |
-| `{currency}` | `{{.BundlePkg}}.Currency{Amount: 9.99, Type: currency.EUR}` | `Total: {currency}` |
+| `{currency}` | `toki.Currency{Amount: 9.99, Type: currency.EUR}` | `Total: {currency}` |
 
-- Use `{name}` for people and other things whose grammatical gender changes the sentence in some languages, and `{text}` for any other string. The genders are `{{.BundlePkg}}.GenderNeutral`, `GenderMale` and `GenderFemale`.
+- Use `{name}` for people and other things whose grammatical gender changes the sentence in some languages, and `{text}` for any other string. The genders are `toki.GenderNeutral`, `GenderMale` and `GenderFemale`.
 - `{# ...}` is a cardinal plural. `#` renders the number and the rest is text, which may hold other placeholders: `{# files in {text}}`. A plural can't hold another plural, can't start with a placeholder and can't end with a space. `{#}` renders the number alone.
 - An untyped constant such as `3` is an `int`. Pass `3.0` or `float64(n)` to `{number}`.
 - `currency` is `github.com/go-playground/locales/currency`.
@@ -138,4 +144,5 @@ Adding, renaming or removing a domain file, or moving a TIK into another domain,
 | `TIK: can't unpack composite literal` | Pass the arguments one by one. |
 | `TIK used in multiple domains` | Give one of the TIKs a context. |
 | `TIK collision` | 2 TIKs have the same hash. Give one of them a context. |
+| `package main uses TIKs but doesn't import the bundle package` | Add `import _ "{{.BundleImportPath}}"` to the main package. |
 | `bundle contains corrupt native-locale messages` | Undo the edit of `{{.NativeCatalog}}`, or run `toki repair{{.Flags}}`, which rewrites such messages from their TIKs. |

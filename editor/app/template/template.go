@@ -10,6 +10,7 @@ import (
 	"github.com/romshark/morpheus/neo"
 
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
+	"github.com/romshark/toki/internal/icu"
 )
 
 // ActionExcludeEditor excludes the "editor" signal tree (and default
@@ -19,23 +20,53 @@ const ActionExcludeEditor = `(^_|\._|^editor\.)`
 // NoEditorSignals applies ActionExcludeEditor to an action.
 var NoEditorSignals = action.WithFilterSignals("", ActionExcludeEditor)
 
+// openNavSearch is the Datastar expression that opens the search of the
+// navbar and focuses its field, which shows once $_navsearch is set.
+const openNavSearch = `$_navsearch=true;
+requestAnimationFrame(() => document.getElementById('navsearch-input')?.focus())`
+
+// idNavSearchClose is the element id of the button that closes the search
+// of the navbar, which Escape clicks.
+const idNavSearchClose = "navsearch-close"
+
+// LangSystem is the interface language preference that follows the
+// languages the browser asks for.
+const LangSystem = "system"
+
+// codeMark stands in for a code span in a localized text, which [withCode]
+// renders. Pass it as the argument of the TIK's placeholder for the code.
+const codeMark = "￼"
+
 // EditorID is the element id of the <toki-editor> editing the message of
 // TIK tikID in locale.
 func EditorID(tikID, locale string) string {
 	return "editor-" + tikID + "-" + locale
 }
 
-// The keys of the collapsible sections of the sidebar.
+// The keys of the collapsible sections. The TIKs page has the first 3 in
+// its sidebar. The TIK page has the next in its sidebar and the last in its
+// main area.
 const (
-	SectionDomains = "domains"
-	SectionLocales = "locales"
-	SectionFilter  = "filter"
+	SectionDomains     = "domains"
+	SectionLocales     = "locales"
+	SectionFilter      = "filter"
+	SectionMessages    = "messages"
+	SectionOccurrences = "occurrences"
 )
 
-// SidebarSections lists the keys of the collapsible sections of the sidebar.
-var SidebarSections = []string{SectionDomains, SectionLocales, SectionFilter}
+// The bounds of the width that the user drags the sidebar to. The minimum
+// keeps every label of the sidebar on 1 line in every language.
+const (
+	SidebarMinWidth = "15rem"
+	SidebarMaxWidth = "32rem"
+)
 
-// sectionOpen returns the open attribute of sidebar section key. A page load
+// CollapsibleSections lists the keys of the collapsible sections.
+var CollapsibleSections = []string{
+	SectionDomains, SectionLocales, SectionFilter, SectionMessages, SectionOccurrences,
+}
+
+// sectionOpen returns the open attribute of collapsible section key. A page load
 // sets it from closed. A server re-render passes nil and leaves the attribute
 // unset, which keeps the section as the user set it.
 func sectionOpen(closed map[string]bool, key string) neo.Attr[bool] {
@@ -45,11 +76,25 @@ func sectionOpen(closed map[string]bool, key string) neo.Attr[bool] {
 	return neo.Set(!closed[key])
 }
 
-// sectionTogglePayload is the payload that sidebar section key sends when
-// the user opens or closes it.
+// sectionTogglePayload is the payload that collapsible section key sends
+// when the user opens or closes it.
 func sectionTogglePayload(key string) string {
 	k, _ := json.Marshal(key) // A string always marshals.
 	return fmt.Sprintf("{section: %s, open: evt.detail.open}", k)
+}
+
+// tiksSectionToggle is the action that collapsible section key of the TIKs
+// page calls when the user opens or closes it.
+func tiksSectionToggle(key string) string {
+	return action.PageTIKs.SetSectionOpen.POST(
+		action.WithPayload(sectionTogglePayload(key)))
+}
+
+// tikSectionToggle is the action that collapsible section key of the page
+// of TIK id calls when the user opens or closes it.
+func tikSectionToggle(id, key string) string {
+	return action.PageTIK.SetSectionOpen.POST(id,
+		action.WithPayload(sectionTogglePayload(key)))
 }
 
 // localeOrderItemIDPrefix starts the element id of each item of a sortable
@@ -117,6 +162,8 @@ func InitEditorSignalsOne(tk *TIK) string {
 // UIPrefs holds user interface appearance preferences read from cookies.
 type UIPrefs struct {
 	Theme          string // "light", "dark", "system"
+	Motion         string // "animated", "reduced", "system"
+	Contrast       string // "standard", "more", "system"
 	UIFont         string
 	EditorFont     string
 	UIFontSize     string
@@ -126,6 +173,7 @@ type UIPrefs struct {
 	EditorFontCSS     string // CSS font-family
 	UIFontSizeCSS     string // CSS font-size
 	EditorFontSizeCSS string // CSS font-size
+	SidebarWidthCSS   string // CSS width of the sidebar, "" for the default
 }
 
 // DashboardStats holds statistics for the dashboard page.
@@ -150,7 +198,6 @@ type DashboardStats struct {
 // LocaleStats holds per-locale statistics for the dashboard.
 type LocaleStats struct {
 	Locale       string
-	Name         string // e.g. "German", "English"
 	Default      bool
 	Complete     int     // TIKs fully translated and valid for this locale
 	Incomplete   int     // TIKs whose translation is missing required ICU options
@@ -174,10 +221,15 @@ type DataIndex struct {
 	Catalogs []*Catalog
 	Domains  []DomainFilter
 
-	// ClosedSections holds the collapsible sidebar sections that the user
-	// closed, read from the cookies on a page load. A server re-render leaves
-	// it nil, which keeps each section as the user set it. See [sectionOpen].
+	// ClosedSections holds the collapsible sections that the user closed,
+	// read from the cookies on a page load. A server re-render leaves it nil,
+	// which keeps each section as the user set it. See [sectionOpen].
 	ClosedSections map[string]bool
+
+	// UserAgent is the User-Agent of the request of a page load, for which
+	// the server renders the keys of shortcut hints. A server re-render
+	// leaves it empty, and <neo-kbd> renders them in the browser.
+	UserAgent string
 
 	// ShownLocales which locales are shown (nil = all)
 	ShownLocales map[string]bool
@@ -230,14 +282,16 @@ func (d DataIndex) TotalPages() int {
 }
 
 type ICUMessage struct {
-	ID                string
-	IncompleteReports []string
-	Message           string
-	Error             string
-	MessageOriginal   string
-	Catalog           *Catalog
-	Changed           bool
-	IsReadOnly        bool
+	ID string
+	// Problems lists the plural and select options the message lacks or
+	// mustn't have.
+	Problems        []icu.Problem
+	Message         string
+	Error           *ICUError // nil when the message is valid.
+	MessageOriginal string
+	Catalog         *Catalog
+	Changed         bool
+	IsReadOnly      bool
 }
 
 // SourceOccurrence is a location where a TIK appears in the source code.
@@ -270,7 +324,6 @@ type TIK struct {
 
 type Catalog struct {
 	Locale  string
-	Name    string // e.g. "German", "English"
 	Default bool
 }
 
@@ -289,14 +342,6 @@ type BuildBundleState struct {
 	Err          string
 	Duration     time.Duration
 	TotalChanges int
-}
-
-// FmtDuration formats a duration for display.
-func FmtDuration(d time.Duration) string {
-	if d < time.Second {
-		return fmt.Sprintf("%dms", d.Milliseconds())
-	}
-	return fmt.Sprintf("%.1fs", d.Seconds())
 }
 
 // DomainInfo holds display data for a single TIK domain.

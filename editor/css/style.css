@@ -17,6 +17,30 @@
 	font-display: swap;
 }
 
+/* Every animation and transition scales its duration by the scale of Morpheus,
+   which is 0 where the user or the OS asks for less motion.
+   The user's pick of animations overrides the OS preference. */
+:root[data-pref-full-motion] {
+	--neo-duration-scale: 1;
+}
+
+/* The contrast is high where the user or the OS asks for it, unless the
+   user picks standard contrast. Dimmed text then shows at full opacity, as
+   max(<opacity>, var(--contrast-more, 0)) makes it, and borders and
+   separators turn as strong as the text. Morpheus raises the contrast of
+   its own components. */
+:root[data-pref-contrast-more] {
+	--contrast-more: 1;
+	--btn-border: currentColor;
+}
+
+@media (prefers-contrast: more) {
+	:root:not([data-pref-contrast-standard]) {
+		--contrast-more: 1;
+		--btn-border: currentColor;
+	}
+}
+
 /* Enable cross-document view transitions on navigation */
 @view-transition {
 	navigation: auto;
@@ -33,11 +57,11 @@ main {
 }
 
 ::view-transition-old(main-content) {
-	animation: 150ms ease-out both slide-out-left;
+	animation: calc(150ms * var(--neo-duration-scale, 1)) ease-out both slide-out-left;
 }
 
 ::view-transition-new(main-content) {
-	animation: 150ms ease-out both slide-in-left;
+	animation: calc(150ms * var(--neo-duration-scale, 1)) ease-out both slide-in-left;
 }
 
 @keyframes slide-out-left {
@@ -58,6 +82,49 @@ main {
 	flex: 1 1 auto;
 	block-size: 100dvh;
 	min-inline-size: 0;
+}
+
+/* The <neo-resizable> that lets the user drag the width of the sidebar,
+   which takes the width of the wrapper: the width a drag set, else
+   --sidebar-width, which the head sets from the cookie. */
+.sidebar-resizable {
+	flex-shrink: 0;
+	inline-size: var(--sidebar-width, 16rem);
+	--neo-sidebar-width: var(--neo-resizable-width, var(--sidebar-width, 16rem));
+
+	/* A closed sidebar, or one that overlays the page on a narrow screen,
+	   leaves the row to the main area. The important overrides the size a
+	   drag set inline, which --neo-resizable-width keeps for the sidebar
+	   when it opens again. Until Morpheus upgrades the sidebar, its
+	   open="false" closes it and a viewport below 50rem overlays it, as
+	   Morpheus renders it then. Without these, the main area moves when
+	   the upgrade collapses the row. */
+	&:has(> neo-sidebar:defined:not([open])),
+	&:has(> neo-sidebar:not(:defined)[open="false"]),
+	&:has(> neo-sidebar:state(overlay)) {
+		inline-size: 0 !important;
+		min-inline-size: 0 !important;
+		max-inline-size: 0 !important;
+	}
+
+	@media (max-width: 50rem) {
+		&:has(> neo-sidebar:not(:defined)) {
+			inline-size: 0 !important;
+			min-inline-size: 0 !important;
+			max-inline-size: 0 !important;
+		}
+	}
+
+	/* The row narrows and widens with the sidebar, at the pace of its
+	   transition. Without it, the main area takes the row at once and the
+	   closing sidebar draws over it. Like the sidebar, the row doesn't
+	   animate its first render, a switch between in-flow and overlay, or a
+	   drag. The bounds move too, which would cut the transition short. */
+	&:has(> neo-sidebar:state(ready):not(:state(mode-snap))):not(:state(resizing)) {
+		transition-property: width, min-width, max-width;
+		transition-duration: var(--neo-sidebar-transition-duration);
+		transition-timing-function: var(--neo-easing, ease);
+	}
 }
 
 /* Centred single-card pages have no sidebar; fill the shell. */
@@ -175,7 +242,7 @@ neo-button.btn-changed {
 .error-dir {
 	font-family: monospace;
 	font-size: 0.9rem;
-	opacity: 0.7;
+	opacity: max(0.7, var(--contrast-more, 0));
 }
 
 /* Anchors styled as buttons don't support the :disabled attribute;
@@ -246,6 +313,18 @@ a {
 	inline-size: 100%;
 	padding-inline-start: 2rem;
 	text-overflow: ellipsis;
+}
+
+/* The hint of the shortcut that opens the search, at the end of the field.
+   A touch screen rarely comes with a keyboard. */
+.navbar-search-kbd {
+	position: absolute;
+	inset-inline-end: 0.5rem;
+	pointer-events: none;
+
+	@media (pointer: coarse) {
+		display: none;
+	}
 }
 
 /* Mobile search mode */
@@ -339,7 +418,6 @@ a {
 
 .sidebar-nav-link {
 	inline-size: 100%;
-	justify-content: flex-start;
 	gap: 0.5rem;
 	text-align: start;
 
@@ -349,6 +427,11 @@ a {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		/* The button's line-height of 1 makes the box as tall as the font size,
+		   which clips descenders such as g and accents such as Ü.
+		   The padding makes room for them and the margin keeps the layout. */
+		padding-block: 0.2em;
+		margin-block: -0.2em;
 	}
 }
 
@@ -356,6 +439,13 @@ a {
    which spaces it. */
 .sidebar-section > h3[slot="summary"] {
 	margin: 0;
+}
+
+/* The panel of a collapsible is a grid whose auto column grows to the
+   widest text that doesn't wrap. A column as wide as the collapsible makes
+   its content truncate or wrap that text instead. */
+neo-collapsible::part(panel) {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 /* A sortable list of locales keeps the nav rows' rhythm. Each row is the
@@ -415,17 +505,19 @@ neo-radio-group {
 	/* Ghost-button styling comes from Morpheus; these only shape the
 	   two-line content inside it. */
 	inline-size: 100%;
-	justify-content: flex-start;
 	text-align: start;
 	overflow: hidden;
 
+	/* Morpheus centers the content of a button. Filling the button puts
+	   it at the start, in line with the rows above. */
 	& neo-layout {
+		flex: 1 1 auto;
 		min-inline-size: 0;
 	}
 
 	& span {
 		font-size: 0.8rem;
-		opacity: 0.7;
+		opacity: max(0.7, var(--contrast-more, 0));
 		max-inline-size: 100%;
 	}
 }
@@ -446,7 +538,7 @@ neo-radio-group {
 
 	& .sidebar-server-label {
 		font-size: 0.7rem;
-		opacity: 0.7;
+		opacity: max(0.7, var(--contrast-more, 0));
 		text-transform: uppercase;
 		letter-spacing: 0.03em;
 	}
@@ -495,7 +587,7 @@ neo-radio-group {
 	& .source-error-pos {
 		font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
 		font-size: 0.75rem;
-		opacity: 0.75;
+		opacity: max(0.75, var(--contrast-more, 0));
 	}
 }
 
@@ -581,7 +673,7 @@ main {
 		justify-content: center;
 		gap: 0.75rem;
 		min-block-size: 10rem;
-		opacity: 0.5;
+		opacity: max(0.5, var(--contrast-more, 0));
 
 		& > svg {
 			width: 3rem;
@@ -610,9 +702,17 @@ main {
 	}
 }
 
+/* A stat card stacks its label below its figure: beside it, a long label,
+   as in Russian, runs into the arrow in the corner or wraps in some cards
+   only. */
+.dashboard-stat-link [data-neo-card-header] {
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
 .dashboard-stat-label {
 	font-size: 0.85rem;
-	opacity: 0.6;
+	opacity: max(0.6, var(--contrast-more, 0));
 	display: flex;
 	align-items: center;
 	gap: 0.25rem;
@@ -630,7 +730,7 @@ main {
 	text-decoration: none;
 	color: inherit;
 	cursor: pointer;
-	transition: border-color 0.15s;
+	transition: border-color calc(0.15s * var(--neo-duration-scale, 1));
 	position: relative;
 	display: block;
 	block-size: 100%;
@@ -644,7 +744,9 @@ main {
 		inset-block-start: 0.75rem;
 		inset-inline-end: 0.75rem;
 		opacity: 0.3;
-		transition: opacity 0.15s, transform 0.15s;
+		transition:
+			opacity calc(0.15s * var(--neo-duration-scale, 1)),
+			transform calc(0.15s * var(--neo-duration-scale, 1));
 
 		& svg { width: 1rem; height: 1rem; }
 	}
@@ -660,12 +762,6 @@ main {
 }
 
 .locale-card {
-	& [data-neo-card-header] {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
 	& [data-neo-card-body] {
 		display: flex;
 		flex-direction: column;
@@ -690,7 +786,7 @@ main {
 .locale-name {
 	font-size: 1rem;
 	font-weight: 400;
-	opacity: 0.6;
+	opacity: max(0.6, var(--contrast-more, 0));
 }
 
 .info-icon {
@@ -699,11 +795,11 @@ main {
 	cursor: help;
 
 	& > svg {
-		opacity: 0.35;
+		opacity: max(0.35, var(--contrast-more, 0));
 	}
 
 	&:hover > svg {
-		opacity: 0.6;
+		opacity: max(0.6, var(--contrast-more, 0));
 	}
 
 	&::before {
@@ -740,7 +836,7 @@ main {
 	block-size: 100%;
 	border-radius: 9999px;
 	background: var(--accent, oklch(0.55 0.15 250));
-	transition: inline-size 0.3s;
+	transition: inline-size calc(0.3s * var(--neo-duration-scale, 1));
 }
 
 /* --- TIK skeletons --- */
@@ -756,7 +852,7 @@ main {
 	block-size: 0.75rem;
 	border-radius: 0.25rem;
 	background: var(--btn-border, oklch(0 0 0 / 0.1));
-	animation: skeleton-pulse 1.5s ease-in-out infinite;
+	animation: skeleton-pulse calc(1.5s * var(--neo-duration-scale, 1)) ease-in-out infinite;
 	inline-size: 80%;
 }
 
@@ -768,7 +864,7 @@ main {
 	to { transform: rotate(360deg); }
 }
 .icon-spin {
-	animation: icon-spin 1s linear infinite;
+	animation: icon-spin calc(1s * var(--neo-duration-scale, 1)) linear infinite;
 }
 .btn-loading-label {
 	display: inline-flex;
@@ -813,11 +909,11 @@ main {
 }
 
 .tik-domain {
-	opacity: 0.5;
+	opacity: max(0.5, var(--contrast-more, 0));
 }
 
 .tik-breadcrumb-sep {
-	opacity: 0.3;
+	opacity: max(0.3, var(--contrast-more, 0));
 }
 
 .tik-label {
@@ -835,12 +931,12 @@ main {
 
 .msg-id {
 	text-transform: uppercase;
-	opacity: 0.5;
+	opacity: max(0.5, var(--contrast-more, 0));
 	text-decoration: underline;
 	text-underline-offset: 0.15em;
 
 	&:hover {
-		opacity: 0.8;
+		opacity: max(0.8, var(--contrast-more, 0));
 	}
 }
 
@@ -918,7 +1014,9 @@ toki-editor {
 	overflow: auto;
 }
 
-/* Prevent CodeMirror from overflowing cards */
+/* Prevent CodeMirror from overflowing cards. The card clips, not its header
+   and body: their boxes fit their content tightly and would clip the focus
+   ring of a control at their edge, which the padding of the card holds. */
 neo-card {
 	min-inline-size: 0;
 	overflow: hidden;
@@ -926,16 +1024,11 @@ neo-card {
 	& [data-neo-card-header],
 	& [data-neo-card-body] {
 		min-inline-size: 0;
-		overflow: hidden;
 	}
 
 	/* Native locale card: allow tooltip to escape */
 	&.native-locale-cell {
 		overflow: visible;
-
-		& [data-neo-card-body] {
-			overflow: visible;
-		}
 
 		&:hover {
 			z-index: 10;
@@ -954,7 +1047,7 @@ neo-card {
 .icu-original-label {
 	font-weight: bold;
 	font-size: 0.75rem;
-	opacity: 0.6;
+	opacity: max(0.6, var(--contrast-more, 0));
 }
 
 /* --- Loading screen --- */
@@ -966,11 +1059,16 @@ neo-card {
 	gap: 1rem;
 	padding: 2rem 1rem;
 	text-align: center;
+
+	/* The gap spaces the lines. */
+	& p {
+		margin: 0;
+	}
 }
 
 .loading-hint {
 	font-size: 0.875rem;
-	opacity: 0.6;
+	opacity: max(0.6, var(--contrast-more, 0));
 }
 
 /* --- Build Bundle --- */
@@ -997,7 +1095,7 @@ neo-card {
 
 .build-duration {
 	font-size: 0.875rem;
-	opacity: 0.6;
+	opacity: max(0.6, var(--contrast-more, 0));
 }
 
 /* --- Pagination --- */
@@ -1013,7 +1111,7 @@ neo-card {
 	font-size: 0.875rem;
 
 	& > span {
-		opacity: 0.7;
+		opacity: max(0.7, var(--contrast-more, 0));
 	}
 
 	& > neo-select {
@@ -1024,14 +1122,25 @@ neo-card {
 
 .pagination-status {
 	font-size: 0.875rem;
-	opacity: 0.7;
+	opacity: max(0.7, var(--contrast-more, 0));
 	font-variant-numeric: tabular-nums;
 }
 
+/* The flex basis fits the arrows and five pages in English and German. With less
+   room beside the other items, the pagination wraps onto its own row.
+   The auto margins put the arrows at the edges and center the pages between them.
+   Overflow must stay on the inline end: <neo-pagination> drops chips until its
+   scrollWidth fits, and overflow on the inline start counts toward no scrollWidth. */
 .pagination {
-	display: flex;
-	justify-content: flex-end;
-	flex: 1 1 auto;
+	flex: 1 1 26rem;
+
+	& > [data-neo-pagination-prev] {
+		margin-inline-end: auto;
+	}
+
+	& > [data-neo-pagination-next] {
+		margin-inline-start: auto;
+	}
 }
 
 /* --- Loading indicators --- */
@@ -1048,7 +1157,7 @@ neo-card {
 		border-radius: 50%;
 		background: var(--page-fg, oklch(0.3 0 0));
 		opacity: 0.4;
-		animation: dot-bounce 1.2s ease-in-out infinite;
+		animation: dot-bounce calc(1.2s * var(--neo-duration-scale, 1)) ease-in-out infinite;
 
 		&:nth-child(2) {
 			animation-delay: 0.15s;
@@ -1119,7 +1228,7 @@ neo-card {
 	}
 
 	& .occurrence-pos {
-		opacity: 0.5;
+		opacity: max(0.5, var(--contrast-more, 0));
 		font-variant-numeric: tabular-nums;
 		/* Flex also collapses inner whitespace text nodes */
 		display: inline-flex;
@@ -1144,7 +1253,7 @@ neo-card {
 
 .egg-line {
 	opacity: 0;
-	animation: egg-reveal 0.3s ease-out both;
+	animation: egg-reveal calc(0.3s * var(--neo-duration-scale, 1)) ease-out both;
 }
 
 .egg-danger {
@@ -1154,7 +1263,7 @@ neo-card {
 
 .no-translation {
 	font-style: italic;
-	opacity: 0.5;
+	opacity: max(0.5, var(--contrast-more, 0));
 }
 
 /* --- #page-dashboard --- */
@@ -1198,7 +1307,7 @@ neo-card {
 	gap: 0.5rem;
 	text-decoration: none;
 	color: inherit;
-	transition: background 0.15s;
+	transition: background calc(0.15s * var(--neo-duration-scale, 1));
 	position: relative;
 
 	&:hover { background: var(--btn-border, oklch(0 0 0 / 0.12)); }
@@ -1208,7 +1317,9 @@ neo-card {
 		inset-block-start: 0.4rem;
 		inset-inline-end: 0.4rem;
 		opacity: 0.3;
-		transition: opacity 0.15s, transform 0.15s;
+		transition:
+			opacity calc(0.15s * var(--neo-duration-scale, 1)),
+			transform calc(0.15s * var(--neo-duration-scale, 1));
 
 		& svg { width: 0.7rem; height: 0.7rem; }
 	}
@@ -1228,15 +1339,11 @@ neo-card {
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
-		opacity: 0.6;
+		opacity: max(0.6, var(--contrast-more, 0));
 		font-size: 0.75rem;
 
 		& svg { width: 0.75rem; height: 0.75rem; }
 	}
-}
-
-.domain-card [data-neo-card-body] {
-	overflow: hidden;
 }
 
 .domain-dir-path {
@@ -1275,7 +1382,7 @@ neo-card {
 
 		& > span {
 			font-weight: 600;
-			opacity: 0.6;
+			opacity: max(0.6, var(--contrast-more, 0));
 			white-space: nowrap;
 		}
 
@@ -1288,7 +1395,7 @@ neo-card {
 			text-decoration: none;
 			color: inherit;
 			background: var(--page-bg, oklch(0.97 0 0));
-			transition: background 0.15s;
+			transition: background calc(0.15s * var(--neo-duration-scale, 1));
 
 			&:hover { background: var(--btn-border, oklch(0.9 0 0)); }
 			& > svg { width: 0.75rem; height: 0.75rem; }
@@ -1320,6 +1427,30 @@ neo-card {
 
 		& > svg { width: 1.25rem; height: 1.25rem; }
 	}
+
+	/* The rule of a collapsible section's heading runs under its chevron too.
+	   The spacing matches a plain h2's: the margins move out of the summary,
+	   which centers the chevron on the heading. */
+	& .page-section {
+		margin-block-start: 1.25rem;
+
+		&::part(summary) {
+			padding-block: 0 0.5rem;
+			border-block-end: 1px solid var(--btn-border, oklch(0 0 0 / 0.1));
+			border-radius: 0;
+		}
+
+		& > h2[slot="summary"] {
+			margin-block: 0;
+			padding-block-end: 0;
+			border-block-end: 0;
+		}
+
+		/* The bottom margin of a plain h2 and the gap of .contents. */
+		& > neo-card {
+			margin-block-start: 2.25rem;
+		}
+	}
 }
 
 /* --- #page-settings --- */
@@ -1337,13 +1468,19 @@ neo-card {
 		& > svg { width: 1.25rem; height: 1.25rem; }
 	}
 
-	& .theme-picker {
+	/* As wide as the language it shows, not as the row. */
+	& .lang-select {
+		align-self: start;
+	}
+
+	/* The cards of the options of a preference, as the theme. */
+	& .pref-picker {
 		display: flex;
 		gap: 1rem;
 		flex-wrap: wrap;
 	}
 
-	& .theme-card {
+	& .pref-card {
 		all: unset;
 		cursor: pointer;
 		display: flex;
@@ -1353,7 +1490,7 @@ neo-card {
 		padding: 0.75rem;
 		border-radius: 0.5rem;
 		border: 2px solid var(--btn-border, oklch(0 0 0 / 0.15));
-		transition: border-color 0.15s;
+		transition: border-color calc(0.15s * var(--neo-duration-scale, 1));
 		min-inline-size: 8rem;
 
 		&:hover { border-color: var(--accent, oklch(0.55 0.15 250)); }
@@ -1361,13 +1498,17 @@ neo-card {
 		&[aria-pressed="true"] {
 			border-color: var(--accent, oklch(0.55 0.15 250));
 			background: var(--btn-hover-bg, oklch(0 0 0 / 0.04));
+			/* Under high contrast every border is as strong as the accent,
+			   which leaves an outline to mark the option. */
+			outline: calc(2px * var(--contrast-more, 0)) solid var(--accent, currentColor);
+			outline-offset: 2px;
 		}
 	}
 
-	& .theme-card-label { font-weight: 600; font-size: 0.9rem; }
-	& .theme-card-desc { font-size: 0.75rem; opacity: 0.6; }
+	& .pref-card-label { font-weight: 600; font-size: 0.9rem; }
+	& .pref-card-desc { font-size: 0.75rem; opacity: max(0.6, var(--contrast-more, 0)); }
 
-	& .theme-preview {
+	& .pref-preview {
 		display: flex;
 		inline-size: 7rem;
 		block-size: 4.5rem;
@@ -1390,8 +1531,8 @@ neo-card {
 		& .tp-line    { background: #444; }
 	}
 
-	& .theme-preview-system { display: flex; overflow: hidden; }
-	& .theme-preview-half { display: flex; inline-size: 50%; overflow: hidden; }
+	& .pref-preview-split { display: flex; overflow: hidden; }
+	& .pref-preview-half { display: flex; inline-size: 50%; overflow: hidden; }
 	& .tp-sidebar { inline-size: 25%; flex-shrink: 0; }
 	& .tp-main { flex: 1; display: flex; flex-direction: column; }
 	& .tp-navbar { block-size: 0.5rem; flex-shrink: 0; }
@@ -1409,6 +1550,56 @@ neo-card {
 		border-radius: 0.1rem;
 		inline-size: 80%;
 		&.tp-short { inline-size: 50%; }
+	}
+
+	/* A heading and the lines of a text, faint or strong. The preview keeps
+	   its own contrast, whichever option applies. */
+	& .contrast-preview {
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.3rem;
+		padding-inline: 0.6rem;
+		background: var(--page-bg, #fff);
+
+		& + .contrast-preview { border-inline-start: 1px solid oklch(0 0 0 / 0.1); }
+	}
+
+	& .cp-line {
+		block-size: 0.3rem;
+		inline-size: 80%;
+		border-radius: 0.1rem;
+		background: currentColor;
+
+		&.cp-heading { block-size: 0.45rem; inline-size: 50%; }
+		&.cp-short { inline-size: 55%; }
+	}
+
+	& .contrast-preview-standard .cp-line {
+		opacity: 0.25;
+
+		&.cp-heading { opacity: 0.6; }
+	}
+
+	& .contrast-preview-more { box-shadow: inset 0 0 0 2px currentColor; }
+
+	/* A dot that moves, with its trail, or that stands still. */
+	& .motion-preview {
+		align-items: center;
+		justify-content: center;
+		gap: 0.2rem;
+		background: var(--btn-hover-bg, oklch(0 0 0 / 0.04));
+
+		& + .motion-preview { border-inline-start: 1px solid oklch(0 0 0 / 0.1); }
+	}
+
+	& .mp-dot {
+		inline-size: 0.75rem;
+		block-size: 0.75rem;
+		border-radius: 50%;
+		background: currentColor;
+
+		&.mp-dim { opacity: 0.4; }
+		&.mp-faint { opacity: 0.15; }
 	}
 
 	& .font-section {
@@ -1465,7 +1656,7 @@ neo-card {
 		font-size: 0.8rem;
 		font-family: var(--font-ui);
 		font-weight: 600;
-		opacity: 0.5;
+		opacity: max(0.5, var(--contrast-more, 0));
 	}
 
 	& .font-section-preview {
@@ -1481,7 +1672,7 @@ neo-card {
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
-		opacity: 0.5;
+		opacity: max(0.5, var(--contrast-more, 0));
 	}
 
 	& .font-preview-label {
@@ -1489,7 +1680,7 @@ neo-card {
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
-		opacity: 0.4;
+		opacity: max(0.4, var(--contrast-more, 0));
 		margin-block-end: 0.25rem;
 	}
 }

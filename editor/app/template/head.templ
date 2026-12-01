@@ -8,7 +8,8 @@ import (
 
 func prefsStyleTag(p UIPrefs) string {
 	if p.UIFontCSS == "" && p.EditorFontCSS == "" &&
-		p.UIFontSizeCSS == "" && p.EditorFontSizeCSS == "" {
+		p.UIFontSizeCSS == "" && p.EditorFontSizeCSS == "" &&
+		p.SidebarWidthCSS == "" {
 		return ""
 	}
 	var s strings.Builder
@@ -31,6 +32,11 @@ func prefsStyleTag(p UIPrefs) string {
 	if p.EditorFontSizeCSS != "" {
 		s.WriteString("--font-size-editor:")
 		s.WriteString(p.EditorFontSizeCSS)
+		s.WriteByte(';')
+	}
+	if p.SidebarWidthCSS != "" {
+		s.WriteString("--sidebar-width:")
+		s.WriteString(p.SidebarWidthCSS)
 		s.WriteByte(';')
 	}
 	s.WriteString("}</style>")
@@ -56,11 +62,34 @@ templ Head(prefs UIPrefs) {
 				}
 			</script>
 	}
+	// Set the motion attribute before any content renders, which keeps it
+	// from animating. System leaves the OS preference to the CSS.
+	switch prefs.Motion {
+		case "reduced":
+			<script>
+				document.documentElement.setAttribute('data-pref-reduced-motion','')
+			</script>
+		case "animated":
+			<script>
+				document.documentElement.setAttribute('data-pref-full-motion','')
+			</script>
+	}
+	// Set the contrast attribute before any content renders. System leaves
+	// the OS preference to the CSS.
+	switch prefs.Contrast {
+		case "more":
+			<script>
+				document.documentElement.setAttribute('data-pref-contrast-more','')
+			</script>
+		case "standard":
+			<script>
+				document.documentElement.setAttribute('data-pref-contrast-standard','')
+			</script>
+	}
 	// Inject CSS custom properties for user font preferences on :root.
 	// templ.Raw is acceptable here because templ has no native construct
 	// for <style> tags with dynamic content.
 	@templ.Raw(prefsStyleTag(prefs))
-	<script type="module" src={ assets.Path("morpheus.js") }></script>
 	<script src={ assets.Path("bundle.js") }></script>
 	<link rel="stylesheet" href={ assets.Path("style.min.css") }/>
 }
