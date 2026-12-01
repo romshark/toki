@@ -1,9 +1,9 @@
 # Toki Example: Web Components
 
 This example shows how one set of catalogs translates both a Go server and the
-TypeScript web components on its page. Toki finds the texts in Go on its own and
-in TypeScript with the `typescript` plugin that [toki.yml](toki.yml) sets up.
-The server picks the language of the page, and the web components follow it.
+TypeScript web components on its page, with the `typescript` plugin that
+[toki.yml](toki.yml) sets up. The server picks the language of the page, and the
+web components follow it.
 
 ## Run it
 

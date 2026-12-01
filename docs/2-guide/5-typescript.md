@@ -1,6 +1,6 @@
 # TypeScript
 
-The plugin `typescript` adds the TIKs of TypeScript source code to the catalogs of a Go module and generates a bundle of TypeScript modules for them. It finds the TIKs with the type checker of [TypeScript 7](https://github.com/microsoft/typescript-go), and the types of its bundle check every TIK and its arguments as you write them, in the editor and in `tsc`.
+The plugin `typescript` localizes TypeScript code: it adds its TIKs to the catalogs and generates a bundle of TypeScript modules for them. It finds the TIKs with the type checker of [TypeScript 7](https://github.com/microsoft/typescript-go), and the types of its bundle check every TIK and its arguments as you write them, in the editor and in `tsc`.
 
 The [web components example](https://github.com/romshark/toki/tree/main/examples/webcomponents) serves a page from Go whose web components write their texts in the language of the page.
 

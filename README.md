@@ -7,17 +7,16 @@
 
 # Toki
 
-Toki is an i18n framework for Go and a Textual Internationalization Key
-([**TIK**](https://github.com/romshark/tik))
-processor implementation.
+Toki is an i18n framework built on Textual Internationalization Keys
+([**TIK**](https://github.com/romshark/tik)): the text in the source code is the
+key of its translations.
 
-`toki generate` parses the source code, lints it reporting any misuse or errors,
-extracts localized texts and generates a localization bundle.
-Package `github.com/romshark/toki` reads the localized texts. The main package
-imports the bundle package, which makes its catalogs available to package `toki`.
-`toki edit` opens a desktop editor app for comfortable manual translation editing.
-[Plugins](docs/2-guide/4-plugins.md) add languages other than Go, such as
-[TypeScript](docs/2-guide/5-typescript.md).
+`toki generate` finds the TIKs in the source code, checks how the code uses them,
+keeps the catalogs up to date and compiles them into a bundle for each
+programming language of the project. Toki supports Go out of the box and other
+languages through [plugins](docs/2-guide/4-plugins.md), such as
+[TypeScript](docs/2-guide/5-typescript.md). All languages share the same
+catalogs. `toki edit` opens an editor for translating them.
 
 ## Documentation
 

@@ -1,6 +1,6 @@
 # Bundle files
 
-`toki generate` writes the bundle package, `tokibundle/` by default:
+`toki generate` writes the bundle package, `tokibundle/` by default. It holds the catalogs and the bundle for Go. Plugins write their bundles elsewhere, as [TypeScript](5-typescript.md#the-bundle) does.
 
 - `bundle_gen.go` makes the catalogs available to package `github.com/romshark/toki` when a program imports the bundle package, and holds the helpers of the message writers.
   - **Not editable** 🤖 Any manual change is always overwritten.
