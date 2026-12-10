@@ -5,9 +5,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	"golang.org/x/text/language"
 )
+
+// Locale returns tag as the [locale.Tag] that [icumsg] takes.
+func Locale(tag language.Tag) locale.Tag { return locale.MustParse(tag.String()) }
 
 // Problem is a plural or select argument of an ICU message that lacks options
 // its locale needs, or that has a select option that isn't allowed.
@@ -32,7 +36,7 @@ func (p Problem) String() string {
 // Analyze returns the problems of the ICU message raw,
 // which tokens holds the tokens of, in locale.
 func Analyze(
-	locale language.Tag, raw string, tokens []icumsg.Token,
+	locale locale.Tag, raw string, tokens []icumsg.Token,
 	selectOptions icumsg.SelectOptions,
 ) (problems []Problem) {
 	for err := range icumsg.Errors(locale, raw, tokens, selectOptions) {
@@ -59,7 +63,7 @@ func Analyze(
 
 // AnalysisReport describes each problem that Analyze returns in English.
 func AnalysisReport(
-	locale language.Tag, raw string, tokens []icumsg.Token,
+	locale locale.Tag, raw string, tokens []icumsg.Token,
 	selectOptions icumsg.SelectOptions,
 ) (report []string) {
 	for _, p := range Analyze(locale, raw, tokens, selectOptions) {

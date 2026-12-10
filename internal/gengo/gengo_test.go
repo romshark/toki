@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/text/language"
 )
 
 func TestUnescapeICULiteral(t *testing.T) {
@@ -60,7 +60,7 @@ func TestIterLiteralPartsPlural(t *testing.T) {
 func requireSingleLiteral(t *testing.T, msg, raw string) {
 	t.Helper()
 	var tokenizer icumsg.Tokenizer
-	tokens, err := tokenizer.Tokenize(language.English, nil, msg)
+	tokens, err := tokenizer.Tokenize(locale.MustParse("en"), nil, msg)
 	require.NoError(t, err)
 	var literals []string
 	for _, tok := range tokens {

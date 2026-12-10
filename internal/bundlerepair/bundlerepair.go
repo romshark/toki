@@ -11,10 +11,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	tik "github.com/romshark/tik/tik-go"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/codeparse"
+	"github.com/romshark/toki/internal/icu"
 	tikutil "github.com/romshark/toki/internal/tik"
 )
 
@@ -44,6 +46,7 @@ func Repair(
 		return nil
 	}
 
+	defaultLocale := icu.Locale(scan.DefaultLocale)
 	var repaired []Repaired
 	for _, i := range scan.TextIndexByID.SeqRead() {
 		t := scan.Texts.At(i)
@@ -54,7 +57,7 @@ func Repair(
 		switch {
 		case msg.ICUMessage == "":
 			// Missing, not corrupt — skip (generate handles it).
-		case tikutil.ProducesCompleteICU(scan.DefaultLocale, t.TIK) &&
+		case tikutil.ProducesCompleteICU(defaultLocale, t.TIK) &&
 			msg.ICUMessage != expectedICU:
 			corrupt = true
 		case codeparse.PlaceholdersMismatch(t.TIK, msg):
@@ -65,7 +68,7 @@ func Repair(
 		}
 
 		// Rebuild the entire message from the TIK.
-		newMsg := newARBMessage(t, expectedICU, scan, icuTokenizer)
+		newMsg := newARBMessage(t, expectedICU, defaultLocale, icuTokenizer)
 		nativeCatalog.ARB.Messages[t.IDHash] = newMsg
 		repaired = append(repaired, Repaired{TIKID: t.IDHash, ICUMessage: expectedICU})
 	}
@@ -76,7 +79,7 @@ func Repair(
 // newARBMessage builds a complete arb.Message from a codeparse.Text.
 func newARBMessage(
 	text codeparse.Text, icuMsg string,
-	scan *codeparse.Scan, icuTokenizer *icumsg.Tokenizer,
+	locale locale.Tag, icuTokenizer *icumsg.Tokenizer,
 ) arb.Message {
 	placeholders := make(map[string]arb.Placeholder)
 	for i, ph := range text.TIK.Placeholders() {
@@ -120,7 +123,7 @@ func newARBMessage(
 	}
 
 	var icuTokens []icumsg.Token
-	tokens, err := icuTokenizer.Tokenize(scan.DefaultLocale, nil, icuMsg)
+	tokens, err := icuTokenizer.Tokenize(locale, nil, icuMsg)
 	if err == nil {
 		icuTokens = tokens
 	}

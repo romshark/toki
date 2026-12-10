@@ -20,11 +20,13 @@ import (
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/arb"
+	"github.com/romshark/toki/internal/icu"
 	"github.com/romshark/toki/internal/log"
 	"github.com/romshark/toki/internal/sync"
 	tikutil "github.com/romshark/toki/internal/tik"
 
 	"github.com/cespare/xxhash/v2"
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	tik "github.com/romshark/tik/tik-go"
 	"golang.org/x/text/language"
@@ -334,8 +336,9 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 
 		catalog := &Catalog{ARB: arbFile, ARBFilePath: absPath}
 
+		icuLocale := icu.Locale(arbFile.Locale)
 		for _, msg := range arbFile.Messages {
-			incomplete := IsMsgIncomplete(scan, arbFile, fileName, &msg)
+			incomplete := IsMsgIncomplete(scan, icuLocale, fileName, &msg)
 			if incomplete {
 				catalog.MessagesIncomplete.Add(1)
 			}
@@ -350,9 +353,9 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 // IsMsgIncomplete reports whether msg is blank or misses required plural or
 // select options. Select options msg mustn't use become source errors in scan.
 func IsMsgIncomplete(
-	scan *Scan, arbFile *arb.File, fileName string, msg *arb.Message,
+	scan *Scan, locale locale.Tag, fileName string, msg *arb.Message,
 ) bool {
-	return isMsgIncomplete(arbFile.Locale, msg,
+	return isMsgIncomplete(locale, msg,
 		func(indexArgument, indexOption int) error {
 			name := msg.ICUMessageTokens[indexArgument+1].String(
 				msg.ICUMessage, msg.ICUMessageTokens,
@@ -372,8 +375,9 @@ func IsMsgIncomplete(
 // rejected select options, which parsing already did.
 func (c *Catalog) CountIncomplete() {
 	var n int64
+	icuLocale := icu.Locale(c.ARB.Locale)
 	for _, msg := range c.ARB.Messages {
-		if isMsgIncomplete(c.ARB.Locale, &msg,
+		if isMsgIncomplete(icuLocale, &msg,
 			func(indexArgument, indexOption int) error { return nil }) {
 			n++
 		}
@@ -382,7 +386,7 @@ func (c *Catalog) CountIncomplete() {
 }
 
 func isMsgIncomplete(
-	locale language.Tag, msg *arb.Message,
+	locale locale.Tag, msg *arb.Message,
 	onRejected func(indexArgument, indexOption int) error,
 ) bool {
 	if msg.ICUMessage == "" {
@@ -414,6 +418,7 @@ func (p *Parser) classifyNativeMessages(scan *Scan) {
 	if nativeCatalog == nil {
 		return
 	}
+	defaultLocale := icu.Locale(scan.DefaultLocale)
 	for _, i := range scan.TextIndexByID.SeqRead() {
 		t := scan.Texts.At(i)
 		msg := nativeCatalog.ARB.Messages[t.IDHash]
@@ -422,7 +427,7 @@ func (p *Parser) classifyNativeMessages(scan *Scan) {
 		case msg.ICUMessage == "":
 			// Out of date: TIK exists in source but ARB has no entry.
 			nativeCatalog.MessagesMissing.Add(1)
-		case tikutil.ProducesCompleteICU(scan.DefaultLocale, t.TIK) &&
+		case tikutil.ProducesCompleteICU(defaultLocale, t.TIK) &&
 			msg.ICUMessage != expectedICU:
 			// Corrupt: locked message doesn't match expected ICU.
 			nativeCatalog.MessagesCorrupt.Add(1)

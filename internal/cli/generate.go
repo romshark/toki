@@ -28,6 +28,7 @@ import (
 	tikutil "github.com/romshark/toki/internal/tik"
 
 	"github.com/cespare/xxhash/v2"
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	"github.com/romshark/tik/tik-go"
 	"golang.org/x/mod/modfile"
@@ -206,12 +207,13 @@ func (g *Generate) Run(
 	}
 
 	// Check for new messages and repair corrupt native messages.
+	defaultLocale := icu.Locale(scan.DefaultLocale)
 	for id, index := range scan.TextIndexByID.SeqRead() {
 		text := scan.Texts.At(index)
 		if _, ok := nativeARB.Messages[id]; !ok {
 			// Text not in native catalog. Add it.
 			result.NewTexts = append(result.NewTexts, text)
-			newMsg, err := g.newARBMsg(scan.DefaultLocale, text)
+			newMsg, err := g.newARBMsg(defaultLocale, text)
 			if err != nil {
 				result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
 				return result
@@ -228,10 +230,10 @@ func (g *Generate) Run(
 			msg := nativeARB.Messages[id]
 			expectedICU := g.tikICUTranslator.TIK2ICU(text.TIK)
 			needsRepair := msg.ICUMessage == "" ||
-				(tikutil.ProducesCompleteICU(scan.DefaultLocale, text.TIK) &&
+				(tikutil.ProducesCompleteICU(defaultLocale, text.TIK) &&
 					msg.ICUMessage != expectedICU)
 			if needsRepair {
-				newMsg, err := g.newARBMsg(scan.DefaultLocale, text)
+				newMsg, err := g.newARBMsg(defaultLocale, text)
 				if err != nil {
 					result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
 					return result
@@ -249,7 +251,7 @@ func (g *Generate) Run(
 				continue
 			}
 			// Message missing in this catalog.
-			newMsg, err := g.newARBMsg(scan.DefaultLocale, text)
+			newMsg, err := g.newARBMsg(defaultLocale, text)
 			if err != nil {
 				result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
 				return result
@@ -337,8 +339,9 @@ func (g *Generate) Run(
 	if !conf.QuietMode && conf.VerboseMode {
 		// Report incomplete messages in verbose mode.
 		for catalog := range scan.Catalogs.SeqRead() {
+			icuLocale := icu.Locale(catalog.ARB.Locale)
 			for _, msg := range catalog.ARB.Messages {
-				errs := icu.AnalysisReport(catalog.ARB.Locale,
+				errs := icu.AnalysisReport(icuLocale,
 					msg.ICUMessage, msg.ICUMessageTokens,
 					codeparse.ICUSelectOptions)
 				for _, errMsg := range errs {
@@ -689,11 +692,11 @@ func ApplyChangesAndBuild(
 	var tokenizer icumsg.Tokenizer
 	editTokens := make([][]icumsg.Token, len(edits))
 	for i, e := range edits {
-		locale, err := language.Parse(e.Locale)
+		tag, err := locale.Parse(e.Locale)
 		if err != nil {
 			return nil, fmt.Errorf("parsing locale of edit %q: %w", e.TIKID, err)
 		}
-		editTokens[i], err = tokenizer.Tokenize(locale, nil, e.Message)
+		editTokens[i], err = tokenizer.Tokenize(tag, nil, e.Message)
 		if err != nil {
 			return nil, fmt.Errorf("parsing edited message %q (%s): %w",
 				e.TIKID, e.Locale, err)
@@ -872,7 +875,7 @@ func completeness(catalog *codeparse.Catalog) float64 {
 }
 
 func (g *Generate) newARBMsg(
-	locale language.Tag, text codeparse.Text,
+	locale locale.Tag, text codeparse.Text,
 ) (msg arb.Message, err error) {
 	icuMsg := g.tikICUTranslator.TIK2ICU(text.TIK)
 

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/romshark/icumsg"
+	"github.com/romshark/toki/internal/icu"
 	"golang.org/x/text/language"
 )
 
@@ -174,6 +175,7 @@ func (d *Decoder) Decode(r io.Reader) (*File, error) {
 		return nil, fmt.Errorf("%w @@locale value %q: %w", ErrInvalid, localeStr, err)
 	}
 	file.Locale = locale
+	icuLocale := icu.Locale(locale)
 
 	// Optional fields.
 	if file.Context, err = getString("@@context"); err != nil {
@@ -231,7 +233,7 @@ func (d *Decoder) Decode(r io.Reader) (*File, error) {
 		}
 
 		d.buffer = d.buffer[:0] // Reuse buffer.
-		d.buffer, err = d.tokenizer.Tokenize(locale, d.buffer, msgText)
+		d.buffer, err = d.tokenizer.Tokenize(icuLocale, d.buffer, msgText)
 		if err != nil {
 			return nil, fmt.Errorf("%w: at index %d: %w",
 				ErrInvalidICUMessage, d.tokenizer.Pos(), err)

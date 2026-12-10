@@ -60,6 +60,7 @@ Releases up to v0.8.5 have their notes on
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr.
 - Print the usage for `-h` to stdout, headed by the name of the command and what it does instead of "Usage of toki:". Report an unknown flag in one line, without the usage.
+- Check plural options against the plural rules of CLDR 49 instead of CLDR 47. A message that lacks an option its locale now has counts as incomplete: the ordinal `few` in Afrikaans, the ordinals `one`, `two` and `few` in Bulgarian, the ordinal `one` in Spanish, the cardinal `many` in Galician and the cardinal `one` in Vietnamese. Plural messages in Chuvash, Interlingue, Konkani, Samogitian and Tajik, which allowed only `other`, now need the options of their plural rules.
 
 #### Generated bundle
 

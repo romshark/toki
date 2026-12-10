@@ -18,10 +18,11 @@ func TestAnalysisReport(t *testing.T) {
 		t.Helper()
 		var err error
 		buffer = buffer[:0]
-		buffer, err = tk.Tokenize(locale, buffer, input)
+		icuLocale := icu.Locale(locale)
+		buffer, err = tk.Tokenize(icuLocale, buffer, input)
 		require.NoError(t, err)
 		report := icu.AnalysisReport(
-			locale, input, buffer, codeparse.ICUSelectOptions,
+			icuLocale, input, buffer, codeparse.ICUSelectOptions,
 		)
 		require.Equal(t, expectReport, report)
 	}

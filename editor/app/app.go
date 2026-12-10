@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/cespare/xxhash/v2"
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/datapages"
 	"github.com/romshark/icumsg"
 	"github.com/romshark/tik/tik-go"
@@ -100,6 +101,7 @@ type App struct {
 	tiksByID   map[string]*template.TIK
 	catalogs   []*template.Catalog
 	localeTags []language.Tag
+	icuLocales []locale.Tag
 	// localeOrder is the order of the locales that the user set, kept in
 	// the index DB. See [App.sortLocalesLocked].
 	localeOrder []string
@@ -257,6 +259,7 @@ func (a *App) tryInitLocked() error {
 	a.tiks = nil
 	a.catalogs = nil
 	a.localeTags = nil
+	a.icuLocales = nil
 	a.scan = nil
 	a.domains = nil
 
@@ -384,6 +387,7 @@ func (a *App) buildTemplateDataFromScanLocked() {
 	scan := a.scan
 
 	a.localeTags = make([]language.Tag, 0, scan.Catalogs.Len())
+	a.icuLocales = make([]locale.Tag, 0, scan.Catalogs.Len())
 	a.catalogs = make([]*template.Catalog, 0, scan.Catalogs.Len())
 	a.tiks = make([]*template.TIK, 0, scan.TextIndexByID.Len())
 
@@ -395,7 +399,9 @@ func (a *App) buildTemplateDataFromScanLocked() {
 		}
 		a.catalogs = append(a.catalogs, c)
 		a.localeTags = append(a.localeTags, tag)
+		a.icuLocales = append(a.icuLocales, icu.Locale(tag))
 	}
+	defaultLocale := icu.Locale(scan.DefaultLocale)
 
 	// Collect all source occurrences per TIK ID.
 	dirPrefix := a.dir + string(filepath.Separator)
@@ -433,25 +439,19 @@ func (a *App) buildTemplateDataFromScanLocked() {
 			Occurrences: occurrences[t.IDHash],
 		}
 		for c := range scan.Catalogs.SeqRead() {
+			iCatalog := slices.Index(a.localeTags, c.ARB.Locale)
 			m := c.ARB.Messages[t.IDHash]
 			isReadOnly := false
 			if c.ARB.Locale == scan.DefaultLocale {
-				isReadOnly = tikutil.ProducesCompleteICU(c.ARB.Locale, t.TIK)
+				isReadOnly = tikutil.ProducesCompleteICU(defaultLocale, t.TIK)
 			}
 			tmplMsg := &template.ICUMessage{
-				ID: t.IDHash,
-				Catalog: func() *template.Catalog {
-					for i, c2 := range a.catalogs {
-						if c.ARB.Locale == a.localeTags[i] {
-							return c2
-						}
-					}
-					return nil
-				}(),
+				ID:         t.IDHash,
+				Catalog:    a.catalogs[iCatalog],
 				Message:    m.ICUMessage,
 				IsReadOnly: isReadOnly,
 			}
-			a.validateLocked(tmplMsg, c.ARB.Locale)
+			a.validateLocked(tmplMsg, a.icuLocales[iCatalog])
 			tmplTIK.ICU = append(tmplTIK.ICU, tmplMsg)
 		}
 		a.tiks = append(a.tiks, tmplTIK)
@@ -590,6 +590,7 @@ func (a *App) loadFromDBLocked() error {
 	// Build catalog map for quick lookup.
 	a.catalogs = make([]*template.Catalog, 0, len(dbCatalogs))
 	a.localeTags = make([]language.Tag, 0, len(dbCatalogs))
+	a.icuLocales = make([]locale.Tag, 0, len(dbCatalogs))
 	catalogMap := make(map[string]*template.Catalog, len(dbCatalogs))
 	for _, dc := range dbCatalogs {
 		tag := language.MustParse(dc.Locale)
@@ -603,6 +604,7 @@ func (a *App) loadFromDBLocked() error {
 		}
 		a.catalogs = append(a.catalogs, c)
 		a.localeTags = append(a.localeTags, tag)
+		a.icuLocales = append(a.icuLocales, icu.Locale(tag))
 		catalogMap[dc.Locale] = c
 	}
 
@@ -656,7 +658,7 @@ func (a *App) loadFromDBLocked() error {
 				tmplMsg.MessageOriginal = dm.OriginalICUMessage
 				a.changed = append(a.changed, tmplMsg)
 			}
-			a.validateLocked(tmplMsg, language.MustParse(dm.Locale))
+			a.validateLocked(tmplMsg, a.icuLocaleByLocale(dm.Locale))
 			tmplTIK.ICU = append(tmplTIK.ICU, tmplMsg)
 		}
 		a.tiks = append(a.tiks, tmplTIK)
@@ -814,7 +816,7 @@ func (a *App) setMessageLocked(id, locale, newMessage string) error {
 		icuMsg.Message = newMessage
 		a.changed = append(a.changed, icuMsg)
 	}
-	a.validateLocked(icuMsg, a.localeTags[iCatalog])
+	a.validateLocked(icuMsg, a.icuLocales[iCatalog])
 
 	a.persistMessageLocked(tk, icuMsg)
 	return nil
@@ -822,7 +824,7 @@ func (a *App) setMessageLocked(id, locale, newMessage string) error {
 
 // validateLocked sets the syntax error and the problems of msg, a message
 // in locale. Caller holds a.lock.
-func (a *App) validateLocked(msg *template.ICUMessage, locale language.Tag) {
+func (a *App) validateLocked(msg *template.ICUMessage, locale locale.Tag) {
 	msg.Error, msg.Problems = nil, nil
 	if msg.Message == "" {
 		return
@@ -926,7 +928,7 @@ func (a *App) resetMessage(id, locale string) (string, error) {
 		icuMsg.Message = icuMsg.MessageOriginal
 		icuMsg.Changed = false
 		icuMsg.MessageOriginal = ""
-		a.validateLocked(icuMsg, a.localeTags[iCatalog])
+		a.validateLocked(icuMsg, a.icuLocales[iCatalog])
 		a.changed = slices.DeleteFunc(a.changed, func(m *template.ICUMessage) bool {
 			return m == icuMsg
 		})
@@ -1080,7 +1082,7 @@ func (a *App) buildDashboardStats() template.DashboardStats {
 				if m.Message == "" {
 					localeStats[li].Untranslated++
 				} else {
-					locTag := a.localeTagByLocale(m.Catalog.Locale)
+					locTag := a.icuLocaleByLocale(m.Catalog.Locale)
 					var icuErr error
 					a.icuTokBuffer = a.icuTokBuffer[:0]
 					a.icuTokBuffer, icuErr = a.icuTokenizer.Tokenize(
@@ -1316,12 +1318,14 @@ func (a *App) sortLocalesLocked() {
 	// New slices, as a page may still render the old ones.
 	catalogs := make([]*template.Catalog, len(perm))
 	localeTags := make([]language.Tag, len(perm))
+	icuLocales := make([]locale.Tag, len(perm))
 	position := make(map[*template.Catalog]int, len(perm))
 	for to, from := range perm {
 		catalogs[to], localeTags[to] = a.catalogs[from], a.localeTags[from]
+		icuLocales[to] = a.icuLocales[from]
 		position[catalogs[to]] = to
 	}
-	a.catalogs, a.localeTags = catalogs, localeTags
+	a.catalogs, a.localeTags, a.icuLocales = catalogs, localeTags, icuLocales
 	for _, tk := range a.tiks {
 		slices.SortStableFunc(tk.ICU, func(x, y *template.ICUMessage) int {
 			return cmp.Compare(position[x.Catalog], position[y.Catalog])
@@ -1733,7 +1737,7 @@ func (a *App) tikStatusFlags(
 			hasInvalid = true
 		} else if m.Message != "" {
 			// Look up the locale tag by catalog locale string.
-			locTag := a.localeTagByLocale(m.Catalog.Locale)
+			locTag := a.icuLocaleByLocale(m.Catalog.Locale)
 			var icuErr error
 			a.icuTokBuffer = a.icuTokBuffer[:0]
 			a.icuTokBuffer, icuErr = a.icuTokenizer.Tokenize(
@@ -1752,13 +1756,13 @@ func (a *App) tikStatusFlags(
 	return
 }
 
-func (a *App) localeTagByLocale(locale string) language.Tag {
+func (a *App) icuLocaleByLocale(name string) locale.Tag {
 	for i, c := range a.catalogs {
-		if c.Locale == locale {
-			return a.localeTags[i]
+		if c.Locale == name {
+			return a.icuLocales[i]
 		}
 	}
-	return language.Und
+	return locale.Root
 }
 
 func (a *App) buildDomainData() template.DataDomains {

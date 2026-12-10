@@ -5,6 +5,7 @@ import (
 
 	tikgo "github.com/romshark/tik/tik-go"
 
+	"github.com/romshark/toki/internal/icu"
 	"github.com/romshark/toki/internal/tik"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
@@ -15,7 +16,7 @@ func TestProducesCompleteICU(t *testing.T) {
 	f := func(t *testing.T, expect bool, locale language.Tag, input string) {
 		t.Helper()
 		err := p.ParseFn(input, func(tk tikgo.TIK) {
-			require.Equal(t, expect, tik.ProducesCompleteICU(locale, tk))
+			require.Equal(t, expect, tik.ProducesCompleteICU(icu.Locale(locale), tk))
 		})
 		require.NoError(t, err.Err)
 	}
