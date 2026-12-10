@@ -6,7 +6,7 @@ suggested: true
 
 This guide internationalizes a small example program. To start with a Go module of your own, skip to [Generate a bundle](#generate-a-bundle) and run the commands in the root of your module.
 
-You need Go 1.27.4 or later. On Linux, check the [requirements of the desktop editor](1-installation.md#the-desktop-editor) first.
+You need Go 1.27.5 or later. On Linux, check the [requirements of the desktop editor](1-installation.md#the-desktop-editor) first.
 
 ## The example program
 

@@ -14,7 +14,7 @@ brew install --cask romshark/tools/toki
 
 ## Go
 
-With Go 1.27.4 or later:
+With Go 1.27.5 or later:
 
 ```sh
 go install github.com/romshark/toki/cmd/toki@latest

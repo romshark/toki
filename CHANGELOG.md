@@ -79,7 +79,7 @@ Run `toki generate` to apply these.
 
 #### Requirements
 
-- Require Go 1.27.4.
+- Require Go 1.27.5.
 
 ### Removed
 
