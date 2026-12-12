@@ -755,6 +755,43 @@ func TestGenerateAndRunPluralFraction(t *testing.T) {
 	require.Equal(t, expect, actual)
 }
 
+// TestGenerateAndRunNestedInPlural makes sure the text that follows a select
+// nested in a plural option renders once, with # as the number.
+func TestGenerateAndRunNestedInPlural(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, "tstmod")
+	writeFiles(t, dir, map[string]string{
+		"main.go": `
+			package main
+			import "fmt"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
+			import "github.com/romshark/cldr/locale"
+			func main() {
+				r, _ := toki.Match(locale.MustParse("en"))
+				ada := toki.String{Value: "Ada", Gender: toki.GenderFemale}
+				for _, n := range []int{1, 2} {
+					fmt.Println(r.String("{# files} of {name}", n, ada))
+				}
+			}
+		`,
+	})
+
+	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+	setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_en.arb"),
+		"{var0, plural, "+
+			"one {{var1_gender, select, male {his} female {her} other {their}} "+
+			"file} other {{var1_gender, select, male {his} female {her} "+
+			"other {their}} # files, '#'1}}")
+	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+
+	cmd := exec.Command("go", "run", ".")
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "output: %q", string(out))
+	require.Equal(t, "her file\nher 2 files, #1", strings.TrimSpace(string(out)))
+}
+
 // TestGenerateAndRunNumberLocale makes sure numbers are written in the
 // format of the locale of the catalog, which picks the plural option.
 func TestGenerateAndRunNumberLocale(t *testing.T) {

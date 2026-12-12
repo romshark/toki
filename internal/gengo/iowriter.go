@@ -286,11 +286,12 @@ func (w *Writer) writePluralOption(number string) {
 			w.i++
 		case icumsg.TokenTypeSimpleArg:
 			w.writeSimpleArg()
-		case icumsg.TokenTypePlural,
-			icumsg.TokenTypeSelect,
-			icumsg.TokenTypeSelectOrdinal:
-			w.writeExpr(indexEnd)
-			w.i = t.IndexEnd + 1
+		case icumsg.TokenTypePlural:
+			w.writePlural(false)
+		case icumsg.TokenTypeSelectOrdinal:
+			w.writePlural(true)
+		case icumsg.TokenTypeSelect:
+			w.writeSelect()
 		default:
 			w.i++
 		}

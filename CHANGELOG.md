@@ -133,6 +133,7 @@ Run `toki generate` to apply these.
 - Pick the plural option of a number with a fraction by its fraction digits. English rendered 1.5 as "1.5 file" instead of "1.5 files".
 - Render the arguments of named types, such as `type Count int`, and of `uintptr`. `{integer}` and `{number}` rendered nothing, and a plural took the option `other` and ignored its `=n` options and its offset.
 - Generate a bundle with a catalog of a locale that `github.com/go-playground/locales` lacks, such as `hi-Latn`. The bundle didn't compile.
+- Render the text after a `select` or a `plural` nested in a plural option once. The bundle rendered it twice, first with `#` as it is: `{n, plural, other {{g, select, male {his} other {their}} # files}}` rendered "his # files 2 files" instead of "his 2 files".
 
 #### `toki version`
 
