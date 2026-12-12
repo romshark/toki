@@ -11,9 +11,9 @@ import (
 
 	"github.com/romshark/toki/internal/arb"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/text/language"
 )
 
 func TestCopy(t *testing.T) {
@@ -112,7 +112,7 @@ func TestDecode(t *testing.T) {
 	}
 
 	f(t, arb.File{
-		Locale:           language.Ukrainian,
+		Locale:           locale.MustParse("uk"),
 		Context:          "HomePage",
 		CustomAttributes: map[string]any{},
 		Messages: map[string]arb.Message{
@@ -157,7 +157,7 @@ func TestDecode(t *testing.T) {
 	}, MustReadFile(t, "testdata/barebones.arb"))
 
 	f(t, arb.File{
-		Locale: language.English,
+		Locale: locale.MustParse("en"),
 		CustomAttributes: map[string]any{
 			"@@x-generator":      "Foo",
 			"@@x-something-else": "Bar Bazz",
@@ -189,7 +189,7 @@ func TestDecodeDefaultMessageType(t *testing.T) {
 	require.NoError(t, err)
 
 	expect := arb.File{
-		Locale:           language.English,
+		Locale:           locale.MustParse("en"),
 		CustomAttributes: map[string]any{},
 		Messages: map[string]arb.Message{
 			"x": {
@@ -238,7 +238,7 @@ func TestEncodeWriteError(t *testing.T) {
 	t.Parallel()
 
 	file := &arb.File{
-		Locale: language.English,
+		Locale: locale.MustParse("en"),
 		Messages: map[string]arb.Message{
 			"msg": {ID: "msg", ICUMessage: "Hello", Description: "greeting"},
 		},
@@ -266,7 +266,8 @@ func TestDecodeErr(t *testing.T) {
 		`missing required @@locale`,
 		MustReadFile(t, "testdata/err_missing_locale.arb.txt"))
 	f(t, arb.ErrInvalid,
-		`invalid @@locale value "invalid": language: tag is not well-formed`,
+		`invalid @@locale value "invalid": `+
+			`locale: validating "invalid": invalid language "invalid"`,
 		MustReadFile(t, "testdata/err_invalid_locale.arb"))
 	f(t, arb.ErrMalformedJSON,
 		"malformed JSON: invalid character '}' "+
@@ -296,9 +297,9 @@ func MustReadFile(tb testing.TB, fileName string) string {
 	return string(c)
 }
 
-func MustParseLocale(tb testing.TB, str string) language.Tag {
+func MustParseLocale(tb testing.TB, str string) locale.Tag {
 	tb.Helper()
-	tag, err := language.Parse(str)
+	tag, err := locale.Parse(str)
 	require.NoError(tb, err)
 	return tag
 }

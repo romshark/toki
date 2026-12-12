@@ -32,7 +32,6 @@ import (
 	"github.com/romshark/icumsg"
 	"github.com/romshark/tik/tik-go"
 	"golang.org/x/mod/modfile"
-	"golang.org/x/text/language"
 )
 
 // Generate implements both the `toki generate` and the `toki lint` commands.
@@ -102,7 +101,7 @@ func (g *Generate) Run(
 		mainBundleFile := filepath.Join(bundleDir, MainBundleFileGo)
 		if _, err := os.Stat(mainBundleFile); errors.Is(err, os.ErrNotExist) {
 			// Require the locale parameter in this case.
-			if conf.Locale == language.Und {
+			if conf.Locale == locale.Root {
 				result.Err = ErrMissingLocaleParam
 				return result
 			}
@@ -154,9 +153,9 @@ func (g *Generate) Run(
 		return result
 	}
 
-	if conf.Locale != language.Und {
+	if conf.Locale != locale.Root {
 		// Locale parameter provided.
-		if scan.DefaultLocale != language.Und && conf.Locale != scan.DefaultLocale {
+		if scan.DefaultLocale != locale.Root && conf.Locale != scan.DefaultLocale {
 			// The bundle package already existed
 			// but the locale parameter doesn't match its default locale.
 			result.Err = &LocaleMismatchError{
@@ -169,7 +168,7 @@ func (g *Generate) Run(
 		scan.DefaultLocale = conf.Locale
 	} else {
 		// Locale parameter not provided.
-		if scan.DefaultLocale == language.Und {
+		if scan.DefaultLocale == locale.Root {
 			// Bundle didn't exist yet so the locale parameter must be provided.
 			result.Err = ErrMissingLocaleParam
 			return result
@@ -207,7 +206,7 @@ func (g *Generate) Run(
 	}
 
 	// Check for new messages and repair corrupt native messages.
-	defaultLocale := icu.Locale(scan.DefaultLocale)
+	defaultLocale := scan.DefaultLocale
 	for id, index := range scan.TextIndexByID.SeqRead() {
 		text := scan.Texts.At(index)
 		if _, ok := nativeARB.Messages[id]; !ok {
@@ -339,9 +338,8 @@ func (g *Generate) Run(
 	if !conf.QuietMode && conf.VerboseMode {
 		// Report incomplete messages in verbose mode.
 		for catalog := range scan.Catalogs.SeqRead() {
-			icuLocale := icu.Locale(catalog.ARB.Locale)
 			for _, msg := range catalog.ARB.Messages {
-				errs := icu.AnalysisReport(icuLocale,
+				errs := icu.AnalysisReport(catalog.ARB.Locale,
 					msg.ICUMessage, msg.ICUMessageTokens,
 					codeparse.ICUSelectOptions)
 				for _, errMsg := range errs {
@@ -433,11 +431,11 @@ func writeARBFiles(
 // writeMissingARBFilesAndUpdateCatalogs writes a catalog for each locale of
 // translations that has none, logging in the language of tr.
 func writeMissingARBFilesAndUpdateCatalogs(
-	tr toki.Reader, now time.Time, bundlePkgPath string, defaultLocale language.Tag,
-	translations []language.Tag, nativeARB *arb.File,
+	tr toki.Reader, now time.Time, bundlePkgPath string, defaultLocale locale.Tag,
+	translations []locale.Tag, nativeARB *arb.File,
 	catalogs *sync.Slice[*codeparse.Catalog],
 ) error {
-	missing := make(map[language.Tag]struct{}, len(translations))
+	missing := make(map[locale.Tag]struct{}, len(translations))
 	for _, t := range translations {
 		missing[t] = struct{}{}
 	}
@@ -555,7 +553,7 @@ func readModulePath(modDir string) (string, error) {
 // writeAgentSkills writes the skills for AI coding agents into the module
 // and logs the files it changed in the language of tr.
 func writeAgentSkills(
-	tr toki.Reader, conf *config.ConfigGenerate, defaultLocale language.Tag,
+	tr toki.Reader, conf *config.ConfigGenerate, defaultLocale locale.Tag,
 ) error {
 	modulePath, err := readModulePath(conf.ModPath)
 	if err != nil {
@@ -625,7 +623,7 @@ func prepareBundlePackageDir(tr toki.Reader, bundlePkgPath string) error {
 //
 // defaultLocale must be the actual default locale of the bundle
 // (not guessed from ARB file order).
-func CleanGenerated(bundlePkgPath string, defaultLocale language.Tag) error {
+func CleanGenerated(bundlePkgPath string, defaultLocale locale.Tag) error {
 	if err := deleteAllTokiGeneratedFiles(bundlePkgPath); err != nil {
 		return fmt.Errorf("deleting stale generated files: %w", err)
 	}
@@ -685,7 +683,7 @@ func GenerateBundle(bundlePkgPath string, scan *codeparse.Scan) error {
 // bundlePkgPath is the bundle package path relative to modDir (e.g. "tokibundle").
 // defaultLocale is used by CleanGenerated to produce a minimal valid bundle.
 func ApplyChangesAndBuild(
-	env []string, modDir, bundlePkgPath string, defaultLocale language.Tag,
+	env []string, modDir, bundlePkgPath string, defaultLocale locale.Tag,
 	edits []editorapp.BundleEdit,
 ) (*codeparse.Scan, error) {
 	// Generation renders messages from their tokens, not their text.

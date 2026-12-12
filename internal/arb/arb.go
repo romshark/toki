@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	"github.com/romshark/toki/internal/icu"
-	"golang.org/x/text/language"
 )
 
 type MessageType string
@@ -38,7 +38,7 @@ const (
 
 // File is an ARB (Application Resource Bundle) file.
 type File struct {
-	Locale           language.Tag
+	Locale           locale.Tag
 	Context          string         // @@context
 	LastModified     time.Time      // @@last_modified
 	Author           string         // @@author
@@ -170,12 +170,10 @@ func (d *Decoder) Decode(r io.Reader) (*File, error) {
 		return nil, ErrMissingRequiredLocale
 	}
 
-	locale, err := language.Parse(localeStr)
+	file.Locale, err = icu.ParseLocale(localeStr)
 	if err != nil {
 		return nil, fmt.Errorf("%w @@locale value %q: %w", ErrInvalid, localeStr, err)
 	}
-	file.Locale = locale
-	icuLocale := icu.Locale(locale)
 
 	// Optional fields.
 	if file.Context, err = getString("@@context"); err != nil {
@@ -233,7 +231,7 @@ func (d *Decoder) Decode(r io.Reader) (*File, error) {
 		}
 
 		d.buffer = d.buffer[:0] // Reuse buffer.
-		d.buffer, err = d.tokenizer.Tokenize(icuLocale, d.buffer, msgText)
+		d.buffer, err = d.tokenizer.Tokenize(file.Locale, d.buffer, msgText)
 		if err != nil {
 			return nil, fmt.Errorf("%w: at index %d: %w",
 				ErrInvalidICUMessage, d.tokenizer.Pos(), err)

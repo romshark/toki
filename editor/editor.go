@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/datapages"
 	"github.com/romshark/datapages/modules/messaging"
 	"github.com/romshark/datapages/modules/messaging/inmem"
@@ -20,7 +21,6 @@ import (
 	tokisqinn "github.com/romshark/toki/editor/sqinn"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/log"
-	"golang.org/x/text/language"
 )
 
 // noBFCache disables the browser's back/forward cache on HTML responses so
@@ -35,7 +35,7 @@ func noBFCache(next http.Handler) http.Handler {
 }
 
 // CleanGeneratedFunc deletes stale generated Go files and creates a minimal bundle.
-type CleanGeneratedFunc func(bundlePkgPath string, defaultLocale language.Tag) error
+type CleanGeneratedFunc func(bundlePkgPath string, defaultLocale locale.Tag) error
 
 // GenerateBundleFunc generates Go code from a scan.
 type GenerateBundleFunc func(bundlePkgPath string, scan *codeparse.Scan) error
@@ -43,7 +43,7 @@ type GenerateBundleFunc func(bundlePkgPath string, scan *codeparse.Scan) error
 // ApplyChangesAndBuildFunc persists the supplied ARB edits and regenerates
 // the Go bundle, returning the post-build scan.
 type ApplyChangesAndBuildFunc func(
-	env []string, modDir, bundlePkgPath string, defaultLocale language.Tag,
+	env []string, modDir, bundlePkgPath string, defaultLocale locale.Tag,
 	edits []app.BundleEdit,
 ) (*codeparse.Scan, error)
 

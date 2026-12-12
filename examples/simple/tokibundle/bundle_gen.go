@@ -5,12 +5,14 @@ package tokibundle
 import (
 	"fmt"
 	"io"
+	"reflect"
 	"unsafe"
 
-	"github.com/go-playground/locales"
+	"github.com/romshark/cldr/locale"
+	"github.com/romshark/cldr/number"
+	"github.com/romshark/cldr/plural"
 	"github.com/romshark/toki"
 	tokiruntime "github.com/romshark/toki/runtime"
-	"golang.org/x/text/language"
 )
 
 /*** HELPERS ***/
@@ -29,53 +31,69 @@ const (
 	maxUint53 uint64 = 1 << 53
 )
 
-// pluralQuantity converts a plural argument to float64.
+// pluralQuantity converts a plural argument to float64 for its =n options.
 // ok is false for non-numeric arguments and for integers
 // beyond ±2^53, which float64 can't hold without loss.
 func pluralQuantity(v any) (q float64, ok bool) {
-	switch n := v.(type) {
-	case uint:
-		return float64(n), uint64(n) < maxUint53
-	case uint8:
-		return float64(n), true
-	case uint16:
-		return float64(n), true
-	case uint32:
-		return float64(n), true
-	case uint64:
-		return float64(n), n < maxUint53
-	case int:
-		return float64(n), int64(n) < maxInt53 && int64(n) > minInt53
-	case int8:
-		return float64(n), true
-	case int16:
-		return float64(n), true
-	case int32:
-		return float64(n), true
-	case int64:
+	switch r := reflect.ValueOf(v); r.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		n := r.Int()
 		return float64(n), n < maxInt53 && n > minInt53
-	case float32:
-		return float64(n), true
-	case float64:
-		return n, true
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Uintptr:
+		n := r.Uint()
+		return float64(n), n < maxUint53
+	case reflect.Float32, reflect.Float64:
+		return r.Float(), true
 	}
 	return 0, false
 }
 
-func pluralRuleCardinal(t locales.Translator, quantity any) locales.PluralRule {
-	q, ok := pluralQuantity(quantity)
-	if !ok {
-		return locales.PluralRuleOther
+// appendNumber appends v, an integer or a float of any type, in format f to dst
+// and returns the plural operands of v as written. ok is false for other values,
+// which it doesn't append.
+func appendNumber(
+	dst []byte, f number.Format, v any,
+) (b []byte, o plural.Operands, ok bool) {
+	switch r := reflect.ValueOf(v); r.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		b, o = f.AppendInt(dst, r.Int())
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Uintptr:
+		b, o = f.AppendUint(dst, r.Uint())
+	case reflect.Float32:
+		// A float32 rounds from its own shortest decimal.
+		b, o = f.Append(dst, float32(r.Float()))
+	case reflect.Float64:
+		b, o = f.AppendFloat(dst, r.Float())
+	default:
+		return dst, o, false
 	}
-	return t.CardinalPluralRule(q, 0)
+	return b, o, true
 }
 
-func pluralRuleOrdinal(t locales.Translator, quantity any) locales.PluralRule {
-	q, ok := pluralQuantity(quantity)
-	if !ok {
-		return locales.PluralRuleOther
+// writeNumber writes v, an integer or a float, in format f to w.
+func writeNumber(w io.Writer, f number.Format, v any) (int, error) {
+	var b []byte
+	// Appending to the free space of a buffer, as of a bytes.Buffer,
+	// saves an allocation.
+	if a, ok := w.(interface{ AvailableBuffer() []byte }); ok {
+		b = a.AvailableBuffer()
 	}
-	return t.OrdinalPluralRule(q, 0)
+	b, _, _ = appendNumber(b, f, v)
+	return w.Write(b)
+}
+
+// pluralCategory returns the category that rule, a plural rule of the locale,
+// selects for quantity, the argument of a plural, as format f writes it.
+// Arguments that aren't numbers are plural.Other.
+func pluralCategory(rule func(plural.Operands) string, f number.Format, quantity any) string {
+	var a [64]byte // Holds the digits of most numbers without an allocation.
+	_, o, ok := appendNumber(a[:0], f, quantity)
+	if !ok {
+		return plural.Other
+	}
+	return rule(o)
 }
 
 // pluralExact reports whether quantity equals the value of an =n option.
@@ -84,46 +102,31 @@ func pluralExact(quantity any, value float64) bool {
 	return ok && q == value
 }
 
+// subtract returns v minus amount, the offset of a plural.
 // amount is uint64 because the generator emits plural offsets as untyped
 // constants which would overflow uint on targets where it's 32 bits wide.
-func subtract(number any, amount uint64) any {
-	switch v := number.(type) {
-	case int:
-		return v - int(amount)
-	case uint:
-		return v - uint(amount)
-	case int8:
-		return v - int8(amount)
-	case uint8:
-		return v - uint8(amount)
-	case int16:
-		return v - int16(amount)
-	case uint16:
-		return v - uint16(amount)
-	case int32:
-		return v - int32(amount)
-	case uint32:
-		return v - uint32(amount)
-	case int64:
-		return v - int64(amount)
-	case uint64:
-		return v - uint64(amount)
-	case float64:
-		return v - float64(amount)
-	case float32:
-		return v - float32(amount)
-	default:
-		return number
+func subtract(v any, amount uint64) any {
+	switch r := reflect.ValueOf(v); r.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return r.Int() - int64(amount)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Uintptr:
+		return r.Uint() - amount
+	case reflect.Float32:
+		return float32(r.Float()) - float32(amount)
+	case reflect.Float64:
+		return r.Float() - float64(amount)
 	}
+	return v
 }
 
 // Prevent "unused function" linter errors.
 var (
-	_    = pluralRuleCardinal(nil, maxInt53)
-	_    = pluralRuleOrdinal(nil, maxInt53)
-	_    = pluralExact(0, 0)
-	_    = subtract(0, 0)
-	_, _ = sv(nil)
+	_ = pluralCategory
+	_ = pluralExact
+	_ = subtract
+	_ = writeNumber
+	_ = sv
 )
 
 // sv returns the value and the gender of v, the argument of a {text} or a {name}.
@@ -148,7 +151,7 @@ const DefaultLocale = "en"
 
 // init registers the catalogs when a program imports this package.
 func init() {
-	tokiruntime.Register(language.MustParse(DefaultLocale),
+	tokiruntime.Register(locale.MustParse(DefaultLocale),
 		catalog_de,
 		catalog_en,
 		catalog_ja,

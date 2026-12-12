@@ -59,8 +59,8 @@ import (
 
 	_ "tokiexample/tokibundle" // Registers the catalogs.
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/toki"
-	"golang.org/x/text/language"
 )
 
 func main() {
@@ -68,7 +68,7 @@ func main() {
 
 	// Get a localized reader for British English.
 	// Toki will automatically select the most appropriate translation catalog available.
-	reader, _ := toki.Match(language.BritishEnglish)
+	reader, _ := toki.Match(locale.MustParse("en-GB"))
 
 	// This comment describes the text below and is included in the translator context.
 	fmt.Println(reader.String(

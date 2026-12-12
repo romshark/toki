@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/text/language"
 
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/internal/uilang"
@@ -44,7 +44,7 @@ func TestReaderFor(t *testing.T) {
 	// The desktop app follows the language of its terminal,
 	// unless the user picks another one.
 	desktop := app.NewApp("", "", nil, nil)
-	desktop.SystemReader = uilang.Reader(language.Ukrainian)
+	desktop.SystemReader = uilang.Reader(locale.MustParse("uk"))
 	f(t, desktop, "", "de-DE", "uk")
 	f(t, desktop, "system", "de-DE", "uk")
 	f(t, desktop, "fr", "de-DE", "fr")

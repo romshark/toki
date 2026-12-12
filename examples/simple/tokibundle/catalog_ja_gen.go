@@ -4,30 +4,33 @@
 package tokibundle
 
 import (
-	"fmt"
 	"io"
 	"time"
 
-	locales "github.com/go-playground/locales"
-	locale "github.com/go-playground/locales/ja"
+	"github.com/romshark/cldr/datetime"
+	"github.com/romshark/cldr/locale"
+	"github.com/romshark/cldr/number"
+	"github.com/romshark/cldr/plural"
 	"github.com/romshark/toki"
 	tokiruntime "github.com/romshark/toki/runtime"
-	language "golang.org/x/text/language"
 )
 
 // This prevents the "imported and not used" error when some features are not used.
 var (
-	_ fmt.Formatter = nil
 	_ time.Time
-	_ locales.PluralRule
+	_ datetime.Format
 	_ toki.Gender
+)
 
-	tr_ja = locale.New()
+// The locale of the catalog, its plural rules and its number format.
+var (
+	locale_ja               = locale.MustParse("ja")
+	cardinal_ja, ordinal_ja = plural.LocaleFuncs(locale_ja)
+	decimal_ja              = number.Decimal(locale_ja)
 )
 
 var catalog_ja = tokiruntime.Catalog{
-	Locale:     language.MustParse("ja"),
-	Translator: tr_ja,
+	Locale: locale_ja,
 	Messages: map[string]func(w io.Writer, args ...any) (int, error){
 		msg40298b0dfa835a18: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -67,7 +70,7 @@ var catalog_ja = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			n, err = io.WriteString(w, tr_ja.FmtDateFull(args[1].(time.Time)))
+			n, err = wrs(w, datetime.Date(locale_ja, datetime.Full).Format(args[1].(time.Time)))
 			if err != nil {
 				return written, err
 			}
@@ -77,7 +80,7 @@ var catalog_ja = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			n, err = io.WriteString(w, tr_ja.FmtTimeFull(args[2].(time.Time)))
+			n, err = wrs(w, datetime.Time(locale_ja, datetime.Full).Format(args[2].(time.Time)))
 			if err != nil {
 				return written, err
 			}
@@ -87,9 +90,9 @@ var catalog_ja = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch pluralRuleCardinal(tr_ja, args[0]) {
+			switch pluralCategory(cardinal_ja, decimal_ja, args[0]) {
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_ja, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -112,7 +115,7 @@ var catalog_ja = tokiruntime.Catalog{
 		},
 		msga386be7d32b02521: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
-			n, err = io.WriteString(w, tr_ja.FmtDateFull(args[0].(time.Time)))
+			n, err = wrs(w, datetime.Date(locale_ja, datetime.Full).Format(args[0].(time.Time)))
 			if err != nil {
 				return written, err
 			}
@@ -122,7 +125,7 @@ var catalog_ja = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			n, err = io.WriteString(w, tr_ja.FmtTimeFull(args[1].(time.Time)))
+			n, err = wrs(w, datetime.Time(locale_ja, datetime.Full).Format(args[1].(time.Time)))
 			if err != nil {
 				return written, err
 			}
@@ -136,9 +139,9 @@ var catalog_ja = tokiruntime.Catalog{
 		},
 		msgba9076fe8292afb0: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
-			switch pluralRuleCardinal(tr_ja, args[1]) {
+			switch pluralCategory(cardinal_ja, decimal_ja, args[1]) {
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[1])
+				n, err = writeNumber(w, decimal_ja, args[1])
 				if err != nil {
 					return written, err
 				}
@@ -154,9 +157,9 @@ var catalog_ja = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch pluralRuleCardinal(tr_ja, args[0]) {
+			switch pluralCategory(cardinal_ja, decimal_ja, args[0]) {
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_ja, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -181,10 +184,7 @@ var catalog_ja = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_ja.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}

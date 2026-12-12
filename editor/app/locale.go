@@ -5,8 +5,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/datapages"
-	"golang.org/x/text/language"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/template"
@@ -59,7 +59,7 @@ func readLangPref(r *http.Request) string {
 // the user picked, else the system language, see [App.systemReader].
 func (a *App) readerFor(r *http.Request) toki.Reader {
 	if pref := readLangPref(r); pref != template.LangSystem {
-		return uilang.Reader(language.MustParse(pref))
+		return uilang.Reader(locale.MustParse(pref))
 	}
 	return a.systemReader(r)
 }
@@ -71,8 +71,7 @@ func (a *App) systemReader(r *http.Request) toki.Reader {
 	if a.SystemReader != nil {
 		return a.SystemReader
 	}
-	tags, _, _ := language.ParseAcceptLanguage(r.Header.Get("Accept-Language"))
-	return uilang.Reader(tags...)
+	return uilang.Reader(locale.ParseAcceptLanguage(r.Header.Get("Accept-Language"))...)
 }
 
 // documentAttrsByLocale holds the <html> attributes per locale, which handlers

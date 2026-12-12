@@ -241,9 +241,9 @@ func (p *project) writeMain(tiks ...string) {
 		import "fmt"
 		import "github.com/romshark/toki"
 		import _ "tstmod/tokibundle"
-		import "golang.org/x/text/language"
+		import "github.com/romshark/cldr/locale"
 		func main() {
-			r, _ := toki.Match(language.English)
+			r, _ := toki.Match(locale.MustParse("en"))
 	`)
 	for _, s := range tiks {
 		fmt.Fprintf(&b, "fmt.Println(r.String(%q))\n", s)

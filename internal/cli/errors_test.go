@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/text/language"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/config"
@@ -41,7 +41,7 @@ func TestErrorTextEnglish(t *testing.T) {
 }
 
 func TestErrorTextTranslates(t *testing.T) {
-	de := uilang.Reader(language.German)
+	de := uilang.Reader(locale.MustParse("de"))
 	err := &UnknownCommandError{Command: "nope"}
 	require.NotEqual(t, err.Error(), errorText(de, err))
 	require.Contains(t, errorText(de, err), "nope")

@@ -7,10 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/go-playground/locales/de"
-	"github.com/go-playground/locales/en"
+	"github.com/romshark/cldr/locale"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/text/language"
 
 	tokiruntime "github.com/romshark/toki/runtime"
 )
@@ -20,7 +18,7 @@ import (
 func use(t *testing.T, catalogs ...tokiruntime.Catalog) {
 	t.Helper()
 	prev := bundle
-	r := newRegistry(language.English, catalogs)
+	r := newRegistry(locale.MustParse("en"), catalogs)
 	bundle = func() *registry { return r }
 	t.Cleanup(func() { bundle = prev })
 }
@@ -38,8 +36,7 @@ func messages(texts map[string]string) map[string]func(io.Writer, ...any) (int, 
 
 func catalogEN() tokiruntime.Catalog {
 	return tokiruntime.Catalog{
-		Locale:     language.English,
-		Translator: en.New(),
+		Locale: locale.MustParse("en"),
 		Messages: messages(map[string]string{
 			"hello {text}": "hello %s",
 			"only en":      "only en",
@@ -49,45 +46,48 @@ func catalogEN() tokiruntime.Catalog {
 
 func catalogDE() tokiruntime.Catalog {
 	return tokiruntime.Catalog{
-		Locale:     language.German,
-		Translator: de.New(),
-		Messages:   messages(map[string]string{"hello {text}": "hallo %s"}),
+		Locale:   locale.MustParse("de"),
+		Messages: messages(map[string]string{"hello {text}": "hallo %s"}),
 	}
 }
 
 func TestMatch(t *testing.T) {
 	use(t, catalogEN(), catalogDE())
 
-	f := func(t *testing.T, expectLocale language.Tag, expectConf language.Confidence,
-		locales ...language.Tag,
+	f := func(t *testing.T, expectLocale string, expectConf locale.Confidence,
+		locales ...string,
 	) {
 		t.Helper()
-		r, conf := Match(locales...)
-		require.Equal(t, expectLocale, r.Locale())
+		tags := make([]locale.Tag, len(locales))
+		for i, l := range locales {
+			tags[i] = locale.MustParse(l)
+		}
+		r, conf := Match(tags...)
+		require.Equal(t, locale.MustParse(expectLocale), r.Locale())
 		require.Equal(t, expectConf, conf)
 	}
 
-	f(t, language.German, language.Exact, language.German)
-	f(t, language.German, language.High, language.MustParse("de-CH"))
-	f(t, language.English, language.Exact, language.French, language.English)
-	f(t, language.English, language.No, language.Japanese)
+	f(t, "de", locale.Exact, "de")
+	f(t, "de", locale.High, "de-CH")
+	f(t, "en", locale.Exact, "fr", "en")
+	f(t, "en", locale.No, "ja")
+	f(t, "en", locale.No) // No desired locales.
 }
 
 func TestDefaultLocalesReaders(t *testing.T) {
 	use(t, catalogDE(), catalogEN())
 
-	require.Equal(t, language.English, Default().Locale())
-	require.Equal(t, []language.Tag{language.German, language.English},
+	require.Equal(t, locale.MustParse("en"), Default().Locale())
+	require.Equal(t, []locale.Tag{locale.MustParse("de"), locale.MustParse("en")},
 		slices.Collect(Locales()))
 	readers := slices.Collect(Readers())
 	require.Len(t, readers, 2)
-	require.Equal(t, language.German, readers[0].Locale())
-	require.Equal(t, "de", readers[0].Translator().Locale())
+	require.Equal(t, locale.MustParse("de"), readers[0].Locale())
 }
 
 func TestStringWrite(t *testing.T) {
 	use(t, catalogEN(), catalogDE())
-	r, _ := Match(language.German)
+	r, _ := Match(locale.MustParse("de"))
 
 	require.Equal(t, "hallo Welt", r.String("hello {text}", "Welt"))
 
@@ -100,7 +100,7 @@ func TestStringWrite(t *testing.T) {
 
 func TestMissingTranslation(t *testing.T) {
 	use(t, catalogEN(), catalogDE())
-	r, _ := Match(language.German)
+	r, _ := Match(locale.MustParse("de"))
 
 	// The catalog of German falls back to the one of the default locale.
 	require.Equal(t, "only en", r.String("only en"))

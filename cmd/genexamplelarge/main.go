@@ -141,10 +141,7 @@ func main() {
 
 	// Step 2: Pre-add dependencies that toki's generated bundle needs.
 	fmt.Println("Adding bundle dependencies...")
-	if err := run(absOut, "go", "get",
-		"github.com/go-playground/locales@v0.14.1",
-		"golang.org/x/text@latest",
-	); err != nil {
+	if err := run(absOut, "go", "get", "github.com/romshark/cldr@latest"); err != nil {
 		fmt.Fprintf(os.Stderr, "go get failed: %v\n", err)
 		os.Exit(1)
 	}
@@ -384,10 +381,10 @@ func writeGoSources(dir, bundlePkg string, tiks []tikEntry) error {
 	var b strings.Builder
 	b.WriteString("package main\n\n")
 	fmt.Fprintf(&b, "import (\n\t\"github.com/romshark/toki\"\n"+
-		"\t_ \"%s/%s\"\n\t\"golang.org/x/text/language\"\n)\n\n",
+		"\t_ \"%s/%s\"\n\t\"github.com/romshark/cldr/locale\"\n)\n\n",
 		"largecodebase", bundlePkg)
 	b.WriteString("func main() {\n")
-	b.WriteString("\tr, _ := toki.Match(language.English)\n")
+	b.WriteString("\tr, _ := toki.Match(locale.MustParse(\"en\"))\n")
 	for i := range filesCount {
 		fmt.Fprintf(&b, "\ttexts%d(r)\n", i)
 	}

@@ -10,20 +10,20 @@ import (
 	"tokiexample/greatings"
 	_ "tokiexample/tokibundle" // Registers the catalogs.
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/toki"
-	"golang.org/x/text/language"
 )
 
 func main() {
 	fLocale := flag.String("l", "en", "i18n locale")
 	flag.Parse()
-	locale := language.MustParse(*fLocale)
+	tag := locale.MustParse(*fLocale)
 
 	fmt.Println("Supported locales:", slices.Collect(toki.Locales()))
 
 	// Get a localized reader for the locale provided.
 	// Toki will automatically select the most appropriate available translation catalog.
-	reader, conf := toki.Match(locale)
+	reader, conf := toki.Match(tag)
 	fmt.Println("Selected", reader.Locale(), "with confidence:", conf)
 
 	fmt.Println(reader.String("translated text"))

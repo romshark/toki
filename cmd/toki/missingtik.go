@@ -5,14 +5,14 @@ import (
 	"io"
 	"strings"
 
-	"golang.org/x/text/language"
+	"github.com/romshark/cldr/locale"
 
 	"github.com/romshark/toki"
 )
 
 // missingTranslationFunc is the type of [toki.MissingTranslation].
 type missingTranslationFunc = func(
-	w io.Writer, locale language.Tag, tik string, args ...any,
+	w io.Writer, locale locale.Tag, tik string, args ...any,
 ) (int, error)
 
 // writeMissingTIK returns the [toki.MissingTranslation] of toki. It
@@ -23,7 +23,7 @@ type missingTranslationFunc = func(
 // toki generate hasn't added to the catalogs yet. As toki generates its own
 // bundle, the panic would keep it from running toki generate.
 func writeMissingTIK(fallback missingTranslationFunc) missingTranslationFunc {
-	return func(w io.Writer, locale language.Tag, tik string, args ...any) (int, error) {
+	return func(w io.Writer, locale locale.Tag, tik string, args ...any) (int, error) {
 		if locale != toki.Default().Locale() {
 			return fallback(w, locale, tik, args...)
 		}

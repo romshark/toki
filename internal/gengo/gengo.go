@@ -13,8 +13,8 @@ import (
 
 	"github.com/romshark/toki/internal/codeparse"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
-	"golang.org/x/text/language"
 )
 
 const TypePrefixCatalog = "catalog_"
@@ -28,12 +28,14 @@ type Writer struct {
 
 	scan *codeparse.Scan
 	w    io.Writer      // Destination writer.
-	l    language.Tag   // Locale
+	l    locale.Tag     // Locale
 	m    string         // ICU message.
 	t    []icumsg.Token // ICU tokens.
 	i    int            // Current index in t.
 
-	translatorVar string
+	// suffix is the suffix of the catalog of l, which the names of its
+	// variables end in, as de in locale_de.
+	suffix string
 }
 
 func NewWriter(tokiVersion string, scan *codeparse.Scan) *Writer {
@@ -58,7 +60,7 @@ type Message struct {
 	ICUTokens []icumsg.Token
 }
 
-func newMsgIter(scan *codeparse.Scan, locale language.Tag) iter.Seq[Message] {
+func newMsgIter(scan *codeparse.Scan, locale locale.Tag) iter.Seq[Message] {
 	var cat *codeparse.Catalog
 	for c := range scan.Catalogs.SeqRead() {
 		if c.ARB.Locale == locale {
@@ -88,12 +90,12 @@ func newMsgIter(scan *codeparse.Scan, locale language.Tag) iter.Seq[Message] {
 
 var replacerCatalogSuffix = strings.NewReplacer("-", "_")
 
-func localeToCatalogSuffix(t language.Tag) string {
+func localeToCatalogSuffix(t locale.Tag) string {
 	s := t.String()
 	return strings.ToLower(replacerCatalogSuffix.Replace(s))
 }
 
-func FileNameWithLocale(t language.Tag, prefix, extension string) string {
+func FileNameWithLocale(t locale.Tag, prefix, extension string) string {
 	s := localeToCatalogSuffix(t)
 	return fmt.Sprintf("%s_%s%s", prefix, s, extension)
 }
@@ -115,7 +117,7 @@ func (w *Writer) WritePackageBundle(
 
 	w.println("// init registers the catalogs when a program imports this package.")
 	w.println("func init() {")
-	w.println("tokiruntime.Register(language.MustParse(DefaultLocale),")
+	w.println("tokiruntime.Register(locale.MustParse(DefaultLocale),")
 	for c := range w.scan.Catalogs.SeqRead() {
 		w.printf("%s,\n", TypePrefixCatalog+localeToCatalogSuffix(c.ARB.Locale))
 	}
@@ -135,15 +137,11 @@ func (w *Writer) WritePackageBundle(
 	w.println(`)`)
 }
 
-func goPlaygroundLocalesPkg(locale language.Tag) string {
-	return replacerCatalogSuffix.Replace(locale.String())
-}
-
 // WritePackageCatalog writes a catalog Go file.
 func (w *Writer) WritePackageCatalog(
-	writer io.Writer, locale language.Tag, packageName string, headTxtLines []string,
+	writer io.Writer, locale locale.Tag, packageName string, headTxtLines []string,
 ) {
-	w.w, w.l = writer, locale
+	w.w, w.l, w.suffix = writer, locale, localeToCatalogSuffix(locale)
 
 	w.println(Header)
 	for _, l := range headTxtLines {
@@ -151,47 +149,59 @@ func (w *Writer) WritePackageCatalog(
 	}
 	w.printf("\npackage %s\n", packageName)
 	w.println("import (")
-	w.println(`"fmt"`)
 	w.println(`"io"`)
 	w.println(`"time"`)
 	w.println("")
-	w.printf("\tlocales \"github.com/go-playground/locales\"\n")
-	w.printf("\t locale \"github.com/go-playground/locales/%s\"\n",
-		goPlaygroundLocalesPkg(locale))
+	w.println(`"github.com/romshark/cldr/datetime"`)
+	w.println(`"github.com/romshark/cldr/locale"`)
+	w.println(`"github.com/romshark/cldr/number"`)
+	w.println(`"github.com/romshark/cldr/plural"`)
 	w.println(`"github.com/romshark/toki"`)
 	w.println(`tokiruntime "github.com/romshark/toki/runtime"`)
-	w.println("\tlanguage" + `"golang.org/x/text/language"`)
 	w.println(")") // End of imports.
 
-	w.writeCatalog(locale)
+	w.writeCatalog()
 }
 
-func (w *Writer) writeCatalog(locale language.Tag) {
-	localeCatalogSuffix := localeToCatalogSuffix(w.l)
-	w.translatorVar = "tr_" + localeCatalogSuffix
-
+func (w *Writer) writeCatalog() {
 	w.printf("\n// This prevents the \"imported and not used\" error " +
 		"when some features are not used.\n")
 	w.println("var (")
-	w.println("_ fmt.Formatter = nil")
 	w.println("_ time.Time")
-	w.println("_ locales.PluralRule")
+	w.println("_ datetime.Format")
 	w.println("_ toki.Gender")
-	w.println("")
-	w.printf("%s = locale.New()\n", w.translatorVar)
+	w.println(")")
+
+	w.println("\n// The locale of the catalog, its plural rules and its number format.")
+	w.println("var (")
+	w.printf("%s = locale.MustParse(%q)\n", w.localeVar(), w.l.String())
+	w.printf("%s, %s = plural.LocaleFuncs(%s)\n",
+		w.cardinalVar(), w.ordinalVar(), w.localeVar())
+	w.printf("%s = number.Decimal(%s)\n", w.decimalVar(), w.localeVar())
 	w.println(")")
 
 	// The catalog with its translation functions by TIK.
-	w.printf("\nvar %s = tokiruntime.Catalog{\n", TypePrefixCatalog+localeCatalogSuffix)
-	w.printf("Locale: language.MustParse(%q),\n", locale.String())
-	w.printf("Translator: %s,\n", w.translatorVar)
+	w.printf("\nvar %s = tokiruntime.Catalog{\n", TypePrefixCatalog+w.suffix)
+	w.printf("Locale: %s,\n", w.localeVar())
 	w.println("Messages: map[string]func(w io.Writer, args ...any) (int, error) {")
-	for msg := range newMsgIter(w.scan, locale) {
+	for msg := range newMsgIter(w.scan, w.l) {
 		w.writeFunc(msg.ID, msg.ICUMsg, msg.ICUTokens)
 	}
 	w.println("},")
 	w.println("}")
 }
+
+// localeVar names the variable that holds the locale of the catalog.
+func (w *Writer) localeVar() string { return "locale_" + w.suffix }
+
+// cardinalVar names the variable that holds the cardinal plural rule of the catalog.
+func (w *Writer) cardinalVar() string { return "cardinal_" + w.suffix }
+
+// ordinalVar names the variable that holds the ordinal plural rule of the catalog.
+func (w *Writer) ordinalVar() string { return "ordinal_" + w.suffix }
+
+// decimalVar names the variable that holds the decimal format of the catalog.
+func (w *Writer) decimalVar() string { return "decimal_" + w.suffix }
 
 var (
 	ErrUnsupportedArgName      = errors.New("unsupported argument name")

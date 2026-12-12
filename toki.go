@@ -4,11 +4,11 @@
 // default locale, which is also the key of its translations.
 // A TIK is passed as a string constant to [Reader.String] or [Reader.Write]:
 //
-//	reader, _ := toki.Match(language.German)
+//	reader, _ := toki.Match(locale.MustParse("de"))
 //	fmt.Println(reader.String("{# files} copied", n))
 //
 // A reader writes plurals, numbers, dates, times and currencies by the
-// [CLDR] rules of its locale.
+// [CLDR] rules of its locale, a tag of package [locale].
 //
 // `toki generate` collects the TIKs of a module into a generated bundle
 // package that holds their translations. Import it in your main package
@@ -32,9 +32,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/go-playground/locales"
-	"github.com/go-playground/locales/currency"
-	"golang.org/x/text/language"
+	"github.com/romshark/cldr/currency"
+	"github.com/romshark/cldr/locale"
 
 	tokiruntime "github.com/romshark/toki/runtime"
 )
@@ -42,17 +41,13 @@ import (
 // Reader reads localized messages.
 type Reader interface {
 	// Locale provides the locale this reader localizes for.
-	Locale() language.Tag
+	Locale() locale.Tag
 
 	// String provides a localized translation string for the given TIK.
 	String(tik string, args ...any) (localized string)
 
 	// Write writes a localized translation for the given TIK to writer.
 	Write(writer io.Writer, tik string, args ...any) (written int, err error)
-
-	// Translator returns the localized translator of github.com/go-playground/locales
-	// for the locale this reader localizes for.
-	Translator() locales.Translator
 }
 
 // Gender is the [grammatical gender] of what a String names, a person or a thing.
@@ -87,14 +82,14 @@ type String struct {
 //	toki.Currency{Amount: 1234.56, Type: currency.CHF}
 //
 // The locale of the reader decides how it's written:
-//   - English (en): CHF1,234.56
+//   - English (en): CHF 1,234.56
 //   - German (de): 1.234,56 CHF
 //   - French (fr): 1 234,56 CHF
 //
 // [currency amount]: https://www.unicode.org/reports/tr35/tr35-numbers.html#currency-codes-and-currency-amounts
 type Currency struct {
 	Amount float64
-	Type   currency.Type
+	Type   currency.Code
 }
 
 // BufferCap defines the default buffer capacity of 8KiB.
@@ -104,7 +99,7 @@ var BufferCap = 8 * 1024
 // has no translation of it. By default it falls back to the catalog of the
 // default locale. If a translation is missing for the default locale it panics.
 var MissingTranslation = func(
-	w io.Writer, locale language.Tag, tik string, args ...any,
+	w io.Writer, locale locale.Tag, tik string, args ...any,
 ) (written int, err error) {
 	d := bundle().defaultReader
 	if locale == d.c.Locale {
@@ -117,14 +112,14 @@ var MissingTranslation = func(
 
 // registry holds the readers of the bundle's catalogs.
 type registry struct {
-	defaultReader  *catalogReader
-	readers        iter.Seq[Reader]
-	locales        iter.Seq[language.Tag]
-	matcher        language.Matcher
-	readerByLocale map[string]*catalogReader
+	defaultReader *catalogReader
+	readers       iter.Seq[Reader]
+	locales       iter.Seq[locale.Tag]
+	matcher       *locale.Matcher
+	// matched holds the readers in the order of the locales of matcher,
+	// which starts with the default locale, its fallback.
+	matched []*catalogReader
 }
-
-var localeStringCache = newStringified[language.Tag](0)
 
 // bundle builds the registry on first use: the bundle package registers
 // its catalogs after this package initializes.
@@ -139,33 +134,33 @@ var bundle = sync.OnceValue(func() *registry {
 })
 
 // newRegistry expects a catalog of defaultLocale among catalogs.
-func newRegistry(defaultLocale language.Tag, catalogs []tokiruntime.Catalog) *registry {
+func newRegistry(defaultLocale locale.Tag, catalogs []tokiruntime.Catalog) *registry {
 	readers := make([]Reader, len(catalogs))
-	locales := make([]language.Tag, len(catalogs))
-	r := &registry{readerByLocale: make(map[string]*catalogReader, len(catalogs))}
+	locales := make([]locale.Tag, len(catalogs))
+	r := &registry{matched: make([]*catalogReader, 1, len(catalogs))}
+	matched := make([]locale.Tag, 1, len(catalogs))
 	for i, c := range catalogs {
 		reader := &catalogReader{c: c}
-		readers[i] = reader
-		locales[i] = c.Locale
-		r.readerByLocale[localeStringCache.String(c.Locale)] = reader
+		readers[i], locales[i] = reader, c.Locale
+		if c.Locale == defaultLocale {
+			r.defaultReader, r.matched[0], matched[0] = reader, reader, c.Locale
+			continue
+		}
+		r.matched, matched = append(r.matched, reader), append(matched, c.Locale)
 	}
-	r.defaultReader = r.readerByLocale[localeStringCache.String(defaultLocale)]
-	r.matcher = language.NewMatcher(locales)
+	r.matcher = locale.NewMatcher(matched...)
 	// The iterators keep callers from changing the slices.
 	r.readers, r.locales = slices.Values(readers), slices.Values(locales)
 	return r
 }
 
-// Match returns the best matching reader for locales.
-func Match(locales ...language.Tag) (Reader, language.Confidence) {
+// Match returns the reader that best matches locales, in order of preference,
+// and how well it matches. If none matches, it returns the reader of
+// the default locale and [locale.No].
+func Match(locales ...locale.Tag) (Reader, locale.Confidence) {
 	b := bundle()
-	t, _, c := b.matcher.Match(locales...)
-	for t := t; t != language.Und; t = t.Parent() {
-		if r, ok := b.readerByLocale[localeStringCache.String(t)]; ok {
-			return r, c
-		}
-	}
-	return b.defaultReader, language.No
+	i, _, c := b.matcher.Match(locales...)
+	return b.matched[i], c
 }
 
 // Default returns the reader for the default locale: the locale the TIKs are
@@ -173,16 +168,14 @@ func Match(locales ...language.Tag) (Reader, language.Confidence) {
 func Default() Reader { return bundle().defaultReader }
 
 // Locales returns an iterator over all locales of the bundle.
-func Locales() iter.Seq[language.Tag] { return bundle().locales }
+func Locales() iter.Seq[locale.Tag] { return bundle().locales }
 
 // Readers returns an iterator over all readers of the bundle.
 func Readers() iter.Seq[Reader] { return bundle().readers }
 
 type catalogReader struct{ c tokiruntime.Catalog }
 
-func (r *catalogReader) Locale() language.Tag { return r.c.Locale }
-
-func (r *catalogReader) Translator() locales.Translator { return r.c.Translator }
+func (r *catalogReader) Locale() locale.Tag { return r.c.Locale }
 
 func (r *catalogReader) String(tik string, args ...any) string {
 	b := poolBufGet()
@@ -218,35 +211,4 @@ func poolBufPut(b *bytes.Buffer) {
 	}
 	b.Reset()
 	poolBuf.Put(b)
-}
-
-type stringifier interface {
-	comparable
-	String() string
-}
-
-type stringified[T stringifier] struct {
-	lock sync.RWMutex
-	m    map[T]string
-}
-
-// String returns t.String(), cached.
-func (c *stringified[T]) String(t T) string {
-	c.lock.RLock()
-	s, ok := c.m[t]
-	c.lock.RUnlock()
-
-	if ok {
-		return s
-	}
-
-	s = t.String()
-	c.lock.Lock()
-	defer c.lock.Unlock()
-	c.m[t] = s
-	return s
-}
-
-func newStringified[T stringifier](size int) *stringified[T] {
-	return &stringified[T]{m: make(map[T]string, size)}
 }

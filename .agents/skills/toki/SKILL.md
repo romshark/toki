@@ -41,13 +41,12 @@ Package `toki`, imported as `github.com/romshark/toki`, reads the texts. A `toki
 
 ```go
 // The best catalog for the locales, in order of preference.
-tags, _, _ := language.ParseAcceptLanguage(r.Header.Get("Accept-Language"))
-reader, _ := toki.Match(tags...)
+reader, _ := toki.Match(locale.ParseAcceptLanguage(r.Header.Get("Accept-Language"))...)
 
 reader = toki.Default() // The catalog of the default locale.
 ```
 
-`language` is `golang.org/x/text/language`. `toki.Locales()` iterates over the locales of the bundle.
+`locale` is `github.com/romshark/cldr/locale`. `toki.Locales()` iterates over the locales of the bundle.
 
 Importing the bundle package registers its catalogs. Each main package that renders texts imports it for this side effect alone, as does each test that renders texts. Other code uses only package `toki`:
 
@@ -93,8 +92,9 @@ Each placeholder takes 1 argument, in the order the placeholders appear in the T
 
 - Use `{name}` for people and other things whose grammatical gender changes the sentence in some languages, and `{text}` for any other string. The genders are `toki.GenderNeutral`, `GenderMale` and `GenderFemale`.
 - `{# ...}` is a cardinal plural. `#` renders the number and the rest is text, which may hold other placeholders: `{# files in {text}}`. A plural can't hold another plural, can't start with a placeholder and can't end with a space. `{#}` renders the number alone.
+- `{integer}`, `{number}` and `#` write the number in the format of the locale, as 1,234.5 in English and 1.234,5 in German. `{number}` rounds to 3 fraction digits.
 - An untyped constant such as `3` is an `int`. Pass `3.0` or `float64(n)` to `{number}`.
-- `currency` is `github.com/go-playground/locales/currency`.
+- `currency` is `github.com/romshark/cldr/currency`.
 - Pass the arguments one by one. `args...` works only with a slice literal written in the call.
 
 ## Contexts

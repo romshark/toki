@@ -7,17 +7,18 @@ import (
 	"slices"
 	"strings"
 
-	"golang.org/x/text/language"
+	"github.com/romshark/cldr/locale"
 
 	"github.com/romshark/toki"
+	"github.com/romshark/toki/internal/icu"
 )
 
 // DefaultBundlePkgPath is the bundle package path that the flag -b defaults to.
 const DefaultBundlePkgPath = "tokibundle"
 
 type ConfigGenerate struct {
-	Locale          language.Tag
-	Translations    []language.Tag
+	Locale          locale.Tag
+	Translations    []locale.Tag
 	ModPath         string
 	TrimPath        bool
 	JSON            bool
@@ -56,12 +57,12 @@ func (e *LocaleFlagError) Unwrap() []error {
 
 // parseLocaleFlag parses value, the value of the flag name, as a non-und
 // BCP 47 locale.
-func parseLocaleFlag(name, value string) (language.Tag, error) {
-	t, err := language.Parse(value)
+func parseLocaleFlag(name, value string) (locale.Tag, error) {
+	t, err := icu.ParseLocale(value)
 	if err != nil {
 		return t, &LocaleFlagError{Flag: name, Value: value, Err: err}
 	}
-	if t == language.Und {
+	if t == locale.Root {
 		return t, &LocaleFlagError{Flag: name, Value: value}
 	}
 	return t, nil
@@ -74,11 +75,11 @@ func ParseCLIArgsGenerate(
 ) (*ConfigGenerate, error) {
 	c := &ConfigGenerate{}
 
-	var locale string
+	var defaultLocale string
 	var translations strArray
 
 	// The usage of a flag. Keep BCP 47 and "und", the undetermined locale.
-	cli.StringVar(&locale, "l", "", tr.String(
+	cli.StringVar(&defaultLocale, "l", "", tr.String(
 		"default locale of the original source code texts in non-und BCP 47"))
 	// The usage of a flag. Keep BCP 47 and "und", the undetermined locale.
 	cli.Var(&translations, "t", tr.String("translation locale in non-und BCP 47 "+
@@ -110,9 +111,9 @@ func ParseCLIArgsGenerate(
 		return nil, fmt.Errorf("parsing: %w", err)
 	}
 
-	if locale != "" {
+	if defaultLocale != "" {
 		var err error
-		if c.Locale, err = parseLocaleFlag("l", locale); err != nil {
+		if c.Locale, err = parseLocaleFlag("l", defaultLocale); err != nil {
 			return nil, err
 		}
 	}
@@ -122,7 +123,7 @@ func ParseCLIArgsGenerate(
 	// Ignore any duplicate of locale in translations.
 	// It will be filtered out later during missing catalog detection.
 	// We don't do it here because -l is optional when the bundle package exists.
-	c.Translations = make([]language.Tag, len(translations))
+	c.Translations = make([]locale.Tag, len(translations))
 	for i, s := range translations {
 		var err error
 		if c.Translations[i], err = parseLocaleFlag("t", s); err != nil {

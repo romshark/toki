@@ -3,30 +3,33 @@
 package tokibundle
 
 import (
-	"fmt"
 	"io"
 	"time"
 
-	locales "github.com/go-playground/locales"
-	locale "github.com/go-playground/locales/de"
+	"github.com/romshark/cldr/datetime"
+	"github.com/romshark/cldr/locale"
+	"github.com/romshark/cldr/number"
+	"github.com/romshark/cldr/plural"
 	"github.com/romshark/toki"
 	tokiruntime "github.com/romshark/toki/runtime"
-	language "golang.org/x/text/language"
 )
 
 // This prevents the "imported and not used" error when some features are not used.
 var (
-	_ fmt.Formatter = nil
 	_ time.Time
-	_ locales.PluralRule
+	_ datetime.Format
 	_ toki.Gender
+)
 
-	tr_de = locale.New()
+// The locale of the catalog, its plural rules and its number format.
+var (
+	locale_de               = locale.MustParse("de")
+	cardinal_de, ordinal_de = plural.LocaleFuncs(locale_de)
+	decimal_de              = number.Decimal(locale_de)
 )
 
 var catalog_de = tokiruntime.Catalog{
-	Locale:     language.MustParse("de"),
-	Translator: tr_de,
+	Locale: locale_de,
 	Messages: map[string]func(w io.Writer, args ...any) (int, error){
 		msg106e93ad6776c89d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Einstellungen")
@@ -50,10 +53,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -81,9 +81,9 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch pluralRuleCardinal(tr_de, args[0]) {
-			case locales.PluralRuleOne:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -94,7 +94,7 @@ var catalog_de = tokiruntime.Catalog{
 				}
 				written += n
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -119,10 +119,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -272,10 +269,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -319,14 +313,14 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch pluralRuleCardinal(tr_de, args[1]) {
-			case locales.PluralRuleOne:
+			switch pluralCategory(cardinal_de, decimal_de, args[1]) {
+			case plural.One:
 				n, err = wrs(w, "fehlt ")
 				if err != nil {
 					return written, err
 				}
 				written += n
-				n, err = fmt.Fprintf(w, "%v", args[1])
+				n, err = writeNumber(w, decimal_de, args[1])
 				if err != nil {
 					return written, err
 				}
@@ -342,7 +336,7 @@ var catalog_de = tokiruntime.Catalog{
 					return written, err
 				}
 				written += n
-				n, err = fmt.Fprintf(w, "%v", args[1])
+				n, err = writeNumber(w, decimal_de, args[1])
 				if err != nil {
 					return written, err
 				}
@@ -464,10 +458,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -486,10 +477,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -558,9 +546,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg4ae96107fb345768: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
-			switch pluralRuleCardinal(tr_de, args[0]) {
-			case locales.PluralRuleOne:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -571,7 +559,7 @@ var catalog_de = tokiruntime.Catalog{
 				}
 				written += n
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -608,10 +596,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -709,10 +694,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -769,10 +751,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -791,10 +770,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -853,10 +829,7 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg73d56c8f4903f515: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -866,9 +839,9 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch pluralRuleCardinal(tr_de, args[1]) {
-			case locales.PluralRuleOne:
-				n, err = fmt.Fprintf(w, "%v", args[1])
+			switch pluralCategory(cardinal_de, decimal_de, args[1]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_de, args[1])
 				if err != nil {
 					return written, err
 				}
@@ -879,7 +852,7 @@ var catalog_de = tokiruntime.Catalog{
 				}
 				written += n
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[1])
+				n, err = writeNumber(w, decimal_de, args[1])
 				if err != nil {
 					return written, err
 				}
@@ -905,14 +878,14 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch pluralRuleCardinal(tr_de, args[0]) {
-			case locales.PluralRuleOne:
+			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
+			case plural.One:
 				n, err = wrs(w, "wird ")
 				if err != nil {
 					return written, err
 				}
 				written += n
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -928,7 +901,7 @@ var catalog_de = tokiruntime.Catalog{
 					return written, err
 				}
 				written += n
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -1053,10 +1026,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -1186,10 +1156,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -1264,9 +1231,9 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch pluralRuleCardinal(tr_de, args[0]) {
-			case locales.PluralRuleOne:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -1277,7 +1244,7 @@ var catalog_de = tokiruntime.Catalog{
 				}
 				written += n
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -1371,10 +1338,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -1396,10 +1360,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -1421,10 +1382,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -1635,9 +1593,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msgd8a1edc072b8e5ee: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
-			switch pluralRuleCardinal(tr_de, args[0]) {
-			case locales.PluralRuleOne:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -1648,7 +1606,7 @@ var catalog_de = tokiruntime.Catalog{
 				}
 				written += n
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -1792,10 +1750,7 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch a := args[0].(type) {
-			case int, uint, int8, uint8, int16, uint16, int32, uint32, int64, uint64:
-				n, err = fmt.Fprintf(w, "%d", a)
-			}
+			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
 			if err != nil {
 				return written, err
 			}
@@ -1831,9 +1786,9 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
-			switch pluralRuleCardinal(tr_de, args[0]) {
-			case locales.PluralRuleOne:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}
@@ -1844,7 +1799,7 @@ var catalog_de = tokiruntime.Catalog{
 				}
 				written += n
 			default:
-				n, err = fmt.Fprintf(w, "%v", args[0])
+				n, err = writeNumber(w, decimal_de, args[0])
 				if err != nil {
 					return written, err
 				}

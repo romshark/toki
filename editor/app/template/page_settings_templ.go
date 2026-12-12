@@ -12,8 +12,8 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"fmt"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/morpheus/neo"
-	"golang.org/x/text/language"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
@@ -44,7 +44,7 @@ type DataSettingsPreview struct {
 	// locale of the bundle.
 	Lang string
 	// SystemLang is the language that LangSystem picks.
-	SystemLang          language.Tag
+	SystemLang          locale.Tag
 	Prefs               UIPrefs
 	UIFonts             []FontOption
 	EditorFonts         []FontOption

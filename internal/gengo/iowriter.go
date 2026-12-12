@@ -89,8 +89,8 @@ func (w *Writer) writeSimpleArg() {
 				case "::currency/auto":
 					w.println("{")
 					w.printf("c := args[%d].(toki.Currency);\n", arg.Index)
-					w.printf("s := %s.FmtCurrency(c.Amount, 2, c.Type);\n",
-						w.translatorVar)
+					w.printf("s, _ := number.Currency(%s, c.Type).Format(c.Amount);\n",
+						w.localeVar())
 					w.println("n, err = wrs(w, s);")
 					w.println("if err != nil {return written, err}; written += n;")
 					w.println("}")
@@ -98,11 +98,9 @@ func (w *Writer) writeSimpleArg() {
 					panic(fmt.Errorf("unsupported number skeleton: %q", s))
 				}
 			case icumsg.TokenTypeArgStyleInteger:
-				w.printf("switch a := args[%d].(type) {\n", arg.Index)
-				w.printf("case int,uint,int8,uint8,int16,uint16,"+
-					"int32,uint32,int64,uint64:"+
-					"n, err = fmt.Fprintf(w, \"%s\", a);\n", "%d")
-				w.printf("}\n")
+				// ICU writes the number rounded to an integer.
+				w.printf("n, err = writeNumber(w, %s.WithFractionDigits(0, 0), "+
+					"args[%d]);\n", w.decimalVar(), arg.Index)
 				w.println("if err != nil {return written, err}; written += n;")
 			default:
 				panic(fmt.Errorf("unsupported number style: %q", tp.String()))
@@ -110,17 +108,15 @@ func (w *Writer) writeSimpleArg() {
 			w.i += 4
 			return
 		}
-		w.printf("switch a := args[%d].(type) {\n", arg.Index)
-		w.printf("case float32,float64: n, err = fmt.Fprintf(w, \"%s\", a);\n", "%g")
-		w.printf("}\n")
+		w.printf("n, err = writeNumber(w, %s, args[%d]);\n", w.decimalVar(), arg.Index)
 		w.println("if err != nil {return written, err}; written += n;")
 		w.i += 3
 		return
 	case icumsg.TokenTypeArgTypeDate:
-		w.writeArgDate(arg.Index)
+		w.writeArgDateTime(arg.Index, "Date")
 		return
 	case icumsg.TokenTypeArgTypeTime:
-		w.writeArgTime(arg.Index)
+		w.writeArgDateTime(arg.Index, "Time")
 		return
 	}
 
@@ -136,49 +132,27 @@ func (w *Writer) writeSimpleArg() {
 	panic(tokStyle.Type.String())
 }
 
-func (w *Writer) writeArgDate(argIndex int) {
+// writeArgDateTime writes a date or time argument in the format that format,
+// Date or Time of package datetime, returns for its style.
+func (w *Writer) writeArgDateTime(argIndex int, format string) {
 	tokStyle := w.t[w.i+3]
 	w.i += 4
+	var length string
 	switch tokStyle.Type {
 	case icumsg.TokenTypeArgStyleFull:
-		w.printf("n, err = io.WriteString(w, %s.FmtDateFull(args[%d].(time.Time)));",
-			w.translatorVar, argIndex)
+		length = "Full"
 	case icumsg.TokenTypeArgStyleLong:
-		w.printf("n, err = io.WriteString(w, %s.FmtDateLong(args[%d].(time.Time)));",
-			w.translatorVar, argIndex)
+		length = "Long"
 	case icumsg.TokenTypeArgStyleMedium:
-		w.printf("n, err = io.WriteString(w, %s.FmtDateMedium(args[%d].(time.Time)));",
-			w.translatorVar, argIndex)
+		length = "Medium"
 	case icumsg.TokenTypeArgStyleShort:
-		w.printf("n, err = io.WriteString(w, %s.FmtDateShort(args[%d].(time.Time)));",
-			w.translatorVar, argIndex)
+		length = "Short"
 	default:
 		// This should never happen because this switch is exhaustive.
 		panic(tokStyle.Type.String())
 	}
-	w.println("if err != nil {return written, err}; written += n;")
-}
-
-func (w *Writer) writeArgTime(argIndex int) {
-	tokStyle := w.t[w.i+3]
-	w.i += 4
-	switch tokStyle.Type {
-	case icumsg.TokenTypeArgStyleFull:
-		w.printf("n, err = io.WriteString(w, %s.FmtTimeFull(args[%d].(time.Time)));",
-			w.translatorVar, argIndex)
-	case icumsg.TokenTypeArgStyleLong:
-		w.printf("n, err = io.WriteString(w, %s.FmtTimeLong(args[%d].(time.Time)));",
-			w.translatorVar, argIndex)
-	case icumsg.TokenTypeArgStyleMedium:
-		w.printf("n, err = io.WriteString(w, %s.FmtTimeMedium(args[%d].(time.Time)));",
-			w.translatorVar, argIndex)
-	case icumsg.TokenTypeArgStyleShort:
-		w.printf("n, err = io.WriteString(w, %s.FmtTimeShort(args[%d].(time.Time)));",
-			w.translatorVar, argIndex)
-	default:
-		// This should never happen because this switch is exhaustive.
-		panic(tokStyle.Type.String())
-	}
+	w.printf("n, err = wrs(w, datetime.%s(%s, datetime.%s)."+
+		"Format(args[%d].(time.Time)));", format, w.localeVar(), length, argIndex)
 	w.println("if err != nil {return written, err}; written += n;")
 }
 
@@ -201,9 +175,14 @@ func (w *Writer) writePlural(ordinal bool) {
 		}
 	}
 
-	getterFunc := "pluralRuleCardinal"
+	rule := w.cardinalVar()
 	if ordinal {
-		getterFunc = "pluralRuleOrdinal"
+		rule = w.ordinalVar()
+	}
+	// The plural rule and # take the argument minus the offset.
+	number := fmt.Sprintf("args[%d]", argIndex.Index)
+	if offset != 0 {
+		number = fmt.Sprintf("subtract(args[%d], %d)", argIndex.Index, offset)
 	}
 
 	// Exact =n options match the argument before the offset is subtracted
@@ -228,7 +207,7 @@ func (w *Writer) writePlural(ordinal bool) {
 			w.printf("case pluralExact(args[%d], %s):\n",
 				argIndex.Index, strconv.FormatFloat(v, 'g', -1, 64))
 			w.i = i
-			w.writePluralOption(argIndex, offset)
+			w.writePluralOption(number)
 		case icumsg.TokenTypeOptionZero:
 			iZero = i
 		case icumsg.TokenTypeOptionOne:
@@ -247,43 +226,36 @@ func (w *Writer) writePlural(ordinal bool) {
 	if hasExact {
 		w.println("default:")
 	}
-	// The plural rule applies to the argument minus the offset.
-	if offset != 0 {
-		w.printf("switch %s(%s, subtract(args[%d], %d)) {\n",
-			getterFunc, w.translatorVar, argIndex.Index, offset)
-	} else {
-		w.printf("switch %s(%s, args[%d]) {\n",
-			getterFunc, w.translatorVar, argIndex.Index)
-	}
+	w.printf("switch pluralCategory(%s, %s, %s) {\n", rule, w.decimalVar(), number)
 	if iZero != 0 {
-		w.println("case locales.PluralRuleZero:")
+		w.println("case plural.Zero:")
 		w.i = iZero
-		w.writePluralOption(argIndex, offset)
+		w.writePluralOption(number)
 	}
 	if iOne != 0 {
-		w.println("case locales.PluralRuleOne:")
+		w.println("case plural.One:")
 		w.i = iOne
-		w.writePluralOption(argIndex, offset)
+		w.writePluralOption(number)
 	}
 	if iTwo != 0 {
-		w.println("case locales.PluralRuleTwo:")
+		w.println("case plural.Two:")
 		w.i = iTwo
-		w.writePluralOption(argIndex, offset)
+		w.writePluralOption(number)
 	}
 	if iFew != 0 {
-		w.println("case locales.PluralRuleFew:")
+		w.println("case plural.Few:")
 		w.i = iFew
-		w.writePluralOption(argIndex, offset)
+		w.writePluralOption(number)
 	}
 	if iMany != 0 {
-		w.println("case locales.PluralRuleMany:")
+		w.println("case plural.Many:")
 		w.i = iMany
-		w.writePluralOption(argIndex, offset)
+		w.writePluralOption(number)
 	}
 	if iOther != 0 {
 		w.println("default:")
 		w.i = iOther
-		w.writePluralOption(argIndex, offset)
+		w.writePluralOption(number)
 	}
 	w.println("};")
 	if hasExact {
@@ -292,7 +264,9 @@ func (w *Writer) writePlural(ordinal bool) {
 	w.i = t.IndexEnd + 1 // Skip the whole block.
 }
 
-func (w *Writer) writePluralOption(arg argName, offset uint64) {
+// writePluralOption writes a plural option, whose # writes number,
+// the Go expression of the argument minus the offset.
+func (w *Writer) writePluralOption(number string) {
 	indexEnd := w.t[w.i].IndexEnd
 	defer func() { w.i = indexEnd + 1 }()
 	w.i++
@@ -302,21 +276,9 @@ func (w *Writer) writePluralOption(arg argName, offset uint64) {
 		case icumsg.TokenTypeLiteral:
 			for s, numberSign := range iterLiteralParts(t.String(w.m, w.t), true) {
 				if numberSign {
-					if offset != 0 {
-						w.printf(
-							"n, err = fmt.Fprintf(w, %q, subtract(args[%d], %d));\n",
-							"%v", arg.Index, offset,
-						)
-						w.println("if err != nil {return written, err}; written += n;")
-						continue
-					} else {
-						w.printf(
-							"n, err = fmt.Fprintf(w, %q, args[%d]);\n",
-							"%v", arg.Index,
-						)
-						w.println("if err != nil {return written, err}; written += n;")
-						continue
-					}
+					w.printf("n, err = writeNumber(w, %s, %s);\n", w.decimalVar(), number)
+					w.println("if err != nil {return written, err}; written += n;")
+					continue
 				}
 				w.printf("n, err = wrs(w, %q);\n", s)
 				w.println("if err != nil {return written, err}; written += n;")

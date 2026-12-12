@@ -3,15 +3,15 @@ package template
 import (
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/romshark/cldr/display"
+	"github.com/romshark/cldr/locale"
+	"github.com/romshark/cldr/number"
 	"github.com/romshark/icumsg"
-	"golang.org/x/text/language"
-	"golang.org/x/text/language/display"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/icu"
@@ -19,50 +19,50 @@ import (
 
 // fmtInt formats n for the language of tr, as 10,000 in English.
 func fmtInt(tr toki.Reader, n int) string {
-	return tr.Translator().FmtNumber(float64(n), 0)
+	s, _ := number.Decimal(tr.Locale()).FormatInt(int64(n))
+	return s
 }
 
 // fmtPercent formats ratio, from 0 to 1, as a percentage for the language of
 // tr, with up to 2 decimals and no trailing zeros, as 12.5% in English. A
 // positive ratio too small for 2 decimals shows as <0.01%.
 func fmtPercent(tr toki.Reader, ratio float64) string {
-	pct := ratio * 100
-	if pct > 0 && pct < 0.01 {
-		return "<" + tr.Translator().FmtPercent(0.01, 2)
+	const smallest = 0.0001 // 0.01%
+	f := number.Percent(tr.Locale()).WithFractionDigits(0, 2)
+	if ratio > 0 && ratio < smallest {
+		s, _ := f.FormatFloat(smallest)
+		return "<" + s
 	}
-	s := strings.TrimRight(strconv.FormatFloat(pct, 'f', 2, 64), "0")
-	_, decimals, _ := strings.Cut(s, ".")
-	return tr.Translator().FmtPercent(pct, uint64(len(decimals)))
+	s, _ := f.FormatFloat(ratio)
+	return s
 }
 
 // FmtDuration formats d for the language of tr.
 func FmtDuration(tr toki.Reader, d time.Duration) string {
+	f := number.Decimal(tr.Locale())
 	if d < time.Second {
-		ms := tr.Translator().FmtNumber(float64(d.Milliseconds()), 0)
+		ms, _ := f.FormatInt(d.Milliseconds())
 		// A duration in milliseconds, as 250 ms.
 		return tr.String("{text} ms", ms)
 	}
+	sec, _ := f.WithFractionDigits(1, 1).FormatFloat(d.Seconds())
 	// A duration in seconds, as 1.5 s.
-	return tr.String("{text} s", tr.Translator().FmtNumber(d.Seconds(), 1))
+	return tr.String("{text} s", sec)
 }
 
-// localeName names locale in the language of tr, as German for de in
+// localeName names the locale id in the language of tr, as German for de in
 // English. It returns "" when it knows no name.
-func localeName(tr toki.Reader, locale string) string {
-	tag, err := language.Parse(locale)
+func localeName(tr toki.Reader, id string) string {
+	tag, err := locale.Parse(id)
 	if err != nil {
 		return ""
 	}
-	namer := display.Languages(tr.Locale())
-	if namer == nil {
-		return ""
-	}
-	return capitalize(namer.Name(tag))
+	return capitalize(display.In(tr.Locale()).Name(tag))
 }
 
 // systemLangLabel labels the option of the language picker that follows
 // the system, which picks language t.
-func systemLangLabel(tr toki.Reader, t language.Tag) string {
+func systemLangLabel(tr toki.Reader, t locale.Tag) string {
 	// The option of the language picker that follows the language of the browser,
 	// or of the terminal in the desktop app. The placeholder names
 	// that language in itself, as Deutsch, as the other options do.
@@ -71,8 +71,8 @@ func systemLangLabel(tr toki.Reader, t language.Tag) string {
 
 // ownLangName names language t in t itself, as Deutsch for de, which is how a
 // language picker lists it.
-func ownLangName(t language.Tag) string {
-	return capitalize(display.Self.Name(t))
+func ownLangName(t locale.Tag) string {
+	return capitalize(display.Self(t))
 }
 
 // capitalize returns s with its first letter in upper case, as languages

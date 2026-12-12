@@ -7,14 +7,12 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/go-playground/locales"
-	"golang.org/x/text/language"
+	"github.com/romshark/cldr/locale"
 )
 
 // Catalog holds the messages of 1 locale.
 type Catalog struct {
-	Locale     language.Tag
-	Translator locales.Translator
+	Locale locale.Tag
 
 	// Messages maps each TIK to the function that writes its message.
 	// A TIK without a function has no translation in Locale.
@@ -22,7 +20,7 @@ type Catalog struct {
 }
 
 type registration struct {
-	defaultLocale language.Tag
+	defaultLocale locale.Tag
 	catalogs      []Catalog
 }
 
@@ -34,13 +32,13 @@ var registered *registration
 //
 // Register panics when called more than once: a program has 1 bundle.
 // It panics when no catalog is of defaultLocale.
-func Register(defaultLocale language.Tag, catalogs ...Catalog) {
+func Register(defaultLocale locale.Tag, catalogs ...Catalog) {
 	if registered != nil {
 		panic("toki: Register called twice: a program can import only 1 bundle package")
 	}
 	hasDefault := false
 	for _, c := range catalogs {
-		if c.Locale.String() == defaultLocale.String() {
+		if c.Locale == defaultLocale {
 			hasDefault = true
 			break
 		}
@@ -54,9 +52,9 @@ func Register(defaultLocale language.Tag, catalogs ...Catalog) {
 
 // Registered returns the default locale and the catalogs that [Register] registered,
 // which package toki reads. ok is false before Register.
-func Registered() (defaultLocale language.Tag, catalogs []Catalog, ok bool) {
+func Registered() (defaultLocale locale.Tag, catalogs []Catalog, ok bool) {
 	if registered == nil {
-		return language.Und, nil, false
+		return locale.Root, nil, false
 	}
 	return registered.defaultLocale, registered.catalogs, true
 }

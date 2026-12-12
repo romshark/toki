@@ -7,11 +7,20 @@ import (
 
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
-	"golang.org/x/text/language"
 )
 
-// Locale returns tag as the [locale.Tag] that [icumsg] takes.
-func Locale(tag language.Tag) locale.Tag { return locale.MustParse(tag.String()) }
+// ParseLocale returns the locale of the BCP 47 language tag s.
+// Unlike [locale.Parse], it rejects subtags that CLDR doesn't know, as xx.
+func ParseLocale(s string) (locale.Tag, error) {
+	t, err := locale.Parse(s)
+	if err != nil {
+		return locale.Root, err
+	}
+	if err := t.Validate(); err != nil {
+		return locale.Root, err
+	}
+	return t, nil
+}
 
 // Problem is a plural or select argument of an ICU message that lacks options
 // its locale needs, or that has a select option that isn't allowed.

@@ -29,7 +29,6 @@ import (
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	tik "github.com/romshark/tik/tik-go"
-	"golang.org/x/text/language"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -136,7 +135,7 @@ type Catalog struct {
 	ARBFilePath string
 }
 
-func NewScan(defaultLocale language.Tag, tokiVersion string) *Scan {
+func NewScan(defaultLocale locale.Tag, tokiVersion string) *Scan {
 	return &Scan{
 		DefaultLocale: defaultLocale,
 		TokiVersion:   tokiVersion,
@@ -150,7 +149,7 @@ func NewScan(defaultLocale language.Tag, tokiVersion string) *Scan {
 type Scan struct {
 	Statistics
 	TokiVersion   string
-	DefaultLocale language.Tag
+	DefaultLocale locale.Tag
 	Texts         *sync.Slice[Text]
 	TextIndexByID *sync.Map[string, int]
 	SourceErrors  *sync.Slice[SourceError]
@@ -214,7 +213,7 @@ func (p *Parser) Parse(
 		log.Verbose("bundle detected", slog.String("directory", pkgBundle.Dir))
 		scan.TokiVersion = getConstantValue(pkgBundle, "TokiVersion")
 		defaultLocaleString := getConstantValue(pkgBundle, "DefaultLocale")
-		defaultLocale, err := language.Parse(defaultLocaleString)
+		defaultLocale, err := icu.ParseLocale(defaultLocaleString)
 		if err != nil {
 			return nil, fmt.Errorf("invalid DefaultLocale value: %w", err)
 		}
@@ -301,7 +300,7 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 
 		withoutExt := strings.TrimSuffix(fileName, ".arb")
 		withoutPrefix, ok := strings.CutPrefix(withoutExt, "catalog_")
-		locale, err := language.Parse(withoutPrefix)
+		tag, err := icu.ParseLocale(withoutPrefix)
 		if !ok || err != nil {
 			log.Verbose("ignoring inactive translation file",
 				slog.String("file", fileName))
@@ -309,7 +308,7 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 		}
 
 		log.Verbose("translation file detected",
-			slog.String("locale", locale.String()),
+			slog.String("locale", tag.String()),
 			slog.String("file", fileName))
 
 		path := filepath.Join(bundlePkgDir, fileName)
@@ -324,9 +323,9 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 			return fmt.Errorf("parsing .arb file: %w", err)
 		}
 
-		if arbFile.Locale != locale {
+		if arbFile.Locale != tag {
 			return fmt.Errorf("locale in ARB file (%s) differs from file name (%s): %s",
-				arbFile.Locale.String(), locale.String(), fileName)
+				arbFile.Locale.String(), tag.String(), fileName)
 		}
 
 		absPath, err := filepath.Abs(path)
@@ -336,9 +335,8 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 
 		catalog := &Catalog{ARB: arbFile, ARBFilePath: absPath}
 
-		icuLocale := icu.Locale(arbFile.Locale)
 		for _, msg := range arbFile.Messages {
-			incomplete := IsMsgIncomplete(scan, icuLocale, fileName, &msg)
+			incomplete := IsMsgIncomplete(scan, arbFile.Locale, fileName, &msg)
 			if incomplete {
 				catalog.MessagesIncomplete.Add(1)
 			}
@@ -375,9 +373,8 @@ func IsMsgIncomplete(
 // rejected select options, which parsing already did.
 func (c *Catalog) CountIncomplete() {
 	var n int64
-	icuLocale := icu.Locale(c.ARB.Locale)
 	for _, msg := range c.ARB.Messages {
-		if isMsgIncomplete(icuLocale, &msg,
+		if isMsgIncomplete(c.ARB.Locale, &msg,
 			func(indexArgument, indexOption int) error { return nil }) {
 			n++
 		}
@@ -418,7 +415,6 @@ func (p *Parser) classifyNativeMessages(scan *Scan) {
 	if nativeCatalog == nil {
 		return
 	}
-	defaultLocale := icu.Locale(scan.DefaultLocale)
 	for _, i := range scan.TextIndexByID.SeqRead() {
 		t := scan.Texts.At(i)
 		msg := nativeCatalog.ARB.Messages[t.IDHash]
@@ -427,7 +423,7 @@ func (p *Parser) classifyNativeMessages(scan *Scan) {
 		case msg.ICUMessage == "":
 			// Out of date: TIK exists in source but ARB has no entry.
 			nativeCatalog.MessagesMissing.Add(1)
-		case tikutil.ProducesCompleteICU(defaultLocale, t.TIK) &&
+		case tikutil.ProducesCompleteICU(scan.DefaultLocale, t.TIK) &&
 			msg.ICUMessage != expectedICU:
 			// Corrupt: locked message doesn't match expected ICU.
 			nativeCatalog.MessagesCorrupt.Add(1)

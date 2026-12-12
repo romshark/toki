@@ -6,49 +6,47 @@ import (
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/icu"
 
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/text/language"
 )
 
 func TestAnalysisReport(t *testing.T) {
 	tk := new(icumsg.Tokenizer)
 	var buffer []icumsg.Token
-	f := func(t *testing.T, locale language.Tag, input string, expectReport []string) {
+	f := func(t *testing.T, tag, input string, expectReport []string) {
 		t.Helper()
 		var err error
 		buffer = buffer[:0]
-		icuLocale := icu.Locale(locale)
-		buffer, err = tk.Tokenize(icuLocale, buffer, input)
+		l := locale.MustParse(tag)
+		buffer, err = tk.Tokenize(l, buffer, input)
 		require.NoError(t, err)
-		report := icu.AnalysisReport(
-			icuLocale, input, buffer, codeparse.ICUSelectOptions,
-		)
+		report := icu.AnalysisReport(l, input, buffer, codeparse.ICUSelectOptions)
 		require.Equal(t, expectReport, report)
 	}
 
 	// Complete.
-	f(t, language.English, "complete message", nil)
-	f(t, language.BritishEnglish, "complete message", nil)
-	f(t, language.AmericanEnglish, "complete message", nil)
-	f(t, language.German, "vollwertige Nachricht", nil)
-	f(t, language.Russian, "полноценное сообщение", nil)
-	f(t, language.Ukrainian, "повноцінне повідомлення", nil)
+	f(t, "en", "complete message", nil)
+	f(t, "en-GB", "complete message", nil)
+	f(t, "en-US", "complete message", nil)
+	f(t, "de", "vollwertige Nachricht", nil)
+	f(t, "ru", "полноценное сообщение", nil)
+	f(t, "uk", "повноцінне повідомлення", nil)
 
 	// Complete - Cardinal.
-	f(t, language.English,
+	f(t, "en",
 		"{var0, plural, other {# things} one {# thing}}",
 		nil)
-	f(t, language.BritishEnglish,
+	f(t, "en-GB",
 		"{var0, plural, other {# things} one {# thing}}",
 		nil)
-	f(t, language.German,
+	f(t, "de",
 		`{var0, plural,
 			one {# unvollständige Nachricht}
 			other {# unvollständige Nachrichten}
 		}`,
 		nil)
-	f(t, language.Russian,
+	f(t, "ru",
 		`{var0, plural,
 			one {# незавершённое собщение}
 			few {# незавершённых собщений}
@@ -56,7 +54,7 @@ func TestAnalysisReport(t *testing.T) {
 			other {# незавершённых собщений}
 		}`,
 		nil)
-	f(t, language.MustParse("cy"),
+	f(t, "cy",
 		`{var0, plural,
 			zero {# cŵn}
 			one {# ci}
@@ -68,22 +66,22 @@ func TestAnalysisReport(t *testing.T) {
 		nil)
 
 	// Complete - Ordinal.
-	f(t, language.English,
+	f(t, "en",
 		"{var0, selectordinal, other {#th} one {#st} few {#rd} two {#nd}}",
 		nil)
-	f(t, language.BritishEnglish,
+	f(t, "en-GB",
 		"{var0, selectordinal, other {#th} one {#st} few {#rd} two {#nd}}",
 		nil)
-	f(t, language.German,
+	f(t, "de",
 		`{var0, selectordinal, other {#.}}`,
 		nil)
-	f(t, language.Russian,
+	f(t, "ru",
 		"{var0, selectordinal, other {#-й}}",
 		nil)
-	f(t, language.Ukrainian,
+	f(t, "uk",
 		"{var0, selectordinal, few {#-я} other {#-а}}",
 		nil)
-	f(t, language.MustParse("cy"),
+	f(t, "cy",
 		`{var0, selectordinal,
 			zero {yr 0fed}
 			one {yr 1af}
@@ -95,7 +93,7 @@ func TestAnalysisReport(t *testing.T) {
 		nil)
 
 	// Complete - Gender.
-	f(t, language.English,
+	f(t, "en",
 		`{
 			var0_gender, select,
 			other {{var0} notified}
@@ -103,7 +101,7 @@ func TestAnalysisReport(t *testing.T) {
 			male {{var0} notified}
 		}`,
 		nil)
-	f(t, language.Russian,
+	f(t, "ru",
 		`{
 			var0_gender, select,
 			other {{var0} сообщил}
@@ -111,7 +109,7 @@ func TestAnalysisReport(t *testing.T) {
 			male {{var0} сообщил}
 		}`,
 		nil)
-	f(t, language.Ukrainian,
+	f(t, "uk",
 		`{
 			var0_gender, select,
 			female {{var0} повідомила}
@@ -121,24 +119,24 @@ func TestAnalysisReport(t *testing.T) {
 		nil)
 
 	// Incomplete - Cardinal.
-	f(t, language.English,
+	f(t, "en",
 		"{var0, plural, other {# things}}",
 		[]string{`Argument "var0" is missing options [one]`})
-	f(t, language.German,
+	f(t, "de",
 		"{var0, plural, other {# Dinge}}",
 		[]string{`Argument "var0" is missing options [one]`})
 
-	f(t, language.Russian,
+	f(t, "ru",
 		"{var0, plural, other {# незавершённых собщений}}",
 		[]string{`Argument "var0" is missing options [one,few,many]`})
-	f(t, language.Russian,
+	f(t, "ru",
 		`{
 			var0, plural,
 			other {# незавершённых собщений}
 			one {# незавершённое собщение}
 		}`,
 		[]string{`Argument "var0" is missing options [few,many]`})
-	f(t, language.Russian,
+	f(t, "ru",
 		`{var0, plural,
 			=0 {нет незавершённых собщений}
 			other {# незавершённых собщений}
@@ -146,24 +144,24 @@ func TestAnalysisReport(t *testing.T) {
 			one {# незавершённое собщение}
 		}`,
 		[]string{`Argument "var0" is missing options [many]`})
-	f(t, language.Latvian,
+	f(t, "lv",
 		`{var0, plural, other {# diennaktis}}`,
 		[]string{`Argument "var0" is missing options [zero,one]`})
 
 	// Incomplete - Ordinal.
-	f(t, language.English,
+	f(t, "en",
 		"{var0, selectordinal, other {#th}}",
 		[]string{`Argument "var0" is missing options [one,two,few]`})
-	f(t, language.BritishEnglish,
+	f(t, "en-GB",
 		"{var0, selectordinal, other {#th} one {#st}}",
 		[]string{`Argument "var0" is missing options [two,few]`})
-	f(t, language.AmericanEnglish,
+	f(t, "en-US",
 		"{var0, selectordinal, other {#th} one {#st} few {#rd}}",
 		[]string{`Argument "var0" is missing options [two]`})
-	f(t, language.Ukrainian,
+	f(t, "uk",
 		"{var0, selectordinal, other {#-а}}",
 		[]string{`Argument "var0" is missing options [few]`})
-	f(t, language.MustParse("cy"),
+	f(t, "cy",
 		`{var0, selectordinal,
 			zero {yr 0fed}
 			one {yr 1af}
@@ -172,7 +170,7 @@ func TestAnalysisReport(t *testing.T) {
 			other {yr #ain}
 		}`,
 		[]string{`Argument "var0" is missing options [many]`})
-	f(t, language.MustParse("cy"),
+	f(t, "cy",
 		`{var0, selectordinal,
 			zero {yr 0fed}
 			one {yr 1af}
@@ -183,18 +181,18 @@ func TestAnalysisReport(t *testing.T) {
 		[]string{`Argument "var0" is missing options [two]`})
 
 	// Incomplete - Gender.
-	f(t, language.English,
+	f(t, "en",
 		"{var0_gender, select, other {{var0}} female {{var0}}} notified",
 		[]string{`Argument "var0_gender" is missing options [male]`})
-	f(t, language.Russian,
+	f(t, "ru",
 		"{var0_gender, select, other {{var0} сообщил}}",
 		[]string{`Argument "var0_gender" is missing options [male,female]`})
-	f(t, language.Ukrainian,
+	f(t, "uk",
 		"{var0_gender, select, male {{var0} повідомив} other {{var0} повідомило}}",
 		[]string{`Argument "var0_gender" is missing options [female]`})
 
 	// Multiple incomplete arguments.
-	f(t, language.Ukrainian,
+	f(t, "uk",
 		`{
 			var0_gender, select,
 			other {{var0}}
@@ -214,7 +212,7 @@ func TestAnalysisReport(t *testing.T) {
 		})
 
 	// Multiple nested incomplete arguments.
-	f(t, language.Ukrainian,
+	f(t, "uk",
 		`{
 			var0_gender, select,
 			other {
@@ -230,7 +228,7 @@ func TestAnalysisReport(t *testing.T) {
 			`Argument "var0_gender" is missing options [male,female]`,
 		})
 
-	f(t, language.Ukrainian,
+	f(t, "uk",
 		`{
 			var0_gender, select,
 			other {

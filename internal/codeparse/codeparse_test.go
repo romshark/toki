@@ -8,9 +8,9 @@ import (
 	"github.com/romshark/toki/internal/codeparse"
 
 	"github.com/cespare/xxhash/v2"
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/tik/tik-go"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/text/language"
 )
 
 // TestCollectARBFilesClosesFiles makes sure repeated scans,
@@ -33,7 +33,7 @@ func TestCollectARBFilesClosesFiles(t *testing.T) {
 
 	before := openFiles()
 	for range 10 {
-		scan := codeparse.NewScan(language.English, "")
+		scan := codeparse.NewScan(locale.MustParse("en"), "")
 		require.NoError(t, p.CollectARBFiles(dir, scan))
 		require.Equal(t, 1, scan.Catalogs.Len())
 	}

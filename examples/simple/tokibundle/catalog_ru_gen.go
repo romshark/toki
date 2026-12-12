@@ -4,30 +4,33 @@
 package tokibundle
 
 import (
-	"fmt"
 	"io"
 	"time"
 
-	locales "github.com/go-playground/locales"
-	locale "github.com/go-playground/locales/ru"
+	"github.com/romshark/cldr/datetime"
+	"github.com/romshark/cldr/locale"
+	"github.com/romshark/cldr/number"
+	"github.com/romshark/cldr/plural"
 	"github.com/romshark/toki"
 	tokiruntime "github.com/romshark/toki/runtime"
-	language "golang.org/x/text/language"
 )
 
 // This prevents the "imported and not used" error when some features are not used.
 var (
-	_ fmt.Formatter = nil
 	_ time.Time
-	_ locales.PluralRule
+	_ datetime.Format
 	_ toki.Gender
+)
 
-	tr_ru = locale.New()
+// The locale of the catalog, its plural rules and its number format.
+var (
+	locale_ru               = locale.MustParse("ru")
+	cardinal_ru, ordinal_ru = plural.LocaleFuncs(locale_ru)
+	decimal_ru              = number.Decimal(locale_ru)
 )
 
 var catalog_ru = tokiruntime.Catalog{
-	Locale:     language.MustParse("ru"),
-	Translator: tr_ru,
+	Locale: locale_ru,
 	Messages: map[string]func(w io.Writer, args ...any) (int, error){
 		msg40298b0dfa835a18: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

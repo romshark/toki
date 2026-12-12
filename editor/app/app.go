@@ -29,7 +29,6 @@ import (
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/icu"
 	tikutil "github.com/romshark/toki/internal/tik"
-	"golang.org/x/text/language"
 )
 
 const MainBundleFileGo = "bundle_gen.go"
@@ -95,13 +94,12 @@ type App struct {
 	tikParser        *tik.Parser
 	tikICUTranslator *tik.ICUTranslator
 
-	scan       *codeparse.Scan
-	domains    *codeparse.DomainTree
-	tiks       []*template.TIK
-	tiksByID   map[string]*template.TIK
-	catalogs   []*template.Catalog
-	localeTags []language.Tag
-	icuLocales []locale.Tag
+	scan     *codeparse.Scan
+	domains  *codeparse.DomainTree
+	tiks     []*template.TIK
+	tiksByID map[string]*template.TIK
+	catalogs []*template.Catalog
+	locales  []locale.Tag
 	// localeOrder is the order of the locales that the user set, kept in
 	// the index DB. See [App.sortLocalesLocked].
 	localeOrder []string
@@ -153,14 +151,14 @@ type App struct {
 	// CleanGenerated deletes stale generated Go files and creates a minimal
 	// bundle so codeparse can succeed. Set by editor.Setup. Used by the
 	// repair flow; the build flow goes through ApplyChangesAndBuild.
-	CleanGenerated func(bundlePkgPath string, defaultLocale language.Tag) error
+	CleanGenerated func(bundlePkgPath string, defaultLocale locale.Tag) error
 
 	// ApplyChangesAndBuild persists the supplied ARB edits and regenerates
 	// the Go bundle. Set by editor.Setup. Returns the post-build scan so
 	// the editor can refresh its in-memory state. See internal/app for
 	// the actual implementation.
 	ApplyChangesAndBuild func(
-		env []string, modDir, bundlePkgPath string, defaultLocale language.Tag,
+		env []string, modDir, bundlePkgPath string, defaultLocale locale.Tag,
 		edits []BundleEdit,
 	) (*codeparse.Scan, error)
 
@@ -231,18 +229,18 @@ func (a *App) mustRedirectToProjectDir() bool {
 // defaultLocaleLocked returns the bundle's native locale. Prefers the
 // authoritative value from a.scan when the slow/full-rebuild path
 // populated it; falls back to the Default catalog on the fast-path (DB)
-// init where no scan exists. Returns language.Und if the bundle isn't
+// init where no scan exists. Returns [locale.Root] if the bundle isn't
 // loaded yet. Caller must hold a.lock.
-func (a *App) defaultLocaleLocked() language.Tag {
+func (a *App) defaultLocaleLocked() locale.Tag {
 	if a.scan != nil {
 		return a.scan.DefaultLocale
 	}
 	for i, c := range a.catalogs {
 		if c.Default {
-			return a.localeTags[i]
+			return a.locales[i]
 		}
 	}
-	return language.Tag{}
+	return locale.Root
 }
 
 // tryInitLocked resets all derived state and then tries to load the bundle:
@@ -258,8 +256,7 @@ func (a *App) tryInitLocked() error {
 	a.numMissing = 0
 	a.tiks = nil
 	a.catalogs = nil
-	a.localeTags = nil
-	a.icuLocales = nil
+	a.locales = nil
 	a.scan = nil
 	a.domains = nil
 
@@ -386,22 +383,19 @@ func (a *App) fullRebuildLocked() error {
 func (a *App) buildTemplateDataFromScanLocked() {
 	scan := a.scan
 
-	a.localeTags = make([]language.Tag, 0, scan.Catalogs.Len())
-	a.icuLocales = make([]locale.Tag, 0, scan.Catalogs.Len())
+	a.locales = make([]locale.Tag, 0, scan.Catalogs.Len())
 	a.catalogs = make([]*template.Catalog, 0, scan.Catalogs.Len())
 	a.tiks = make([]*template.TIK, 0, scan.TextIndexByID.Len())
 
 	for cat := range scan.Catalogs.SeqRead() {
-		tag := language.MustParse(cat.ARB.Locale.String())
 		c := &template.Catalog{
 			Locale:  cat.ARB.Locale.String(),
 			Default: cat.ARB.Locale == scan.DefaultLocale,
 		}
 		a.catalogs = append(a.catalogs, c)
-		a.localeTags = append(a.localeTags, tag)
-		a.icuLocales = append(a.icuLocales, icu.Locale(tag))
+		a.locales = append(a.locales, cat.ARB.Locale)
 	}
-	defaultLocale := icu.Locale(scan.DefaultLocale)
+	defaultLocale := scan.DefaultLocale
 
 	// Collect all source occurrences per TIK ID.
 	dirPrefix := a.dir + string(filepath.Separator)
@@ -439,7 +433,7 @@ func (a *App) buildTemplateDataFromScanLocked() {
 			Occurrences: occurrences[t.IDHash],
 		}
 		for c := range scan.Catalogs.SeqRead() {
-			iCatalog := slices.Index(a.localeTags, c.ARB.Locale)
+			iCatalog := slices.Index(a.locales, c.ARB.Locale)
 			m := c.ARB.Messages[t.IDHash]
 			isReadOnly := false
 			if c.ARB.Locale == scan.DefaultLocale {
@@ -451,7 +445,7 @@ func (a *App) buildTemplateDataFromScanLocked() {
 				Message:    m.ICUMessage,
 				IsReadOnly: isReadOnly,
 			}
-			a.validateLocked(tmplMsg, a.icuLocales[iCatalog])
+			a.validateLocked(tmplMsg, a.locales[iCatalog])
 			tmplTIK.ICU = append(tmplTIK.ICU, tmplMsg)
 		}
 		a.tiks = append(a.tiks, tmplTIK)
@@ -484,7 +478,7 @@ func (a *App) populateDBFromScanLocked() error {
 		var messagesCorrupt, messagesMissing int
 		if a.scan != nil {
 			for sc := range a.scan.Catalogs.SeqRead() {
-				if sc.ARB.Locale == a.localeTags[i] {
+				if sc.ARB.Locale == a.locales[i] {
 					messagesCorrupt = int(sc.MessagesCorrupt.Load())
 					messagesMissing = int(sc.MessagesMissing.Load())
 					break
@@ -589,11 +583,10 @@ func (a *App) loadFromDBLocked() error {
 
 	// Build catalog map for quick lookup.
 	a.catalogs = make([]*template.Catalog, 0, len(dbCatalogs))
-	a.localeTags = make([]language.Tag, 0, len(dbCatalogs))
-	a.icuLocales = make([]locale.Tag, 0, len(dbCatalogs))
+	a.locales = make([]locale.Tag, 0, len(dbCatalogs))
 	catalogMap := make(map[string]*template.Catalog, len(dbCatalogs))
 	for _, dc := range dbCatalogs {
-		tag := language.MustParse(dc.Locale)
+		tag := locale.MustParse(dc.Locale)
 		c := &template.Catalog{
 			Locale:  dc.Locale,
 			Default: dc.IsDefault,
@@ -603,8 +596,7 @@ func (a *App) loadFromDBLocked() error {
 			a.numMissing = dc.MessagesMissing
 		}
 		a.catalogs = append(a.catalogs, c)
-		a.localeTags = append(a.localeTags, tag)
-		a.icuLocales = append(a.icuLocales, icu.Locale(tag))
+		a.locales = append(a.locales, tag)
 		catalogMap[dc.Locale] = c
 	}
 
@@ -816,7 +808,7 @@ func (a *App) setMessageLocked(id, locale, newMessage string) error {
 		icuMsg.Message = newMessage
 		a.changed = append(a.changed, icuMsg)
 	}
-	a.validateLocked(icuMsg, a.icuLocales[iCatalog])
+	a.validateLocked(icuMsg, a.locales[iCatalog])
 
 	a.persistMessageLocked(tk, icuMsg)
 	return nil
@@ -928,7 +920,7 @@ func (a *App) resetMessage(id, locale string) (string, error) {
 		icuMsg.Message = icuMsg.MessageOriginal
 		icuMsg.Changed = false
 		icuMsg.MessageOriginal = ""
-		a.validateLocked(icuMsg, a.icuLocales[iCatalog])
+		a.validateLocked(icuMsg, a.locales[iCatalog])
 		a.changed = slices.DeleteFunc(a.changed, func(m *template.ICUMessage) bool {
 			return m == icuMsg
 		})
@@ -1317,15 +1309,13 @@ func (a *App) sortLocalesLocked() {
 
 	// New slices, as a page may still render the old ones.
 	catalogs := make([]*template.Catalog, len(perm))
-	localeTags := make([]language.Tag, len(perm))
-	icuLocales := make([]locale.Tag, len(perm))
+	locales := make([]locale.Tag, len(perm))
 	position := make(map[*template.Catalog]int, len(perm))
 	for to, from := range perm {
-		catalogs[to], localeTags[to] = a.catalogs[from], a.localeTags[from]
-		icuLocales[to] = a.icuLocales[from]
+		catalogs[to], locales[to] = a.catalogs[from], a.locales[from]
 		position[catalogs[to]] = to
 	}
-	a.catalogs, a.localeTags, a.icuLocales = catalogs, localeTags, icuLocales
+	a.catalogs, a.locales = catalogs, locales
 	for _, tk := range a.tiks {
 		slices.SortStableFunc(tk.ICU, func(x, y *template.ICUMessage) int {
 			return cmp.Compare(position[x.Catalog], position[y.Catalog])
@@ -1759,7 +1749,7 @@ func (a *App) tikStatusFlags(
 func (a *App) icuLocaleByLocale(name string) locale.Tag {
 	for i, c := range a.catalogs {
 		if c.Locale == name {
-			return a.icuLocales[i]
+			return a.locales[i]
 		}
 	}
 	return locale.Root

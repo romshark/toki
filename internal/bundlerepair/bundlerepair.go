@@ -16,7 +16,6 @@ import (
 	tik "github.com/romshark/tik/tik-go"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/codeparse"
-	"github.com/romshark/toki/internal/icu"
 	tikutil "github.com/romshark/toki/internal/tik"
 )
 
@@ -46,7 +45,7 @@ func Repair(
 		return nil
 	}
 
-	defaultLocale := icu.Locale(scan.DefaultLocale)
+	defaultLocale := scan.DefaultLocale
 	var repaired []Repaired
 	for _, i := range scan.TextIndexByID.SeqRead() {
 		t := scan.Texts.At(i)
