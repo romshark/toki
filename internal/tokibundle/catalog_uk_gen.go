@@ -692,6 +692,23 @@ var catalog_uk = tokiruntime.Catalog{
 		msg437c524159649eac: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Усі анімації")
 		},
+		msg43edf3630343a5d6: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "бракує варіантів ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg45d50bfd2c3eaf5e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "повне")
 		},
@@ -728,6 +745,23 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Контраст")
+		},
+		msg4907ef145d92562: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "бракує варіанта ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg49302ee4a0e443c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Навігація TIK")
@@ -1714,6 +1748,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msgab9e0d269a473ef5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Світла тема")
 		},
+		msgadb5bf1017983803: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "неповне")
+		},
 		msgae3779b43fb4d9a5: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "У вас ")
@@ -1814,23 +1851,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgb27c54df7aa26928: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Чіткі рамки й текст")
-		},
-		msgb50bee4c441ce676: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "бракує ")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			{
-				s, _ := sv(args[0])
-				n, err = wrs(w, s)
-			}
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
 		},
 		msgb666cc5c311077e1: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

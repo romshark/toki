@@ -220,12 +220,14 @@ const (
 	msg43343e9e4667b439 = `Pending changes`
 	msg4369aee9fa785170 = `Settings navigation`
 	msg437c524159649eac = `All animations`
+	msg43edf3630343a5d6 = `missing options {text}`
 	msg45d50bfd2c3eaf5e = `complete`
 	msg46c348538fd08a05 = `source errors`
 	msg4709b18128b120f3 = `Native locale`
 	msg47463dd161059ba9 = `Usage: toki {text} [flags]`
 	msg47b6749375b0a12d = `Close search`
 	msg4874f214657f527e = `Contrast`
+	msg4907ef145d92562  = `missing option {text}`
 	msg49302ee4a0e443c  = `TIK navigation`
 	msg4a6a833acc1ecd24 = `[changes] Unsaved`
 	msg4a9e9b56b7b5a144 = `[font size] Bigger`
@@ -350,6 +352,7 @@ const (
 	msgaa103072fa935ece = `flags -{text} and -{text} exclude each other`
 	msgaa910bb8d288edf  = `The default locale needs a message for every TIK: other locales fall back to it, and the bundle panics when it's missing.`
 	msgab9e0d269a473ef5 = `Bright theme`
+	msgadb5bf1017983803 = `incomplete`
 	msgae3779b43fb4d9a5 = `You have {# unsaved changes}. Build the bundle to update the .arb files and regenerate the Go code.`
 	msgae9a4a462ab8e304 = `2. Executing {text}`
 	msgaea322ed423ecc80 = `Domains`
@@ -360,7 +363,6 @@ const (
 	msgb211c288001b6d53 = `TIK domain scopes`
 	msgb2267d627659bfe5 = `Build Bundle`
 	msgb27c54df7aa26928 = `Bold borders and text`
-	msgb50bee4c441ce676 = `missing {text}`
 	msgb666cc5c311077e1 = `Loading the unsaved changes failed: {text}`
 	msgb70a169708dd45a7 = `create new bundle package`
 	msgb85423fbc0a4908e = `Browse for folder…`

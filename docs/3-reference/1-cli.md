@@ -56,11 +56,14 @@ Toki scans the packages that the current build configuration includes. TIKs in f
 | `-json` | Prints the list as JSON. |
 | `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
 
-It prints a line for each message, in the format of compiler errors, and the number of messages:
+For each message, it prints a line with the status, locale, ID and position of the first call with the TIK. Indented lines follow with the message and, for an incomplete one, the options it lacks. The last line gives the number of messages:
 
 ```
-cmd/app/copy.go:42:15: ru msgbe2fefc496f64dfb blank: "{var0, plural, one {# file} other {# files}} copied."
-cmd/app/lines.go:7:9: ru msg4a7f2c9e81d05b36 missing few, many: "{var0, plural, one {# строка} other {# строки}}"
+BLANK ru msgbe2fefc496f64dfb cmd/app/copy.go:42:15:
+  "{var0, plural, one {# file} other {# files}} copied."
+INCOMPLETE ru msg4a7f2c9e81d05b36 cmd/app/lines.go:7:9:
+  "{var0, plural, one {# строка} other {# строки}}"
+  missing options "few", "many"
 2 messages to translate
 ```
 

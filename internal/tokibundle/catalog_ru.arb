@@ -272,9 +272,14 @@
 	"@msg437c524159649eac": {
 		"type": "text"
 	},
+	"msg43edf3630343a5d6": "не хватает вариантов {var0}",
+	"@msg43edf3630343a5d6": {
+		"description": "The line of toki list under a message that lacks plural or select options. The placeholder lists the options in quotes, as \"few\", \"many\", which stay as they are.",
+		"type": "text"
+	},
 	"msg45d50bfd2c3eaf5e": "полное",
 	"@msg45d50bfd2c3eaf5e": {
-		"description": "The status of a message with all its plural and select options in a line of toki list. The message follows.",
+		"description": "The status of a message with all its plural and select options in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msg46c348538fd08a05": "ошибки в исходном коде",
@@ -297,6 +302,11 @@
 	},
 	"msg4874f214657f527e": "Контраст",
 	"@msg4874f214657f527e": {
+		"type": "text"
+	},
+	"msg4907ef145d92562": "не хватает варианта {var0}",
+	"@msg4907ef145d92562": {
+		"description": "The line of toki list under a message that lacks a plural or select option. The placeholder is the option in quotes, as \"one\", which stays as it is.",
 		"type": "text"
 	},
 	"msg49302ee4a0e443c": "Навигация по TIK",
@@ -559,7 +569,7 @@
 	},
 	"msg76d938096395206c": "пустое",
 	"@msg76d938096395206c": {
-		"description": "The status of a message without translation in a line of toki list. Its source message follows.",
+		"description": "The status of a message without translation in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msg776b39a06145f9b3": "При открытии нового проекта {var0, plural, one {# несохранённое изменение будет безвозвратно отменено} few {# несохранённых изменения будут безвозвратно отменены} many {# несохранённых изменений будут безвозвратно отменены} other {# несохранённого изменения будут безвозвратно отменены}}.",
@@ -866,6 +876,11 @@
 	"@msgab9e0d269a473ef5": {
 		"type": "text"
 	},
+	"msgadb5bf1017983803": "неполное",
+	"@msgadb5bf1017983803": {
+		"description": "The status of a message that lacks plural or select options in toki list, which writes it in capitals.",
+		"type": "text"
+	},
 	"msgae3779b43fb4d9a5": "У вас {var0, plural, one {# несохранённое изменение} few {# несохранённых изменения} many {# несохранённых изменений} other {# несохранённого изменения}}. Соберите бандл, чтобы обновить файлы .arb и перегенерировать код Go.",
 	"@msgae3779b43fb4d9a5": {
 		"type": "text"
@@ -906,11 +921,6 @@
 	},
 	"msgb27c54df7aa26928": "Чёткие рамки и текст",
 	"@msgb27c54df7aa26928": {
-		"type": "text"
-	},
-	"msgb50bee4c441ce676": "не хватает {var0}",
-	"@msgb50bee4c441ce676": {
-		"description": "The status of a message that lacks plural or select options in a line of toki list. The placeholder lists the options, as \"few, many\". The message follows.",
 		"type": "text"
 	},
 	"msgb666cc5c311077e1": "Не удалось загрузить несохранённые изменения: {var0}",

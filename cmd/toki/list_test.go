@@ -355,16 +355,20 @@ func TestListFilters(t *testing.T) {
 }
 
 // listTextRU is the output of toki list -locale ru for the module of [listModule].
-const listTextRU = `admin/admin.go:5:43: ru msg7557f99a9b87579e blank: "Users"
-main.go:14:14: ru msg9275690cfb4995db missing few, many: ` +
-	`"{var0, plural, one {# файл} other {# файла}} скопировано."
-main.go:15:14: ru msg137ae28933f39130 blank: "Hello"
+const listTextRU = `BLANK ru msg7557f99a9b87579e admin/admin.go:5:43:
+  "Users"
+INCOMPLETE ru msg9275690cfb4995db main.go:14:14:
+  "{var0, plural, one {# файл} other {# файла}} скопировано."
+  missing options "few", "many"
+BLANK ru msg137ae28933f39130 main.go:15:14:
+  "Hello"
 3 messages to translate
 `
 
 // listTextDE is the output of toki list -locale de -status complete
 // for the module of [listModule].
-const listTextDE = `main.go:15:14: de msg137ae28933f39130 complete: "Hallo"
+const listTextDE = `COMPLETE de msg137ae28933f39130 main.go:15:14:
+  "Hallo"
 1 message
 `
 
@@ -376,19 +380,31 @@ func TestListText(t *testing.T) {
 	}{
 		{[]string{"-locale", "ru"}, listTextRU},
 		{[]string{"-locale", "de", "-status", "complete"}, listTextDE},
-		{[]string{"-locale", "ru", "-limit", "2"}, `admin/admin.go:5:43: ru ` +
-			`msg7557f99a9b87579e blank: "Users"
-main.go:14:14: ru msg9275690cfb4995db missing few, many: ` +
-			`"{var0, plural, one {# файл} other {# файла}} скопировано."
+		{[]string{"-locale", "ru", "-limit", "2"}, `BLANK ru msg7557f99a9b87579e ` +
+			`admin/admin.go:5:43:
+  "Users"
+INCOMPLETE ru msg9275690cfb4995db main.go:14:14:
+  "{var0, plural, one {# файл} other {# файла}} скопировано."
+  missing options "few", "many"
 2 of 3 messages to translate
 -offset 2 lists the next messages
 `},
-		{[]string{"-locale", "ru", "-offset", "2"}, `main.go:15:14: ru ` +
-			`msg137ae28933f39130 blank: "Hello"
+		{[]string{"-locale", "en"}, `INCOMPLETE en msg9275690cfb4995db main.go:14:14:
+  "{var0, plural, other {# files}} copied."
+  missing option "one"
+INCOMPLETE en msgac94a9aad2b4b43 main.go:15:33:
+  "You''re {var0, selectordinal, other {#th}} in line."
+  missing options "one", "two", "few"
+2 messages to translate
+`},
+		{[]string{"-locale", "ru", "-offset", "2"}, `BLANK ru msg137ae28933f39130 ` +
+			`main.go:15:14:
+  "Hello"
 1 of 3 messages to translate
 `},
-		{[]string{"-locale", "de", "-status", "", "-limit", "1"}, `admin/admin.go:` +
-			`5:43: de msg7557f99a9b87579e blank: "Users"
+		{[]string{"-locale", "de", "-status", "", "-limit", "1"}, `BLANK de ` +
+			`msg7557f99a9b87579e admin/admin.go:5:43:
+  "Users"
 1 of 4 messages
 -offset 1 lists the next messages
 `},
@@ -422,7 +438,8 @@ func TestListDefaultLimit(t *testing.T) {
 
 	stdout, r, _ := runList(t, dir)
 	require.NoError(t, r.Err)
-	require.Equal(t, 52, strings.Count(stdout, "\n"), "50 messages, total and -offset")
+	require.Equal(t, 102, strings.Count(stdout, "\n"),
+		"50 messages of 2 lines, total and -offset")
 	require.True(t, strings.HasSuffix(stdout,
 		"\n50 of 51 messages to translate\n-offset 50 lists the next messages\n"))
 
@@ -444,8 +461,12 @@ func TestListTextColor(t *testing.T) {
 		"\x1b[1madmin/admin.go:5:43:\x1b[",
 		"\x1b[36mru\x1b[",
 		"\x1b[2mmsg7557f99a9b87579e\x1b[",
-		"\x1b[31mblank\x1b[",
-		"\x1b[33mmissing few, many\x1b[",
+		"\x1b[31mBLANK\x1b[",
+		"\x1b[33mINCOMPLETE\x1b[",
+		"\x1b[33mmissing options \x1b[",
+		"\x1b[35m\"few\"\x1b[",
+		"\x1b[33m, \x1b[",
+		"\x1b[35m\"many\"\x1b[",
 		"\x1b[1m3 messages to translate\x1b[",
 	} {
 		require.Contains(t, stdout, colored)
@@ -454,7 +475,7 @@ func TestListTextColor(t *testing.T) {
 	stdout, _, _ = runListEnv(t, dir, []string{"FORCE_COLOR=1"},
 		"-locale", "de", "-status", "complete")
 	require.Equal(t, listTextDE, ansiEscape.ReplaceAllString(stdout, ""))
-	require.Contains(t, stdout, "\x1b[32mcomplete\x1b[")
+	require.Contains(t, stdout, "\x1b[32mCOMPLETE\x1b[")
 
 	stdout, _, _ = runListEnv(t, dir, []string{"FORCE_COLOR=1", "NO_COLOR=1"},
 		"-locale", "ru")

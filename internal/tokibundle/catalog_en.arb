@@ -386,9 +386,20 @@
 	"@msg437c524159649eac": {
 		"type": "text"
 	},
+	"msg43edf3630343a5d6": "missing options {var0}",
+	"@msg43edf3630343a5d6": {
+		"description": "The line of toki list under a message that lacks plural or select options. The placeholder lists the options in quotes, as \"few\", \"many\", which stay as they are.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg45d50bfd2c3eaf5e": "complete",
 	"@msg45d50bfd2c3eaf5e": {
-		"description": "The status of a message with all its plural and select options in a line of toki list. The message follows.",
+		"description": "The status of a message with all its plural and select options in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msg46c348538fd08a05": "source errors",
@@ -417,6 +428,17 @@
 	},
 	"msg4874f214657f527e": "Contrast",
 	"@msg4874f214657f527e": {
+		"type": "text"
+	},
+	"msg4907ef145d92562": "missing option {var0}",
+	"@msg4907ef145d92562": {
+		"description": "The line of toki list under a message that lacks a plural or select option. The placeholder is the option in quotes, as \"one\", which stays as it is.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg49302ee4a0e443c": "TIK navigation",
@@ -741,7 +763,7 @@
 	},
 	"msg76d938096395206c": "blank",
 	"@msg76d938096395206c": {
-		"description": "The status of a message without translation in a line of toki list. Its source message follows.",
+		"description": "The status of a message without translation in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msg776b39a06145f9b3": "Opening a new project will irreversibly discard {var0, plural, one {# unsaved change} other {# unsaved changes}}.",
@@ -1125,6 +1147,11 @@
 	"@msgab9e0d269a473ef5": {
 		"type": "text"
 	},
+	"msgadb5bf1017983803": "incomplete",
+	"@msgadb5bf1017983803": {
+		"description": "The status of a message that lacks plural or select options in toki list, which writes it in capitals.",
+		"type": "text"
+	},
 	"msgae3779b43fb4d9a5": "You have {var0, plural, one {# unsaved change} other {# unsaved changes}}. Build the bundle to update the .arb files and regenerate the Go code.",
 	"@msgae3779b43fb4d9a5": {
 		"placeholders": {
@@ -1178,17 +1205,6 @@
 	},
 	"msgb27c54df7aa26928": "Bold borders and text",
 	"@msgb27c54df7aa26928": {
-		"type": "text"
-	},
-	"msgb50bee4c441ce676": "missing {var0}",
-	"@msgb50bee4c441ce676": {
-		"description": "The status of a message that lacks plural or select options in a line of toki list. The placeholder lists the options, as \"few, many\". The message follows.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
 		"type": "text"
 	},
 	"msgb666cc5c311077e1": "Loading the unsaved changes failed: {var0}",

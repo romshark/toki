@@ -659,6 +659,23 @@ var catalog_fr = tokiruntime.Catalog{
 		msg437c524159649eac: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Toutes les animations")
 		},
+		msg43edf3630343a5d6: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "il manque les options ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg45d50bfd2c3eaf5e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "complet")
 		},
@@ -695,6 +712,23 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Contraste")
+		},
+		msg4907ef145d92562: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "il manque l’option ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg49302ee4a0e443c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Navigation du TIK")
@@ -1626,6 +1660,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msgab9e0d269a473ef5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Thème clair")
 		},
+		msgadb5bf1017983803: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "incomplet")
+		},
 		msgae3779b43fb4d9a5: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Vous avez ")
@@ -1715,23 +1752,6 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msgb27c54df7aa26928: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Bordures et textes marqués")
-		},
-		msgb50bee4c441ce676: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "il manque ")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			{
-				s, _ := sv(args[0])
-				n, err = wrs(w, s)
-			}
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
 		},
 		msgb666cc5c311077e1: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

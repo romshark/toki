@@ -731,7 +731,8 @@ func missingOptions(loc locale.Tag, msg arb.Message) (missing []string) {
 }
 
 // printList prints list, which opts selected, to w in the language of tr:
-// a line for each message, in the format of compiler errors, and the lines
+// for each message a line with its status, locale, ID and position, then its text
+// and the options it lacks on indented lines, and after them the lines
 // of [listFooter]. It colors them when colored.
 func printList(
 	tr toki.Reader, w io.Writer, list messageList, opts listOptions, colored bool,
@@ -743,31 +744,73 @@ func printList(
 		blank      = newColor(colored, color.FgRed)
 		incomplete = newColor(colored, color.FgYellow)
 		complete   = newColor(colored, color.FgGreen)
+		option     = newColor(colored, color.FgMagenta)
 	)
 	var b strings.Builder
 	for _, m := range list.Messages {
 		var status string
 		switch m.Status {
 		case statusBlank:
-			// The status of a message without translation in a line of toki list.
-			// Its source message follows.
-			status = blank.Sprint(tr.String("blank"))
+			// The status of a message without translation in toki list,
+			// which writes it in capitals.
+			status = blank.Sprint(strings.ToUpper(tr.String("blank")))
 		case statusIncomplete:
-			missing := strings.Join(m.Missing, ", ")
-			// The status of a message that lacks plural or select options in a line
-			// of toki list. The placeholder lists the options, as "few, many".
-			// The message follows.
-			status = incomplete.Sprint(tr.String("missing {text}", missing))
+			// The status of a message that lacks plural or select options
+			// in toki list, which writes it in capitals.
+			status = incomplete.Sprint(strings.ToUpper(tr.String("incomplete")))
 		default:
 			// The status of a message with all its plural and select options
-			// in a line of toki list. The message follows.
-			status = complete.Sprint(tr.String("complete"))
+			// in toki list, which writes it in capitals.
+			status = complete.Sprint(strings.ToUpper(tr.String("complete")))
 		}
-		_, _ = fmt.Fprintf(&b, "%s %s %s %s: %q\n", position.Sprint(m.Positions[0], ":"),
-			loc.Sprint(m.Locale), id.Sprint(m.ID), status, cmp.Or(m.Message, m.Source))
+		_, _ = fmt.Fprintf(&b, "%s %s %s %s\n  %q\n", status, loc.Sprint(m.Locale),
+			id.Sprint(m.ID), position.Sprint(m.Positions[0], ":"),
+			cmp.Or(m.Message, m.Source))
+		if len(m.Missing) > 0 {
+			b.WriteString("  ")
+			writeMissing(tr, &b, m.Missing, incomplete, option)
+			b.WriteByte('\n')
+		}
 	}
 	b.WriteString(listFooter(tr, list, opts, colored))
 	_, _ = io.WriteString(w, b.String())
+}
+
+// writeMissing writes the options that a message lacks to b in the language of tr,
+// as `missing options "few", "many"`, with the text in c and the options in option.
+func writeMissing(
+	tr toki.Reader, b *strings.Builder, missing []string, c, option *color.Color,
+) {
+	// mark stands for the options in the translation, which splits it
+	// into the text before and after them.
+	const mark = "\x00"
+	var line string
+	if len(missing) == 1 {
+		// The line of toki list under a message that lacks a plural or select
+		// option. The placeholder is the option in quotes, as "one",
+		// which stays as it is.
+		line = tr.String("missing option {text}", mark)
+	} else {
+		// The line of toki list under a message that lacks plural or select
+		// options. The placeholder lists the options in quotes, as "few", "many",
+		// which stay as they are.
+		line = tr.String("missing options {text}", mark)
+	}
+	// sprint writes s in c unless s is empty, which needs no color.
+	sprint := func(c *color.Color, s string) {
+		if s != "" {
+			b.WriteString(c.Sprint(s))
+		}
+	}
+	before, after, _ := strings.Cut(line, mark)
+	sprint(c, before)
+	for i, o := range missing {
+		if i > 0 {
+			sprint(c, ", ")
+		}
+		sprint(option, strconv.Quote(o))
+	}
+	sprint(c, after)
 }
 
 // printFormat prints the messages of list to w, each in format on a line.
