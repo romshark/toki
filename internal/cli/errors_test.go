@@ -34,6 +34,20 @@ func TestErrorTextEnglish(t *testing.T) {
 		ErrMissingLocaleParam,
 		ErrSourceErrors,
 		ErrBundleIncomplete,
+		ErrBundleOutdated,
+		fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
+			&FlagConflictError{Flags: [2]string{"format", "json"}}),
+		ErrGenerateBundleFirst,
+		&NoCatalogError{Locale: "pt-BR"},
+		&NoDomainError{Domain: "toki.cli"},
+		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, &ChoiceFlagError{
+			Flag: "status", Value: "blank,new", Choice: "new",
+			Choices: []string{"blank", "complete"},
+		}),
+		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, &OutsideModuleError{Path: "../app"}),
+		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, &FlagValueError{
+			Flag: "match", Value: "(", Err: errors.New("missing closing )"),
+		}),
 		ErrDesktopUnavailable,
 	} {
 		require.Equal(t, err.Error(), errorText(en, err))

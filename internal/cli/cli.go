@@ -31,6 +31,7 @@ var (
 			"original code base using the 'l' parameter",
 	)
 	ErrBundleIncomplete = errors.New("bundle contains incomplete catalogs")
+	ErrBundleOutdated   = errors.New("bundle is out of date — run `toki generate`")
 )
 
 var (
@@ -53,6 +54,9 @@ func commands(tr toki.Reader) []command {
 		// The synopsis of toki lint in the list of commands.
 		{"lint", tr.String(
 			"Check the source code and the catalogs without writing any files")},
+		// The synopsis of toki list in the list of commands.
+		{"list", tr.String(
+			"List the messages of the catalogs, by default those to translate")},
 		// The synopsis of toki edit in the list of commands.
 		{"edit", tr.String("Open the translation editor")},
 		// The synopsis of toki repair in the list of commands.
@@ -108,6 +112,9 @@ func Run(
 		}
 		lintOnly := osArgs[1] == "lint"
 		return exit(g.Run(osArgs, env, tr, lintOnly, stderr, stdout, now))
+
+	case "list":
+		return exit(new(List).Run(osArgs, env, tr, stderr, stdout))
 
 	case "edit":
 		return exit(Result{Err: new(Edit).Run(osArgs, env, tr, stderr, stdout)})

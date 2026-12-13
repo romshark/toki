@@ -55,9 +55,9 @@ func (e *LocaleFlagError) Unwrap() []error {
 	return []error{ErrLocaleNotBCP47, e.Err}
 }
 
-// parseLocaleFlag parses value, the value of the flag name, as a non-und
+// ParseLocaleFlag parses value, the value of the flag name, as a non-und
 // BCP 47 locale.
-func parseLocaleFlag(name, value string) (locale.Tag, error) {
+func ParseLocaleFlag(name, value string) (locale.Tag, error) {
 	t, err := icu.ParseLocale(value)
 	if err != nil {
 		return t, &LocaleFlagError{Flag: name, Value: value, Err: err}
@@ -113,7 +113,7 @@ func ParseCLIArgsGenerate(
 
 	if defaultLocale != "" {
 		var err error
-		if c.Locale, err = parseLocaleFlag("l", defaultLocale); err != nil {
+		if c.Locale, err = ParseLocaleFlag("l", defaultLocale); err != nil {
 			return nil, err
 		}
 	}
@@ -126,7 +126,7 @@ func ParseCLIArgsGenerate(
 	c.Translations = make([]locale.Tag, len(translations))
 	for i, s := range translations {
 		var err error
-		if c.Translations[i], err = parseLocaleFlag("t", s); err != nil {
+		if c.Translations[i], err = ParseLocaleFlag("t", s); err != nil {
 			return nil, err
 		}
 	}

@@ -15,7 +15,10 @@ import (
 )
 
 type Result struct {
-	Config     *config.ConfigGenerate
+	Config *config.ConfigGenerate
+	// JSON reports whether the command ran with -json. Its logs are then English,
+	// which programs read.
+	JSON       bool
 	Start      time.Time
 	Scan       *codeparse.Scan
 	NewTexts   []codeparse.Text
@@ -95,45 +98,50 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 	}
 }
 
-// logReader returns the reader of what a command with conf logs: tr, or
-// English in JSON mode, whose output programs read. conf is nil for the
-// commands without -json.
-func logReader(tr toki.Reader, conf *config.ConfigGenerate) toki.Reader {
-	if conf != nil && conf.JSON {
+// logReader returns the reader of what a command logs: tr, or English in
+// JSON mode, whose output programs read.
+func logReader(tr toki.Reader, json bool) toki.Reader {
+	if json {
 		return toki.Default()
 	}
 	return tr
 }
 
+// logSourceErrors logs the errors in the source code that scan found
+// in the language of tr.
+func logSourceErrors(tr toki.Reader, scan *codeparse.Scan) {
+	_ = scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
+		if l := len(s); l > 0 {
+			// Log message that heads the list of the errors in the source code.
+			log.Error(tr.String("source errors"), nil, slog.Int("total", l))
+			for _, e := range s {
+				// Log message of an error in the source code, which follows
+				// in English with its position.
+				log.Error(tr.String("source"), e.Err,
+					slog.String("pos", log.FmtPos(e.Position)))
+			}
+		}
+		return nil
+	})
+}
+
 // Print logs r in the language of tr and, in JSON mode, writes it to stdout
 // as JSON.
 func (r Result) Print(tr toki.Reader, stdout io.Writer) {
-	tr = logReader(tr, r.Config)
+	tr = logReader(tr, r.JSON)
 	if r.Err != nil {
 		log.Error(errorText(tr, r.Err), nil)
 	}
 	if r.Config == nil {
 		return
 	}
-	if r.Config.JSON {
+	if r.JSON {
 		r.mustPrintJSON(stdout)
 		return
 	}
 
 	if r.Scan != nil {
-		_ = r.Scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
-			if l := len(s); l > 0 {
-				// Log message that heads the list of the errors in the source code.
-				log.Error(tr.String("source errors"), nil, slog.Int("total", l))
-				for _, e := range s {
-					// Log message of an error in the source code, which follows
-					// in English with its position.
-					log.Error(tr.String("source"), e.Err,
-						slog.String("pos", log.FmtPos(e.Position)))
-				}
-			}
-			return nil
-		})
+		logSourceErrors(tr, r.Scan)
 
 		fields := []any{
 			slog.Int("tiks.total", r.Scan.Texts.Len()),

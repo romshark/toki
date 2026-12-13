@@ -55,9 +55,10 @@ func (g *Generate) Run(
 		return result
 	}
 	result.Config = conf
+	result.JSON = conf.JSON
 
 	log.SetWriter(stderr, conf.JSON)
-	tr = logReader(tr, conf)
+	tr = logReader(tr, conf.JSON)
 
 	switch {
 	case conf.QuietMode:

@@ -397,32 +397,25 @@ func (a *App) buildTemplateDataFromScanLocked() {
 	}
 	defaultLocale := scan.DefaultLocale
 
-	// Collect all source occurrences per TIK ID.
 	dirPrefix := a.dir + string(filepath.Separator)
-	occurrences := make(map[string][]template.SourceOccurrence)
-	for t := range scan.Texts.SeqRead() {
-		displayFile := t.Position.Filename
-		if rel, ok := strings.CutPrefix(displayFile, dirPrefix); ok {
-			displayFile = rel
-		}
-		occurrences[t.IDHash] = append(occurrences[t.IDHash], template.SourceOccurrence{
-			File:        t.Position.Filename,
-			DisplayFile: displayFile,
-			Line:        t.Position.Line,
-			Column:      t.Position.Column,
-		})
-	}
-
 	for _, i := range scan.TextIndexByID.SeqRead() {
 		t := scan.Texts.At(i)
+		occurrences := make([]template.SourceOccurrence, len(t.Positions))
+		for j, pos := range t.Positions {
+			displayFile := pos.Filename
+			if rel, ok := strings.CutPrefix(displayFile, dirPrefix); ok {
+				displayFile = rel
+			}
+			occurrences[j] = template.SourceOccurrence{
+				File:        pos.Filename,
+				DisplayFile: displayFile,
+				Line:        pos.Line,
+				Column:      pos.Column,
+			}
+		}
 		var domainFullName string
 		if t.Domain != nil {
-			var names []string
-			for p := range t.Domain.Path() {
-				names = append(names, p.Name)
-			}
-			slices.Reverse(names)
-			domainFullName = strings.Join(names, ".")
+			domainFullName = t.Domain.FullName()
 		}
 		tmplTIK := &template.TIK{
 			ID:          t.IDHash,
@@ -430,7 +423,7 @@ func (a *App) buildTemplateDataFromScanLocked() {
 			Description: t.Description(),
 			Domain:      domainFullName,
 			ICU:         make([]*template.ICUMessage, 0, len(a.catalogs)),
-			Occurrences: occurrences[t.IDHash],
+			Occurrences: occurrences,
 		}
 		for c := range scan.Catalogs.SeqRead() {
 			iCatalog := slices.Index(a.locales, c.ARB.Locale)
@@ -1594,12 +1587,7 @@ func (a *App) buildFilteredDataIndex(
 	// Populate domain filters.
 	if a.domains != nil {
 		for d := range a.domains.All() {
-			var names []string
-			for p := range d.Path() {
-				names = append(names, p.Name)
-			}
-			slices.Reverse(names)
-			fullName := strings.Join(names, ".")
+			fullName := d.FullName()
 			data.Domains = append(data.Domains, template.DomainFilter{
 				FullName:  fullName,
 				SignalKey: domainSignalKey(fullName),
@@ -1812,13 +1800,7 @@ func (a *App) buildDomainData() template.DataDomains {
 func (a *App) buildDomainInfo(
 	d *codeparse.Domain, stats map[string]*domainStats,
 ) template.DomainInfo {
-	var names []string
-	for p := range d.Path() {
-		names = append(names, p.Name)
-	}
-	slices.Reverse(names)
-	fullName := strings.Join(names, ".")
-
+	fullName := d.FullName()
 	info := template.DomainInfo{
 		Name:        d.Name,
 		Description: d.Description,
@@ -1827,12 +1809,7 @@ func (a *App) buildDomainInfo(
 	}
 	if d.Parent != nil {
 		info.ParentName = d.Parent.Name
-		var parentNames []string
-		for p := range d.Parent.Path() {
-			parentNames = append(parentNames, p.Name)
-		}
-		slices.Reverse(parentNames)
-		info.ParentFullName = strings.Join(parentNames, ".")
+		info.ParentFullName = d.Parent.FullName()
 	}
 	if ds := stats[fullName]; ds != nil {
 		info.NumTIKs = ds.numTIKs

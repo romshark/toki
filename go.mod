@@ -8,6 +8,7 @@ require (
 	github.com/cvilsmeier/sqinn-go/v2 v2.1.10
 	github.com/fatih/color v1.19.0
 	github.com/goccy/go-yaml v1.19.2
+	github.com/mattn/go-isatty v0.0.24
 	github.com/romshark/cldr v0.3.0
 	github.com/romshark/datapages v0.11.9
 	github.com/romshark/icumsg v0.7.0
@@ -28,7 +29,6 @@ require (
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
-	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect

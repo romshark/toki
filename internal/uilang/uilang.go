@@ -8,6 +8,7 @@ import (
 	"github.com/romshark/cldr/locale"
 
 	"github.com/romshark/toki"
+	"github.com/romshark/toki/internal/environ"
 	"github.com/romshark/toki/internal/icu"
 )
 
@@ -20,7 +21,7 @@ import (
 func FromEnv(env []string) []locale.Tag {
 	var posix string
 	for _, name := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
-		if posix = lookupEnv(env, name); posix != "" {
+		if posix = environ.Lookup(env, name); posix != "" {
 			break
 		}
 	}
@@ -28,22 +29,12 @@ func FromEnv(env []string) []locale.Tag {
 		return nil // No locale, C or POSIX, or one that names no language.
 	}
 	var tags []locale.Tag
-	for _, v := range append(strings.Split(lookupEnv(env, "LANGUAGE"), ":"), posix) {
+	for _, v := range append(strings.Split(environ.Lookup(env, "LANGUAGE"), ":"), posix) {
 		if t, ok := parseLocale(v); ok {
 			tags = append(tags, t)
 		}
 	}
 	return tags
-}
-
-// lookupEnv returns the value of the last setting of variable name in env.
-func lookupEnv(env []string, name string) string {
-	for i := len(env) - 1; i >= 0; i-- {
-		if v, ok := strings.CutPrefix(env[i], name+"="); ok {
-			return v
-		}
-	}
-	return ""
 }
 
 // parseLocale parses a POSIX locale, as de_DE.UTF-8 or uk_UA@euro, as a language tag.

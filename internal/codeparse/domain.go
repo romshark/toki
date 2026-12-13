@@ -6,6 +6,7 @@ import (
 	"iter"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/goccy/go-yaml"
@@ -45,6 +46,17 @@ func (d *Domain) Path() iter.Seq[*Domain] {
 			}
 		}
 	}
+}
+
+// FullName returns the names of the domains from the root down to d,
+// joined by dots, as "toki.cli".
+func (d *Domain) FullName() string {
+	var names []string
+	for p := range d.Path() {
+		names = append(names, p.Name)
+	}
+	slices.Reverse(names)
+	return strings.Join(names, ".")
 }
 
 // DomainTree holds all discovered domains and provides lookup by directory.

@@ -38,6 +38,10 @@ Releases up to v0.8.5 have their notes on
 
 - Add `toki repair`, which rewrites the native-locale messages that disagree with their TIK from the TIK and regenerates the bundle. `-b` sets the bundle package path.
 
+#### `toki list`
+
+- Add `toki list`, which lists the messages that still need translating, each with the position of its TIK in the source code. Its flags filter, sort, page and format the list. `-summary` prints the completeness of each locale, and `-json` serves AI agents.
+
 #### `toki help`
 
 - Add `toki help`, which lists the commands, and `toki help <command>`, which describes a command and its flags. `toki -h` and `toki --help` print the list too. `toki` without a command prints it to stderr and exits with code 2.

@@ -10,5 +10,6 @@ description: Write CHANGELOG.md entries and release a version. Use when adding a
 - Within a section, group entries under `####` subheadings by where the change applies, in this order: `` `toki generate` and `toki lint` `` for checks, catalogs and reports; `Generated bundle`, opened by the line "Run `toki generate` to apply these."; a subheading per other command, such as `` `toki edit` ``; `Requirements` for the Go version and dependencies. Leave out a subheading with no entries.
 - Don't repeat in an entry what its subheading says: no "in `toki generate`" and no closing "Run `toki generate`."
 - Use imperative entries like commit titles: `Reject TIKs used in multiple domains`. Say enough for users to determine whether they are affected. A fix states what went wrong before, as in "English rendered 2 as "2th" instead of "2nd"."
+- Keep an entry to a sentence or two about what it gives users. Leave the flags, fields and options of a new command or feature to the documentation instead of listing them.
 - A breaking change gives the steps to migrate.
 - To release, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, insert an empty `## [Unreleased]`, update the compare links at the end of the file and tag `vX.Y.Z`.

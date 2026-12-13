@@ -91,9 +91,11 @@ func NewParser(
 type FnOnSrcErr func(pos token.Position, err error)
 
 type Text struct {
-	Position token.Position
-	TIK      tik.TIK
-	IDHash   string
+	Position token.Position // The position of the first call with the TIK.
+	// Positions holds the positions of every call with the TIK, Position first.
+	Positions []token.Position
+	TIK       tik.TIK
+	IDHash    string
 	// Comments holds the comments above the calls with the TIK,
 	// each distinct one once, in the order of the calls.
 	Comments []string
@@ -573,12 +575,12 @@ func (p *Parser) collectTexts(
 								return nil
 							}
 							known := slices.Contains(existing.Comments, comment)
-							if comment == "" || known {
-								return nil
-							}
 							return scan.Texts.Access(func(texts []Text) error {
 								t := &texts[existingIdx]
-								t.Comments = append(t.Comments, comment)
+								t.Positions = append(t.Positions, posCall)
+								if comment != "" && !known {
+									t.Comments = append(t.Comments, comment)
+								}
 								return nil
 							})
 						}
@@ -598,10 +600,11 @@ func (p *Parser) collectTexts(
 							return nil
 						}
 						text := Text{
-							Position: posCall,
-							IDHash:   id,
-							TIK:      tikVal,
-							Domain:   fileDomain,
+							Position:  posCall,
+							Positions: []token.Position{posCall},
+							IDHash:    id,
+							TIK:       tikVal,
+							Domain:    fileDomain,
 						}
 						if comment != "" {
 							text.Comments = []string{comment}

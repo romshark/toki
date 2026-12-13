@@ -43,6 +43,28 @@ var catalog_uk = tokiruntime.Catalog{
 		msg13d342b142ac79ae: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Прапорці:")
 		},
+		msg14706593a11fbcab: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "-offset ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " показує наступні повідомлення")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg147c4e5b7a5e7c5f: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Без перекладу")
 		},
@@ -181,6 +203,20 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg1d6d22048f1dfbc3: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = writeNumber(w, decimal_uk.WithFractionDigits(0, 0), args[0])
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " %")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg1e94eb7cfa2c00d7: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "параметр -l («")
@@ -269,8 +305,117 @@ var catalog_uk = tokiruntime.Catalog{
 		msg2434f9e9afdcb63f: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "закриття файлу каталогу .arb")
 		},
+		msg249f3d1e1f2e4770: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Показати повідомлення каталогів, за замовчуванням — ті, що потребують перекладу")
+		},
+		msg282a383c5176ecf6: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "аргумент ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "=«")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[1])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "»: ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[2])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg28884feb2e3175e7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "відновлення завершено")
+		},
+		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = writeNumber(w, decimal_uk.WithFractionDigits(0, 0), args[0])
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " з ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_uk, decimal_uk, args[1]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_uk, args[1])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = writeNumber(w, decimal_uk, args[1])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлень")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_uk, args[1])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлень")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_uk, args[1])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			return written, nil
+		},
+		msg2967dc4e528a4d06: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Повні")
 		},
 		msg2a20de037ed9cd34: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "бандл містить неповні каталоги")
@@ -283,6 +428,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg2c7186ff30202569: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "1. Спершу мені треба видалити весь проєкт")
+		},
+		msg2c9b3ac2d5d01bca: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "показує лише повідомлення TIK, що викликаються в цих файлах і каталогах через кому (шляхи відносно модуля)")
 		},
 		msg2d426ada71c6745d: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -311,6 +459,12 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg3188438f52d94a13: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Не вдалося відновити:")
+		},
+		msg3346a5c478403ee0: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "показує лише повідомлення TIK цих доменів через кому, наприклад toki.cli, або toki.* для toki та його піддоменів")
+		},
+		msg33c925b2d79a5dd2: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "виводить замість повідомлень кількість порожніх, неповних і повних повідомлень кожної локалі")
 		},
 		msg33e0696fdbcbb90a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "локаль за замовчуванням для текстів вихідного коду в BCP 47, крім und")
@@ -442,6 +596,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg3e5aefcfb53c85f8: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "готово")
 		},
+		msg3f2f70ad832b8318: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "показує лише повідомлення каталогів цих локалей BCP 47 через кому")
+		},
 		msg402c25c43688abbb: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "аргумент ")
@@ -534,6 +691,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg437c524159649eac: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Усі анімації")
+		},
+		msg45d50bfd2c3eaf5e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "повне")
 		},
 		msg46c348538fd08a05: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "помилки у вихідному коді")
@@ -645,6 +805,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg4eb8d8aba50d5cfb: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Команди:")
 		},
+		msg4f048c5f50eb6b39: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Порожні")
+		},
 		msg4f8ea5343f3e9117: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Очікувалася закривна фігурна дужка в позиції ")
@@ -691,6 +854,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg506954b2288eb0cd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Скинути всі фільтри")
+		},
+		msg507468ed0f8cfc12: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "показує лише повідомлення, вихідний текст або переклад яких відповідає цьому регулярному виразу")
 		},
 		msg50bd6bb7747f5287: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Змінені")
@@ -762,6 +928,56 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg59c6af848dac10a8: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлень")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			return written, nil
+		},
 		msg5ac34725eb5156e4: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Перевірити вихідний код і каталоги, не записуючи файлів")
 		},
@@ -819,6 +1035,31 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg61a4f678f95390e7: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "спочатку згенеруйте бандл за допомогою `toki generate`")
+		},
+		msg62960d3b0767fd00: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "немає каталогу для локалі «")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "»")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg64031fb4721596f5: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Незакрита лапка в позиції ")
@@ -858,6 +1099,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg6a45ce589847ac96: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Щоб змінити його, відредагуйте TIK у вихідному коді.")
+		},
+		msg6b1d423c5db0ea36: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Усього")
 		},
 		msg6c000ea0e2788512: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Повний")
@@ -949,6 +1193,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg754da36cdfbb73eb: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Як у системі")
 		},
+		msg76d938096395206c: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "порожнє")
+		},
 		msg776b39a06145f9b3: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Під час відкриття нового проєкту ")
@@ -1024,11 +1271,82 @@ var catalog_uk = tokiruntime.Catalog{
 		msg7b1ab3ba42f5bbc6: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Усього ключів перекладу")
 		},
+		msg7b6855346d3b6594: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = writeNumber(w, decimal_uk.WithFractionDigits(0, 0), args[0])
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " з ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_uk, decimal_uk, args[1]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_uk, args[1])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = writeNumber(w, decimal_uk, args[1])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлень")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_uk, args[1])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлень")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_uk, args[1])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, " для перекладу")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
+		msg7c1096e1e8537c6e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "показує не більше вказаної кількості повідомлень, 0 — усі")
+		},
 		msg80d0eec76cc2ce49: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK з помилками ICU")
 		},
 		msg80dc77088178cce7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "head.txt не знайдено, створюється новий")
+		},
+		msg81fa8c2ec18afd27: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "сортує повідомлення за цими ключами через кому: locale, position, id, domain, status")
 		},
 		msg82b0e16358914b62: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Шрифт редактора")
@@ -1075,6 +1393,9 @@ var catalog_uk = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msg88dc0aaf82cd21dc: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Неповні")
 		},
 		msg893d5b55fa207f2a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Скасувати зміни")
@@ -1130,6 +1451,28 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg90b43847a6ed184d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Посторінкова навігація")
+		},
+		msg9120d3c9c3e9e7f7: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "аргумент path=«")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "»: поза модулем")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg91ca24610763fd5b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "вихідний код")
@@ -1270,6 +1613,28 @@ var catalog_uk = tokiruntime.Catalog{
 		msga7f604baf053d9ae: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Виберіть теку проєкту")
 		},
+		msga88b94e536223ac8: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "немає домену «")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "»")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msga8e10e6ca62ebf70: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Повідомлення ICU")
 		},
@@ -1302,6 +1667,41 @@ var catalog_uk = tokiruntime.Catalog{
 			}
 			written += n
 			n, err = wrs(w, "»: має бути допустимою локаллю BCP 47, крім und: вказано und")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
+		msgaa103072fa935ece: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "прапорці -")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " і -")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[1])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " несумісні")
 			if err != nil {
 				return written, err
 			}
@@ -1415,6 +1815,23 @@ var catalog_uk = tokiruntime.Catalog{
 		msgb27c54df7aa26928: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Чіткі рамки й текст")
 		},
+		msgb50bee4c441ce676: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "бракує ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msgb666cc5c311077e1: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Не вдалося завантажити незбережені зміни: ")
@@ -1482,6 +1899,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msgbaa76fbd98cc212d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Попередня сторінка")
 		},
+		msgbac0357501962517: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Локаль")
+		},
 		msgbb462eb6f42239ee: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Надто глибоке вкладення в позиції ")
@@ -1495,6 +1915,36 @@ var catalog_uk = tokiruntime.Catalog{
 			}
 			written += n
 			n, err = wrs(w, ".")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
+		msgbbb0e35829860e35: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "виводить кожне повідомлення в цьому форматі з тексту й полів ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "; :q після назви поля бере його в лапки, наприклад ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[1])
+				n, err = wrs(w, s)
+			}
 			if err != nil {
 				return written, err
 			}
@@ -1557,6 +2007,9 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msgbe7f91eff1923209: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Готово")
+		},
 		msgbf24470d768d992d: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Як у системі (")
@@ -1587,6 +2040,64 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgc0a2ac0e6e17a6a2: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Звісно! Розберімо це крок за кроком…")
+		},
+		msgc11267fe66a7da8b: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "показує лише повідомлення з цими статусами через кому: blank, incomplete, complete")
+		},
+		msgc22c576ae5e7b6a5: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлень")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, " для перекладу")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msgc2e75bb8be6a83f9: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1637,6 +2148,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msgc9ab8b18e394542: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "На сторінці")
 		},
+		msgca45fdd3768f36b6: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "пропускає вказану кількість повідомлень на початку списку")
+		},
 		msgcce935f040e8287f: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			{
@@ -1677,6 +2191,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgd44f0a25fe711d48: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Сервіс ШІ-перекладу")
+		},
+		msgd46ad8986eb10658: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "бандл застарів — виконайте `toki generate`")
 		},
 		msgd7268c12096d4deb: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "За цим фільтром TIK не знайдено.")
@@ -1806,6 +2323,62 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgecf390d54855e84e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "«Зібрати бандл» записує її у файл .arb локалі й перегенеровує код Go. «Скинути» відновлює початкове повідомлення.")
+		},
+		msged327f99c68bf337: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "аргумент ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "=«")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[1])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "»: «")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[2])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, "» не входить до ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[3])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msgedc9dc8d0db1a26: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Ваші зміни буде скасовано, а початкове повідомлення ICU відновлено.")
