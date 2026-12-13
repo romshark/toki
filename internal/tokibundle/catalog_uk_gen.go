@@ -463,9 +463,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg3346a5c478403ee0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "показує лише повідомлення TIK цих доменів через кому, наприклад toki.cli, або toki.* для toki та його піддоменів")
 		},
-		msg33c925b2d79a5dd2: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "виводить замість повідомлень кількість порожніх, неповних і повних повідомлень кожної локалі")
-		},
 		msg33e0696fdbcbb90a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "локаль за замовчуванням для текстів вихідного коду в BCP 47, крім und")
 		},
@@ -961,6 +958,9 @@ var catalog_uk = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msg5802bbeb24ac8c42: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "виводить замість повідомлень кількість порожніх, неповних і повних повідомлень кожної локалі, з =domain — кожного домену й локалі")
 		},
 		msg59c6af848dac10a8: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -2216,6 +2216,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgd1bdc13770abd0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Попередня сторінка")
+		},
+		msgd1f1ff30c43621ef: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Домен")
 		},
 		msgd297189b79e4a170: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Мова повідомлень, оголошених у вихідному коді")

@@ -181,11 +181,6 @@
 		"description": "The usage of a flag. Keep toki.cli, the name of a domain, and toki.*.",
 		"type": "text"
 	},
-	"msg33c925b2d79a5dd2": "gibt statt der Nachrichten die Anzahl der leeren, unvollständigen und vollständigen Nachrichten jeder Locale aus",
-	"@msg33c925b2d79a5dd2": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msg33e0696fdbcbb90a": "Standard-Locale der Texte im Quellcode, in BCP 47 außer „und“",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
@@ -416,6 +411,11 @@
 	"msg55465a52686313c": "Öffnende geschweifte Klammer erwartet an Index {var0, number, integer}.",
 	"@msg55465a52686313c": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"type": "text"
+	},
+	"msg5802bbeb24ac8c42": "gibt statt der Nachrichten die Anzahl der leeren, unvollständigen und vollständigen Nachrichten jeder Locale aus, mit =domain jeder Domäne und Locale",
+	"@msg5802bbeb24ac8c42": {
+		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
 		"type": "text"
 	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# Nachricht} other {# Nachrichten}}",
@@ -1093,6 +1093,12 @@
 	},
 	"msgd1bdc13770abd0": "Vorherige Seite",
 	"@msgd1bdc13770abd0": {
+		"type": "text"
+	},
+	"msgd1f1ff30c43621ef": "Domäne",
+	"@msgd1f1ff30c43621ef": {
+		"context": "[summary column]",
+		"description": "The heading of the column of the domains of the TIKs in the summary of toki list.",
 		"type": "text"
 	},
 	"msgd297189b79e4a170": "Die Sprache der Nachrichten im Quellcode",

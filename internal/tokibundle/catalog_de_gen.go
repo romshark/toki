@@ -419,9 +419,6 @@ var catalog_de = tokiruntime.Catalog{
 		msg3346a5c478403ee0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "listet nur die Nachrichten der TIKs dieser kommagetrennten Domänen auf, etwa toki.cli, oder toki.* für toki samt Unterdomänen")
 		},
-		msg33c925b2d79a5dd2: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "gibt statt der Nachrichten die Anzahl der leeren, unvollständigen und vollständigen Nachrichten jeder Locale aus")
-		},
 		msg33e0696fdbcbb90a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Standard-Locale der Texte im Quellcode, in BCP 47 außer „und“")
 		},
@@ -883,6 +880,9 @@ var catalog_de = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msg5802bbeb24ac8c42: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "gibt statt der Nachrichten die Anzahl der leeren, unvollständigen und vollständigen Nachrichten jeder Locale aus, mit =domain jeder Domäne und Locale")
 		},
 		msg59c6af848dac10a8: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -2021,6 +2021,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msgd1bdc13770abd0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vorherige Seite")
+		},
+		msgd1f1ff30c43621ef: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Domäne")
 		},
 		msgd297189b79e4a170: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Die Sprache der Nachrichten im Quellcode")

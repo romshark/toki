@@ -633,6 +633,28 @@ Total       0           1         0        0%
 		]
 	}`, stdout)
 
+	stdout, _, _ = runList(t, dir, "-summary=domain")
+	require.Equal(t, `DOMAIN        LOCALE  BLANK  INCOMPLETE  COMPLETE  PROGRESS
+tstmod        de          2           0         1       33%
+tstmod        en          0           2         1       33%
+tstmod        ru          1           1         1       33%
+tstmod.admin  de          1           0         0        0%
+tstmod.admin  en          0           0         1      100%
+tstmod.admin  ru          1           0         0        0%
+Total                     5           3         4       33%
+`, stdout)
+
+	stdout, _, _ = runList(t, dir, "-summary=domain", "-json", "-locale", "en")
+	require.JSONEq(t, `{
+		"blank": 0, "incomplete": 2, "complete": 2,
+		"locales": [
+			{"domain": "tstmod", "locale": "en",
+				"blank": 0, "incomplete": 2, "complete": 1},
+			{"domain": "tstmod.admin", "locale": "en",
+				"blank": 0, "incomplete": 0, "complete": 1}
+		]
+	}`, stdout)
+
 	stdout, _, _ = runListEnv(t, dir, []string{"FORCE_COLOR=1"}, "-summary")
 	for _, colored := range []string{
 		"\x1b[1mLOCALE\x1b[",
@@ -746,6 +768,13 @@ func Subtitle(r toki.Reader) string { return r.String("New") }
 		require.Equal(t, "{stat}", choice.Choice)
 		require.Equal(t, 2, exitCode)
 	})
+	t.Run("unknown summary grouping", func(t *testing.T) {
+		_, r, exitCode := runList(t, t.TempDir(), "-summary=path")
+		var choice *cli.ChoiceFlagError
+		require.ErrorAs(t, r.Err, &choice)
+		require.Equal(t, "path", choice.Choice)
+		require.Equal(t, 2, exitCode)
+	})
 	t.Run("unknown json field", func(t *testing.T) {
 		_, r, exitCode := runList(t, t.TempDir(), "-json=id,position")
 		var choice *cli.ChoiceFlagError
@@ -757,6 +786,7 @@ func Subtitle(r toki.Reader) string { return r.String("New") }
 		{"-format", "{id}", "-json"},
 		{"-format", "{id}", "-json=id"},
 		{"-summary", "-json=id"},
+		{"-summary=domain", "-limit", "1"},
 		{"-summary", "-format", "{id}"},
 		{"-summary", "-status", "blank"},
 		{"-summary", "-sort", "id"},

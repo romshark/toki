@@ -200,7 +200,6 @@ const (
 	msg2ea44ad2d907465d = `Search fonts`
 	msg3188438f52d94a13 = `Repair failed:`
 	msg3346a5c478403ee0 = `lists only the messages of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains`
-	msg33c925b2d79a5dd2 = `prints the numbers of blank, incomplete and complete messages of each locale instead of the messages`
 	msg33e0696fdbcbb90a = `default locale of the original source code texts in non-und BCP 47`
 	msg352292ce24926a0c = `Argument {text} is missing {# options}: {text}.`
 	msg3678d724f6eb1d0c = `Toggle sidebar`
@@ -251,6 +250,7 @@ const (
 	msg53459526a0e6e364 = `Dashboard navigation`
 	msg537d8f9aeadade90 = `unused TIK`
 	msg55465a52686313c  = `Expected an opening brace at index {integer}.`
+	msg5802bbeb24ac8c42 = `prints the numbers of blank, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale`
 	msg59c6af848dac10a8 = `{# messages}`
 	msg5ac34725eb5156e4 = `Check the source code and the catalogs without writing any files`
 	msg5b13d14f6f5af75a = `[TIK] Invalid`
@@ -400,6 +400,7 @@ const (
 	msgcea3732db6a63477 = `path to generated Go bundle package relative to module path (-m)`
 	msgcff0852036afc540 = `Project Directory`
 	msgd1bdc13770abd0   = `Previous page`
+	msgd1f1ff30c43621ef = `[summary column] Domain`
 	msgd297189b79e4a170 = `The language used in source code message declarations`
 	msgd349459fae6adb62 = `[theme] Light`
 	msgd40013ff9ec2cd6f = `Build Failed`

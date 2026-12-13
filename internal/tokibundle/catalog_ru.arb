@@ -181,11 +181,6 @@
 		"description": "The usage of a flag. Keep toki.cli, the name of a domain, and toki.*.",
 		"type": "text"
 	},
-	"msg33c925b2d79a5dd2": "выводит вместо сообщений число пустых, неполных и полных сообщений каждой локали",
-	"@msg33c925b2d79a5dd2": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msg33e0696fdbcbb90a": "локаль по умолчанию для текстов исходного кода в BCP 47, кроме und",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
@@ -416,6 +411,11 @@
 	"msg55465a52686313c": "Ожидалась открывающая фигурная скобка в позиции {var0, number, integer}.",
 	"@msg55465a52686313c": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"type": "text"
+	},
+	"msg5802bbeb24ac8c42": "выводит вместо сообщений число пустых, неполных и полных сообщений каждой локали, с =domain — каждого домена и локали",
+	"@msg5802bbeb24ac8c42": {
+		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
 		"type": "text"
 	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}}",
@@ -1093,6 +1093,12 @@
 	},
 	"msgd1bdc13770abd0": "Предыдущая страница",
 	"@msgd1bdc13770abd0": {
+		"type": "text"
+	},
+	"msgd1f1ff30c43621ef": "Домен",
+	"@msgd1f1ff30c43621ef": {
+		"context": "[summary column]",
+		"description": "The heading of the column of the domains of the TIKs in the summary of toki list.",
 		"type": "text"
 	},
 	"msgd297189b79e4a170": "Язык сообщений, объявленных в исходном коде",

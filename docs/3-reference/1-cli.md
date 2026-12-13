@@ -52,7 +52,7 @@ Toki scans the packages that the current build configuration includes. TIKs in f
 | `-offset n` | Leaves out the first `n` messages in the sort order. |
 | `-limit n` | Lists at most `n` messages after those that `-offset` leaves out. `0` lists all. Default: `50`. |
 | `-format format` | Prints each message in the format instead. See [Format](#format). |
-| `-summary` | Prints the number of blank, incomplete and complete messages of each locale instead of the messages. See [Summary](#summary). |
+| `-summary` | Prints the number of blank, incomplete and complete messages of each locale instead of the messages. `-summary=domain` prints them for each domain and locale. See [Summary](#summary). |
 | `-json` | Prints the list as JSON. `-json=fields` prints only these comma-separated fields of the messages. See [JSON](#json). |
 | `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
 
@@ -130,6 +130,23 @@ Total       5           3       256       96%
   ]
 }
 ```
+
+`-summary=domain` counts the messages of each domain separately. It gives each domain that the flags select a row for each locale:
+
+```sh
+toki list -summary=domain -locale de,fr -domain 'toki.*'
+```
+
+```
+DOMAIN       LOCALE  BLANK  INCOMPLETE  COMPLETE  PROGRESS
+toki.cli     de          0           0        94      100%
+toki.cli     fr          0           0        94      100%
+toki.editor  de          0           3       194       98%
+toki.editor  fr          5           0       192       97%
+Total                    5           3       574       98%
+```
+
+With `-json`, each entry of `locales` also has the `domain` of its counts.
 
 ### JSON
 

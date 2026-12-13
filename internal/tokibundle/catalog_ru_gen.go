@@ -463,9 +463,6 @@ var catalog_ru = tokiruntime.Catalog{
 		msg3346a5c478403ee0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "показывает только сообщения TIK этих доменов через запятую, например toki.cli, или toki.* для toki и его поддоменов")
 		},
-		msg33c925b2d79a5dd2: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "выводит вместо сообщений число пустых, неполных и полных сообщений каждой локали")
-		},
 		msg33e0696fdbcbb90a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "локаль по умолчанию для текстов исходного кода в BCP 47, кроме und")
 		},
@@ -961,6 +958,9 @@ var catalog_ru = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msg5802bbeb24ac8c42: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "выводит вместо сообщений число пустых, неполных и полных сообщений каждой локали, с =domain — каждого домена и локали")
 		},
 		msg59c6af848dac10a8: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -2216,6 +2216,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msgd1bdc13770abd0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Предыдущая страница")
+		},
+		msgd1f1ff30c43621ef: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Домен")
 		},
 		msgd297189b79e4a170: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Язык сообщений, объявленных в исходном коде")

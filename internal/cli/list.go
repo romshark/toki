@@ -217,32 +217,31 @@ func (list *messageList) keepJSONFields(fields []string) {
 	}
 }
 
-// jsonFlag is the value of -json, which prints JSON,
-// as -json=fields only these comma-separated fields of the messages.
-// Without =, it takes no value, like a boolean flag.
-type jsonFlag struct {
+// optionalValue is the value of a flag that works as a boolean flag,
+// and may take a value after =, as -json=id,source.
+type optionalValue struct {
 	enabled bool
-	fields  string // The value after =, "" for all the fields.
+	value   string // The value after =, "" for none.
 }
 
-func (f *jsonFlag) IsBoolFlag() bool { return true }
+func (f *optionalValue) IsBoolFlag() bool { return true }
 
-func (f *jsonFlag) String() string {
+func (f *optionalValue) String() string {
 	switch {
 	case !f.enabled:
 		return "false"
-	case f.fields == "":
+	case f.value == "":
 		return "true"
 	}
-	return f.fields
+	return f.value
 }
 
-func (f *jsonFlag) Set(s string) error {
+func (f *optionalValue) Set(s string) error {
 	if b, err := strconv.ParseBool(s); err == nil {
-		f.enabled, f.fields = b, ""
+		f.enabled, f.value = b, ""
 		return nil
 	}
-	f.enabled, f.fields = true, s
+	f.enabled, f.value = true, s
 	return nil
 }
 
@@ -266,14 +265,17 @@ func (c *statusCounts) add(status string) {
 }
 
 // catalogSummary is the summary of toki list -summary, as -json prints it:
-// the counts of all the messages and of those of each locale.
+// the counts of all the messages and of those of each locale,
+// with -summary=domain of each domain and locale.
 type catalogSummary struct {
 	statusCounts
 	Locales []localeCounts `json:"locales"`
 }
 
-// localeCounts counts the messages of the catalog of Locale.
+// localeCounts counts the messages of the catalog of Locale,
+// with -summary=domain only those of the TIKs of Domain.
 type localeCounts struct {
+	Domain string `json:"domain,omitempty"`
 	Locale string `json:"locale"`
 	statusCounts
 }
@@ -343,11 +345,13 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		"prints each message in this format instead, of text and the fields {text}, "+
 			"each quoted with :q after its name, as {text}",
 		strings.Join(listFieldNames(), ", "), "{text:q}"))
-	// The usage of a flag.
-	summary := fs.Bool("summary", false, tr.String(
+	var summary optionalValue
+	// The usage of a flag, as -summary or -summary=domain. Keep =domain.
+	fs.Var(&summary, "summary", tr.String(
 		"prints the numbers of blank, incomplete and complete messages "+
-			"of each locale instead of the messages"))
-	var jsonOut jsonFlag
+			"of each locale instead of the messages, with =domain "+
+			"of each domain and locale"))
+	var jsonOut optionalValue
 	// The usage of a flag, as -json or -json=id,source. The placeholder lists
 	// the fields, as "locale, id", which stay as they are. Keep =.
 	fs.Var(&jsonOut, "json", tr.String(
@@ -374,9 +378,9 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 				&FlagConflictError{Flags: flags})}
 		}
 	}
-	if *summary && jsonOut.fields != "" { // The summary has no fields of messages.
+	if summary.enabled && jsonOut.value != "" { // The summary has no fields of messages.
 		return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
-			&FlagConflictError{Flags: [2]string{"summary", "json=" + jsonOut.fields}})}
+			&FlagConflictError{Flags: [2]string{"summary", "json=" + jsonOut.value}})}
 	}
 
 	result := Result{JSON: jsonOut.enabled}
@@ -398,7 +402,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		return result
 	}
 	opts.offset, opts.limit = int(*offset), int(*limit)
-	if *summary {
+	if summary.enabled {
 		opts.statuses, opts.limit = listStatuses, 0 // The summary counts them all.
 	}
 	format, err := parseFormat(*formatFlag)
@@ -406,11 +410,17 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 		return result
 	}
-	jsonFields, err := parseChoices("json", jsonOut.fields, listJSONFields())
+	jsonFields, err := parseChoices("json", jsonOut.value, listJSONFields())
 	if err != nil {
 		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 		return result
 	}
+	summaryBy, err := parseChoices("summary", summary.value, []string{"domain"})
+	if err != nil {
+		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
+		return result
+	}
+	byDomain := summaryBy != nil
 
 	parser := codeparse.NewParser(xxhash.New(),
 		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
@@ -431,12 +441,12 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		return result
 	}
 	switch {
-	case *summary && jsonOut.enabled:
-		result.Err = encodeJSON(stdout, newCatalogSummary(scan, opts, list))
+	case summary.enabled && jsonOut.enabled:
+		result.Err = encodeJSON(stdout, newCatalogSummary(scan, opts, list, byDomain))
 		return result
-	case *summary:
-		printSummary(tr, stdout, newCatalogSummary(scan, opts, list),
-			colorful(env, stdout))
+	case summary.enabled:
+		printSummary(tr, stdout, newCatalogSummary(scan, opts, list, byDomain),
+			byDomain, colorful(env, stdout))
 		return result
 	case jsonOut.enabled:
 		if jsonFields != nil {
@@ -1023,23 +1033,43 @@ func listTotal(tr toki.Reader, list messageList, opts listOptions) string {
 }
 
 // newCatalogSummary counts the messages of list, which opts selected from scan,
-// by locale and status. It counts the locales of opts in the order of their
-// names, or all of them for none.
+// by locale and status, and by domain when byDomain. It counts the locales
+// of opts in the order of their names, or all of them for none,
+// and the domains of the messages in the order of their names.
 func newCatalogSummary(
-	scan *codeparse.Scan, opts listOptions, list messageList,
+	scan *codeparse.Scan, opts listOptions, list messageList, byDomain bool,
 ) catalogSummary {
-	s := catalogSummary{Locales: []localeCounts{}}
+	var locales []string
 	for c := range scan.Catalogs.SeqRead() {
 		if opts.locales == nil || slices.Contains(opts.locales, c.ARB.Locale) {
-			s.Locales = append(s.Locales, localeCounts{Locale: c.ARB.Locale.String()})
+			locales = append(locales, c.ARB.Locale.String())
 		}
 	}
-	slices.SortFunc(s.Locales, func(a, b localeCounts) int {
-		return strings.Compare(a.Locale, b.Locale)
-	})
+	slices.Sort(locales)
+	domains := []string{""} // Without byDomain, one row for each locale.
+	if byDomain {
+		domains = domains[:0]
+		for _, m := range list.Messages {
+			if !slices.Contains(domains, m.Domain) {
+				domains = append(domains, m.Domain)
+			}
+		}
+		slices.Sort(domains)
+	}
+
+	s := catalogSummary{Locales: make([]localeCounts, 0, len(domains)*len(locales))}
+	for _, d := range domains {
+		for _, l := range locales {
+			s.Locales = append(s.Locales, localeCounts{Domain: d, Locale: l})
+		}
+	}
 	for _, m := range list.Messages {
+		var domain string
+		if byDomain {
+			domain = m.Domain
+		}
 		i := slices.IndexFunc(s.Locales, func(l localeCounts) bool {
-			return l.Locale == m.Locale
+			return l.Domain == domain && l.Locale == m.Locale
 		})
 		s.Locales[i].add(m.Status)
 		s.add(m.Status)
@@ -1054,8 +1084,11 @@ type summaryCell struct {
 }
 
 // printSummary prints s to w in the language of tr: a table with a row for each
-// locale, and one for the total of several. It colors them when colored.
-func printSummary(tr toki.Reader, w io.Writer, s catalogSummary, colored bool) {
+// locale, with byDomain for each domain and locale, and one for the total
+// of several. It colors them when colored.
+func printSummary(
+	tr toki.Reader, w io.Writer, s catalogSummary, byDomain, colored bool,
+) {
 	var (
 		plain      = newColor(false)
 		heading    = newColor(colored, color.Bold)
@@ -1080,6 +1113,13 @@ func printSummary(tr toki.Reader, w io.Writer, s catalogSummary, colored bool) {
 		// in the summary of toki list.
 		tr.String("[summary column] Progress"),
 	}
+	labels := 1 // The columns of labels, left-aligned, before those of numbers.
+	if byDomain {
+		// The heading of the column of the domains of the TIKs
+		// in the summary of toki list.
+		headings = slices.Insert(headings, 0, tr.String("[summary column] Domain"))
+		labels = 2
+	}
 	rows := [][]summaryCell{make([]summaryCell, len(headings))}
 	for i, h := range headings {
 		rows[0][i] = summaryCell{strings.ToUpper(h), heading}
@@ -1091,7 +1131,7 @@ func printSummary(tr toki.Reader, w io.Writer, s catalogSummary, colored bool) {
 		}
 		return summaryCell{strconv.Itoa(n), c}
 	}
-	addRow := func(label summaryCell, c statusCounts) {
+	addRow := func(c statusCounts, label ...summaryCell) {
 		progress := summaryCell{"–", plain} // No messages.
 		if all := c.Blank + c.Incomplete + c.Complete; all > 0 {
 			// The share of the complete messages of a locale in the summary
@@ -1101,18 +1141,28 @@ func printSummary(tr toki.Reader, w io.Writer, s catalogSummary, colored bool) {
 				progress.color = complete
 			}
 		}
-		rows = append(rows, []summaryCell{
-			label, count(c.Blank, blank), count(c.Incomplete, incomplete),
+		rows = append(rows, append(label,
+			count(c.Blank, blank), count(c.Incomplete, incomplete),
 			count(c.Complete, plain), progress,
-		})
+		))
 	}
 	for _, l := range s.Locales {
-		addRow(summaryCell{l.Locale, plain}, l.statusCounts)
+		if byDomain {
+			// A TIK without domain has the domain "–".
+			addRow(l.statusCounts, summaryCell{cmp.Or(l.Domain, "–"), plain},
+				summaryCell{l.Locale, plain})
+			continue
+		}
+		addRow(l.statusCounts, summaryCell{l.Locale, plain})
 	}
 	if len(s.Locales) > 1 {
 		// The label of the row of the summary of toki list that adds up those
 		// of the locales.
-		addRow(summaryCell{tr.String("[summary row] Total"), heading}, s.statusCounts)
+		total := []summaryCell{{tr.String("[summary row] Total"), heading}}
+		if byDomain {
+			total = append(total, summaryCell{"", plain})
+		}
+		addRow(s.statusCounts, total...)
 	}
 
 	widths := make([]int, len(headings))
@@ -1124,13 +1174,15 @@ func printSummary(tr toki.Reader, w io.Writer, s catalogSummary, colored bool) {
 	var b strings.Builder
 	for _, row := range rows {
 		for i, c := range row {
+			if i > 0 {
+				b.WriteString("  ")
+			}
 			pad := strings.Repeat(" ", widths[i]-utf8.RuneCountInString(c.text))
-			if i == 0 { // Left-aligned, the others right-aligned.
+			if i < labels {
 				b.WriteString(c.color.Sprint(c.text))
 				b.WriteString(pad)
 				continue
 			}
-			b.WriteString("  ")
 			b.WriteString(pad)
 			b.WriteString(c.color.Sprint(c.text))
 		}

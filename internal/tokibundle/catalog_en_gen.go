@@ -419,9 +419,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg3346a5c478403ee0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "lists only the messages of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains")
 		},
-		msg33c925b2d79a5dd2: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "prints the numbers of blank, incomplete and complete messages of each locale instead of the messages")
-		},
 		msg33e0696fdbcbb90a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "default locale of the original source code texts in non-und BCP 47")
 		},
@@ -873,6 +870,9 @@ var catalog_en = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msg5802bbeb24ac8c42: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "prints the numbers of blank, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale")
 		},
 		msg59c6af848dac10a8: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1996,6 +1996,9 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msgd1bdc13770abd0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Previous page")
+		},
+		msgd1f1ff30c43621ef: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Domain")
 		},
 		msgd297189b79e4a170: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "The language used in source code message declarations")
