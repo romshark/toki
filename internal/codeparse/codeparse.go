@@ -179,6 +179,8 @@ func (p *Parser) Parse(
 		return nil, fmt.Errorf("resolving directory: %w", err)
 	}
 
+	// Without NeedDeps, the types of dependencies come from export data
+	// instead of parsing and type-checking every dependency from source.
 	conf := &packages.Config{
 		Dir: dir,
 		Mode: packages.NeedFiles |
@@ -187,7 +189,6 @@ func (p *Parser) Parse(
 			packages.NeedTypes |
 			packages.NeedTypesInfo |
 			packages.NeedCompiledGoFiles |
-			packages.NeedDeps |
 			packages.NeedName |
 			packages.NeedModule,
 		Fset:  fset,
@@ -611,6 +612,12 @@ func checkBundleImports(
 	fset *token.FileSet, pkgs []*packages.Package, bundlePath string,
 	filesWithTIKs map[string]struct{}, trimDir string, trimpath bool, scan *Scan,
 ) {
+	// The imports of pkgs are stubs with only an ID.
+	// Only the packages of the module, which pkgs holds, are scanned for TIKs.
+	byID := make(map[string]*packages.Package, len(pkgs))
+	for _, pkg := range pkgs {
+		byID[pkg.ID] = pkg
+	}
 	usesTIKs := make(map[*packages.Package]bool)
 	var visit func(pkg *packages.Package) bool
 	visit = func(pkg *packages.Package) bool {
@@ -625,7 +632,9 @@ func checkBundleImports(
 			if uses {
 				break
 			}
-			uses = visit(imported)
+			if loaded, ok := byID[imported.ID]; ok {
+				uses = visit(loaded)
+			}
 		}
 		usesTIKs[pkg] = uses
 		return uses
