@@ -57,7 +57,7 @@ func Title(r toki.Reader) string { return r.String("[page title] Users") }
 	runInDir(tb, dir, func() {
 		r, exitCode := cli.Run([]string{
 			"toki", "generate", "-l=en", "-t=de", "-t=ru",
-		}, osEnv(), english, io.Discard, io.Discard, TimeNow)
+		}, osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
 		require.NoError(tb, r.Err)
 		require.Zero(tb, exitCode)
 	})
@@ -124,7 +124,7 @@ func runListEnv(
 	var out bytes.Buffer
 	runInDir(tb, dir, func() {
 		result, exitCode = cli.Run(append([]string{"toki", "list"}, args...),
-			env, english, io.Discard, &out, TimeNow)
+			env, english, nil, io.Discard, &out, TimeNow)
 	})
 	return out.String(), result, exitCode
 }
@@ -463,7 +463,7 @@ func TestListDefaultLimit(t *testing.T) {
 	writeFiles(t, dir, map[string]string{"main.go": main.String()})
 	runInDir(t, dir, func() {
 		r, exitCode := cli.Run([]string{"toki", "generate", "-l=en", "-t=de"},
-			osEnv(), english, io.Discard, io.Discard, TimeNow)
+			osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
 		require.NoError(t, r.Err)
 		require.Zero(t, exitCode)
 	})
@@ -523,7 +523,7 @@ func TestListFormat(t *testing.T) {
 		var out, errOut bytes.Buffer
 		runInDir(t, dir, func() {
 			r, exitCode := cli.Run(append([]string{"toki", "list"}, args...),
-				append(osEnv(), "NO_COLOR=", "FORCE_COLOR="), english, &errOut, &out,
+				append(osEnv(), "NO_COLOR=", "FORCE_COLOR="), english, nil, &errOut, &out,
 				TimeNow)
 			require.NoError(t, r.Err)
 			require.Zero(t, exitCode)

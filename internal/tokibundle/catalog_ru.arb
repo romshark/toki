@@ -60,6 +60,11 @@
 	"@msg1979cff996e72e6d": {
 		"type": "text"
 	},
+	"msg19973e3ad7e457d1": "нет сообщения «{var0}»",
+	"@msg19973e3ad7e457d1": {
+		"description": "Why toki apply rejects a message. The placeholder is its ID, as msgbe2fefc496f64dfb.",
+		"type": "text"
+	},
 	"msg1b0e9c9d7cf5f880": "режим проверки",
 	"@msg1b0e9c9d7cf5f880": {
 		"description": "Log message of toki lint, which checks without writing files.",
@@ -106,6 +111,11 @@
 		"description": "The placeholder is the command that toki doesn't have. Keep toki help, a command.",
 		"type": "text"
 	},
+	"msg22af15226dd02e91": "неизвестный аргумент {var0}, сообщение не принимает аргументов",
+	"@msg22af15226dd02e91": {
+		"description": "Why toki apply rejects a translation. The placeholder is an argument that the source message lacks, as {var5}.",
+		"type": "text"
+	},
 	"msg2434f9e9afdcb63f": "закрытие файла каталога .arb",
 	"@msg2434f9e9afdcb63f": {
 		"description": "Log message about an error of the file system.",
@@ -114,6 +124,11 @@
 	"msg249f3d1e1f2e4770": "Показать сообщения каталогов, по умолчанию — требующие перевода",
 	"@msg249f3d1e1f2e4770": {
 		"description": "The synopsis of toki list in the list of commands.",
+		"type": "text"
+	},
+	"msg27042f1b9c05b608": "применено {var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}}",
+	"@msg27042f1b9c05b608": {
+		"description": "Last line of toki apply: the number of messages that passed its checks.",
 		"type": "text"
 	},
 	"msg282a383c5176ecf6": "аргумент {var0}=«{var1}»: {var2}",
@@ -135,6 +150,11 @@
 	"@msg2967dc4e528a4d06": {
 		"context": "[summary column]",
 		"description": "Column heading in the summary of toki list: messages with all their options.",
+		"type": "text"
+	},
+	"msg297174539da165cf": "пустое сообщение",
+	"@msg297174539da165cf": {
+		"description": "Why toki apply rejects a message.",
 		"type": "text"
 	},
 	"msg2a20de037ed9cd34": "бандл содержит неполные каталоги",
@@ -272,6 +292,11 @@
 		"description": "The line of toki list under a message that lacks plural or select options. The placeholder lists the options in quotes, as \"few\", \"many\", which stay as they are.",
 		"type": "text"
 	},
+	"msg44109bb11033c08": "аргумент {var0}: не хватает варианта {var1}",
+	"@msg44109bb11033c08": {
+		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0, and the option its language needs in quotes, as \"one\".",
+		"type": "text"
+	},
 	"msg45d50bfd2c3eaf5e": "полное",
 	"@msg45d50bfd2c3eaf5e": {
 		"description": "The status of a message with all its plural and select options in toki list, which writes it in capitals.",
@@ -375,6 +400,11 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
+	"msg50eb55593ab533b5": "TIK полностью определяет это сообщение, измените TIK в исходном коде",
+	"@msg50eb55593ab533b5": {
+		"description": "Why toki apply rejects a change to a message of the default locale, as one of a TIK without plurals.",
+		"type": "text"
+	},
 	"msg519db0c532769d72": "закрытие файла head.txt",
 	"@msg519db0c532769d72": {
 		"description": "Log message about an error of the file system.",
@@ -448,8 +478,18 @@
 		"description": "The synopsis of toki help in the list of commands.",
 		"type": "text"
 	},
+	"msg5f143ec76f3275c2": "сообщение указано больше одного раза",
+	"@msg5f143ec76f3275c2": {
+		"description": "Why toki apply rejects a message: the input has it twice.",
+		"type": "text"
+	},
 	"msg5f34ba887dcde654": "Локали",
 	"@msg5f34ba887dcde654": {
+		"type": "text"
+	},
+	"msg5fabaf8f616ed774": "аргумент {var0}: не хватает вариантов {var1}",
+	"@msg5fabaf8f616ed774": {
+		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0, and the options its language needs in quotes, as \"few\", \"many\".",
 		"type": "text"
 	},
 	"msg60805665e157ae14": "Извлечь тексты из исходного кода и сгенерировать бандл локализации",
@@ -521,6 +561,11 @@
 	"@msg6b1d423c5db0ea36": {
 		"context": "[summary row]",
 		"description": "Row label in the summary of toki list: the sum of the rows above.",
+		"type": "text"
+	},
+	"msg6bf4762b10c772a2": "лишний аргумент «{var0}»",
+	"@msg6bf4762b10c772a2": {
+		"description": "The placeholder is a command line argument that the command doesn't take.",
 		"type": "text"
 	},
 	"msg6c000ea0e2788512": "Полное",
@@ -695,6 +740,11 @@
 		"description": "The synopsis of toki version in the list of commands.",
 		"type": "text"
 	},
+	"msg8b618a33f8cd0f03": "не хватает аргумента {var0}",
+	"@msg8b618a33f8cd0f03": {
+		"description": "Why toki apply rejects a translation. The placeholder is the argument it leaves out, as {var0}.",
+		"type": "text"
+	},
 	"msg8c275afa52a9b3c2": "Очень мелкий",
 	"@msg8c275afa52a9b3c2": {
 		"context": "[font size]",
@@ -760,6 +810,11 @@
 	"@msg9ade02415f167e94": {
 		"type": "text"
 	},
+	"msg9b01ee519c455631": "Использование: toki {var0} [flags] {var1}",
+	"@msg9b01ee519c455631": {
+		"description": "Usage line of a command with arguments, as \"Usage: toki apply [flags] [file]\". Keep [flags].",
+		"type": "text"
+	},
 	"msg9b5a56836abcc9c1": "Нет перевода",
 	"@msg9b5a56836abcc9c1": {
 		"type": "text"
@@ -813,7 +868,7 @@
 	},
 	"msga2d542ebb22c7296": "недопустимые аргументы: {var0}",
 	"@msga2d542ebb22c7296": {
-		"description": "The placeholder is the error of the arguments, in English unless it is one of the errors this domain translates.",
+		"description": "The placeholder is the error of the arguments, in English unless it's one of the errors this domain translates.",
 		"type": "text"
 	},
 	"msga3930c6e225f127d": "создание нового каталога",
@@ -938,6 +993,11 @@
 		"description": "Verbose log message.",
 		"type": "text"
 	},
+	"msgb7874fcb5d0215d7": "Читает переводы в JSON, который выводит toki list -json, из file, а без него — из stdin: {var0}. Записывает в каталоги те, что прошли проверки, заново генерирует бандл и перечисляет остальные с причинами.",
+	"@msgb7874fcb5d0215d7": {
+		"description": "Usage of toki apply. Keep file, its argument, and toki list -json. The placeholder is a JSON example.",
+		"type": "text"
+	},
 	"msgb85423fbc0a4908e": "Выбрать папку…",
 	"@msgb85423fbc0a4908e": {
 		"type": "text"
@@ -1019,6 +1079,11 @@
 		"description": "The usage of a flag. Keep blank, incomplete and complete, its values.",
 		"type": "text"
 	},
+	"msgc185a48c8ce2e032": "чтение сообщений: {var0}",
+	"@msgc185a48c8ce2e032": {
+		"description": "Error of toki apply. The placeholder is the reason, as a JSON syntax error, which may be in English.",
+		"type": "text"
+	},
 	"msgc22c576ae5e7b6a5": "{var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}} для перевода",
 	"@msgc22c576ae5e7b6a5": {
 		"description": "The last line of toki list, which counts blank and incomplete messages.",
@@ -1067,9 +1132,19 @@
 	"@msgc9ab8b18e394542": {
 		"type": "text"
 	},
+	"msgca0e6598c942aad8": "аргумент {var0}: недопустимый вариант {var1}",
+	"@msgca0e6598c942aad8": {
+		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0_gender, and the option in quotes, as \"neutral\".",
+		"type": "text"
+	},
 	"msgca45fdd3768f36b6": "пропускает указанное число сообщений в начале списка",
 	"@msgca45fdd3768f36b6": {
 		"description": "The usage of a flag.",
+		"type": "text"
+	},
+	"msgcb0e2c69e8330747": "неизвестный аргумент {var0}, используйте {var1}",
+	"@msgcb0e2c69e8330747": {
+		"description": "Why toki apply rejects a translation. The placeholders are an argument that the source message lacks, as {var5}, and those to use, as {var0}, {var1}.",
 		"type": "text"
 	},
 	"msgcce935f040e8287f": "{var0} с",
@@ -1082,9 +1157,19 @@
 		"context": "[message]",
 		"type": "text"
 	},
+	"msgcea1fb7dbe8884d4": "недопустимое сообщение ICU на позиции {var0, number, integer}: {var1}",
+	"@msgcea1fb7dbe8884d4": {
+		"description": "Why toki apply rejects a message. The placeholders are a byte offset and the error in English, as \"unexpected token\".",
+		"type": "text"
+	},
 	"msgcea3732db6a63477": "путь к сгенерированному Go-пакету бандла относительно пути модуля (-m)",
 	"@msgcea3732db6a63477": {
 		"description": "The usage of a flag. Keep -m, the flag of the module path.",
+		"type": "text"
+	},
+	"msgcf45fcb68d7a4c9b": "во входных данных нет «messages»",
+	"@msgcf45fcb68d7a4c9b": {
+		"description": "Error of toki apply. Keep \"messages\", a key of its JSON input.",
 		"type": "text"
 	},
 	"msgcff0852036afc540": "Папка проекта",
@@ -1152,6 +1237,11 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
+	"msge1bbfa7d1db3c6f4": "Проверить переводы и записать их в каталоги",
+	"@msge1bbfa7d1db3c6f4": {
+		"description": "The synopsis of toki apply in the list of commands.",
+		"type": "text"
+	},
 	"msge263572cec2161dd": "Системный моноширинный",
 	"@msge263572cec2161dd": {
 		"description": "The monospace font of the operating system.",
@@ -1200,6 +1290,16 @@
 	},
 	"msgeac2fc6541312cda": "Закрыть",
 	"@msgeac2fc6541312cda": {
+		"type": "text"
+	},
+	"msgeb9a5086482bbebe": "отклонено",
+	"@msgeb9a5086482bbebe": {
+		"description": "Status of a message that toki apply rejects, written in capitals.",
+		"type": "text"
+	},
+	"msgec0630d73ad8125a": "отклонено {var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}}",
+	"@msgec0630d73ad8125a": {
+		"description": "Error of toki apply. It wrote the other messages.",
 		"type": "text"
 	},
 	"msgec18bac997dac33f": "Запись файлов .arb и генерация кода Go…",

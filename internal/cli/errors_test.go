@@ -49,6 +49,22 @@ func TestErrorTextEnglish(t *testing.T) {
 			Flag: "match", Value: "(", Err: errors.New("missing closing )"),
 		}),
 		ErrDesktopUnavailable,
+		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, &UnexpectedArgError{Arg: "b.json"}),
+		fmt.Errorf("%w: %w", ErrReadingMessages, errors.New("unexpected EOF")),
+		fmt.Errorf("%w: %w", ErrReadingMessages, ErrNoMessages),
+		ErrEmptyMessage,
+		ErrDuplicateMessage,
+		ErrDeterminedMessage,
+		&NoMessageError{ID: "msg0"},
+		&ICUSyntaxError{Index: 11, Err: errors.New("unexpected token")},
+		&UnknownArgError{Arg: "{var0, number}"},
+		&UnknownArgError{Arg: "{name}", Args: []string{"{var0}", "{var1, number}"}},
+		&MissingArgError{Arg: "{var0}"},
+		&OptionError{Arg: "var0_gender", Invalid: "neutral"},
+		&OptionError{Arg: "var0", Missing: []string{"one"}},
+		&OptionError{Arg: "var0", Missing: []string{"few", "many"}},
+		&RejectedError{Rejected: 1},
+		&RejectedError{Rejected: 3},
 	} {
 		require.Equal(t, err.Error(), errorText(en, err))
 	}

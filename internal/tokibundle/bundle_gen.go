@@ -174,6 +174,7 @@ const (
 	msg185940bdf7df50a5 = `The source code declares {# TIKs that have} no entry in the native-locale catalog yet.`
 	msg1862e1c85df4011b = `Expected a colon at index {integer}.`
 	msg1979cff996e72e6d = `The bundle can't be built until you fix or reset this change.`
+	msg19973e3ad7e457d1 = `no message "{text}"`
 	msg1b0e9c9d7cf5f880 = `linting mode`
 	msg1b2ec9bba2cafae0 = `3. Just kidding! I tried translating your messages but I kept outputting {text}. You're welcome.`
 	msg1d6d22048f1dfbc3 = `{integer}%`
@@ -184,12 +185,15 @@ const (
 	msg210443ed66fb781a = `[font size] Default`
 	msg2135dd122d53583  = `The source code contains errors.`
 	msg22789c2c0596bec3 = `unknown command "{text}", run 'toki help' for a list of commands`
+	msg22af15226dd02e91 = `unknown argument {text}, the message takes none`
 	msg2434f9e9afdcb63f = `closing catalog .arb file`
 	msg249f3d1e1f2e4770 = `List the messages of the catalogs, by default those to translate`
+	msg27042f1b9c05b608 = `applied {# messages}`
 	msg282a383c5176ecf6 = `argument {text}="{text}": {text}`
 	msg28884feb2e3175e7 = `repair complete`
 	msg292bf14d38f198da = `{integer} of {# messages}`
 	msg2967dc4e528a4d06 = `[summary column] Complete`
+	msg297174539da165cf = `empty message`
 	msg2a20de037ed9cd34 = `bundle contains incomplete catalogs`
 	msg2a2380645e21c4a1 = `path to generated Go bundle package`
 	msg2c4193b15bcd9fa0 = `Source Occurrences`
@@ -220,6 +224,7 @@ const (
 	msg4369aee9fa785170 = `Settings navigation`
 	msg437c524159649eac = `All animations`
 	msg43edf3630343a5d6 = `missing options {text}`
+	msg44109bb11033c08  = `argument {text}: missing option {text}`
 	msg45d50bfd2c3eaf5e = `complete`
 	msg46c348538fd08a05 = `source errors`
 	msg4709b18128b120f3 = `Native locale`
@@ -242,6 +247,7 @@ const (
 	msg506954b2288eb0cd = `Reset All Filters`
 	msg507468ed0f8cfc12 = `lists only the messages whose source or translation matches this regular expression`
 	msg50bd6bb7747f5287 = `[TIKs] Changed`
+	msg50eb55593ab533b5 = `the TIK fully determines this message, change the TIK in the source code`
 	msg519db0c532769d72 = `closing head.txt file`
 	msg52084bebd5eaf26e = `[TIKs] Complete`
 	msg52676939bb47c0c  = `Checking bundle file {text} failed: {text}`
@@ -257,7 +263,9 @@ const (
 	msg5b8955596032111d = `fails the command if any active catalog has a completeness < 1.0 (under 100%)`
 	msg5d6fac6bc9aadd8f = `enables verbose console logging`
 	msg5edbc6e02352dbb8 = `Print the usage of a command`
+	msg5f143ec76f3275c2 = `message given more than once`
 	msg5f34ba887dcde654 = `Locales`
+	msg5fabaf8f616ed774 = `argument {text}: missing options {text}`
 	msg60805665e157ae14 = `Extract texts from the source code and generate the localization bundle`
 	msg611bf0dab2e6777c = `Usage: toki {text}`
 	msg6169a384d0b21f0  = `Unexpected end of the message at index {integer}.`
@@ -273,6 +281,7 @@ const (
 	msg69ecef84ecc0d505 = `Hide All`
 	msg6a45ce589847ac96 = `To change it, edit the TIK in the source code.`
 	msg6b1d423c5db0ea36 = `[summary row] Total`
+	msg6bf4762b10c772a2 = `unexpected argument "{text}"`
 	msg6c000ea0e2788512 = `[motion] Animated`
 	msg6c0e8f51f7f708f  = `/path/to/your/project`
 	msg6c2c8442427f2791 = `Completeness`
@@ -311,6 +320,7 @@ const (
 	msg895e0af8c527483b = `bundle is consistent, nothing to repair`
 	msg89e314b28e6dab4b = `Filter`
 	msg8a49a4ca171ca660 = `Print version information`
+	msg8b618a33f8cd0f03 = `missing argument {text}`
 	msg8c275afa52a9b3c2 = `[font size] Very Small`
 	msg8c47a42b8bfc3b9c = `No fonts found`
 	msg8cea9d890f95722c = `Font`
@@ -326,6 +336,7 @@ const (
 	msg97e4766ffe432da0 = `Cancel`
 	msg996193f83bf9e69d = `Invalid ICU message`
 	msg9ade02415f167e94 = `Reset`
+	msg9b01ee519c455631 = `Usage: toki {text} [flags] {text}`
 	msg9b5a56836abcc9c1 = `Missing Translation`
 	msg9dd67af80726c6af = `Open new window`
 	msg9ed97b2e55babc00 = `Fix all invalid ICU messages before building.`
@@ -366,6 +377,7 @@ const (
 	msgb27c54df7aa26928 = `Bold borders and text`
 	msgb666cc5c311077e1 = `Loading the unsaved changes failed: {text}`
 	msgb70a169708dd45a7 = `create new bundle package`
+	msgb7874fcb5d0215d7 = `Reads translations as the JSON that toki list -json prints, from file or else from stdin: {text}. Writes those that pass its checks into the catalogs, regenerates the bundle and lists the others with the reasons.`
 	msgb85423fbc0a4908e = `Browse for folder…`
 	msgb8b97743a6cc6e40 = `Invalid offset at index {integer}.`
 	msgb93d9c05702acdad = `please provide a valid non-und BCP 47 locale for the default language of your original code base using the 'l' parameter`
@@ -383,6 +395,7 @@ const (
 	msgc03456d5430b02f0 = `Search sizes`
 	msgc0a2ac0e6e17a6a2 = `Absolutely! Now let's break this down…`
 	msgc11267fe66a7da8b = `lists only the messages with these comma-separated statuses: blank, incomplete, complete`
+	msgc185a48c8ce2e032 = `reading the messages: {text}`
 	msgc22c576ae5e7b6a5 = `{# messages} to translate`
 	msgc2e75bb8be6a83f9 = `Run {text} or click the button below to repair the bundle.`
 	msgc532d14ae2c5335a = `[contrast] Standard`
@@ -394,10 +407,14 @@ const (
 	msgc84d11054784a204 = `Repair Bundle`
 	msgc94eb47532556dbe = `Minimal animations`
 	msgc9ab8b18e394542  = `Per page`
+	msgca0e6598c942aad8 = `argument {text}: invalid option {text}`
 	msgca45fdd3768f36b6 = `leaves out this many messages at the start of the list`
+	msgcb0e2c69e8330747 = `unknown argument {text}, use {text}`
 	msgcce935f040e8287f = `{text} s`
 	msgce3e71939c48e386 = `[message] Incomplete`
+	msgcea1fb7dbe8884d4 = `invalid ICU message at index {integer}: {text}`
 	msgcea3732db6a63477 = `path to generated Go bundle package relative to module path (-m)`
+	msgcf45fcb68d7a4c9b = `the input has no "messages"`
 	msgcff0852036afc540 = `Project Directory`
 	msgd1bdc13770abd0   = `Previous page`
 	msgd1f1ff30c43621ef = `[summary column] Domain`
@@ -413,6 +430,7 @@ const (
 	msgd92c6e7bb9ca6efa = `Regenerate Bundle`
 	msgdb17cbf25369678b = `Theme`
 	msgdd2635266015180  = `[TIKs] All`
+	msge1bbfa7d1db3c6f4 = `Check translations and write them into the catalogs`
 	msge263572cec2161dd = `System Mono`
 	msge30d90f457fce251 = `Search`
 	msge31fb7c87b690c2f = `Show hidden breadcrumbs`
@@ -425,6 +443,8 @@ const (
 	msge8c3d20b7c25b14d = `[TIK] Changed`
 	msge95d52f540951be9 = `Previous`
 	msgeac2fc6541312cda = `Close`
+	msgeb9a5086482bbebe = `rejected`
+	msgec0630d73ad8125a = `rejected {# messages}`
 	msgec18bac997dac33f = `Writing the .arb files and generating Go code…`
 	msgecf390d54855e84e = `Build Bundle writes it to the locale's .arb file and regenerates the Go code. Reset restores the original message.`
 	msged327f99c68bf337 = `argument {text}="{text}": "{text}" is not one of {text}`

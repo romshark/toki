@@ -1,0 +1,324 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/romshark/toki/internal/arb"
+	"github.com/romshark/toki/internal/cli"
+	"github.com/romshark/toki/internal/testmod"
+)
+
+// applyModule returns a module with blank catalogs for de and ru,
+// and the IDs of its messages by their en message.
+func applyModule(tb testing.TB) (dir string, ids map[string]string) {
+	tb.Helper()
+	dir = tb.TempDir()
+	testmod.Init(tb, dir, ModName)
+	writeFiles(tb, dir, map[string]string{
+		"main.go": `
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/romshark/cldr/locale"
+	"github.com/romshark/toki"
+	_ "tstmod/tokibundle"
+)
+
+func main() {
+	r, _ := toki.Match(locale.MustParse(os.Args[1]))
+	ada := toki.String{Value: "Ada", Gender: toki.GenderFemale}
+	fmt.Println(r.String("Hello {name}!", ada))
+	fmt.Println(r.String("{# files} copied.", 3))
+	fmt.Println(r.String("Saved"))
+}
+`,
+	})
+	runInDir(tb, dir, func() {
+		r, exitCode := cli.Run([]string{
+			"toki", "generate", "-l=en", "-t=de", "-t=ru",
+		}, osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
+		require.NoError(tb, r.Err)
+		require.Zero(tb, exitCode)
+	})
+	en := readCatalog(tb, dir, "en")
+	ids = make(map[string]string, len(en.Messages))
+	for id, msg := range en.Messages {
+		ids[msg.ICUMessage] = id
+	}
+	return dir, ids
+}
+
+// The en messages of [applyModule].
+const (
+	enHello = "Hello {var0}!"
+	enFiles = "{var0, plural, other {# files}} copied."
+	enSaved = "Saved"
+)
+
+// readCatalog reads the catalog of loc of the module in dir.
+func readCatalog(tb testing.TB, dir, loc string) *arb.File {
+	tb.Helper()
+	f, err := os.Open(filepath.Join(dir, "tokibundle", "catalog_"+loc+".arb"))
+	require.NoError(tb, err)
+	defer func() { _ = f.Close() }()
+	catalog, err := arb.NewDecoder().Decode(f)
+	require.NoError(tb, err)
+	return catalog
+}
+
+// runApply runs toki apply with args in dir, with input on stdin,
+// and returns what it wrote to stdout and stderr.
+func runApply(
+	tb testing.TB, dir, input string, args ...string,
+) (stdout, stderr string, result cli.Result, exitCode int) {
+	tb.Helper()
+	env := append(osEnv(), "NO_COLOR=", "FORCE_COLOR=")
+	var out, errOut bytes.Buffer
+	runInDir(tb, dir, func() {
+		result, exitCode = cli.Run(append([]string{"toki", "apply"}, args...),
+			env, english, strings.NewReader(input), &errOut, &out, TimeNow)
+	})
+	return out.String(), errOut.String(), result, exitCode
+}
+
+// applyInput returns the input of toki apply for messages,
+// each as locale, ID and message.
+func applyInput(tb testing.TB, messages ...[3]string) string {
+	tb.Helper()
+	type message struct {
+		Locale  string `json:"locale"`
+		ID      string `json:"id"`
+		Message string `json:"message"`
+	}
+	in := struct {
+		Messages []message `json:"messages"`
+	}{}
+	for _, m := range messages {
+		in.Messages = append(in.Messages, message{m[0], m[1], m[2]})
+	}
+	b, err := json.Marshal(in)
+	require.NoError(tb, err)
+	return string(b)
+}
+
+func TestApply(t *testing.T) {
+	dir, ids := applyModule(t)
+
+	// toki apply reads what toki list -json prints.
+	stdout, r, exitCode := runList(t, dir, "-json=locale,id,source", "-locale", "de")
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	var list struct {
+		Messages []map[string]string `json:"messages"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(stdout), &list))
+	require.Len(t, list.Messages, 3)
+	german := map[string]string{
+		enHello: "Hallo {var0}!",
+		enFiles: "{var0, plural, one {# Datei} other {# Dateien}} kopiert.",
+		enSaved: "Gespeichert",
+	}
+	for _, m := range list.Messages {
+		m["message"] = german[m["source"]]
+	}
+	input, err := json.Marshal(list)
+	require.NoError(t, err)
+	stdout, stderr, r, exitCode := runApply(t, dir, string(input))
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.Equal(t, "applied 3 messages\n", stdout)
+	require.Empty(t, stderr)
+
+	// It reads the file it names, completes the en message and selects on gender.
+	path := filepath.Join(t.TempDir(), "ru.json")
+	require.NoError(t, os.WriteFile(path, []byte(applyInput(t,
+		[3]string{"en", ids[enFiles],
+			"{var0, plural, one {# file} other {# files}} copied."},
+		[3]string{"ru", ids[enHello], "{var0_gender, select, " +
+			"male {Уважаемый {var0}!} female {Уважаемая {var0}!} " +
+			"other {Привет, {var0}!}}"},
+		[3]string{"ru", ids[enFiles], "{var0, plural, one {# файл скопирован} " +
+			"few {# файла скопировано} many {# файлов скопировано} " +
+			"other {# файла скопировано}}."},
+		// Unchanged.
+		[3]string{"de", ids[enSaved], "Gespeichert"},
+	)), 0o644))
+	stdout, _, r, exitCode = runApply(t, dir, "", "-json", path)
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.JSONEq(t, `{"applied": 4, "rejected": []}`, stdout)
+
+	require.Equal(t, "Gespeichert",
+		readCatalog(t, dir, "de").Messages[ids[enSaved]].ICUMessage)
+	require.Equal(t, "{var0, plural, one {# file} other {# files}} copied.",
+		readCatalog(t, dir, "en").Messages[ids[enFiles]].ICUMessage)
+
+	// toki apply regenerated the bundle.
+	run := func(loc string) string {
+		cmd := exec.Command("go", "run", ".", loc)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, "output: %q", string(out))
+		return string(out)
+	}
+	require.Equal(t, "Hallo Ada!\n3 Dateien kopiert.\nGespeichert\n", run("de"))
+	require.Equal(t, "Уважаемая Ada!\n3 файла скопировано.\nSaved\n", run("ru"))
+}
+
+func TestApplyRejects(t *testing.T) {
+	dir, ids := applyModule(t)
+	hello, files, saved := ids[enHello], ids[enFiles], ids[enSaved]
+	ss := snapshotFiles(t, dir)
+	for _, tt := range []struct {
+		name         string
+		input        [][3]string
+		expectErrors []string // Of the last message.
+	}{
+		{"no catalog", [][3]string{{"fr", saved, "Enregistré"}},
+			[]string{`no catalog for locale "fr"`}},
+		{"no message", [][3]string{{"de", "msg0", "Hallo"}},
+			[]string{`no message "msg0"`}},
+		{"empty", [][3]string{{"de", hello, ""}}, []string{"empty message"}},
+		{"duplicate", [][3]string{
+			{"ru", hello, "Привет, {var0}!"}, {"ru", hello, "Здравствуйте, {var0}!"},
+		}, []string{"message given more than once"}},
+		{"determined", [][3]string{{"en", saved, "Stored"}}, []string{
+			"the TIK fully determines this message, change the TIK in the source code",
+		}},
+		{"syntax", [][3]string{{"de", hello, "Hallo {var0!"}},
+			[]string{"invalid ICU message at index 11: unexpected token"}},
+		{"plural option of another language", [][3]string{{"de", files,
+			"{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}} kopiert."}},
+			[]string{
+				"invalid ICU message at index 29: plural rule unsupported for locale",
+			}},
+		{"no arguments", [][3]string{{"de", saved, "Gespeichert {var0, number}"}},
+			[]string{"unknown argument {var0, number}, the message takes none"}},
+		{"argument type", [][3]string{{"de", files, "{var0} Dateien kopiert."}},
+			[]string{"unknown argument {var0}, use {var0, plural, ...}"}},
+		{"argument name", [][3]string{{"de", hello, "Hallo {name}!"}}, []string{
+			"unknown argument {name}, use {var0}, {var0_gender, select, ...}",
+			"missing argument {var0}",
+		}},
+		{"missing argument", [][3]string{{"de", files, "Dateien kopiert."}},
+			[]string{"missing argument {var0, plural, ...}"}},
+		{"missing options", [][3]string{{"ru", files,
+			"{var0, plural, one {# файл} other {# файла}} скопировано."}},
+			[]string{`argument var0: missing options "few", "many"`}},
+		{"gender", [][3]string{{"ru", hello, "{var0_gender, select, " +
+			"male {Привет, {var0}!} neutral {Привет!} other {Привет, {var0}!}}"}},
+			[]string{
+				`argument var0_gender: invalid option "neutral"`,
+				`argument var0_gender: missing option "female"`,
+			}},
+		{"gender of a text", [][3]string{{"ru", saved, "{var0_gender, select, " +
+			"male {Сохранил} female {Сохранила} other {Сохранено}}"}},
+			[]string{
+				"unknown argument {var0_gender, select, ...}, the message takes none",
+			}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stdout, stderr, r, exitCode := runApply(t, dir,
+				applyInput(t, tt.input...), "-json")
+			require.Equal(t, 1, exitCode)
+			require.Equal(t, &cli.RejectedError{Rejected: len(tt.input)}, r.Err)
+			require.Empty(t, stderr) // Result.Print logs the error.
+			var report struct {
+				Applied  int `json:"applied"`
+				Rejected []struct {
+					Locale  string   `json:"locale"`
+					ID      string   `json:"id"`
+					Message string   `json:"message"`
+					Errors  []string `json:"errors"`
+				} `json:"rejected"`
+			}
+			require.NoError(t, json.Unmarshal([]byte(stdout), &report))
+			require.Zero(t, report.Applied)
+			require.Len(t, report.Rejected, len(tt.input))
+			last, in := report.Rejected[len(tt.input)-1], tt.input[len(tt.input)-1]
+			require.Equal(t, in, [3]string{last.Locale, last.ID, last.Message})
+			require.Equal(t, tt.expectErrors, last.Errors)
+		})
+	}
+	ss.RequireUnchanged(t, dir)
+
+	// The other messages of the input go into the catalogs.
+	_, _, r, exitCode := runApply(t, dir, applyInput(t,
+		[3]string{"de", hello, "Hallo {var5}!"},
+		[3]string{"de", saved, "Gespeichert"},
+	))
+	require.Equal(t, 1, exitCode)
+	require.Equal(t, &cli.RejectedError{Rejected: 1}, r.Err)
+	de := readCatalog(t, dir, "de")
+	require.Empty(t, de.Messages[hello].ICUMessage)
+	require.Equal(t, "Gespeichert", de.Messages[saved].ICUMessage)
+}
+
+func TestApplyText(t *testing.T) {
+	dir, ids := applyModule(t)
+	stdout, stderr, r, exitCode := runApply(t, dir, applyInput(t,
+		[3]string{"de", ids[enHello], "Hallo {name}!"},
+		[3]string{"de", ids[enSaved], "Gespeichert"},
+	))
+	require.Equal(t, 1, exitCode)
+	require.Equal(t, &cli.RejectedError{Rejected: 1}, r.Err)
+	require.Empty(t, stderr)
+	require.Equal(t, fmt.Sprintf(`REJECTED de %s
+  "Hallo {name}!"
+  unknown argument {name}, use {var0}, {var0_gender, select, ...}
+  missing argument {var0}
+applied 1 message
+`, ids[enHello]), stdout)
+}
+
+func TestApplyErr(t *testing.T) {
+	dir, ids := applyModule(t)
+	ss := snapshotFiles(t, dir)
+	for _, tt := range []struct {
+		name, input string
+		args        []string
+		expectErr   error
+		expectCode  int
+	}{
+		{"malformed", `{"messages": [`, nil, cli.ErrReadingMessages, 1},
+		{"empty", "", nil, cli.ErrNoMessages, 1},
+		{"no messages", `{"translations": []}`, nil, cli.ErrNoMessages, 1},
+		{"no file", "", []string{"missing.json"}, os.ErrNotExist, 1},
+		{"too many files", "", []string{"a.json", "b.json"}, cli.ErrInvalidCLIArgs, 2},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stdout, _, r, exitCode := runApply(t, dir, tt.input, tt.args...)
+			require.ErrorIs(t, r.Err, tt.expectErr)
+			require.Equal(t, tt.expectCode, exitCode)
+			require.Empty(t, stdout)
+		})
+	}
+
+	// A TIK that toki generate hasn't added yet.
+	writeFiles(t, dir, map[string]string{"new.go": `
+package main
+
+import "github.com/romshark/toki"
+
+func greet(r toki.Reader) string { return r.String("Bye") }
+`})
+	_, _, r, exitCode := runApply(t, dir,
+		applyInput(t, [3]string{"de", ids[enSaved], "Gespeichert"}))
+	require.ErrorIs(t, r.Err, cli.ErrBundleOutdated)
+	require.Equal(t, 1, exitCode)
+	require.NoError(t, os.Remove(filepath.Join(dir, "new.go")))
+	ss.RequireUnchanged(t, dir)
+}

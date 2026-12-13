@@ -62,12 +62,79 @@ func Analyze(
 			})
 		case icumsg.ErrorSelectInvalidOption:
 			problems = append(problems, Problem{
-				Arg:     tokens[err.TokenIndexArgument+1].String(raw, tokens),
-				Invalid: tokens[err.TokenIndexOption].String(raw, tokens),
+				Arg: tokens[err.TokenIndexArgument+1].String(raw, tokens),
+				// The name follows the option.
+				Invalid: tokens[err.TokenIndexOption+1].String(raw, tokens),
 			})
 		}
 	}
 	return problems
+}
+
+// Arg is an argument of an ICU message with the type and style the message
+// gives it, as {var0, number, integer}.
+type Arg struct {
+	Name  string // As var0.
+	Type  string // As number or plural, "" for none.
+	Style string // As integer or short, "" for none.
+}
+
+// String returns a in ICU syntax,
+// with ... for the options of a plural, selectordinal or select.
+func (a Arg) String() string {
+	var b strings.Builder
+	b.WriteByte('{')
+	b.WriteString(a.Name)
+	for _, s := range []string{a.Type, a.Style} {
+		if s != "" {
+			b.WriteString(", ")
+			b.WriteString(s)
+		}
+	}
+	switch a.Type {
+	case "plural", "selectordinal", "select":
+		b.WriteString(", ...")
+	}
+	b.WriteByte('}')
+	return b.String()
+}
+
+// Args returns the distinct arguments of the ICU message raw with tokens,
+// in order of first use.
+func Args(raw string, tokens []icumsg.Token) (args []Arg) {
+	for i, t := range tokens {
+		var a Arg
+		switch t.Type {
+		case icumsg.TokenTypeSimpleArg:
+			if i+2 < len(tokens) && isArgType(tokens[i+2].Type) {
+				a.Type = tokens[i+2].String(raw, tokens)
+				if i+3 < len(tokens) && isArgStyle(tokens[i+3].Type) {
+					a.Style = tokens[i+3].String(raw, tokens)
+				}
+			}
+		case icumsg.TokenTypePlural:
+			a.Type = "plural"
+		case icumsg.TokenTypeSelectOrdinal:
+			a.Type = "selectordinal"
+		case icumsg.TokenTypeSelect:
+			a.Type = "select"
+		default:
+			continue
+		}
+		a.Name = tokens[i+1].String(raw, tokens) // The name follows the argument.
+		if !slices.Contains(args, a) {
+			args = append(args, a)
+		}
+	}
+	return args
+}
+
+func isArgType(t icumsg.TokenType) bool {
+	return t >= icumsg.TokenTypeArgTypeNumber && t <= icumsg.TokenTypeArgTypeDuration
+}
+
+func isArgStyle(t icumsg.TokenType) bool {
+	return t >= icumsg.TokenTypeArgStyleShort && t <= icumsg.TokenTypeArgStyleSkeleton
 }
 
 // AnalysisReport describes each problem that Analyze returns in English.

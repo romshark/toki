@@ -31,7 +31,7 @@ func TestVersion(t *testing.T) {
 	var stderr, stdout bytes.Buffer
 
 	res, exitCode := cli.Run(
-		[]string{"toki", "version"}, osEnv(), english, &stderr, &stdout, TimeNow,
+		[]string{"toki", "version"}, osEnv(), english, nil, &stderr, &stdout, TimeNow,
 	)
 	require.Equal(t, 0, exitCode)
 	require.Zero(t, res)
@@ -46,7 +46,8 @@ func TestVersionFull(t *testing.T) {
 	var stderr, stdout bytes.Buffer
 
 	res, exitCode := cli.Run(
-		[]string{"toki", "version", "-full"}, osEnv(), english, &stderr, &stdout, TimeNow,
+		[]string{"toki", "version", "-full"}, osEnv(), english, nil,
+		&stderr, &stdout, TimeNow,
 	)
 	require.Equal(t, 0, exitCode)
 	require.Zero(t, res)
@@ -61,7 +62,7 @@ func TestVersionFlag(t *testing.T) {
 		t.Run(arg, func(t *testing.T) {
 			var stderr, stdout bytes.Buffer
 			res, exitCode := cli.Run(
-				[]string{"toki", arg}, osEnv(), english, &stderr, &stdout, TimeNow,
+				[]string{"toki", arg}, osEnv(), english, nil, &stderr, &stdout, TimeNow,
 			)
 			require.Equal(t, 0, exitCode)
 			require.Zero(t, res)
@@ -71,11 +72,13 @@ func TestVersionFlag(t *testing.T) {
 }
 
 func TestHelp(t *testing.T) {
-	commands := []string{"generate", "lint", "edit", "repair", "version", "help"}
+	commands := []string{
+		"generate", "lint", "list", "apply", "edit", "repair", "version", "help",
+	}
 
 	t.Run("no command", func(t *testing.T) {
 		var stderr, stdout bytes.Buffer
-		res, exitCode := cli.Run([]string{"toki"}, osEnv(), english,
+		res, exitCode := cli.Run([]string{"toki"}, osEnv(), english, nil,
 			&stderr, &stdout, TimeNow)
 		require.Equal(t, 2, exitCode)
 		require.Zero(t, res)
@@ -89,7 +92,7 @@ func TestHelp(t *testing.T) {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			var stderr, stdout bytes.Buffer
 			res, exitCode := cli.Run(append([]string{"toki"}, args...),
-				osEnv(), english, &stderr, &stdout, TimeNow)
+				osEnv(), english, nil, &stderr, &stdout, TimeNow)
 			require.Equal(t, 0, exitCode)
 			require.Zero(t, res)
 			require.Empty(t, stderr.String())
@@ -107,7 +110,7 @@ func TestHelp(t *testing.T) {
 			t.Run(strings.Join(args, " "), func(t *testing.T) {
 				var stderr, stdout bytes.Buffer
 				res, exitCode := cli.Run(append([]string{"toki"}, args...),
-					osEnv(), english, &stderr, &stdout, TimeNow)
+					osEnv(), english, nil, &stderr, &stdout, TimeNow)
 				require.Equal(t, 0, exitCode)
 				require.Zero(t, res)
 				require.Empty(t, stderr.String())
@@ -140,7 +143,7 @@ func TestHelpLanguage(t *testing.T) {
 	var stderr, stdout bytes.Buffer
 	res, exitCode := cli.Run(
 		[]string{"toki", "help", "generate"}, osEnv(),
-		uilang.Reader(locale.MustParse("de")), &stderr, &stdout, TimeNow,
+		uilang.Reader(locale.MustParse("de")), nil, &stderr, &stdout, TimeNow,
 	)
 	require.NoError(t, res.Err)
 	require.Zero(t, exitCode)
@@ -161,13 +164,15 @@ func TestCLIArgsErr(t *testing.T) {
 		{[]string{"lint", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"edit", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"repair", "-unknown"}, cli.ErrInvalidCLIArgs},
+		{[]string{"apply", "-unknown"}, cli.ErrInvalidCLIArgs},
+		{[]string{"apply", "a.json", "b.json"}, cli.ErrInvalidCLIArgs},
 		{[]string{"version", "-unknown"}, cli.ErrInvalidCLIArgs},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
 			var stderr, stdout bytes.Buffer
 			res, exitCode := cli.Run(append([]string{"toki"}, tt.args...),
-				osEnv(), english, &stderr, &stdout, TimeNow)
+				osEnv(), english, nil, &stderr, &stdout, TimeNow)
 			require.Equal(t, 2, exitCode)
 			require.ErrorIs(t, res.Err, tt.expectErr)
 			require.Empty(t, stderr.String())
@@ -249,7 +254,7 @@ func TestGenerateAndRun(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -339,7 +344,7 @@ func TestGenerateAndRunFallback(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -347,7 +352,7 @@ func TestGenerateAndRunFallback(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -394,7 +399,7 @@ func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -402,7 +407,7 @@ func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -572,7 +577,7 @@ func TestGenerateAndRunSelectOnName(t *testing.T) {
 				runInDir(t, dir, func() {
 					result, exitCode := cli.Run(
 						append([]string{"toki", "generate"}, args...),
-						osEnv(), english, io.Discard, io.Discard, TimeNow)
+						osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
 					require.NoError(t, result.Err)
 					require.Zero(t, exitCode)
 				})
@@ -617,7 +622,7 @@ func TestGenerateAndRunApostrophes(t *testing.T) {
 	generate := func() {
 		runInDir(t, dir, func() {
 			args := []string{"toki", "generate", "-l=en"}
-			result, exitCode := cli.Run(args, osEnv(), english,
+			result, exitCode := cli.Run(args, osEnv(), english, nil,
 				io.Discard, io.Discard, TimeNow)
 			require.NoError(t, result.Err)
 			require.Zero(t, exitCode)
@@ -816,7 +821,7 @@ func TestGenerateAndRunNumberLocale(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -862,7 +867,7 @@ func TestApplyChangesAndBuild(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -926,7 +931,7 @@ func TestGenerateCrossCompile(t *testing.T) {
 	generate := func() {
 		runInDir(t, dir, func() {
 			args := []string{"toki", "generate", "-l=en"}
-			result, exitCode := cli.Run(args, osEnv(), english,
+			result, exitCode := cli.Run(args, osEnv(), english, nil,
 				io.Discard, io.Discard, TimeNow)
 			require.NoError(t, result.Err)
 			require.Zero(t, exitCode)
@@ -1289,7 +1294,7 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 		runInDir(t, dir, func() {
 			res, _ := cli.Run(
 				append([]string{"toki", "generate"}, args...),
-				osEnv(), english, io.Discard, io.Discard, TimeNow,
+				osEnv(), english, nil, io.Discard, io.Discard, TimeNow,
 			)
 			err = res.Err
 		})
@@ -1353,7 +1358,7 @@ func TestGenerateDescriptions(t *testing.T) {
 		t.Helper()
 		runInDir(t, dir, func() {
 			r, exitCode := cli.Run(append([]string{"toki", "generate"}, args...),
-				osEnv(), english, io.Discard, io.Discard, TimeNow)
+				osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
 			require.NoError(t, r.Err)
 			require.Zero(t, exitCode)
 		})
@@ -1453,7 +1458,7 @@ func TestGenerateModPath(t *testing.T) {
 		var exitCode int
 		result, exitCode = cli.Run(
 			[]string{"toki", "generate", "-l=en", "-m=" + dir},
-			osEnv(), english, io.Discard, io.Discard, TimeNow,
+			osEnv(), english, nil, io.Discard, io.Discard, TimeNow,
 		)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -1487,7 +1492,7 @@ func TestGenerateJSONPackageError(t *testing.T) {
 		var exitCode int
 		result, exitCode = cli.Run(
 			[]string{"toki", "generate", "-l=en", "-json"},
-			osEnv(), english, io.Discard, io.Discard, TimeNow,
+			osEnv(), english, nil, io.Discard, io.Discard, TimeNow,
 		)
 		require.NotZero(t, exitCode)
 	})
@@ -1515,7 +1520,7 @@ func TestGenerateDomainFileNotOverwritten(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -1547,7 +1552,7 @@ func TestGenerateAISkills(t *testing.T) {
 			for _, c := range commands {
 				args := append([]string{"toki"}, c...)
 				args = append(args, "-m="+dir)
-				result, exitCode := cli.Run(args, osEnv(), english,
+				result, exitCode := cli.Run(args, osEnv(), english, nil,
 					io.Discard, io.Discard, TimeNow)
 				require.NoError(t, result.Err)
 				require.Zero(t, exitCode)
@@ -1614,7 +1619,7 @@ func TestGenerateSameTextDifferentDomains(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -1651,7 +1656,7 @@ func TestGenerateSimilarlyNamedPackage(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -1681,7 +1686,7 @@ func TestGenerateImportsBundle(t *testing.T) {
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english,
+		result, exitCode := cli.Run(args, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -2220,7 +2225,8 @@ func BenchmarkOKGenerate(b *testing.B) {
 
 	args := []string{"toki", "generate", "-l=en", "-q"}
 	for b.Loop() {
-		res, exitCode := cli.Run(args, osEnv(), english, os.Stderr, os.Stdout, TimeNow)
+		res, exitCode := cli.Run(args, osEnv(), english, nil,
+			os.Stderr, os.Stdout, TimeNow)
 		if res.Err != nil {
 			b.Fatalf("unexpected error: %v", res.Err)
 		}
@@ -2268,7 +2274,7 @@ func initBundle(
 		var exitCode int
 		result, exitCode = cli.Run([]string{
 			"toki", "generate", "-l", locale.String(), "-b", bundlePkg,
-		}, osEnv(), english, stderr, stdout, TimeNow)
+		}, osEnv(), english, nil, stderr, stdout, TimeNow)
 		require.Zero(tb, exitCode)
 	})
 	return result
@@ -2346,13 +2352,13 @@ func (s Setup) generate(
 	runInDir(tb, dir, func() {
 		a := append([]string{"toki", "generate"}, args...)
 		generateResult.Result, generateResult.ExitCode = cli.Run(
-			a, osEnv(), english, stderr, stdout, now,
+			a, osEnv(), english, nil, stderr, stdout, now,
 		)
 
 		ss := snapshotFiles(tb, dir)
 		a = append([]string{"toki", "lint"}, args...)
 		lintResult.Result, lintResult.ExitCode = cli.Run(
-			a, osEnv(), english, stderr, stdout, now,
+			a, osEnv(), english, nil, stderr, stdout, now,
 		)
 		ss.RequireUnchanged(tb, dir)
 	})

@@ -3,10 +3,12 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/config"
+	"github.com/romshark/toki/internal/icu"
 )
 
 // UnknownCommandError is the error of a command that toki doesn't have.
@@ -101,6 +103,102 @@ func (e *FlagValueError) Error() string {
 
 func (e *FlagValueError) Unwrap() error { return e.Err }
 
+// UnexpectedArgError is the error of a command line argument the command doesn't take.
+type UnexpectedArgError struct{ Arg string }
+
+func (e *UnexpectedArgError) Error() string {
+	return fmt.Sprintf("unexpected argument %q", e.Arg)
+}
+
+// ErrNoMessages is the error of an input of toki apply without messages,
+// as one with another key.
+var ErrNoMessages = errors.New(`the input has no "messages"`)
+
+// Why toki apply rejects a message, besides [NoCatalogError]
+// and the error types that follow.
+var (
+	ErrEmptyMessage      = errors.New("empty message")
+	ErrDuplicateMessage  = errors.New("message given more than once")
+	ErrDeterminedMessage = errors.New(
+		"the TIK fully determines this message, change the TIK in the source code")
+)
+
+// NoMessageError is the error of an ID that no TIK of the module has.
+type NoMessageError struct{ ID string }
+
+func (e *NoMessageError) Error() string { return fmt.Sprintf("no message %q", e.ID) }
+
+// ICUSyntaxError is the error of a message that [icumsg.Tokenizer] rejects.
+type ICUSyntaxError struct {
+	Index int // Byte offset in the message, from [icumsg.Tokenizer.Pos].
+	Err   error
+}
+
+func (e *ICUSyntaxError) Error() string {
+	return fmt.Sprintf("invalid ICU message at index %d: %v", e.Index, e.Err)
+}
+
+func (e *ICUSyntaxError) Unwrap() error { return e.Err }
+
+// UnknownArgError is the error of a translation with an argument that its source
+// message lacks, or has with another type or style.
+type UnknownArgError struct {
+	Arg  string   // As {var5}.
+	Args []string // Those a translation may use.
+}
+
+func (e *UnknownArgError) Error() string {
+	if len(e.Args) == 0 {
+		return fmt.Sprintf("unknown argument %s, the message takes none", e.Arg)
+	}
+	return fmt.Sprintf("unknown argument %s, use %s", e.Arg, strings.Join(e.Args, ", "))
+}
+
+// MissingArgError is the error of a translation that leaves out
+// an argument of its source message.
+type MissingArgError struct{ Arg string } // As {var0}.
+
+func (e *MissingArgError) Error() string {
+	return fmt.Sprintf("missing argument %s", e.Arg)
+}
+
+// OptionError is the error of a plural or select argument that lacks options
+// its locale needs, or has one it mustn't.
+type OptionError struct{ icu.Problem }
+
+func (e *OptionError) Error() string {
+	switch {
+	case e.Invalid != "":
+		return fmt.Sprintf("argument %s: invalid option %q", e.Arg, e.Invalid)
+	case len(e.Missing) == 1:
+		return fmt.Sprintf("argument %s: missing option %q", e.Arg, e.Missing[0])
+	}
+	return fmt.Sprintf("argument %s: missing options %s", e.Arg, quoteList(e.Missing))
+}
+
+// quoteList quotes items and joins them with commas: "few", "many".
+func quoteList(items []string) string {
+	var b strings.Builder
+	for i, item := range items {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(strconv.Quote(item))
+	}
+	return b.String()
+}
+
+// RejectedError is the error of toki apply when it rejects messages.
+// It still writes the others.
+type RejectedError struct{ Rejected int }
+
+func (e *RejectedError) Error() string {
+	if e.Rejected == 1 {
+		return "rejected 1 message"
+	}
+	return fmt.Sprintf("rejected %d messages", e.Rejected)
+}
+
 // errorText describes err in the language of tr. It translates the errors
 // of the command line, and leaves the details that the errors of other
 // layers add in English.
@@ -116,7 +214,19 @@ func errorText(tr toki.Reader, err error) string {
 		flagValue      *FlagValueError
 		outsideModule  *OutsideModuleError
 		flagConflict   *FlagConflictError
+		unexpectedArg  *UnexpectedArgError
+		noMessage      *NoMessageError
+		icuSyntax      *ICUSyntaxError
+		unknownArg     *UnknownArgError
+		missingArg     *MissingArgError
+		option         *OptionError
+		rejected       *RejectedError
 	)
+	if detail, ok := wrapped(err, ErrReadingMessages); ok {
+		// Error of toki apply. The placeholder is the reason,
+		// as a JSON syntax error, which may be in English.
+		return tr.String("reading the messages: {text}", errorText(tr, detail))
+	}
 	if detail, ok := wrapped(err, ErrInvalidCLIArgs); ok {
 		// The placeholder is the error of the arguments, in English unless
 		// it's one of the errors this domain translates.
@@ -203,8 +313,74 @@ func errorText(tr toki.Reader, err error) string {
 		return tr.String("this build of toki was compiled without cgo; " +
 			"the native desktop app is unavailable — " +
 			"run `toki edit -server <addr>` instead")
+	case errors.As(err, &unexpectedArg):
+		// The placeholder is a command line argument that the command doesn't take.
+		return tr.String("unexpected argument \"{text}\"", unexpectedArg.Arg)
+	case errors.Is(err, ErrNoMessages):
+		// Error of toki apply. Keep "messages", a key of its JSON input.
+		return tr.String("the input has no \"messages\"")
+	case errors.Is(err, ErrEmptyMessage):
+		// Why toki apply rejects a message.
+		return tr.String("empty message")
+	case errors.Is(err, ErrDuplicateMessage):
+		// Why toki apply rejects a message: the input has it twice.
+		return tr.String("message given more than once")
+	case errors.Is(err, ErrDeterminedMessage):
+		// Why toki apply rejects a change to a message of the default locale,
+		// as one of a TIK without plurals.
+		return tr.String("the TIK fully determines this message, " +
+			"change the TIK in the source code")
+	case errors.As(err, &noMessage):
+		// Why toki apply rejects a message.
+		// The placeholder is its ID, as msgbe2fefc496f64dfb.
+		return tr.String("no message \"{text}\"", noMessage.ID)
+	case errors.As(err, &icuSyntax):
+		// Why toki apply rejects a message. The placeholders are a byte offset
+		// and the error in English, as "unexpected token".
+		return tr.String("invalid ICU message at index {integer}: {text}",
+			icuSyntax.Index, icuSyntax.Err.Error())
+	case errors.As(err, &unknownArg):
+		if len(unknownArg.Args) == 0 {
+			// Why toki apply rejects a translation. The placeholder is an argument
+			// that the source message lacks, as {var5}.
+			return tr.String("unknown argument {text}, the message takes none",
+				unknownArg.Arg)
+		}
+		// Why toki apply rejects a translation. The placeholders are an argument that
+		// the source message lacks, as {var5}, and those to use, as {var0}, {var1}.
+		return tr.String("unknown argument {text}, use {text}",
+			unknownArg.Arg, strings.Join(unknownArg.Args, ", "))
+	case errors.As(err, &missingArg):
+		// Why toki apply rejects a translation.
+		// The placeholder is the argument it leaves out, as {var0}.
+		return tr.String("missing argument {text}", missingArg.Arg)
+	case errors.As(err, &option):
+		return optionErrorText(tr, option)
+	case errors.As(err, &rejected):
+		// Error of toki apply. It wrote the other messages.
+		return tr.String("rejected {# messages}", rejected.Rejected)
 	}
 	return err.Error()
+}
+
+// optionErrorText describes err in the language of tr.
+func optionErrorText(tr toki.Reader, err *OptionError) string {
+	switch {
+	case err.Invalid != "":
+		// Why toki apply rejects a translation. The placeholders are an argument,
+		// as var0_gender, and the option in quotes, as "neutral".
+		return tr.String("argument {text}: invalid option {text}",
+			err.Arg, strconv.Quote(err.Invalid))
+	case len(err.Missing) == 1:
+		// Why toki apply rejects a translation. The placeholders are an argument,
+		// as var0, and the option its language needs in quotes, as "one".
+		return tr.String("argument {text}: missing option {text}",
+			err.Arg, strconv.Quote(err.Missing[0]))
+	}
+	// Why toki apply rejects a translation. The placeholders are an argument,
+	// as var0, and the options its language needs in quotes, as "few", "many".
+	return tr.String("argument {text}: missing options {text}",
+		err.Arg, quoteList(err.Missing))
 }
 
 // wrapped returns the error that err, an error from

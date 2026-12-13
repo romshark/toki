@@ -9,6 +9,7 @@ toki <command> [flags]
 | [`generate`](#generate-and-lint) | Extracts texts from the source code and generates the localization bundle. |
 | [`lint`](#generate-and-lint) | Checks the source code and the catalogs without writing any files. |
 | [`list`](#list) | Lists the messages of the catalogs, by default those to translate. |
+| [`apply`](#apply) | Checks translations and writes them into the catalogs. |
 | [`edit`](#edit) | Opens the translation editor. |
 | [`repair`](#repair) | Rewrites native-locale messages that disagree with their TIK. |
 | [`version`](#version) | Prints version information. |
@@ -72,8 +73,6 @@ A blank message shows its source message. When `-offset` or `-limit` leave out m
 ```sh
 toki list -status complete,incomplete -match '(?i)copied'
 ```
-
-In a terminal the output is colored, unless [`NO_COLOR`](https://no-color.org) is set or `TERM` is `dumb`. [`FORCE_COLOR`](https://force-color.org) colors it anywhere, as in CI logs.
 
 ### Format
 
@@ -213,6 +212,64 @@ toki list -json=id,source -locale ru -limit 2
 
 `toki list` always succeeds. To fail a CI job on missing translations, use `toki lint -require-complete`.
 
+## apply
+
+`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads the JSON of [`toki list -json`](#json) with a translation in each `message`, from the file it names or else from stdin, and ignores the other fields. Run it in the root of the module, after `toki generate`.
+
+```sh
+toki apply <<'EOF'
+{"messages": [
+  {"locale": "de", "id": "msgbe2fefc496f64dfb",
+   "message": "{var0, plural, one {# Datei kopiert} other {# Dateien kopiert}}"},
+  {"locale": "de", "id": "msg3a78acaba52ae449", "message": "Gespeichert"}
+]}
+EOF
+```
+
+| Flag | What it does |
+| --- | --- |
+| `-json` | Prints the result as JSON. |
+| `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
+
+It rejects a message that:
+
+- has a locale without a catalog, an unknown ID, no text, or a second entry in the input,
+- changes a message of the default locale that its TIK fully determines,
+- isn't valid ICU,
+- adds or leaves out an argument of the source message, or changes its type or style. A `{varN}` from `{name}` may add `{varN_gender, select, ...}`,
+- lacks plural or select options that its language needs, or has options it doesn't.
+
+It writes the other messages and lists the rejected ones:
+
+```
+REJECTED de msg90bf6c6032c4f138
+  "Hallo {name}!"
+  unknown argument {name}, use {var0}, {var0_gender, select, ...}
+  missing argument {var0}
+applied 1 message
+```
+
+`-json` prints the same as JSON, with the reasons in English:
+
+```json
+{
+  "applied": 1,
+  "rejected": [
+    {
+      "locale": "de",
+      "id": "msg90bf6c6032c4f138",
+      "message": "Hallo {name}!",
+      "errors": [
+        "unknown argument {name}, use {var0}, {var0_gender, select, ...}",
+        "missing argument {var0}"
+      ]
+    }
+  ]
+}
+```
+
+`toki apply` fails when it rejects a message. With an out-of-date bundle, it writes nothing.
+
 ## edit
 
 `toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog, validates ICU messages while you type, writes the edits to the catalogs and regenerates the bundle. Run it in the root of the module, after `toki generate` created the bundle.
@@ -255,6 +312,10 @@ LANG=de_DE.UTF-8 toki help
 ```
 
 The editor that `toki edit` opens shows the language you pick in its settings. Until you pick one, the desktop app follows the terminal, and `-server` follows the language the browser prefers.
+
+## Color
+
+In a terminal Toki colors its output, unless [`NO_COLOR`](https://no-color.org) is set or `TERM` is `dumb`. [`FORCE_COLOR`](https://force-color.org) colors it anywhere, as in CI logs. `-json` output isn't colored.
 
 ## Exit codes
 

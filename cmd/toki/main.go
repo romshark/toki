@@ -38,7 +38,7 @@ func main() {
 	env := os.Environ()
 	// Speak the language of the terminal.
 	tr := uilang.Reader(uilang.FromEnv(env)...)
-	r, exitCode := cli.Run(os.Args, env, tr, os.Stderr, os.Stdout, time.Now())
+	r, exitCode := cli.Run(os.Args, env, tr, os.Stdin, os.Stderr, os.Stdout, time.Now())
 	r.Print(tr, os.Stdout)
 	os.Exit(exitCode)
 }

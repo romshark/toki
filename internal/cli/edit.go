@@ -41,7 +41,7 @@ func (e *Edit) Run(
 		return err
 	}
 
-	log.SetWriter(stderr, false)
+	log.SetWriter(stderr, env, false)
 
 	dir, err := filepath.Abs(".")
 	if err != nil {

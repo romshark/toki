@@ -13,15 +13,7 @@ description: >-
 
 Each locale has a catalog in `internal/tokibundle/`, named after the locale in lowercase with `_` in place of `-`, as `catalog_pt_br.arb` for `pt-BR`. `catalog_en.arb` holds the messages of the default locale `en`, which Toki writes from the TIKs in the source code.
 
-A catalog is a JSON file in the ARB format. It holds each message as an ICU message under its ID, and the metadata of the message under `@` and the ID:
-
-```json
-"msgbe2fefc496f64dfb": "{var0, plural, one {# Datei kopiert} other {# Dateien kopiert}}",
-"@msgbe2fefc496f64dfb": {
-	"description": "Status line after a copy finishes.",
-	...
-}
-```
+A catalog is a JSON file in the ARB format. It holds each message as an ICU message under its ID, and the metadata of the message under `@` and the ID. Read the catalogs with `toki list` and write translations with `toki apply`, not by hand.
 
 ## Run toki
 
@@ -61,7 +53,7 @@ toki list -b internal/tokibundle -json -locale de -limit 20
 }
 ```
 
-- `total` counts the messages to do, of which `-limit` lists the first. After translating them and running `toki generate -b internal/tokibundle`, run the same `toki list` again rather than `-offset`: translated messages leave the list. `-locale` and `-domain` narrow it, as `-locale de,fr`.
+- `total` counts the messages to do, of which `-limit` lists the first. After applying their translations, run the same `toki list` again rather than `-offset`: translated messages leave the list. `-locale` and `-domain` narrow it, as `-locale de,fr`.
 - `status` is `blank` or `incomplete`. An incomplete message has its value in `message` and the options it lacks in `missing`.
 - `source` is the message in `en`, `description` the comments above the calls and `context` the context of the TIK.
 - `positions` are the calls with the TIK in the source code.
@@ -74,12 +66,23 @@ To add a language, run `toki generate -b internal/tokibundle -t <locale>` with a
 
 1. Read the `source` and the `description` of the message. When they leave doubt, read the code at its `positions` to see where the text appears.
 2. Read the description of its domain in `domains`. It gives the tone and terms of its texts.
-3. Write the translation as the value of the message with its `id` in the catalog of its `locale`. Change nothing else: not the ID, not the `@` metadata, not `@@locale`.
+3. Set the translation as `message` in the JSON of `toki list` and pass the JSON to `toki apply` on stdin or as a file. It reads only `locale`, `id` and `message`. Pass the translations of all locales in one call:
+
+```sh
+toki apply -b internal/tokibundle <<'EOF'
+{"messages": [
+  {"locale": "de", "id": "msgbe2fefc496f64dfb", "message": "{var0, plural, one {# Datei kopiert} other {# Dateien kopiert}}"},
+  {"locale": "fr", "id": "msgbe2fefc496f64dfb", "message": "{var0, plural, one {# fichier copié} many {# de fichiers copiés} other {# fichiers copiés}}"}
+]}
+EOF
+```
+
+`toki apply` writes the messages that pass its checks into the catalogs and regenerates the bundle. It fails with the rejected ones and the reasons: fix them and pass only them again. With `-json`, they are in `rejected`, each with its `errors`.
 
 Keep the ICU arguments of the source message:
 
-- Keep every argument, as `{var0}`, `{var1, number}` and `{var2, date, short}`, with its name and style. Move it to where the language puts it. The bundle formats numbers, dates, times and currencies for the locale of the catalog.
-- Give every `{varN, plural, ...}` the options that the language of the catalog has: `one` and `other` in English and German, `one`, `few`, `many` and `other` in Russian, Ukrainian and Polish, only `other` in Japanese, Chinese and Korean. `#` renders the number. `toki generate` rejects options the language doesn't have, and `toki list` lists the missing ones. `=0 {...}` matches exactly 0, in any language.
+- Keep every argument, as `{var0}`, `{var1, number}` and `{var2, date, short}`, with its name and style. Move it to where the language puts it. The bundle formats numbers, dates, times and currencies for the locale of the catalog. `toki apply` rejects a translation that leaves out an argument or adds one.
+- Give every `{varN, plural, ...}` the options that the language of the catalog has: `one` and `other` in English and German, `one`, `few`, `many` and `other` in Russian, Ukrainian and Polish, only `other` in Japanese, Chinese and Korean. `#` renders the number. `toki apply` rejects missing options and options the language doesn't have. `=0 {...}` matches exactly 0, in any language.
 - `{varN, selectordinal, ...}` works the same with the ordinal options. English needs `one {#st} two {#nd} few {#rd} other {#th}`.
 - A `{varN}` that comes from `{name}` carries the gender of the person it names. Where the language changes words with it, select on `varN_gender` with the options `male`, `female` and `other`, all 3 required, as Russian `{var0_gender, select, male {Уважаемый {var0}} female {Уважаемая {var0}} other {Здравствуйте, {var0}}}`. `other` covers a neutral gender and a person whose gender the code doesn't give.
 - Write an apostrophe as `''`. Write `'{'` and `'}'` for braces, and `'#'` for `#` inside a plural option.
@@ -89,14 +92,14 @@ Write what a native speaker would write. Match the tone, the terms and the form 
 
 ## Complete the default locale
 
-A message in `catalog_en.arb` may need plural options that its TIK can't express, as English `one` for `{# files}`. `toki list -b internal/tokibundle -locale en` lists such messages. Complete them:
+A message in `catalog_en.arb` may need plural options that its TIK can't express, as English `one` for `{# files}`. `toki list -b internal/tokibundle -locale en` lists such messages. Complete them with `toki apply`:
 
 ```json
-"msgd1c9be5db1bc2f12": "{var0, plural, one {# file} other {# files}} copied.",
+{"locale": "en", "id": "msgd1c9be5db1bc2f12", "message": "{var0, plural, one {# file} other {# files}} copied."}
 ```
 
-Add only the missing options to such a message and keep the rest as Toki wrote it. A message that its TIK fully determines can't change in the catalog: `toki generate` fails on it with "bundle contains corrupt native-locale messages". Change its TIK in the source code instead.
+Add only the missing options to such a message and keep the rest as Toki wrote it. `toki apply` rejects a change to a message that its TIK fully determines. Change its TIK in the source code instead.
 
 ## Check the translations
 
-Run `toki generate -b internal/tokibundle` after editing the catalogs. It checks every message, formats the catalogs and compiles them into the bundle. `toki lint -b internal/tokibundle -require-complete` then fails while a catalog is incomplete. People can review translations in the editor that `toki edit -b internal/tokibundle` opens.
+`toki lint -b internal/tokibundle -require-complete` fails while a catalog is incomplete. People can review translations in the editor that `toki edit -b internal/tokibundle` opens.

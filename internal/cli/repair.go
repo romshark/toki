@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"path/filepath"
 
 	"github.com/cespare/xxhash/v2"
@@ -13,7 +12,6 @@ import (
 	"github.com/romshark/tik/tik-go"
 
 	"github.com/romshark/toki"
-	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/bundlerepair"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/config"
@@ -40,7 +38,7 @@ func (e *Repair) Run(
 		return err
 	}
 
-	log.SetWriter(stderr, false)
+	log.SetWriter(stderr, env, false)
 
 	modDir, err := filepath.Abs(".")
 	if err != nil {
@@ -97,26 +95,14 @@ func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 		return 0, nil
 	}
 
-	// Write the repaired native ARB.
 	for c := range scan.Catalogs.SeqRead() {
-		if c.ARB.Locale != scan.DefaultLocale {
-			continue
+		if c.ARB.Locale == scan.DefaultLocale {
+			err := saveCatalogs(absBundlePkg, scan, []*codeparse.Catalog{c})
+			if err != nil {
+				return 0, err
+			}
+			break
 		}
-		f, err := os.OpenFile(c.ARBFilePath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
-		if err != nil {
-			return 0, fmt.Errorf("writing ARB: %w", err)
-		}
-		err = arb.Encode(f, c.ARB, "\t")
-		_ = f.Close()
-		if err != nil {
-			return 0, fmt.Errorf("encoding ARB: %w", err)
-		}
-		break
-	}
-
-	// Regenerate Go code from the repaired scan so the bundle stays in sync.
-	if err := GenerateBundle(absBundlePkg, scan); err != nil {
-		return 0, fmt.Errorf("generating Go bundle: %w", err)
 	}
 	return len(repaired), nil
 }

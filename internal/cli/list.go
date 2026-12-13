@@ -15,12 +15,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/cespare/xxhash/v2"
 	"github.com/fatih/color"
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/cldr/plural"
 	"github.com/romshark/icumsg"
-	"github.com/romshark/tik/tik-go"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/arb"
@@ -28,6 +26,7 @@ import (
 	"github.com/romshark/toki/internal/config"
 	"github.com/romshark/toki/internal/icu"
 	"github.com/romshark/toki/internal/log"
+	"github.com/romshark/toki/internal/termcolor"
 )
 
 // List implements the command `toki list`.
@@ -364,7 +363,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	}
 
 	result := Result{JSON: jsonOut.enabled}
-	log.SetWriter(stderr, jsonOut.enabled)
+	log.SetWriter(stderr, env, jsonOut.enabled)
 	tr = logReader(tr, jsonOut.enabled)
 
 	modDir, err := filepath.Abs(".")
@@ -402,20 +401,12 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	}
 	byDomain := summaryBy != nil
 
-	parser := codeparse.NewParser(xxhash.New(),
-		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
-	scan, err := parser.Parse(env, modDir, ".", *bundlePkg, false)
+	scan, native, err := scanBundle(tr, env, modDir, *bundlePkg)
 	if err != nil {
-		result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
+		result.Err = err
 		return result
 	}
-	if scan.SourceErrors.Len() > 0 {
-		logSourceErrors(tr, scan)
-		result.Err = ErrSourceErrors
-		return result
-	}
-
-	list, err := newMessageList(scan, opts, modDir)
+	list, err := newMessageList(scan, native, opts, modDir)
 	if err != nil {
 		result.Err = err
 		return result
@@ -426,7 +417,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		return result
 	case summary.enabled:
 		printSummary(tr, stdout, newCatalogSummary(scan, opts, list, byDomain),
-			byDomain, colorful(env, stdout))
+			byDomain, termcolor.Enabled(env, stdout))
 		return result
 	case jsonOut.enabled:
 		if jsonFields != nil {
@@ -436,11 +427,12 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		return result
 	case format != nil:
 		// Programs read the messages from stdout, people the footer on stderr.
-		printFormat(stdout, list, format, colorful(env, stdout))
-		_, _ = io.WriteString(stderr, listFooter(tr, list, opts, colorful(env, stderr)))
+		printFormat(stdout, list, format, termcolor.Enabled(env, stdout))
+		footer := listFooter(tr, list, opts, termcolor.Enabled(env, stderr))
+		_, _ = io.WriteString(stderr, footer)
 		return result
 	}
-	printList(tr, stdout, list, opts, colorful(env, stdout))
+	printList(tr, stdout, list, opts, termcolor.Enabled(env, stdout))
 	return result
 }
 
@@ -627,15 +619,10 @@ func (opts listOptions) selects(m listMessage) bool {
 }
 
 // newMessageList lists the messages of scan that opts selects, in its order,
-// with positions relative to modDir. It fails if the catalogs are out of date.
+// with positions relative to modDir. native is the catalog of the default locale.
 func newMessageList(
-	scan *codeparse.Scan, opts listOptions, modDir string,
+	scan *codeparse.Scan, native *codeparse.Catalog, opts listOptions, modDir string,
 ) (messageList, error) {
-	native, err := checkListBundle(scan)
-	if err != nil {
-		return messageList{}, err
-	}
-
 	catalogs := slices.Collect(scan.Catalogs.SeqRead())
 	for _, loc := range opts.locales {
 		if !slices.ContainsFunc(catalogs, func(c *codeparse.Catalog) bool {
@@ -745,36 +732,6 @@ func comparePositions(a, b token.Position) int {
 		cmp.Compare(a.Line, b.Line), cmp.Compare(a.Column, b.Column))
 }
 
-// checkListBundle returns the catalog of the default locale of scan.
-// It fails without a bundle, with a corrupt one, or when a catalog
-// lacks a TIK of the source code.
-func checkListBundle(scan *codeparse.Scan) (native *codeparse.Catalog, err error) {
-	if scan.DefaultLocale == locale.Root {
-		return nil, ErrGenerateBundleFirst
-	}
-	var corrupt int64
-	for c := range scan.Catalogs.SeqRead() {
-		corrupt += c.MessagesCorrupt.Load()
-		if c.ARB.Locale == scan.DefaultLocale {
-			native = c
-		}
-	}
-	if corrupt > 0 {
-		return nil, &BundleCorruptError{Corrupt: corrupt}
-	}
-	if native == nil || native.MessagesMissing.Load() > 0 {
-		return nil, ErrBundleOutdated
-	}
-	for id := range scan.TextIndexByID.SeqRead() {
-		for c := range scan.Catalogs.SeqRead() {
-			if _, ok := c.ARB.Messages[id]; !ok {
-				return nil, ErrBundleOutdated
-			}
-		}
-	}
-	return native, nil
-}
-
 // pluralOptions returns the cardinal plural options of loc if tokens have
 // a plural argument, and the ordinal ones if they have a selectordinal one.
 func pluralOptions(loc locale.Tag, tokens []icumsg.Token) (cardinal, ordinal []string) {
@@ -832,13 +789,13 @@ func printList(
 	tr toki.Reader, w io.Writer, list messageList, opts listOptions, colored bool,
 ) {
 	var (
-		position   = newColor(colored, colorPosition)
-		loc        = newColor(colored, colorLocale)
-		id         = newColor(colored, colorID)
-		blank      = newColor(colored, statusColor(statusBlank))
-		incomplete = newColor(colored, statusColor(statusIncomplete))
-		complete   = newColor(colored, statusColor(statusComplete))
-		option     = newColor(colored, colorOption)
+		position   = termcolor.New(colored, colorPosition)
+		loc        = termcolor.New(colored, colorLocale)
+		id         = termcolor.New(colored, colorID)
+		blank      = termcolor.New(colored, statusColor(statusBlank))
+		incomplete = termcolor.New(colored, statusColor(statusIncomplete))
+		complete   = termcolor.New(colored, statusColor(statusComplete))
+		option     = termcolor.New(colored, colorOption)
 	)
 	var b strings.Builder
 	for _, m := range list.Messages {
@@ -923,7 +880,7 @@ func printFormat(w io.Writer, list messageList, format []formatPart, colored boo
 			if a, ok := formatColor(p.field.name, m); ok && colored && v != "" {
 				c, made := colors[a]
 				if !made {
-					c = newColor(true, a)
+					c = termcolor.New(true, a)
 					colors[a] = c
 				}
 				v = c.Sprint(v)
@@ -958,7 +915,7 @@ func formatColor(name string, m listMessage) (color.Attribute, bool) {
 func listFooter(
 	tr toki.Reader, list messageList, opts listOptions, colored bool,
 ) string {
-	total, next := newColor(colored, color.Bold), newColor(colored, color.Faint)
+	total, next := termcolor.New(colored, color.Bold), termcolor.New(colored, color.Faint)
 	if list.Total == 0 && opts.toTranslate() {
 		total.Add(color.FgGreen)
 	}
@@ -1051,11 +1008,11 @@ func printSummary(
 	tr toki.Reader, w io.Writer, s catalogSummary, byDomain, colored bool,
 ) {
 	var (
-		plain      = newColor(false)
-		heading    = newColor(colored, color.Bold)
-		blank      = newColor(colored, statusColor(statusBlank))
-		incomplete = newColor(colored, statusColor(statusIncomplete))
-		complete   = newColor(colored, statusColor(statusComplete))
+		plain      = termcolor.New(false)
+		heading    = termcolor.New(colored, color.Bold)
+		blank      = termcolor.New(colored, statusColor(statusBlank))
+		incomplete = termcolor.New(colored, statusColor(statusIncomplete))
+		complete   = termcolor.New(colored, statusColor(statusComplete))
 	)
 	headings := []string{
 		// Column heading in the summary of toki list: the locale of a catalog.

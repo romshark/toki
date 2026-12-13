@@ -191,6 +191,11 @@ func TestAnalysisReport(t *testing.T) {
 		"{var0_gender, select, male {{var0} повідомив} other {{var0} повідомило}}",
 		[]string{`Argument "var0_gender" is missing options [female]`})
 
+	// Invalid - Gender.
+	f(t, "en",
+		"{var0_gender, select, male {he} female {she} neutral {they} other {they}}",
+		[]string{`Argument "var0_gender": invalid select option "neutral"`})
+
 	// Multiple incomplete arguments.
 	f(t, "uk",
 		`{
@@ -246,4 +251,45 @@ func TestAnalysisReport(t *testing.T) {
 			`Argument "var1" is missing options [few]`,
 			`Argument "var0_gender" is missing options [male,female]`,
 		})
+}
+
+func TestArgs(t *testing.T) {
+	f := func(t *testing.T, input string, expect []icu.Arg, expectStrings []string) {
+		t.Helper()
+		tokens, err := new(icumsg.Tokenizer).Tokenize(locale.MustParse("en"), nil, input)
+		require.NoError(t, err)
+		args := icu.Args(input, tokens)
+		require.Equal(t, expect, args)
+		strs := make([]string, len(args))
+		for i, a := range args {
+			strs[i] = a.String()
+		}
+		require.Equal(t, expectStrings, strs)
+	}
+
+	f(t, "no arguments", nil, []string{})
+	f(t, "{var0} and {var1, number} and {var0}",
+		[]icu.Arg{{Name: "var0"}, {Name: "var1", Type: "number"}},
+		[]string{"{var0}", "{var1, number}"})
+	f(t, "{var0, number, integer} {var1, date, short} {var2, number, ::currency/auto}",
+		[]icu.Arg{
+			{Name: "var0", Type: "number", Style: "integer"},
+			{Name: "var1", Type: "date", Style: "short"},
+			{Name: "var2", Type: "number", Style: "::currency/auto"},
+		},
+		[]string{
+			"{var0, number, integer}", "{var1, date, short}",
+			"{var2, number, ::currency/auto}",
+		})
+	f(t, "{var0, plural, one {# file in {var1}} other {# files in {var1}}}",
+		[]icu.Arg{{Name: "var0", Type: "plural"}, {Name: "var1"}},
+		[]string{"{var0, plural, ...}", "{var1}"})
+	f(t, "{var0_gender, select, female {{var0}, she} other {{var0}}} "+
+		"{var1, selectordinal, other {#th}}",
+		[]icu.Arg{
+			{Name: "var0_gender", Type: "select"},
+			{Name: "var0"},
+			{Name: "var1", Type: "selectordinal"},
+		},
+		[]string{"{var0_gender, select, ...}", "{var0}", "{var1, selectordinal, ...}"})
 }

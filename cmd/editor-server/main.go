@@ -23,7 +23,7 @@ func main() {
 	} else {
 		dir, _ = filepath.Abs(dir)
 	}
-	log.SetWriter(os.Stderr, false)
+	log.SetWriter(os.Stderr, os.Environ(), false)
 
 	_, s, err := editor.Setup(
 		dir, *bundlePkg, cli.Version, os.Environ(),

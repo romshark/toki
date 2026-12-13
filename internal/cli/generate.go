@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -57,7 +58,7 @@ func (g *Generate) Run(
 	result.Config = conf
 	result.JSON = conf.JSON
 
-	log.SetWriter(stderr, conf.JSON)
+	log.SetWriter(stderr, env, conf.JSON)
 	tr = logReader(tr, conf.JSON)
 
 	switch {
@@ -725,48 +726,23 @@ func ApplyChangesAndBuild(
 		return nil, fmt.Errorf("analyzing source: %w", err)
 	}
 
-	// Index ARB files by locale so edits can be applied in-place.
-	type arbFileEntry struct {
-		*arb.File
-		AbsolutePath string
-		Changed      bool
-	}
-	arbFiles := make(map[string]arbFileEntry, scan.Catalogs.Len())
+	catalogs := make(map[string]*codeparse.Catalog, scan.Catalogs.Len())
 	for c := range scan.Catalogs.Seq() {
-		arbFiles[c.ARB.Locale.String()] = arbFileEntry{
-			File:         c.ARB,
-			AbsolutePath: c.ARBFilePath,
-		}
+		catalogs[c.ARB.Locale.String()] = c
 	}
+	var changed []*codeparse.Catalog
 	for i, e := range edits {
-		af := arbFiles[e.Locale]
-		af.Changed = true
-		msg := af.Messages[e.TIKID]
+		c := catalogs[e.Locale]
+		msg := c.ARB.Messages[e.TIKID]
 		msg.ICUMessage = e.Message
 		msg.ICUMessageTokens = editTokens[i]
-		af.Messages[e.TIKID] = msg
-		arbFiles[e.Locale] = af
-	}
-
-	// Persist edited .arb files.
-	for _, af := range arbFiles {
-		if !af.Changed {
-			continue
-		}
-		f, err := os.OpenFile(af.AbsolutePath, os.O_WRONLY|os.O_TRUNC, 0o644)
-		if err != nil {
-			return nil, fmt.Errorf("opening arb file: %w", err)
-		}
-		err = arb.Encode(f, af.File, "\t")
-		_ = f.Close()
-		if err != nil {
-			return nil, fmt.Errorf("encoding arb file: %w", err)
+		c.ARB.Messages[e.TIKID] = msg
+		if !slices.Contains(changed, c) {
+			changed = append(changed, c)
 		}
 	}
-
-	// Generate Go from the updated scan.
-	if err := GenerateBundle(absBundlePkg, scan); err != nil {
-		return nil, fmt.Errorf("generating Go bundle: %w", err)
+	if err := saveCatalogs(absBundlePkg, scan, changed); err != nil {
+		return nil, err
 	}
 	return scan, nil
 }

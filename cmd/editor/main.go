@@ -17,7 +17,7 @@ func main() {
 	flag.Parse()
 
 	dir, _ := filepath.Abs(".")
-	log.SetWriter(os.Stderr, false)
+	log.SetWriter(os.Stderr, os.Environ(), false)
 
 	a, s, err := editor.Setup(
 		dir, *bundlePkg, cli.Version, os.Environ(),

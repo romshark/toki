@@ -1,4 +1,4 @@
-package cli
+package termcolor
 
 import (
 	"bytes"
@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestColorful(t *testing.T) {
+func TestEnabled(t *testing.T) {
 	file, err := os.Create(filepath.Join(t.TempDir(), "out"))
 	require.NoError(t, err)
 	defer func() { _ = file.Close() }()
@@ -28,8 +28,8 @@ func TestColorful(t *testing.T) {
 		{"last setting counts", []string{"FORCE_COLOR=1", "FORCE_COLOR="}, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.expect, colorful(tt.env, new(bytes.Buffer)))
-			require.Equal(t, tt.expect, colorful(tt.env, file))
+			require.Equal(t, tt.expect, Enabled(tt.env, new(bytes.Buffer)))
+			require.Equal(t, tt.expect, Enabled(tt.env, file))
 		})
 	}
 }

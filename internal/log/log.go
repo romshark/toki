@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"os"
 	"sync/atomic"
+
+	"github.com/romshark/toki/internal/termcolor"
 )
 
 type Mode int8
@@ -24,14 +26,17 @@ var mode atomic.Int32
 
 func SetMode(m Mode) { mode.Store(int32(m)) }
 
-func SetWriter(stderr io.Writer, jsonMode bool) {
+// SetWriter has the log write to stderr, as JSON with jsonMode,
+// in color as [termcolor.Enabled] decides in the environment env.
+func SetWriter(stderr io.Writer, env []string, jsonMode bool) {
 	var l *slog.Logger
 	if jsonMode {
 		l = slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{
 			Level: slog.LevelInfo,
 		}))
 	} else {
-		l = slog.New(newColorHandler(stderr, slog.LevelInfo))
+		l = slog.New(newColorHandler(stderr, slog.LevelInfo,
+			termcolor.Enabled(env, stderr)))
 	}
 	logger.Store(l)
 }
@@ -43,7 +48,7 @@ func getLogger() *slog.Logger {
 	if ok {
 		return l
 	}
-	SetWriter(os.Stderr, false)
+	SetWriter(os.Stderr, os.Environ(), false)
 	return logger.Load().(*slog.Logger)
 }
 

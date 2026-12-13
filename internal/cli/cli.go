@@ -7,6 +7,7 @@ import (
 	"io"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,7 @@ var (
 	)
 	ErrBundleIncomplete = errors.New("bundle contains incomplete catalogs")
 	ErrBundleOutdated   = errors.New("bundle is out of date — run `toki generate`")
+	ErrReadingMessages  = errors.New("reading the messages")
 )
 
 var (
@@ -43,36 +45,53 @@ var (
 const MainBundleFileGo = "bundle_gen.go"
 
 // command is a command of toki in the usage text.
-type command struct{ name, synopsis string }
+type command struct {
+	name, synopsis string
+	args           string // As [file].
+	details        string // A paragraph after synopsis in the usage of the command.
+}
 
 // commands lists the commands for the usage text, described in the language of tr.
 func commands(tr toki.Reader) []command {
 	return []command{
 		// The synopsis of toki generate in the list of commands.
-		{"generate", tr.String(
+		{name: "generate", synopsis: tr.String(
 			"Extract texts from the source code and generate the localization bundle")},
 		// The synopsis of toki lint in the list of commands.
-		{"lint", tr.String(
+		{name: "lint", synopsis: tr.String(
 			"Check the source code and the catalogs without writing any files")},
 		// The synopsis of toki list in the list of commands.
-		{"list", tr.String(
+		{name: "list", synopsis: tr.String(
 			"List the messages of the catalogs, by default those to translate")},
+		{
+			name: "apply",
+			// The synopsis of toki apply in the list of commands.
+			synopsis: tr.String("Check translations and write them into the catalogs"),
+			args:     "[file]",
+			// Usage of toki apply. Keep file, its argument, and toki list -json.
+			// The placeholder is a JSON example.
+			details: tr.String("Reads translations as the JSON that toki list -json "+
+				"prints, from file or else from stdin: {text}. Writes those that pass "+
+				"its checks into the catalogs, regenerates the bundle and lists "+
+				"the others with the reasons.", applyExample),
+		},
 		// The synopsis of toki edit in the list of commands.
-		{"edit", tr.String("Open the translation editor")},
+		{name: "edit", synopsis: tr.String("Open the translation editor")},
 		// The synopsis of toki repair in the list of commands.
-		{"repair", tr.String(
+		{name: "repair", synopsis: tr.String(
 			"Rewrite native-locale messages that disagree with their TIK")},
 		// The synopsis of toki version in the list of commands.
-		{"version", tr.String("Print version information")},
+		{name: "version", synopsis: tr.String("Print version information")},
 		// The synopsis of toki help in the list of commands.
-		{"help", tr.String("Print the usage of a command")},
+		{name: "help", synopsis: tr.String("Print the usage of a command")},
 	}
 }
 
 // Run runs the command of osArgs. It writes its text for the user in the
 // language of tr. The output of -json, which programs read, is English.
 func Run(
-	osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer, now time.Time,
+	osArgs, env []string, tr toki.Reader, stdin io.Reader, stderr, stdout io.Writer,
+	now time.Time,
 ) (result Result, exitCode int) {
 	if len(osArgs) < 2 {
 		printUsage(tr, stderr)
@@ -116,14 +135,17 @@ func Run(
 	case "list":
 		return exit(new(List).Run(osArgs, env, tr, stderr, stdout))
 
+	case "apply":
+		return exit(new(Apply).Run(osArgs, env, tr, stdin, stderr, stdout))
+
 	case "edit":
 		return exit(Result{Err: new(Edit).Run(osArgs, env, tr, stderr, stdout)})
 	}
 	return Result{Err: &UnknownCommandError{Command: osArgs[1]}}, 2
 }
 
-// exit returns r with the exit code of its error: 0 for none or a help
-// request, 2 for invalid arguments and 1 for any other error.
+// exit returns r with the exit code of its error: 0 for none or a help request,
+// 2 for invalid arguments and 1 for any other error.
 func exit(r Result) (Result, int) {
 	switch {
 	case r.Err == nil:
@@ -166,8 +188,8 @@ func printUsage(tr toki.Reader, w io.Writer) {
 	_, _ = io.WriteString(w, b.String())
 }
 
-// newFlagSet returns a flag set for the named command that prints nothing
-// itself. Pass the error of its Parse to flagError.
+// newFlagSet returns a flag set for the named command that prints nothing itself.
+// Pass the error of its Parse to flagError.
 func newFlagSet(command string) *flag.FlagSet {
 	fs := flag.NewFlagSet(command, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -189,31 +211,47 @@ func flagError(tr toki.Reader, fs *flag.FlagSet, stdout io.Writer, err error) er
 	return fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 }
 
-// printCommandUsage prints the usage of the command of fs to w in the
-// language of tr.
+// printCommandUsage prints the usage of the command of fs to w in the language of tr.
 func printCommandUsage(tr toki.Reader, w io.Writer, fs *flag.FlagSet) {
-	var synopsis string
-	for _, c := range commands(tr) {
-		if c.name == fs.Name() {
-			synopsis = c.synopsis
-			break
-		}
+	var c command
+	cmds := commands(tr)
+	if i := slices.IndexFunc(cmds, func(c command) bool {
+		return c.name == fs.Name()
+	}); i >= 0 {
+		c = cmds[i]
 	}
 	var hasFlags bool
 	fs.VisitAll(func(*flag.Flag) { hasFlags = true })
-	if !hasFlags {
+	var b strings.Builder
+	switch {
+	case !hasFlags:
 		// The usage line of a command without flags. The placeholder is the
 		// command, as version.
-		usage := tr.String("Usage: toki {text}", fs.Name())
-		_, _ = fmt.Fprintf(w, "%s\n\n%s.\n", usage, synopsis)
-		return
-	}
-	_, _ = fmt.Fprintf(w, "%s\n\n%s.\n\n%s\n",
+		b.WriteString(tr.String("Usage: toki {text}", fs.Name()))
+	case c.args != "":
+		// Usage line of a command with arguments,
+		// as "Usage: toki apply [flags] [file]". Keep [flags].
+		b.WriteString(tr.String("Usage: toki {text} [flags] {text}", fs.Name(), c.args))
+	default:
 		// The usage line of a command. The placeholder is the command, as
 		// generate. Keep [flags], which stands for its flags.
-		tr.String("Usage: toki {text} [flags]", fs.Name()), synopsis,
+		b.WriteString(tr.String("Usage: toki {text} [flags]", fs.Name()))
+	}
+	b.WriteString("\n\n")
+	b.WriteString(c.synopsis)
+	b.WriteString(".\n")
+	if c.details != "" {
+		b.WriteString("\n")
+		b.WriteString(c.details)
+		b.WriteString("\n")
+	}
+	if hasFlags {
+		b.WriteString("\n")
 		// The heading of the list of the flags of a command.
-		tr.String("Flags:"))
+		b.WriteString(tr.String("Flags:"))
+		b.WriteString("\n")
+	}
+	_, _ = io.WriteString(w, b.String())
 	printFlags(tr, w, fs)
 }
 

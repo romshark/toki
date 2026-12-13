@@ -42,6 +42,10 @@ Releases up to v0.8.5 have their notes on
 
 - Add `toki list`, which lists the messages left to translate with the positions of their TIKs, as text, JSON or a summary per locale.
 
+#### `toki apply`
+
+- Add `toki apply`, which checks the translations in the JSON of `toki list -json` and writes those that pass into the catalogs. It gives the reason for each message it rejects, as a missing plural option or an argument the source message lacks. The `toki-translate` skill has AI agents use it instead of editing the `.arb` files.
+
 #### `toki help`
 
 - Add `toki help`, which lists the commands, and `toki help <command>`, which describes a command and its flags. `toki -h` and `toki --help` print the list too. `toki` without a command prints it to stderr and exits with code 2.
@@ -113,6 +117,10 @@ Run `toki generate` to apply these.
 
 ### Fixed
 
+#### All commands
+
+- Color the log messages when stderr is a terminal or `FORCE_COLOR` is set. They followed stdout and ignored `FORCE_COLOR`: `toki generate 2>log.txt` wrote color codes into the file.
+
 #### `toki generate` and `toki lint`
 
 - Generate the module `-m` points to. Loading its packages failed with "directory prefix ... does not contain main module", and the bundle package was created in the working directory.
@@ -124,6 +132,7 @@ Run `toki generate` to apply these.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Report errors that stop the source scan in the `-json` output instead of panicking.
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
+- Name an invalid select option in the report of `-v`, as "neutral". It showed the option with its message.
 
 #### Generated bundle
 
