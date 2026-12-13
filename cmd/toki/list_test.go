@@ -560,6 +560,38 @@ msgac94a9aad2b4b43 |tstmod|complete||main.go:15:33
 	require.Equal(t, "admin/admin.go:5:43 {oops\n", stdout, "{ without } is text")
 }
 
+// TestListFormatColor makes sure FORCE_COLOR colors the fields of -format
+// as the default output does, but not its text.
+func TestListFormatColor(t *testing.T) {
+	dir := listModule(t)
+	args := []string{
+		"-locale", "ru", "-limit", "2",
+		"-format", "{status} {locale} {id:q} {position} | {missing} | {text}",
+	}
+	plain := `blank ru "msg7557f99a9b87579e" admin/admin.go:5:43 |  | Users
+incomplete ru "msg9275690cfb4995db" main.go:14:14 | few, many | ` +
+		`{var0, plural, one {# файл} other {# файла}} скопировано.
+`
+	stdout, r, exitCode := runListEnv(t, dir, []string{"FORCE_COLOR=1"}, args...)
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.Equal(t, plain, ansiEscape.ReplaceAllString(stdout, ""))
+	for _, colored := range []string{
+		"\x1b[31mblank\x1b[0m ",
+		"\x1b[33mincomplete\x1b[0m ",
+		"\x1b[36mru\x1b[0m ",
+		"\x1b[2m\"msg7557f99a9b87579e\"\x1b[22m ",
+		"\x1b[1madmin/admin.go:5:43\x1b[22m | ",
+		"| \x1b[35mfew, many\x1b[0m | ",
+		"| {var0, plural",
+	} {
+		require.Contains(t, stdout, colored)
+	}
+
+	stdout, _, _ = runListEnv(t, dir, []string{"FORCE_COLOR=1", "NO_COLOR=1"}, args...)
+	require.Equal(t, plain, stdout)
+}
+
 func TestListSummary(t *testing.T) {
 	dir := listModule(t)
 	stdout, r, exitCode := runList(t, dir, "-summary")

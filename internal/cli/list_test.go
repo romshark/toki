@@ -15,7 +15,7 @@ func TestPrintFormatQuote(t *testing.T) {
 	var b strings.Builder
 	printFormat(&b, messageList{Messages: []listMessage{
 		{ID: "msg1", Source: "Line 1\n\"Line 2\""},
-	}}, format)
+	}}, format, false)
 	require.Equal(t, `msg1 "Line 1\n\"Line 2\"" | Line 1
 "Line 2"
 `, b.String())

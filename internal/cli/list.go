@@ -107,8 +107,27 @@ func listFieldNames() []string {
 // formatPart is a part of a parsed -format: literal text or a field.
 type formatPart struct {
 	literal string
-	value   func(m listMessage) string // The value of the field, nil for text.
-	quote   bool                       // Whether to quote the value, as Go does.
+	field   *listField // The field, nil for text.
+	quote   bool       // Whether to quote the value, as Go does.
+}
+
+// The colors of the parts of the messages of toki list in a terminal.
+const (
+	colorPosition = color.Bold
+	colorLocale   = color.FgCyan
+	colorID       = color.Faint
+	colorOption   = color.FgMagenta // The plural and select options that are missing.
+)
+
+// statusColor returns the color of status in a terminal.
+func statusColor(status string) color.Attribute {
+	switch status {
+	case statusBlank:
+		return color.FgRed
+	case statusIncomplete:
+		return color.FgYellow
+	}
+	return color.FgGreen
 }
 
 // listFlagConflicts holds the pairs of flags of toki list that exclude each other.
@@ -425,7 +444,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		return result
 	case format != nil:
 		// Programs read the messages from stdout, people the footer on stderr.
-		printFormat(stdout, list, format)
+		printFormat(stdout, list, format, colorful(env, stdout))
 		_, _ = io.WriteString(stderr, listFooter(tr, list, opts, colorful(env, stderr)))
 		return result
 	}
@@ -465,7 +484,7 @@ func parseFormat(format string) (parts []formatPart, err error) {
 			}
 		}
 		parts = append(parts, formatPart{literal: text},
-			formatPart{value: listFields[i].value, quote: quote})
+			formatPart{field: &listFields[i], quote: quote})
 		rest = after
 	}
 	return parts, nil
@@ -823,13 +842,13 @@ func printList(
 	tr toki.Reader, w io.Writer, list messageList, opts listOptions, colored bool,
 ) {
 	var (
-		position   = newColor(colored, color.Bold)
-		loc        = newColor(colored, color.FgCyan)
-		id         = newColor(colored, color.Faint)
-		blank      = newColor(colored, color.FgRed)
-		incomplete = newColor(colored, color.FgYellow)
-		complete   = newColor(colored, color.FgGreen)
-		option     = newColor(colored, color.FgMagenta)
+		position   = newColor(colored, colorPosition)
+		loc        = newColor(colored, colorLocale)
+		id         = newColor(colored, colorID)
+		blank      = newColor(colored, statusColor(statusBlank))
+		incomplete = newColor(colored, statusColor(statusIncomplete))
+		complete   = newColor(colored, statusColor(statusComplete))
+		option     = newColor(colored, colorOption)
 	)
 	var b strings.Builder
 	for _, m := range list.Messages {
@@ -899,22 +918,51 @@ func writeMissing(
 }
 
 // printFormat prints the messages of list to w, each in format on a line.
-func printFormat(w io.Writer, list messageList, format []formatPart) {
+// It colors the fields with the colors of [printList] when colored.
+func printFormat(w io.Writer, list messageList, format []formatPart, colored bool) {
+	colors := make(map[color.Attribute]*color.Color) // Each made once.
 	var b strings.Builder
 	for _, m := range list.Messages {
 		for _, p := range format {
-			switch {
-			case p.value == nil:
+			if p.field == nil {
 				b.WriteString(p.literal)
-			case p.quote:
-				b.WriteString(strconv.Quote(p.value(m)))
-			default:
-				b.WriteString(p.value(m))
+				continue
 			}
+			v := p.field.value(m)
+			if p.quote {
+				v = strconv.Quote(v)
+			}
+			if a, ok := formatColor(p.field.name, m); ok && colored && v != "" {
+				c, made := colors[a]
+				if !made {
+					c = newColor(true, a)
+					colors[a] = c
+				}
+				v = c.Sprint(v)
+			}
+			b.WriteString(v)
 		}
 		b.WriteByte('\n')
 	}
 	_, _ = io.WriteString(w, b.String())
+}
+
+// formatColor returns the color of the field name of -format for m in a terminal,
+// or false for a field without one.
+func formatColor(name string, m listMessage) (color.Attribute, bool) {
+	switch name {
+	case "status":
+		return statusColor(m.Status), true
+	case "locale":
+		return colorLocale, true
+	case "id":
+		return colorID, true
+	case "position", "file", "line", "column":
+		return colorPosition, true
+	case "missing":
+		return colorOption, true
+	}
+	return 0, false
 }
 
 // listFooter returns the lines after the messages of list, which opts
@@ -1003,9 +1051,9 @@ func printSummary(tr toki.Reader, w io.Writer, s catalogSummary, colored bool) {
 	var (
 		plain      = newColor(false)
 		heading    = newColor(colored, color.Bold)
-		blank      = newColor(colored, color.FgRed)
-		incomplete = newColor(colored, color.FgYellow)
-		complete   = newColor(colored, color.FgGreen)
+		blank      = newColor(colored, statusColor(statusBlank))
+		incomplete = newColor(colored, statusColor(statusIncomplete))
+		complete   = newColor(colored, statusColor(statusComplete))
 	)
 	headings := []string{
 		// The heading of the column of the locales of the catalogs

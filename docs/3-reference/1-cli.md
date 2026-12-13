@@ -100,7 +100,7 @@ incomplete msg4a7f2c9e81d05b36 | cmd/app/lines.go:7  {var0, plural, one {# Zeile
 
 `:q` after the name of a field quotes it with Go's escapes, as `{text:q}` and the default lines do. A message of several lines then stays on the line of its message.
 
-It prints the other fields as they are, without colors, and the number of messages and the hint for `-offset` to stderr, which leaves stdout to the messages for other programs. A `{` without a `}` after it is text. A field that `toki list` doesn't have is an error, and so is `-format` with `-json`.
+It prints the other fields as they are. In a terminal, `{status}`, `{locale}`, `{id}`, `{missing}` and the position fields keep the colors of the default lines, and the text of the format stays plain. The same environment variables turn the colors on and off. It prints the number of messages and the hint for `-offset` to stderr, which leaves stdout to the messages for other programs. A `{` without a `}` after it is text. A field that `toki list` doesn't have is an error, and so is `-format` with `-json`.
 
 ### Summary
 
