@@ -39,24 +39,24 @@ Toki scans the packages that the current build configuration includes. TIKs in f
 
 ## list
 
-`toki list` lists the messages of the catalogs. Without flags, it lists the first 50 messages that translators still have to write, blank ones and those that lack plural or select options, in every catalog and domain. It sorts them by locale, then by the first call with each TIK. The flags change each of these. Run it in the root of the module. It fails with "bundle is out of date" until `toki generate` has added the TIKs of the source code to the catalogs.
+`toki list` lists the messages that still need translating: the blank ones and those that lack plural or select options. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it in the root of the module, after `toki generate` has added the TIKs to the catalogs.
 
 | Flag | What it does |
 | --- | --- |
-| `-locale locales` | Lists only the messages of the catalogs of these comma-separated locales, as `de,fr`. |
-| `-domain names` | Lists only the messages of the TIKs of these comma-separated domains. A domain is named after itself and its parents, as `toki.cli` for the domain `cli` in the domain `toki`. A name selects only its domain, and `toki.*` selects `toki` and all its subdomains. |
-| `-path paths` | Lists only the messages of the TIKs called in these comma-separated files and directories, relative to the module, as `internal/cli`, or absolute. A TIK called in several places needs only one of them in a path. A path that doesn't exist or lies outside the module is an error. |
-| `-status statuses` | Lists only the messages with these comma-separated statuses: `blank`, `incomplete` or `complete`. Default: `blank,incomplete`. |
-| `-match regexp` | Lists only the messages whose source message or translation matches the [regular expression](https://pkg.go.dev/regexp/syntax). `(?i)` ignores case. |
-| `-sort keys` | Sorts the messages by these comma-separated keys: `locale`, `position` (of the first call with the TIK), `id`, `domain` or `status` (`blank`, then `incomplete`, then `complete`). A `-` before a key reverses its order, as `-status`. Ties keep the order of `locale`, then `position`. Default: `locale,position`. |
-| `-offset n` | Leaves out the first `n` messages in the sort order. |
-| `-limit n` | Lists at most `n` messages after those that `-offset` leaves out. `0` lists all. Default: `50`. |
-| `-format format` | Prints each message in the format instead. See [Format](#format). |
-| `-summary` | Prints the number of blank, incomplete and complete messages of each locale instead of the messages. `-summary=domain` prints them for each domain and locale. See [Summary](#summary). |
-| `-json` | Prints the list as JSON. `-json=fields` prints only these comma-separated fields of the messages. See [JSON](#json). |
+| `-locale locales` | Lists only these comma-separated locales, as `de,fr`. |
+| `-domain names` | Lists only these comma-separated domains, by full name, as `toki.cli` for the domain `cli` in `toki`. `toki.*` adds the subdomains of `toki`. |
+| `-path paths` | Lists only the TIKs called in these comma-separated files and directories inside the module, relative to it or absolute. |
+| `-status statuses` | Lists only these comma-separated statuses: `blank`, `incomplete` or `complete`. Default: `blank,incomplete`. |
+| `-match regexp` | Lists only the messages whose source or translation matches the [regular expression](https://pkg.go.dev/regexp/syntax). |
+| `-sort keys` | Sorts by these comma-separated keys: `locale`, `position` of the first call, `id`, `domain` or `status`. A `-` reverses a key, as `-status`. Ties fall back to `locale`, then `position`. Default: `locale,position`. |
+| `-offset n` | Skips the first `n` messages. |
+| `-limit n` | Lists at most `n` messages, `0` for all. Default: `50`. |
+| `-format format` | Prints each message in this format. See [Format](#format). |
+| `-summary` | Prints the counts of each locale instead, with `-summary=domain` of each domain and locale. See [Summary](#summary). |
+| `-json` | Prints JSON, with `-json=fields` only these comma-separated fields. See [JSON](#json). |
 | `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
 
-For each message, it prints a line with the status, locale, ID and position of the first call with the TIK. Indented lines follow with the message and, for an incomplete one, the options it lacks. The last line gives the number of messages:
+Each message gets a line with its status, locale, ID and first position, then its text and the options it lacks, indented:
 
 ```
 BLANK ru msgbe2fefc496f64dfb cmd/app/copy.go:42:15:
@@ -67,19 +67,17 @@ INCOMPLETE ru msg4a7f2c9e81d05b36 cmd/app/lines.go:7:9:
 2 messages to translate
 ```
 
-When `-offset` or `-limit` leave out messages, the last line counts those it lists, as `50 of 312 messages to translate`, and a line after it gives the `-offset` that lists the next ones, as `-offset 50 lists the next messages`.
-
-A blank message shows its source message, the others their translation. This finds every translation of a text:
+A blank message shows its source message. When `-offset` or `-limit` leave out messages, a line after the count gives the `-offset` of the next ones. This finds every translation of a text:
 
 ```sh
 toki list -status complete,incomplete -match '(?i)copied'
 ```
 
-In a terminal it colors the lines, unless the environment variable [`NO_COLOR`](https://no-color.org) is set or `TERM` is `dumb`. [`FORCE_COLOR`](https://force-color.org) colors them anywhere, as in the log of a CI job. `NO_COLOR` wins over `FORCE_COLOR`.
+In a terminal the output is colored, unless [`NO_COLOR`](https://no-color.org) is set or `TERM` is `dumb`. [`FORCE_COLOR`](https://force-color.org) colors it anywhere, as in CI logs.
 
 ### Format
 
-`-format` prints each message on a line of text and fields, which it writes in braces:
+`-format` prints each message as text with fields in braces:
 
 ```sh
 toki list -locale de -format '{status} {id} | {file}:{line}  {text}'
@@ -92,19 +90,17 @@ incomplete msg4a7f2c9e81d05b36 | cmd/app/lines.go:7  {var0, plural, one {# Zeile
 
 | Field | What it holds |
 | --- | --- |
-| `{status}`, `{locale}`, `{id}`, `{message}`, `{source}`, `{description}`, `{context}`, `{domain}` | The fields of `-json` of the same names. `{status}` is `blank`, `incomplete` or `complete` in any language. |
-| `{missing}`, `{positions}`, `{plural-options}`, `{selectordinal-options}` | The lists of `-json` of the same names, separated by `, `. |
-| `{position}` | The first call with the TIK, as `file:line:column`. |
+| `{status}`, `{locale}`, `{id}`, `{message}`, `{source}`, `{description}`, `{context}`, `{domain}` | As in [JSON](#json). `{status}` is always English. |
+| `{missing}`, `{positions}`, `{plural-options}`, `{selectordinal-options}` | As in [JSON](#json), joined by `, `. |
+| `{position}` | The first call, as `file:line:column`. |
 | `{file}`, `{line}`, `{column}` | The parts of `{position}`. |
-| `{text}` | The message, or the source message of a blank message, as the default lines show it. |
+| `{text}` | The translation, or the source message of a blank message. |
 
-`:q` after the name of a field quotes it with Go's escapes, as `{text:q}` and the default lines do. A message of several lines then stays on the line of its message.
-
-It prints the other fields as they are. In a terminal, `{status}`, `{locale}`, `{id}`, `{missing}` and the position fields keep the colors of the default lines, and the text of the format stays plain. The same environment variables turn the colors on and off. It prints the number of messages and the hint for `-offset` to stderr, which leaves stdout to the messages for other programs. A `{` without a `}` after it is text. A field that `toki list` doesn't have is an error, and so is `-format` with `-json`.
+`:q` quotes a field with Go escapes, as `{text:q}`, which keeps a multi-line message on one line. In a terminal the fields are colored as in the default output. The count goes to stderr, which leaves stdout to the messages. A `{` without a `}` is text.
 
 ### Summary
 
-`-summary` counts the messages that `-locale`, `-domain` and `-match` select, by locale and status, instead of listing them:
+`-summary` counts the selected messages by locale and status:
 
 ```sh
 toki list -summary -domain toki.cli
@@ -118,7 +114,7 @@ ru          2           1        85       96%
 Total       5           3       256       96%
 ```
 
-`PROGRESS` is the share of complete messages, rounded down: it reaches 100% only when every message is complete. A locale without messages that the flags select shows `–`. The `Total` row adds up the locales when there are several. `-summary` counts every status, which leaves no work for `-status`, `-sort`, `-offset`, `-limit` and `-format`: they are errors with `-summary`. With `-json`, it prints the counts:
+`PROGRESS` is the share of complete messages, rounded down: 100% means done. A locale without selected messages shows `–`. `-summary` counts every status without paging, which makes `-status`, `-sort`, `-offset`, `-limit` and `-format` errors with it. With `-json`:
 
 ```json
 {
@@ -131,7 +127,7 @@ Total       5           3       256       96%
 }
 ```
 
-`-summary=domain` counts the messages of each domain separately. It gives each domain that the flags select a row for each locale:
+`-summary=domain` gives each domain its own rows:
 
 ```sh
 toki list -summary=domain -locale de,fr -domain 'toki.*'
@@ -146,11 +142,11 @@ toki.editor  fr          5           0       192       97%
 Total                    5           3       574       98%
 ```
 
-With `-json`, each entry of `locales` also has the `domain` of its counts.
+With `-json`, each entry of `locales` gets a `domain`.
 
 ### JSON
 
-With `-json`, it prints the list for AI agents and other programs:
+`-json` prints the list for AI agents and other programs:
 
 ```sh
 toki list -json -locale ru -limit 2
@@ -187,19 +183,19 @@ toki list -json -locale ru -limit 2
 
 | Field | What it holds |
 | --- | --- |
-| `total` | The number of messages that the flags select, including those that `-offset` and `-limit` leave out. |
-| `domains` | The description of each domain of the listed messages that has one. |
+| `total` | The number of selected messages, before `-offset` and `-limit`. |
+| `domains` | The descriptions of the domains of the listed messages. |
 | `locale`, `id` | The catalog and the ID of the message. |
-| `status` | `blank` for a message without text, `incomplete` for one that lacks plural or select options, `complete` for any other. |
-| `message` | The text of a message that isn't blank. |
+| `status` | `blank`, `incomplete` or `complete`. |
+| `message` | The translation. |
 | `missing` | The options that an incomplete message lacks. |
-| `source` | The message in the catalog of the default locale. |
-| `description`, `context` | The comment above the TIK and the context of the TIK. |
+| `source` | The message of the default locale. |
+| `description`, `context` | The comments above the calls and the context of the TIK. |
 | `domain` | The domain of the TIK. |
-| `positions` | The calls with the TIK, as `file:line:column` relative to the module. |
+| `positions` | The calls, as `file:line:column` relative to the module. |
 | `plural-options`, `selectordinal-options` | The options that a blank message needs in its locale for its `plural` and `selectordinal` arguments. |
 
-`-json=fields` prints only these comma-separated fields of the messages, and `domains` only with `domain`. Like any field, a selected one is left out where it's empty:
+Empty fields are left out. `-json=fields` keeps only these comma-separated fields, and `domains` only with `domain`:
 
 ```sh
 toki list -json=id,source -locale ru -limit 2
@@ -215,7 +211,7 @@ toki list -json=id,source -locale ru -limit 2
 }
 ```
 
-`toki list` succeeds whatever it lists. `toki lint -require-complete` fails while a catalog is incomplete.
+`toki list` always succeeds. To fail a CI job on missing translations, use `toki lint -require-complete`.
 
 ## edit
 

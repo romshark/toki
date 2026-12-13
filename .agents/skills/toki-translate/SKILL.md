@@ -61,11 +61,11 @@ toki list -b internal/tokibundle -json -locale de -limit 20
 }
 ```
 
-- `total` counts the messages to do, of which `-limit` lists the first. Once you have translated them and run `toki generate -b internal/tokibundle`, run the same `toki list` again: the translated messages leave the list, which `-offset` would skip past. `-locale` and `-domain` list those of some catalogs and domains, as `-locale de,fr`.
+- `total` counts the messages to do, of which `-limit` lists the first. After translating them and running `toki generate -b internal/tokibundle`, run the same `toki list` again rather than `-offset`: translated messages leave the list. `-locale` and `-domain` narrow it, as `-locale de,fr`.
 - `status` is `blank` or `incomplete`. An incomplete message has its value in `message` and the options it lacks in `missing`.
-- `source` is the message in `en`, `description` the comment above the TIK and `context` the context of the TIK.
+- `source` is the message in `en`, `description` the comments above the calls and `context` the context of the TIK.
 - `positions` are the calls with the TIK in the source code.
-- `domains` holds the description of each domain of the list that has one.
+- `domains` describes the domains of the listed messages.
 - `plural-options` and `selectordinal-options` list the options a blank message needs for its `plural` and `selectordinal` arguments.
 
 To add a language, run `toki generate -b internal/tokibundle -t <locale>` with a BCP 47 locale, as `-t de` or `-t pt-BR`. It creates the catalog with every message blank. Repeat `-t` for more languages.

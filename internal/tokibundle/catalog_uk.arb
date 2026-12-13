@@ -22,7 +22,7 @@
 	},
 	"msg14706593a11fbcab": "-offset {var0} показує наступні повідомлення",
 	"@msg14706593a11fbcab": {
-		"description": "The line of toki list after the total when it leaves out messages after those it lists. Keep -offset, a flag. The placeholder is its value, as 50, which stays as it is.",
+		"description": "Follows the total of toki list when more messages follow. Keep -offset, a flag. The placeholder is its value, as 50.",
 		"type": "text"
 	},
 	"msg147c4e5b7a5e7c5f": "Без перекладу",
@@ -128,13 +128,13 @@
 	},
 	"msg292bf14d38f198da": "{var0, number, integer} з {var1, plural, one {# повідомлення} few {# повідомлень} many {# повідомлень} other {# повідомлення}}",
 	"@msg292bf14d38f198da": {
-		"description": "The last line of toki list when it lists complete messages too and -offset or -limit leave out messages, as \"50 of 312 messages\". The placeholders are the number of messages it lists and the number of messages.",
+		"description": "The last line of toki list when it lists complete messages too and -offset or -limit leave out messages, as \"50 of 312 messages\".",
 		"type": "text"
 	},
 	"msg2967dc4e528a4d06": "Повні",
 	"@msg2967dc4e528a4d06": {
 		"context": "[summary column]",
-		"description": "The heading of the column of the numbers of messages with all their options in the summary of toki list.",
+		"description": "Column heading in the summary of toki list: messages with all their options.",
 		"type": "text"
 	},
 	"msg2a20de037ed9cd34": "бандл містить неповні каталоги",
@@ -344,7 +344,7 @@
 	"msg4f048c5f50eb6b39": "Порожні",
 	"@msg4f048c5f50eb6b39": {
 		"context": "[summary column]",
-		"description": "The heading of the column of the numbers of messages without translation in the summary of toki list.",
+		"description": "Column heading in the summary of toki list: messages without translation.",
 		"type": "text"
 	},
 	"msg4f8ea5343f3e9117": "Очікувалася закривна фігурна дужка в позиції {var0, number, integer}.",
@@ -420,7 +420,7 @@
 	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}}",
 	"@msg59c6af848dac10a8": {
-		"description": "The last line of toki list when it lists complete messages too, which counts the messages.",
+		"description": "The last line of toki list when it lists complete messages too.",
 		"type": "text"
 	},
 	"msg5ac34725eb5156e4": "Перевірити вихідний код і каталоги, не записуючи файлів",
@@ -497,7 +497,7 @@
 	},
 	"msg66035f286080e1a": "вмикає вивід у JSON, після = лише з цими полями повідомлень через кому: {var0}",
 	"@msg66035f286080e1a": {
-		"description": "The usage of a flag, as -json or -json=id,source. The placeholder lists the fields, as \"locale, id\", which stay as they are. Keep =.",
+		"description": "The usage of a flag, as -json or -json=id,source. The placeholder, as \"locale, id\", stays as it is. Keep =.",
 		"type": "text"
 	},
 	"msg674a7c81308e4e73": "Це неприпустиме повідомлення ICU. Помилка під редактором показує, де не вдався розбір.",
@@ -520,7 +520,7 @@
 	"msg6b1d423c5db0ea36": "Усього",
 	"@msg6b1d423c5db0ea36": {
 		"context": "[summary row]",
-		"description": "The label of the row of the summary of toki list that adds up those of the locales.",
+		"description": "Row label in the summary of toki list: the sum of the rows above.",
 		"type": "text"
 	},
 	"msg6c000ea0e2788512": "Повний",
@@ -606,7 +606,7 @@
 	},
 	"msg7b6855346d3b6594": "{var0, number, integer} з {var1, plural, one {# повідомлення} few {# повідомлень} many {# повідомлень} other {# повідомлення}} для перекладу",
 	"@msg7b6855346d3b6594": {
-		"description": "The last line of toki list when -offset or -limit leave out messages, as \"50 of 312 messages to translate\". The placeholders are the number of messages it lists and the number of blank and incomplete messages.",
+		"description": "The last line of toki list when -offset or -limit leave out messages, as \"50 of 312 messages to translate\".",
 		"type": "text"
 	},
 	"msg7c1096e1e8537c6e": "показує не більше вказаної кількості повідомлень, 0 — усі",
@@ -664,7 +664,7 @@
 	"msg88dc0aaf82cd21dc": "Неповні",
 	"@msg88dc0aaf82cd21dc": {
 		"context": "[summary column]",
-		"description": "The heading of the column of the numbers of messages that lack plural or select options in the summary of toki list.",
+		"description": "Column heading in the summary of toki list: messages that lack plural or select options.",
 		"type": "text"
 	},
 	"msg893d5b55fa207f2a": "Скасувати зміни",
@@ -964,7 +964,7 @@
 	"msgbac0357501962517": "Локаль",
 	"@msgbac0357501962517": {
 		"context": "[summary column]",
-		"description": "The heading of the column of the locales of the catalogs in the summary of toki list.",
+		"description": "Column heading in the summary of toki list: the locale of a catalog.",
 		"type": "text"
 	},
 	"msgbb462eb6f42239ee": "Надто глибоке вкладення в позиції {var0, number, integer}.",
@@ -974,7 +974,7 @@
 	},
 	"msgbbb0e35829860e35": "виводить кожне повідомлення в цьому форматі з тексту й полів {var0}; :q після назви поля бере його в лапки, наприклад {var1}",
 	"@msgbbb0e35829860e35": {
-		"description": "The usage of a flag. The placeholders are the fields of the format, as \"{status}, {locale}\", and a quoted field, \"{text:q}\", which stay as they are. Keep :q.",
+		"description": "The usage of a flag. The placeholders, as \"{status}, {locale}\" and \"{text:q}\", stay as they are. Keep :q.",
 		"type": "text"
 	},
 	"msgbc2385db03256648": "Не вдалося проаналізувати вихідний код: {var0}",
@@ -994,7 +994,7 @@
 	"msgbe7f91eff1923209": "Готово",
 	"@msgbe7f91eff1923209": {
 		"context": "[summary column]",
-		"description": "The heading of the column of the shares of complete messages in the summary of toki list.",
+		"description": "Column heading in the summary of toki list: the share of complete messages.",
 		"type": "text"
 	},
 	"msgbf24470d768d992d": "Як у системі ({var0})",
@@ -1021,7 +1021,7 @@
 	},
 	"msgc22c576ae5e7b6a5": "{var0, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}} для перекладу",
 	"@msgc22c576ae5e7b6a5": {
-		"description": "The last line of toki list, which counts the blank and incomplete messages.",
+		"description": "The last line of toki list, which counts blank and incomplete messages.",
 		"type": "text"
 	},
 	"msgc2e75bb8be6a83f9": "Виконайте {var0} або натисніть кнопку нижче, щоб відновити бандл.",
@@ -1098,7 +1098,7 @@
 	"msgd1f1ff30c43621ef": "Домен",
 	"@msgd1f1ff30c43621ef": {
 		"context": "[summary column]",
-		"description": "The heading of the column of the domains of the TIKs in the summary of toki list.",
+		"description": "Column heading in the summary of toki list: the domain of the TIKs.",
 		"type": "text"
 	},
 	"msgd297189b79e4a170": "Мова повідомлень, оголошених у вихідному коді",

@@ -1336,9 +1336,8 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 	})
 }
 
-// TestGenerateDescriptions makes sure toki generate gives each message
-// the comments above the calls with its TIK as its description in every catalog,
-// also when the comments change after it created the message.
+// TestGenerateDescriptions makes sure the comments above the calls with a TIK
+// become its description in every catalog, and that it follows their changes.
 func TestGenerateDescriptions(t *testing.T) {
 	const mainHeader = `
 		package main
@@ -1369,8 +1368,7 @@ func TestGenerateDescriptions(t *testing.T) {
 		require.NoError(t, err)
 		return c
 	}
-	// descriptions returns the descriptions of the catalog of loc by the messages
-	// of their TIKs in en.
+	// descriptions maps the en messages to their descriptions in the catalog of loc.
 	descriptions := func(loc string) map[string]string {
 		t.Helper()
 		en, c := catalog("en"), catalog(loc)

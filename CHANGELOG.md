@@ -40,7 +40,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki list`
 
-- Add `toki list`, which lists the messages that still need translating, each with the position of its TIK in the source code. Its flags filter, sort, page and format the list. `-summary` prints the completeness of each locale, and `-json` serves AI agents.
+- Add `toki list`, which lists the messages left to translate with the positions of their TIKs, as text, JSON or a summary per locale.
 
 #### `toki help`
 
@@ -123,7 +123,7 @@ Run `toki generate` to apply these.
 - Keep the existing Go files of the bundle when generating them fails. A formatting error left an empty `bundle_gen.go`.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Report errors that stop the source scan in the `-json` output instead of panicking.
-- Update the description of each message in the catalogs when the comments above its TIK change. Catalogs kept the comment the TIK had when it was first added, and a TIK used in several places got only the comment above the first. The description now holds the comments of all the calls, each one once.
+- Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
 
 #### Generated bundle
 

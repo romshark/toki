@@ -33,14 +33,14 @@ import (
 // List implements the command `toki list`.
 type List struct{}
 
-// The statuses of the messages that toki list lists.
+// The statuses of a message.
 const (
-	statusBlank      = "blank"      // The message has no text.
-	statusIncomplete = "incomplete" // The message lacks plural or select options.
-	statusComplete   = "complete"   // The message has all its options.
+	statusBlank      = "blank"      // No text.
+	statusIncomplete = "incomplete" // Lacks plural or select options.
+	statusComplete   = "complete"
 )
 
-// listStatuses holds the statuses in the order of the key status of -sort.
+// listStatuses holds the statuses in the order of the -sort key status.
 var listStatuses = []string{statusBlank, statusIncomplete, statusComplete}
 
 // sortKey is a key of -sort.
@@ -94,8 +94,7 @@ var listFields = []listField{
 	}},
 }
 
-// listFieldNames returns the fields of -format as they are written in it,
-// as {status}.
+// listFieldNames returns the fields of -format in braces, as {status}.
 func listFieldNames() []string {
 	names := make([]string, len(listFields))
 	for i, f := range listFields {
@@ -108,18 +107,18 @@ func listFieldNames() []string {
 type formatPart struct {
 	literal string
 	field   *listField // The field, nil for text.
-	quote   bool       // Whether to quote the value, as Go does.
+	quote   bool       // With :q, quoted by [strconv.Quote].
 }
 
-// The colors of the parts of the messages of toki list in a terminal.
+// The terminal colors of toki list.
 const (
 	colorPosition = color.Bold
 	colorLocale   = color.FgCyan
 	colorID       = color.Faint
-	colorOption   = color.FgMagenta // The plural and select options that are missing.
+	colorOption   = color.FgMagenta // Missing plural and select options.
 )
 
-// statusColor returns the color of status in a terminal.
+// statusColor returns the terminal color of status.
 func statusColor(status string) color.Attribute {
 	switch status {
 	case statusBlank:
@@ -130,7 +129,7 @@ func statusColor(status string) color.Attribute {
 	return color.FgGreen
 }
 
-// listFlagConflicts holds the pairs of flags of toki list that exclude each other.
+// listFlagConflicts holds the pairs of flags that exclude each other.
 var listFlagConflicts = [][2]string{
 	{"format", "json"},
 	{"summary", "format"},
@@ -142,45 +141,38 @@ var listFlagConflicts = [][2]string{
 
 // messageList is the list of toki list, as -json prints it.
 type messageList struct {
-	// Total counts the messages to list, of which Messages may hold fewer.
-	Total int `json:"total"`
-	// Domains maps the full names of the domains of Messages to their descriptions.
-	// It leaves out the domains without one.
+	Total int `json:"total"` // Before -offset and -limit.
+	// Domains maps the domains of Messages to their descriptions, if any.
 	Domains  map[string]string `json:"domains,omitempty"`
 	Messages []listMessage     `json:"messages"`
 }
 
-// listMessage is a message of a catalog. JSON leaves out its empty fields,
-// which lets -json=fields clear those it leaves out.
+// listMessage is a message of a catalog. All its fields are omitempty,
+// which lets [messageList.keepJSONFields] leave them out.
 type listMessage struct {
-	Locale string `json:"locale,omitempty"`
-	ID     string `json:"id,omitempty"`
-	Status string `json:"status,omitempty"`
-	// Message is the message in the catalog of Locale, empty when it is blank.
-	Message string `json:"message,omitempty"`
-	// Missing lists the options that the plural and select arguments of Message lack.
-	Missing []string `json:"missing,omitempty"`
-	// Source is the message in the catalog of the default locale.
+	Locale  string   `json:"locale,omitempty"`
+	ID      string   `json:"id,omitempty"`
+	Status  string   `json:"status,omitempty"`
+	Message string   `json:"message,omitempty"` // Empty when blank.
+	Missing []string `json:"missing,omitempty"` // Plural and select options.
+	// Source is the message of the default locale.
 	Source      string `json:"source,omitempty"`
 	Description string `json:"description,omitempty"`
 	Context     string `json:"context,omitempty"`
 	Domain      string `json:"domain,omitempty"`
 	// Positions holds the calls with the TIK as "file:line:column",
-	// with the file relative to the module.
+	// relative to the module.
 	Positions []string `json:"positions,omitempty"`
-	// PluralOptions lists the cardinal plural options of Locale when the message
-	// is blank and Source has a plural argument.
-	PluralOptions []string `json:"plural-options,omitempty"`
-	// SelectOrdinalOptions lists the ordinal plural options of Locale when the
-	// message is blank and Source has a selectordinal argument.
+	// For a blank message, the cardinal and ordinal plural options of Locale
+	// that the plural and selectordinal arguments of Source need.
+	PluralOptions        []string `json:"plural-options,omitempty"`
 	SelectOrdinalOptions []string `json:"selectordinal-options,omitempty"`
 
-	// The first of Positions, which the key position sorts by.
-	first token.Position
+	first token.Position // Positions[0], for sorting.
 }
 
-// listJSONFields returns the fields of the messages that -json=fields selects:
-// the JSON keys of [listMessage], in its order.
+// listJSONFields returns the fields that -json=fields accepts:
+// the JSON keys of [listMessage].
 func listJSONFields() []string {
 	t := reflect.TypeFor[listMessage]()
 	names := make([]string, 0, t.NumField())
@@ -192,15 +184,14 @@ func listJSONFields() []string {
 	return names
 }
 
-// jsonKey returns the JSON key of f, or "" for a field that JSON leaves out.
+// jsonKey returns the JSON key of f, "" for none.
 func jsonKey(f reflect.StructField) string {
 	name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
 	return name
 }
 
-// keepJSONFields clears the fields of the messages of list that fields,
-// a list of [listJSONFields], leaves out, which JSON then leaves out too.
-// It also clears the domains, which describe the field domain.
+// keepJSONFields clears the message fields that fields leaves out,
+// which omitempty then drops from the JSON. Without domain, it clears Domains too.
 func (list *messageList) keepJSONFields(fields []string) {
 	if !slices.Contains(fields, "domain") {
 		list.Domains = nil
@@ -217,8 +208,7 @@ func (list *messageList) keepJSONFields(fields []string) {
 	}
 }
 
-// optionalValue is the value of a flag that works as a boolean flag,
-// and may take a value after =, as -json=id,source.
+// optionalValue is a boolean flag that may also take a value, as -json=id,source.
 type optionalValue struct {
 	enabled bool
 	value   string // The value after =, "" for none.
@@ -264,46 +254,37 @@ func (c *statusCounts) add(status string) {
 	}
 }
 
-// catalogSummary is the summary of toki list -summary, as -json prints it:
-// the counts of all the messages and of those of each locale,
-// with -summary=domain of each domain and locale.
+// catalogSummary is the output of -summary: the counts of all messages and
+// of each locale, or with -summary=domain of each domain and locale.
 type catalogSummary struct {
 	statusCounts
 	Locales []localeCounts `json:"locales"`
 }
 
-// localeCounts counts the messages of the catalog of Locale,
-// with -summary=domain only those of the TIKs of Domain.
+// localeCounts counts the messages of Locale, with -summary=domain only those of Domain.
 type localeCounts struct {
 	Domain string `json:"domain,omitempty"`
 	Locale string `json:"locale"`
 	statusCounts
 }
 
-// listOptions selects the messages that toki list lists and sets their order.
+// listOptions selects and orders the messages of toki list.
 type listOptions struct {
-	// The locales of the catalogs, nil for all.
-	locales []locale.Tag
-	// The full names of the domains of the TIKs, nil for all.
-	// A name followed by .* selects the domain and its subdomains.
+	locales []locale.Tag // nil for all.
+	// Full domain names, nil for all. "x.*" selects x and its subdomains.
 	domains []string
-	// The slash-separated paths of the files and directories with the calls
-	// with the TIKs, relative to the module, nil for all.
-	paths []string
-	// The statuses of the messages.
+	// Files and directories with the calls, slash-separated and relative
+	// to the module, nil for all.
+	paths    []string
 	statuses []string
-	// Matches the source or the message, nil for all.
-	match *regexp.Regexp
-	// The orders of the keys of -sort, then of locale and position.
-	order []func(a, b listMessage) int
-	// The number of messages at the start of the list to leave out.
+	match    *regexp.Regexp // Matches the source or the message, nil for all.
+	// The keys of -sort, then locale and position, which break ties.
+	order  []func(a, b listMessage) int
 	offset int
-	// The most messages to list after offset, 0 for all.
-	limit int
+	limit  int // 0 for all.
 }
 
-// Run runs the command of osArgs. It prints the list in the language of tr,
-// or with -json as JSON in English, to stdout.
+// Run runs toki list. It prints in the language of tr, or with -json as English JSON.
 func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer) Result {
 	fs := newFlagSet("list")
 	// The usage of a flag. Keep BCP 47.
@@ -338,9 +319,8 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	// The usage of a flag.
 	limit := fs.Uint("limit", 50, tr.String(
 		"lists at most this many messages, 0 for all"))
-	// The usage of a flag. The placeholders are the fields of the format,
-	// as "{status}, {locale}", and a quoted field, "{text:q}", which stay as they
-	// are. Keep :q.
+	// The usage of a flag. The placeholders, as "{status}, {locale}" and
+	// "{text:q}", stay as they are. Keep :q.
 	formatFlag := fs.String("format", "", tr.String(
 		"prints each message in this format instead, of text and the fields {text}, "+
 			"each quoted with :q after its name, as {text}",
@@ -352,8 +332,8 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 			"of each locale instead of the messages, with =domain "+
 			"of each domain and locale"))
 	var jsonOut optionalValue
-	// The usage of a flag, as -json or -json=id,source. The placeholder lists
-	// the fields, as "locale, id", which stay as they are. Keep =.
+	// The usage of a flag, as -json or -json=id,source. The placeholder,
+	// as "locale, id", stays as it is. Keep =.
 	fs.Var(&jsonOut, "json", tr.String(
 		"enables JSON output, with only these comma-separated fields "+
 			"of the messages after =: {text}", strings.Join(listJSONFields(), ", ")))
@@ -363,7 +343,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:])); err != nil {
 		return Result{Err: err}
 	}
-	// The flags of the arguments, without the booleans set to false.
+	// The flags given, except booleans set to false, as -summary=false.
 	set := make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) {
 		if b, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && b.IsBoolFlag() {
@@ -472,8 +452,8 @@ func encodeJSON(w io.Writer, v any) error {
 	return enc.Encode(v)
 }
 
-// parseFormat splits format, the value of -format, into its text and its fields,
-// as {status}, or {status:q} to quote the field. A { without a } after it is text.
+// parseFormat splits format, the value of -format, into text and fields,
+// as {status} or quoted {status:q}. A { without a } is text.
 func parseFormat(format string) (parts []formatPart, err error) {
 	for rest := format; rest != ""; {
 		text, field, ok := strings.Cut(rest, "{")
@@ -502,10 +482,9 @@ func parseFormat(format string) (parts []formatPart, err error) {
 	return parts, nil
 }
 
-// parseListOptions parses the values of the flags of toki list that select
-// and order the messages, except -path. An empty list of statuses selects
-// all of them. A key of sort after - sorts in reverse order. Ties of the keys
-// of sort keep the order of the locales, then that of the first calls with the TIKs.
+// parseListOptions parses the flags that select and order the messages, except -path.
+// No statuses select all of them. A key of sort after - sorts in reverse.
+// Ties fall back to locale, then position.
 func parseListOptions(
 	locales, domains, statuses, sort, match string,
 ) (listOptions, error) {
@@ -553,9 +532,8 @@ func parseListOptions(
 	return opts, nil
 }
 
-// parsePaths returns the files and directories of paths, the value of -path,
-// as slash-separated paths relative to modDir, the directory of the module.
-// They must exist in the module, and may be relative to it or absolute.
+// parsePaths resolves paths, the value of -path, to slash-separated paths
+// relative to modDir. Each must exist inside the module.
 func parsePaths(modDir, paths string) (rel []string, err error) {
 	items := splitList(paths)
 	if items == nil {
@@ -583,8 +561,8 @@ func parsePaths(modDir, paths string) (rel []string, err error) {
 	return rel, nil
 }
 
-// parseChoices returns the items of value, the value of the flag name,
-// which must each be one of choices.
+// parseChoices splits value, the value of the flag name,
+// into items that must each be one of choices.
 func parseChoices(name, value string, choices []string) ([]string, error) {
 	items := splitList(value)
 	for _, item := range items {
@@ -597,8 +575,7 @@ func parseChoices(name, value string, choices []string) ([]string, error) {
 	return items, nil
 }
 
-// splitList returns the comma-separated items of s without the spaces
-// around them, leaving out empty ones.
+// splitList splits s at commas, trimming spaces and dropping empty items.
 func splitList(s string) (items []string) {
 	for item := range strings.SplitSeq(s, ",") {
 		if item = strings.TrimSpace(item); item != "" {
@@ -613,8 +590,7 @@ func (opts listOptions) toTranslate() bool {
 	return !slices.Contains(opts.statuses, statusComplete)
 }
 
-// selectsDomain reports whether opts lists the messages of the TIKs
-// of the domain with the full name domain.
+// selectsDomain reports whether opts selects the full domain name domain.
 func (opts listOptions) selectsDomain(domain string) bool {
 	if opts.domains == nil {
 		return true
@@ -631,8 +607,7 @@ func (opts listOptions) selectsDomain(domain string) bool {
 	return false
 }
 
-// selectsPosition reports whether opts lists the messages of the TIKs called
-// at pos, whose file is relative to the module.
+// selectsPosition reports whether opts selects a call at pos, relative to the module.
 func (opts listOptions) selectsPosition(pos token.Position) bool {
 	if opts.paths == nil {
 		return true
@@ -645,15 +620,14 @@ func (opts listOptions) selectsPosition(pos token.Position) bool {
 	return false
 }
 
-// selects reports whether opts lists m.
+// selects reports whether opts selects the status and text of m.
 func (opts listOptions) selects(m listMessage) bool {
 	return slices.Contains(opts.statuses, m.Status) && (opts.match == nil ||
 		opts.match.MatchString(m.Source) || opts.match.MatchString(m.Message))
 }
 
-// newMessageList lists the messages of the catalogs of scan that opts selects,
-// in the order it sets. The positions are relative to modDir.
-// It fails when the catalogs differ from what `toki generate` would write.
+// newMessageList lists the messages of scan that opts selects, in its order,
+// with positions relative to modDir. It fails if the catalogs are out of date.
 func newMessageList(
 	scan *codeparse.Scan, opts listOptions, modDir string,
 ) (messageList, error) {
@@ -688,7 +662,7 @@ func newMessageList(
 		}
 	}
 
-	// The TIKs of the domains as each of their messages shows them.
+	// The selected TIKs, with the fields their messages share.
 	var tiks []listMessage
 	for t := range scan.Texts.SeqRead() {
 		var domain string
@@ -772,8 +746,8 @@ func comparePositions(a, b token.Position) int {
 }
 
 // checkListBundle returns the catalog of the default locale of scan.
-// It fails when there's no bundle, when it is corrupt, or when a TIK of the
-// source lacks a message in a catalog, which `toki generate` adds.
+// It fails without a bundle, with a corrupt one, or when a catalog
+// lacks a TIK of the source code.
 func checkListBundle(scan *codeparse.Scan) (native *codeparse.Catalog, err error) {
 	if scan.DefaultLocale == locale.Root {
 		return nil, ErrGenerateBundleFirst
@@ -801,9 +775,8 @@ func checkListBundle(scan *codeparse.Scan) (native *codeparse.Catalog, err error
 	return native, nil
 }
 
-// pluralOptions returns the cardinal plural options of loc when the ICU message
-// with tokens has a plural argument, and its ordinal ones when it has
-// a selectordinal argument.
+// pluralOptions returns the cardinal plural options of loc if tokens have
+// a plural argument, and the ordinal ones if they have a selectordinal one.
 func pluralOptions(loc locale.Tag, tokens []icumsg.Token) (cardinal, ordinal []string) {
 	cardinalCategories, ordinalCategories := plural.LocaleCategories(loc)
 	for _, t := range tokens {
@@ -839,7 +812,7 @@ func categoryNames(c plural.Categories) []string {
 }
 
 // missingOptions returns the options that the plural and select arguments
-// of msg in loc lack, each once, or nil for none.
+// of msg lack in loc, each once.
 func missingOptions(loc locale.Tag, msg arb.Message) (missing []string) {
 	for _, p := range icu.Analyze(loc, msg.ICUMessage, msg.ICUMessageTokens,
 		codeparse.ICUSelectOptions) {
@@ -852,10 +825,9 @@ func missingOptions(loc locale.Tag, msg arb.Message) (missing []string) {
 	return missing
 }
 
-// printList prints list, which opts selected, to w in the language of tr:
-// for each message a line with its status, locale, ID and position, then its text
-// and the options it lacks on indented lines, and after them the lines
-// of [listFooter]. It colors them when colored.
+// printList prints list in the language of tr: for each message a line with its status,
+// locale, ID and position, then indented its text and the options it lacks,
+// and at the end [listFooter].
 func printList(
 	tr toki.Reader, w io.Writer, list messageList, opts listOptions, colored bool,
 ) {
@@ -898,27 +870,25 @@ func printList(
 	_, _ = io.WriteString(w, b.String())
 }
 
-// writeMissing writes the options that a message lacks to b in the language of tr,
-// as `missing options "few", "many"`, with the text in c and the options in option.
+// writeMissing writes the line of the options a message lacks,
+// as `missing options "few", "many"`, in c with the options in option.
 func writeMissing(
 	tr toki.Reader, b *strings.Builder, missing []string, c, option *color.Color,
 ) {
-	// mark stands for the options in the translation, which splits it
-	// into the text before and after them.
+	// mark stands in for the options to find where the translation puts them.
 	const mark = "\x00"
 	var line string
 	if len(missing) == 1 {
-		// The line of toki list under a message that lacks a plural or select
-		// option. The placeholder is the option in quotes, as "one",
-		// which stays as it is.
+		// The line of toki list under a message that lacks a plural or select option.
+		// The placeholder is the option in quotes, as "one", which stays as it is.
 		line = tr.String("missing option {text}", mark)
 	} else {
-		// The line of toki list under a message that lacks plural or select
-		// options. The placeholder lists the options in quotes, as "few", "many",
+		// The line of toki list under a message that lacks plural or select options.
+		// The placeholder lists the options in quotes, as "few", "many",
 		// which stay as they are.
 		line = tr.String("missing options {text}", mark)
 	}
-	// sprint writes s in c unless s is empty, which needs no color.
+	// sprint writes s in c. An empty s would get escape codes only.
 	sprint := func(c *color.Color, s string) {
 		if s != "" {
 			b.WriteString(c.Sprint(s))
@@ -935,10 +905,10 @@ func writeMissing(
 	sprint(c, after)
 }
 
-// printFormat prints the messages of list to w, each in format on a line.
-// It colors the fields with the colors of [printList] when colored.
+// printFormat prints the messages of list in format, one per line,
+// with the colors of [printList] when colored.
 func printFormat(w io.Writer, list messageList, format []formatPart, colored bool) {
-	colors := make(map[color.Attribute]*color.Color) // Each made once.
+	colors := make(map[color.Attribute]*color.Color)
 	var b strings.Builder
 	for _, m := range list.Messages {
 		for _, p := range format {
@@ -965,8 +935,8 @@ func printFormat(w io.Writer, list messageList, format []formatPart, colored boo
 	_, _ = io.WriteString(w, b.String())
 }
 
-// formatColor returns the color of the field name of -format for m in a terminal,
-// or false for a field without one.
+// formatColor returns the terminal color of the field name for m,
+// or false for none.
 func formatColor(name string, m listMessage) (color.Attribute, bool) {
 	switch name {
 	case "status":
@@ -983,9 +953,8 @@ func formatColor(name string, m listMessage) (color.Attribute, bool) {
 	return 0, false
 }
 
-// listFooter returns the lines after the messages of list, which opts
-// selected, in the language of tr: the total, and the flag -offset that lists
-// the next messages if there are any. It colors them when colored.
+// listFooter returns [listTotal] and, if more messages follow,
+// the -offset that lists them.
 func listFooter(
 	tr toki.Reader, list messageList, opts listOptions, colored bool,
 ) string {
@@ -995,47 +964,40 @@ func listFooter(
 	}
 	summary := total.Sprint(listTotal(tr, list, opts)) + "\n"
 	if n := opts.offset + len(list.Messages); len(list.Messages) > 0 && n < list.Total {
-		// The line of toki list after the total when it leaves out messages after
-		// those it lists. Keep -offset, a flag. The placeholder is its value,
-		// as 50, which stays as it is.
+		// Follows the total of toki list when more messages follow.
+		// Keep -offset, a flag. The placeholder is its value, as 50.
 		hint := tr.String("-offset {text} lists the next messages", strconv.Itoa(n))
 		summary += next.Sprint(hint) + "\n"
 	}
 	return summary
 }
 
-// listTotal returns the total of [listFooter], which counts the messages to
-// translate, unless opts lists complete messages, and those it lists of them.
+// listTotal returns the last line of the list, as "50 of 312 messages to translate".
+// When opts selects complete messages, it counts messages.
 func listTotal(tr toki.Reader, list messageList, opts listOptions) string {
 	toTranslate := opts.toTranslate()
 	switch {
 	case len(list.Messages) == list.Total && toTranslate:
-		// The last line of toki list, which counts the blank and incomplete
-		// messages.
+		// The last line of toki list, which counts blank and incomplete messages.
 		return tr.String("{# messages} to translate", list.Total)
 	case len(list.Messages) == list.Total:
-		// The last line of toki list when it lists complete messages too, which
-		// counts the messages.
+		// The last line of toki list when it lists complete messages too.
 		return tr.String("{# messages}", list.Total)
 	case toTranslate:
 		// The last line of toki list when -offset or -limit leave out messages,
-		// as "50 of 312 messages to translate". The placeholders are the number
-		// of messages it lists and the number of blank and incomplete messages.
+		// as "50 of 312 messages to translate".
 		return tr.String("{integer} of {# messages} to translate",
 			len(list.Messages), list.Total)
 	default:
 		// The last line of toki list when it lists complete messages too and
 		// -offset or -limit leave out messages, as "50 of 312 messages".
-		// The placeholders are the number of messages it lists and the number
-		// of messages.
 		return tr.String("{integer} of {# messages}", len(list.Messages), list.Total)
 	}
 }
 
-// newCatalogSummary counts the messages of list, which opts selected from scan,
-// by locale and status, and by domain when byDomain. It counts the locales
-// of opts in the order of their names, or all of them for none,
-// and the domains of the messages in the order of their names.
+// newCatalogSummary counts the messages of list by status and locale,
+// and by domain when byDomain, each sorted by name. Every selected locale
+// gets counts, even without messages.
 func newCatalogSummary(
 	scan *codeparse.Scan, opts listOptions, list messageList, byDomain bool,
 ) catalogSummary {
@@ -1046,7 +1008,7 @@ func newCatalogSummary(
 		}
 	}
 	slices.Sort(locales)
-	domains := []string{""} // Without byDomain, one row for each locale.
+	domains := []string{""} // Without byDomain, all domains count as one.
 	if byDomain {
 		domains = domains[:0]
 		for _, m := range list.Messages {
@@ -1083,9 +1045,8 @@ type summaryCell struct {
 	color *color.Color
 }
 
-// printSummary prints s to w in the language of tr: a table with a row for each
-// locale, with byDomain for each domain and locale, and one for the total
-// of several. It colors them when colored.
+// printSummary prints s as a table in the language of tr, with a domain column
+// when byDomain and a total row when there are several rows.
 func printSummary(
 	tr toki.Reader, w io.Writer, s catalogSummary, byDomain, colored bool,
 ) {
@@ -1097,26 +1058,21 @@ func printSummary(
 		complete   = newColor(colored, statusColor(statusComplete))
 	)
 	headings := []string{
-		// The heading of the column of the locales of the catalogs
-		// in the summary of toki list.
+		// Column heading in the summary of toki list: the locale of a catalog.
 		tr.String("[summary column] Locale"),
-		// The heading of the column of the numbers of messages without
-		// translation in the summary of toki list.
+		// Column heading in the summary of toki list: messages without translation.
 		tr.String("[summary column] Blank"),
-		// The heading of the column of the numbers of messages that lack plural
-		// or select options in the summary of toki list.
+		// Column heading in the summary of toki list:
+		// messages that lack plural or select options.
 		tr.String("[summary column] Incomplete"),
-		// The heading of the column of the numbers of messages with all their
-		// options in the summary of toki list.
+		// Column heading in the summary of toki list: messages with all their options.
 		tr.String("[summary column] Complete"),
-		// The heading of the column of the shares of complete messages
-		// in the summary of toki list.
+		// Column heading in the summary of toki list: the share of complete messages.
 		tr.String("[summary column] Progress"),
 	}
-	labels := 1 // The columns of labels, left-aligned, before those of numbers.
+	labels := 1 // Left-aligned columns before the numbers.
 	if byDomain {
-		// The heading of the column of the domains of the TIKs
-		// in the summary of toki list.
+		// Column heading in the summary of toki list: the domain of the TIKs.
 		headings = slices.Insert(headings, 0, tr.String("[summary column] Domain"))
 		labels = 2
 	}
@@ -1148,7 +1104,7 @@ func printSummary(
 	}
 	for _, l := range s.Locales {
 		if byDomain {
-			// A TIK without domain has the domain "–".
+			// "–" for TIKs without a domain.
 			addRow(l.statusCounts, summaryCell{cmp.Or(l.Domain, "–"), plain},
 				summaryCell{l.Locale, plain})
 			continue
@@ -1156,8 +1112,7 @@ func printSummary(
 		addRow(l.statusCounts, summaryCell{l.Locale, plain})
 	}
 	if len(s.Locales) > 1 {
-		// The label of the row of the summary of toki list that adds up those
-		// of the locales.
+		// Row label in the summary of toki list: the sum of the rows above.
 		total := []summaryCell{{tr.String("[summary row] Total"), heading}}
 		if byDomain {
 			total = append(total, summaryCell{"", plain})

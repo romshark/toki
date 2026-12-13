@@ -48,8 +48,7 @@ func (d *Domain) Path() iter.Seq[*Domain] {
 	}
 }
 
-// FullName returns the names of the domains from the root down to d,
-// joined by dots, as "toki.cli".
+// FullName returns the dotted name of d from the root, as "toki.cli".
 func (d *Domain) FullName() string {
 	var names []string
 	for p := range d.Path() {

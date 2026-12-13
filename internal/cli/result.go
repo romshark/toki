@@ -15,10 +15,8 @@ import (
 )
 
 type Result struct {
-	Config *config.ConfigGenerate
-	// JSON reports whether the command ran with -json. Its logs are then English,
-	// which programs read.
-	JSON       bool
+	Config     *config.ConfigGenerate
+	JSON       bool // Whether the command ran with -json, which logs in English.
 	Start      time.Time
 	Scan       *codeparse.Scan
 	NewTexts   []codeparse.Text
@@ -98,8 +96,7 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 	}
 }
 
-// logReader returns the reader of what a command logs: tr, or English in
-// JSON mode, whose output programs read.
+// logReader returns the reader for logs: English in JSON mode, for programs, else tr.
 func logReader(tr toki.Reader, json bool) toki.Reader {
 	if json {
 		return toki.Default()
@@ -107,16 +104,15 @@ func logReader(tr toki.Reader, json bool) toki.Reader {
 	return tr
 }
 
-// logSourceErrors logs the errors in the source code that scan found
-// in the language of tr.
+// logSourceErrors logs the source errors of scan in the language of tr.
 func logSourceErrors(tr toki.Reader, scan *codeparse.Scan) {
 	_ = scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
 		if l := len(s); l > 0 {
 			// Log message that heads the list of the errors in the source code.
 			log.Error(tr.String("source errors"), nil, slog.Int("total", l))
 			for _, e := range s {
-				// Log message of an error in the source code, which follows
-				// in English with its position.
+				// Log message of an error in the source code,
+				// which follows in English with its position.
 				log.Error(tr.String("source"), e.Err,
 					slog.String("pos", log.FmtPos(e.Position)))
 			}
@@ -125,8 +121,7 @@ func logSourceErrors(tr toki.Reader, scan *codeparse.Scan) {
 	})
 }
 
-// Print logs r in the language of tr and, in JSON mode, writes it to stdout
-// as JSON.
+// Print logs r in the language of tr and, in JSON mode, writes it to stdout as JSON.
 func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 	tr = logReader(tr, r.JSON)
 	if r.Err != nil {

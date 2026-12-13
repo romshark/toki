@@ -91,19 +91,15 @@ func NewParser(
 type FnOnSrcErr func(pos token.Position, err error)
 
 type Text struct {
-	Position token.Position // The position of the first call with the TIK.
-	// Positions holds the positions of every call with the TIK, Position first.
-	Positions []token.Position
+	Position  token.Position   // Of the first call.
+	Positions []token.Position // Of all calls, Position first.
 	TIK       tik.TIK
 	IDHash    string
-	// Comments holds the comments above the calls with the TIK,
-	// each distinct one once, in the order of the calls.
-	Comments []string
-	Domain   *Domain // The domain this text belongs to (nil if none).
+	Comments  []string // The distinct comments above the calls, in call order.
+	Domain    *Domain  // The domain this text belongs to (nil if none).
 }
 
-// Description returns the comments of t as one text, the description
-// that the catalogs give translators.
+// Description returns the description of t in the catalogs.
 func (t Text) Description() string { return strings.Join(t.Comments, " ") }
 
 func (t Text) Context() string {
@@ -181,8 +177,8 @@ func (p *Parser) Parse(
 		return nil, fmt.Errorf("resolving directory: %w", err)
 	}
 
-	// Without NeedDeps, the types of dependencies come from export data
-	// instead of parsing and type-checking every dependency from source.
+	// Without NeedDeps, dependency types come from export data instead of
+	// being type-checked from source, which takes most of the time.
 	conf := &packages.Config{
 		Dir: dir,
 		Mode: packages.NeedFiles |
@@ -258,9 +254,9 @@ func (p *Parser) Parse(
 	return scan, nil
 }
 
-// packageErrors returns the errors of pkg. go list compiles pkg for its export data
-// and reports the output of the compiler, headed by "# " and the package path.
-// It's left out when the type checker reported the errors as well.
+// packageErrors returns the errors of pkg. It drops the compiler output
+// that go list adds when it builds export data, if the type checker
+// reported the same errors.
 func packageErrors(pkg *packages.Package) []packages.Error {
 	typeChecked := slices.ContainsFunc(pkg.Errors, func(e packages.Error) bool {
 		return e.Kind == packages.TypeError
@@ -269,6 +265,7 @@ func packageErrors(pkg *packages.Package) []packages.Error {
 		return pkg.Errors
 	}
 	return slices.DeleteFunc(slices.Clone(pkg.Errors), func(e packages.Error) bool {
+		// "# " and the package path head the compiler output.
 		return e.Kind == packages.ListError && strings.HasPrefix(e.Msg, "# ")
 	})
 }
@@ -630,8 +627,8 @@ func checkBundleImports(
 	fset *token.FileSet, pkgs []*packages.Package, bundlePath string,
 	filesWithTIKs map[string]struct{}, trimDir string, trimpath bool, scan *Scan,
 ) {
-	// The imports of pkgs are stubs with only an ID.
-	// Only the packages of the module, which pkgs holds, are scanned for TIKs.
+	// Without NeedDeps, imports are stubs with only an ID.
+	// Imports outside pkgs have no scanned TIKs and aren't followed.
 	byID := make(map[string]*packages.Package, len(pkgs))
 	for _, pkg := range pkgs {
 		byID[pkg.ID] = pkg

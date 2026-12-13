@@ -10,9 +10,8 @@ import (
 	"github.com/romshark/toki/internal/environ"
 )
 
-// colorful reports whether a command colors the text it writes to w, as [NO_COLOR]
-// and [FORCE_COLOR] describe: when w is a terminal other than TERM=dumb,
-// or when env sets FORCE_COLOR. A NO_COLOR in env turns the colors off in any case.
+// colorful reports whether to color the output to w,
+// following [NO_COLOR] and [FORCE_COLOR].
 //
 // [NO_COLOR]: https://no-color.org
 // [FORCE_COLOR]: https://force-color.org
@@ -29,7 +28,8 @@ func colorful(env []string, w io.Writer) bool {
 	return ok && (isatty.IsTerminal(f.Fd()) || isatty.IsCygwinTerminal(f.Fd()))
 }
 
-// newColor returns the color of attrs, which colors text only when enabled.
+// newColor returns attrs as a color that is on exactly when enabled.
+// It overrides [color.NoColor], which only looks at os.Stdout.
 func newColor(enabled bool, attrs ...color.Attribute) *color.Color {
 	c := color.New(attrs...)
 	if enabled {

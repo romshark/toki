@@ -19,9 +19,8 @@ import (
 	"github.com/romshark/toki/internal/testmod"
 )
 
-// listModule writes a module with TIKs in 2 domains, generates its bundle with
-// the catalogs of en, de and ru, and translates some of the messages.
-// It returns the directory of the module.
+// listModule returns the directory of a module with TIKs in 2 domains,
+// catalogs for en, de and ru, and some of their messages translated.
 func listModule(tb testing.TB) string {
 	tb.Helper()
 	dir := tb.TempDir()
@@ -74,8 +73,8 @@ func Title(r toki.Reader) string { return r.String("[page title] Users") }
 	return dir
 }
 
-// setMessages sets the messages of the catalog of loc in the module in dir
-// to the values of messages, whose keys are the messages in en.
+// setMessages sets messages in the catalog of loc of the module in dir,
+// keyed by their en message.
 func setMessages(tb testing.TB, dir, loc string, messages map[string]string) {
 	tb.Helper()
 	readCatalog := func(loc string) *arb.File {
@@ -115,9 +114,8 @@ func runList(
 	return runListEnv(tb, dir, nil, args...)
 }
 
-// runListEnv is [runList] with the settings of env added to the environment.
-// It clears NO_COLOR and FORCE_COLOR, which the environment of the test may set,
-// before it adds them.
+// runListEnv is [runList] with env added to the environment, after clearing
+// NO_COLOR and FORCE_COLOR, which the environment of the test may set.
 func runListEnv(
 	tb testing.TB, dir string, env []string, args ...string,
 ) (stdout string, result cli.Result, exitCode int) {

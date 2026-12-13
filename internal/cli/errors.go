@@ -10,7 +10,7 @@ import (
 )
 
 // UnknownCommandError is the error of a command that toki doesn't have.
-// It is [ErrUnknownCommand].
+// It's [ErrUnknownCommand].
 type UnknownCommandError struct{ Command string }
 
 func (e *UnknownCommandError) Error() string {
@@ -44,8 +44,7 @@ func (e *LocaleMismatchError) Error() string {
 		e.Flag, e.Bundle, e.BundlePkg)
 }
 
-// NoCatalogError is the error of a flag -locale that names a locale
-// without a catalog.
+// NoCatalogError is the error of a flag -locale that names a locale without a catalog.
 type NoCatalogError struct{ Locale string }
 
 func (e *NoCatalogError) Error() string {
@@ -62,8 +61,8 @@ func (e *NoDomainError) Error() string { return fmt.Sprintf("no domain %q", e.Do
 type ChoiceFlagError struct {
 	Flag    string // The name of the flag, as status.
 	Value   string
-	Choice  string   // The item of Value that the flag doesn't accept.
-	Choices []string // The items that the flag accepts.
+	Choice  string   // The rejected item of Value.
+	Choices []string // The accepted items.
 }
 
 func (e *ChoiceFlagError) Error() string {
@@ -88,12 +87,12 @@ func (e *OutsideModuleError) Error() string {
 	return fmt.Sprintf("argument path=%q: outside the module", e.Path)
 }
 
-// FlagValueError is the error of a flag whose value doesn't work,
-// for a reason that another layer gives in English.
+// FlagValueError is the error of a flag value that another package rejects,
+// with Err in English.
 type FlagValueError struct {
 	Flag  string // The name of the flag, as match.
 	Value string
-	Err   error // Why Value doesn't work, as an error of package regexp.
+	Err   error // As an error of [regexp.Compile].
 }
 
 func (e *FlagValueError) Error() string {
@@ -120,7 +119,7 @@ func errorText(tr toki.Reader, err error) string {
 	)
 	if detail, ok := wrapped(err, ErrInvalidCLIArgs); ok {
 		// The placeholder is the error of the arguments, in English unless
-		// it is one of the errors this domain translates.
+		// it's one of the errors this domain translates.
 		return tr.String("invalid arguments: {text}", errorText(tr, detail))
 	}
 	if detail, ok := wrapped(err, ErrAnalyzingSource); ok {
@@ -129,8 +128,8 @@ func errorText(tr toki.Reader, err error) string {
 	}
 	switch {
 	case errors.As(err, &unknownCommand):
-		// The placeholder is the command that toki doesn't have. Keep toki
-		// help, a command.
+		// The placeholder is the command that toki doesn't have.
+		// Keep toki help, a command.
 		return tr.String(
 			"unknown command \"{text}\", run 'toki help' for a list of commands",
 			unknownCommand.Command)
@@ -148,15 +147,14 @@ func errorText(tr toki.Reader, err error) string {
 			localeMismatch.Flag, localeMismatch.Bundle, localeMismatch.BundlePkg)
 	case errors.As(err, &localeFlag):
 		if localeFlag.Err == nil {
-			// The placeholders are a flag, as l, and its value. Keep BCP 47 and
-			// "und", the undetermined locale.
+			// The placeholders are a flag, as l, and its value.
+			// Keep BCP 47 and "und", the undetermined locale.
 			return tr.String("argument {text}=\"{text}\": "+
 				"must be a valid non-und BCP 47 locale: is und",
 				localeFlag.Flag, localeFlag.Value)
 		}
 		// The placeholders are a flag, as l, its value and the error of
-		// parsing it in English. Keep BCP 47 and "und", the undetermined
-		// locale.
+		// parsing it in English. Keep BCP 47 and "und", the undetermined locale.
 		return tr.String("argument {text}=\"{text}\": "+
 			"must be a valid non-und BCP 47 locale: {text}",
 			localeFlag.Flag, localeFlag.Value, localeFlag.Err.Error())
@@ -210,8 +208,8 @@ func errorText(tr toki.Reader, err error) string {
 }
 
 // wrapped returns the error that err, an error from
-// fmt.Errorf("%w: %w", sentinel, other), wraps besides sentinel, and false
-// when err isn't one.
+// fmt.Errorf("%w: %w", sentinel, other), wraps besides sentinel,
+// and false when err isn't one.
 func wrapped(err, sentinel error) (error, bool) {
 	u, ok := err.(interface{ Unwrap() []error })
 	if !ok {

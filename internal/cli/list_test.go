@@ -7,8 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPrintFormatQuote makes sure :q keeps a message of several lines
-// on the line of its message.
+// TestPrintFormatQuote makes sure :q keeps a multi-line message on one line.
 func TestPrintFormatQuote(t *testing.T) {
 	format, err := parseFormat("{id} {text:q} | {text}")
 	require.NoError(t, err)

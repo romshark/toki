@@ -242,8 +242,8 @@ func (g *Generate) Run(
 			}
 		}
 
-		// Add the message to the catalogs that lack it, and update its
-		// description in the others, whose comments may have changed since.
+		// Add the message where it's missing. Elsewhere, update its description:
+		// the comments may have changed.
 		for catalog := range scan.Catalogs.SeqRead() {
 			if msg, ok := catalog.ARB.Messages[id]; ok {
 				if description := text.Description(); msg.Description != description {
@@ -624,8 +624,8 @@ func prepareBundlePackageDir(tr toki.Reader, bundlePkgPath string) error {
 }
 
 // CleanGenerated deletes stale generated Go files and creates a minimal
-// empty bundle so the package compiles for codeparse. This handles the case
-// where existing generated code has compile errors.
+// empty bundle so the package compiles for codeparse.
+// This handles the case where existing generated code has compile errors.
 //
 // defaultLocale must be the actual default locale of the bundle
 // (not guessed from ARB file order).
