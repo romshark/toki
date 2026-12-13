@@ -1240,9 +1240,6 @@ var catalog_de = tokiruntime.Catalog{
 		msg80dc77088178cce7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "head.txt nicht gefunden, eine neue wird erstellt")
 		},
-		msg81fa8c2ec18afd27: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "sortiert die Nachrichten nach diesen kommagetrennten Schlüsseln: locale, position, id, domain, status")
-		},
 		msg82b0e16358914b62: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Editor-Schriftart")
 		},
@@ -1605,6 +1602,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msgaa910bb8d288edf: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Die Standard-Locale braucht für jeden TIK eine Nachricht: Andere Locales greifen auf sie zurück, und das Bundle löst eine Panic aus, wenn sie fehlt.")
+		},
+		msgaa9fc2b53144e2d2: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "sortiert die Nachrichten nach diesen kommagetrennten Schlüsseln: locale, position, id, domain, status, jeweils mit vorangestelltem - in umgekehrter Reihenfolge, etwa -status")
 		},
 		msgab9e0d269a473ef5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Helles Design")

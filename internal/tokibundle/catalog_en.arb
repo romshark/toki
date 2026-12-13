@@ -838,11 +838,6 @@
 		"description": "Log message. Keep head.txt, the name of a file.",
 		"type": "text"
 	},
-	"msg81fa8c2ec18afd27": "sorts the messages by these comma-separated keys: locale, position, id, domain, status",
-	"@msg81fa8c2ec18afd27": {
-		"description": "The usage of a flag. Keep locale, position, id, domain and status, its values.",
-		"type": "text"
-	},
 	"msg82b0e16358914b62": "Editor Font",
 	"@msg82b0e16358914b62": {
 		"type": "text"
@@ -1152,6 +1147,11 @@
 	},
 	"msgaa910bb8d288edf": "The default locale needs a message for every TIK: other locales fall back to it, and the bundle panics when it''s missing.",
 	"@msgaa910bb8d288edf": {
+		"type": "text"
+	},
+	"msgaa9fc2b53144e2d2": "sorts the messages by these comma-separated keys: locale, position, id, domain, status, each in reverse order after -, as -status",
+	"@msgaa9fc2b53144e2d2": {
+		"description": "The usage of a flag. Keep locale, position, id, domain and status, its values, and -status.",
 		"type": "text"
 	},
 	"msgab9e0d269a473ef5": "Bright theme",

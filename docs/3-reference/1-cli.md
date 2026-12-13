@@ -48,7 +48,7 @@ Toki scans the packages that the current build configuration includes. TIKs in f
 | `-path paths` | Lists only the messages of the TIKs called in these comma-separated files and directories, relative to the module, as `internal/cli`, or absolute. A TIK called in several places needs only one of them in a path. A path that doesn't exist or lies outside the module is an error. |
 | `-status statuses` | Lists only the messages with these comma-separated statuses: `blank`, `incomplete` or `complete`. Default: `blank,incomplete`. |
 | `-match regexp` | Lists only the messages whose source message or translation matches the [regular expression](https://pkg.go.dev/regexp/syntax). `(?i)` ignores case. |
-| `-sort keys` | Sorts the messages by these comma-separated keys: `locale`, `position` (of the first call with the TIK), `id`, `domain` or `status` (`blank`, then `incomplete`, then `complete`). Ties keep the order of `locale`, then `position`. Default: `locale,position`. |
+| `-sort keys` | Sorts the messages by these comma-separated keys: `locale`, `position` (of the first call with the TIK), `id`, `domain` or `status` (`blank`, then `incomplete`, then `complete`). A `-` before a key reverses its order, as `-status`. Ties keep the order of `locale`, then `position`. Default: `locale,position`. |
 | `-offset n` | Leaves out the first `n` messages in the sort order. |
 | `-limit n` | Lists at most `n` messages after those that `-offset` leaves out. `0` lists all. Default: `50`. |
 | `-format format` | Prints each message in the format instead. See [Format](#format). |

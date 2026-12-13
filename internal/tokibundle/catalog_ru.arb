@@ -623,11 +623,6 @@
 		"description": "Log message. Keep head.txt, the name of a file.",
 		"type": "text"
 	},
-	"msg81fa8c2ec18afd27": "сортирует сообщения по этим ключам через запятую: locale, position, id, domain, status",
-	"@msg81fa8c2ec18afd27": {
-		"description": "The usage of a flag. Keep locale, position, id, domain and status, its values.",
-		"type": "text"
-	},
 	"msg82b0e16358914b62": "Шрифт редактора",
 	"@msg82b0e16358914b62": {
 		"type": "text"
@@ -875,6 +870,11 @@
 	},
 	"msgaa910bb8d288edf": "Локали по умолчанию нужно сообщение для каждого TIK: другие локали используют его как запасное, а бандл паникует, если его нет.",
 	"@msgaa910bb8d288edf": {
+		"type": "text"
+	},
+	"msgaa9fc2b53144e2d2": "сортирует сообщения по этим ключам через запятую: locale, position, id, domain, status, каждый в обратном порядке, если перед ним стоит -, например -status",
+	"@msgaa9fc2b53144e2d2": {
+		"description": "The usage of a flag. Keep locale, position, id, domain and status, its values, and -status.",
 		"type": "text"
 	},
 	"msgab9e0d269a473ef5": "Светлая тема",

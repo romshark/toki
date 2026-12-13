@@ -373,6 +373,12 @@ func TestListFilters(t *testing.T) {
 		_, messages, _ := list(t, "-sort", "status,position", "-locale", "ru")
 		require.Equal(t, []string{"ru Users", "ru Hello", "ru " + files}, messages)
 	})
+	t.Run("sort reverse", func(t *testing.T) {
+		_, messages, _ := list(t, "-sort", "-status,position", "-locale", "ru")
+		require.Equal(t, []string{"ru " + files, "ru Users", "ru Hello"}, messages)
+		_, messages, _ = list(t, "-sort=-position", "-locale", "ru")
+		require.Equal(t, []string{"ru Hello", "ru " + files, "ru Users"}, messages)
+	})
 	t.Run("sort ties", func(t *testing.T) {
 		total, messages, _ := list(t, "-sort", "position", "-limit", "5")
 		require.Equal(t, 8, total)
@@ -688,11 +694,13 @@ func Subtitle(r toki.Reader) string { return r.String("New") }
 		require.Equal(t, 2, exitCode)
 	})
 	t.Run("invalid sort key", func(t *testing.T) {
-		_, r, exitCode := runList(t, t.TempDir(), "-sort", "source")
-		var choice *cli.ChoiceFlagError
-		require.ErrorAs(t, r.Err, &choice)
-		require.Equal(t, "source", choice.Choice)
-		require.Equal(t, 2, exitCode)
+		for _, sort := range []string{"source", "-source"} {
+			_, r, exitCode := runList(t, t.TempDir(), "-sort", sort)
+			var choice *cli.ChoiceFlagError
+			require.ErrorAs(t, r.Err, &choice)
+			require.Equal(t, "source", choice.Choice)
+			require.Equal(t, 2, exitCode)
+		}
 	})
 	t.Run("invalid match", func(t *testing.T) {
 		_, r, exitCode := runList(t, t.TempDir(), "-match", "(")

@@ -1220,9 +1220,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg80dc77088178cce7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "head.txt not found, creating a new one")
 		},
-		msg81fa8c2ec18afd27: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "sorts the messages by these comma-separated keys: locale, position, id, domain, status")
-		},
 		msg82b0e16358914b62: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Editor Font")
 		},
@@ -1585,6 +1582,9 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msgaa910bb8d288edf: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "The default locale needs a message for every TIK: other locales fall back to it, and the bundle panics when it's missing.")
+		},
+		msgaa9fc2b53144e2d2: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "sorts the messages by these comma-separated keys: locale, position, id, domain, status, each in reverse order after -, as -status")
 		},
 		msgab9e0d269a473ef5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Bright theme")

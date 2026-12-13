@@ -623,11 +623,6 @@
 		"description": "Log message. Keep head.txt, the name of a file.",
 		"type": "text"
 	},
-	"msg81fa8c2ec18afd27": "sortiert die Nachrichten nach diesen kommagetrennten Schlüsseln: locale, position, id, domain, status",
-	"@msg81fa8c2ec18afd27": {
-		"description": "The usage of a flag. Keep locale, position, id, domain and status, its values.",
-		"type": "text"
-	},
 	"msg82b0e16358914b62": "Editor-Schriftart",
 	"@msg82b0e16358914b62": {
 		"type": "text"
@@ -875,6 +870,11 @@
 	},
 	"msgaa910bb8d288edf": "Die Standard-Locale braucht für jeden TIK eine Nachricht: Andere Locales greifen auf sie zurück, und das Bundle löst eine Panic aus, wenn sie fehlt.",
 	"@msgaa910bb8d288edf": {
+		"type": "text"
+	},
+	"msgaa9fc2b53144e2d2": "sortiert die Nachrichten nach diesen kommagetrennten Schlüsseln: locale, position, id, domain, status, jeweils mit vorangestelltem - in umgekehrter Reihenfolge, etwa -status",
+	"@msgaa9fc2b53144e2d2": {
+		"description": "The usage of a flag. Keep locale, position, id, domain and status, its values, and -status.",
 		"type": "text"
 	},
 	"msgab9e0d269a473ef5": "Helles Design",

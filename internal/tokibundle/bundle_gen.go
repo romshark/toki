@@ -295,7 +295,6 @@ const (
 	msg7c1096e1e8537c6e = `lists at most this many messages, 0 for all`
 	msg80d0eec76cc2ce49 = `TIKs with ICU errors`
 	msg80dc77088178cce7 = `head.txt not found, creating a new one`
-	msg81fa8c2ec18afd27 = `sorts the messages by these comma-separated keys: locale, position, id, domain, status`
 	msg82b0e16358914b62 = `Editor Font`
 	msg82e3d8b1db30490d = `Navigation`
 	msg83905e030d72610a = `Corrupted Bundle`
@@ -352,6 +351,7 @@ const (
 	msgaa030d099aebeca6 = `argument {text}="{text}": must be a valid non-und BCP 47 locale: is und`
 	msgaa103072fa935ece = `flags -{text} and -{text} exclude each other`
 	msgaa910bb8d288edf  = `The default locale needs a message for every TIK: other locales fall back to it, and the bundle panics when it's missing.`
+	msgaa9fc2b53144e2d2 = `sorts the messages by these comma-separated keys: locale, position, id, domain, status, each in reverse order after -, as -status`
 	msgab9e0d269a473ef5 = `Bright theme`
 	msgadb5bf1017983803 = `incomplete`
 	msgae3779b43fb4d9a5 = `You have {# unsaved changes}. Build the bundle to update the .arb files and regenerate the Go code.`

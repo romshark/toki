@@ -1396,9 +1396,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg80dc77088178cce7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "head.txt не знайдено, створюється новий")
 		},
-		msg81fa8c2ec18afd27: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "сортує повідомлення за цими ключами через кому: locale, position, id, domain, status")
-		},
 		msg82b0e16358914b62: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Шрифт редактора")
 		},
@@ -1761,6 +1758,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgaa910bb8d288edf: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Локалі за замовчуванням потрібне повідомлення для кожного TIK: інші локалі використовують його як запасне, а бандл панікує, якщо його немає.")
+		},
+		msgaa9fc2b53144e2d2: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "сортує повідомлення за цими ключами через кому: locale, position, id, domain, status, кожен у зворотному порядку, якщо перед ним стоїть -, наприклад -status")
 		},
 		msgab9e0d269a473ef5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Світла тема")

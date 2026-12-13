@@ -320,10 +320,12 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	statusFlag := fs.String("status", statusBlank+","+statusIncomplete, tr.String(
 		"lists only the messages with these comma-separated statuses: "+
 			"blank, incomplete, complete"))
-	// The usage of a flag. Keep locale, position, id, domain and status, its values.
+	// The usage of a flag. Keep locale, position, id, domain and status, its values,
+	// and -status.
 	sortFlag := fs.String("sort", "locale,position", tr.String(
 		"sorts the messages by these comma-separated keys: "+
-			"locale, position, id, domain, status"))
+			"locale, position, id, domain, status, each in reverse order "+
+			"after -, as -status"))
 	// The usage of a flag.
 	matchFlag := fs.String("match", "", tr.String(
 		"lists only the messages whose source or translation matches "+
@@ -492,8 +494,8 @@ func parseFormat(format string) (parts []formatPart, err error) {
 
 // parseListOptions parses the values of the flags of toki list that select
 // and order the messages, except -path. An empty list of statuses selects
-// all of them. Ties of the keys of sort keep the order of the locales,
-// then that of the first calls with the TIKs.
+// all of them. A key of sort after - sorts in reverse order. Ties of the keys
+// of sort keep the order of the locales, then that of the first calls with the TIKs.
 func parseListOptions(
 	locales, domains, statuses, sort, match string,
 ) (listOptions, error) {
@@ -514,17 +516,23 @@ func parseListOptions(
 		opts.statuses = listStatuses
 	}
 
-	names := make([]string, len(sortKeys))
-	for i, k := range sortKeys {
-		names[i] = k.name
-	}
-	keys, err := parseChoices("sort", sort, names)
-	if err != nil {
-		return opts, err
-	}
-	for _, key := range append(keys, "locale", "position") {
-		i := slices.IndexFunc(sortKeys, func(k sortKey) bool { return k.name == key })
-		opts.order = append(opts.order, sortKeys[i].compare)
+	for _, item := range append(splitList(sort), "locale", "position") {
+		name, reverse := strings.CutPrefix(item, "-")
+		i := slices.IndexFunc(sortKeys, func(k sortKey) bool { return k.name == name })
+		if i < 0 {
+			names := make([]string, len(sortKeys))
+			for i, k := range sortKeys {
+				names[i] = k.name
+			}
+			return opts, &ChoiceFlagError{
+				Flag: "sort", Value: sort, Choice: name, Choices: names,
+			}
+		}
+		compare := sortKeys[i].compare
+		if reverse {
+			compare = func(a, b listMessage) int { return sortKeys[i].compare(b, a) }
+		}
+		opts.order = append(opts.order, compare)
 	}
 
 	if match != "" {

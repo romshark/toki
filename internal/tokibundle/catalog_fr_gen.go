@@ -1308,9 +1308,6 @@ var catalog_fr = tokiruntime.Catalog{
 		msg80dc77088178cce7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "head.txt introuvable, création d’un nouveau fichier")
 		},
-		msg81fa8c2ec18afd27: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "trie les messages selon ces clés, séparées par des virgules : locale, position, id, domain, status")
-		},
 		msg82b0e16358914b62: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Police de l’éditeur")
 		},
@@ -1673,6 +1670,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msgaa910bb8d288edf: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "La locale par défaut a besoin d’un message pour chaque TIK\u00a0: les autres locales s’y rabattent, et le bundle déclenche une panique s’il manque.")
+		},
+		msgaa9fc2b53144e2d2: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "trie les messages selon ces clés, séparées par des virgules : locale, position, id, domain, status, chacune dans l’ordre inverse quand un - la précède, comme -status")
 		},
 		msgab9e0d269a473ef5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Thème clair")
