@@ -427,7 +427,7 @@ func (a *App) buildTemplateDataFromScanLocked() {
 		tmplTIK := &template.TIK{
 			ID:          t.IDHash,
 			TIK:         t.TIK.Raw,
-			Description: strings.Join(t.Comments, " "),
+			Description: t.Description(),
 			Domain:      domainFullName,
 			ICU:         make([]*template.ICUMessage, 0, len(a.catalogs)),
 			Occurrences: occurrences[t.IDHash],

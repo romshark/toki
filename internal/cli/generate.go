@@ -241,12 +241,17 @@ func (g *Generate) Run(
 			}
 		}
 
-		// Ensure the message exists in all non-native catalogs.
+		// Add the message to the catalogs that lack it, and update its
+		// description in the others, whose comments may have changed since.
 		for catalog := range scan.Catalogs.SeqRead() {
-			if catalog.ARB.Locale == scan.DefaultLocale {
+			if msg, ok := catalog.ARB.Messages[id]; ok {
+				if description := text.Description(); msg.Description != description {
+					msg.Description = description
+					catalog.ARB.Messages[id] = msg
+				}
 				continue
 			}
-			if _, ok := catalog.ARB.Messages[id]; ok {
+			if catalog.ARB.Locale == scan.DefaultLocale {
 				continue
 			}
 			// Message missing in this catalog.
@@ -877,8 +882,6 @@ func (g *Generate) newARBMsg(
 ) (msg arb.Message, err error) {
 	icuMsg := g.tikICUTranslator.TIK2ICU(text.TIK)
 
-	description := strings.Join(text.Comments, " ")
-
 	msg.ID = codeparse.HashMessage(g.hasher, text.Domain, text.TIK.Raw)
 
 	placeholders := make(map[string]arb.Placeholder)
@@ -931,7 +934,7 @@ func (g *Generate) newARBMsg(
 		ID:               msg.ID,
 		ICUMessage:       icuMsg,
 		ICUMessageTokens: icuTokens,
-		Description:      description,
+		Description:      text.Description(),
 		Type:             arb.MessageTypeText,
 		Context:          text.Context(),
 		Placeholders:     placeholders,

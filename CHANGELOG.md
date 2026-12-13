@@ -118,6 +118,7 @@ Run `toki generate` to apply these.
 - Keep the existing Go files of the bundle when generating them fails. A formatting error left an empty `bundle_gen.go`.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Report errors that stop the source scan in the `-json` output instead of panicking.
+- Update the description of each message in the catalogs when the comments above its TIK change. Catalogs kept the comment the TIK had when it was first added, and a TIK used in several places got only the comment above the first. The description now holds the comments of all the calls, each one once.
 
 #### Generated bundle
 

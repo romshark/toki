@@ -94,9 +94,15 @@ type Text struct {
 	Position token.Position
 	TIK      tik.TIK
 	IDHash   string
+	// Comments holds the comments above the calls with the TIK,
+	// each distinct one once, in the order of the calls.
 	Comments []string
 	Domain   *Domain // The domain this text belongs to (nil if none).
 }
+
+// Description returns the comments of t as one text, the description
+// that the catalogs give translators.
+func (t Text) Description() string { return strings.Join(t.Comments, " ") }
 
 func (t Text) Context() string {
 	f := t.TIK.Tokens[0]
@@ -529,7 +535,7 @@ func (p *Parser) collectTexts(
 						posCall.Filename = mustTrimPath(trimDir, posCall.Filename)
 					}
 
-					comments := findLeadingComments(fset, file, call)
+					comment := strings.Join(findLeadingComments(fset, file, call), " ")
 
 					id := HashMessage(p.hasher, fileDomain, tikVal.Raw)
 					log.Verbose(funcType,
@@ -548,8 +554,17 @@ func (p *Parser) collectTexts(
 										existing.Position,
 									),
 								})
+								return nil
 							}
-							return nil
+							known := slices.Contains(existing.Comments, comment)
+							if comment == "" || known {
+								return nil
+							}
+							return scan.Texts.Access(func(texts []Text) error {
+								t := &texts[existingIdx]
+								t.Comments = append(t.Comments, comment)
+								return nil
+							})
 						}
 						// Each domain gives the TIK a different ID, but the bundle
 						// looks up translations by TIK and can't tell them apart.
@@ -566,13 +581,16 @@ func (p *Parser) collectTexts(
 							})
 							return nil
 						}
-						index := scan.Texts.Append(Text{
+						text := Text{
 							Position: posCall,
 							IDHash:   id,
 							TIK:      tikVal,
-							Comments: comments,
 							Domain:   fileDomain,
-						})
+						}
+						if comment != "" {
+							text.Comments = []string{comment}
+						}
+						index := scan.Texts.Append(text)
 						s[id] = index
 						textIndexByTIK[tikVal.Raw] = index
 						return nil

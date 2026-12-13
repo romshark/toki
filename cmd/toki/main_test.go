@@ -1336,6 +1336,99 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 	})
 }
 
+// TestGenerateDescriptions makes sure toki generate gives each message
+// the comments above the calls with its TIK as its description in every catalog,
+// also when the comments change after it created the message.
+func TestGenerateDescriptions(t *testing.T) {
+	const mainHeader = `
+		package main
+		import "fmt"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
+		func main() {
+			r := toki.Default()
+	`
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	generate := func(args ...string) {
+		t.Helper()
+		runInDir(t, dir, func() {
+			r, exitCode := cli.Run(append([]string{"toki", "generate"}, args...),
+				osEnv(), english, io.Discard, io.Discard, TimeNow)
+			require.NoError(t, r.Err)
+			require.Zero(t, exitCode)
+		})
+	}
+	// catalog returns the catalog of loc.
+	catalog := func(loc string) *arb.File {
+		t.Helper()
+		f, err := os.Open(filepath.Join(dir, "tokibundle", "catalog_"+loc+".arb"))
+		require.NoError(t, err)
+		defer func() { _ = f.Close() }()
+		c, err := arb.NewDecoder().Decode(f)
+		require.NoError(t, err)
+		return c
+	}
+	// descriptions returns the descriptions of the catalog of loc by the messages
+	// of their TIKs in en.
+	descriptions := func(loc string) map[string]string {
+		t.Helper()
+		en, c := catalog("en"), catalog(loc)
+		d := make(map[string]string)
+		for id, msg := range en.Messages {
+			d[msg.ICUMessage] = c.Messages[id].Description
+		}
+		return d
+	}
+
+	writeFiles(t, dir, map[string]string{"main.go": mainHeader + `
+			// Greeting on the start page.
+			fmt.Println(r.String("Hello"))
+			fmt.Println(r.String("Bye"))
+		}`})
+	generate("-l=en", "-t=de")
+	want := map[string]string{"Hello": "Greeting on the start page.", "Bye": ""}
+	require.Equal(t, want, descriptions("en"))
+	require.Equal(t, want, descriptions("de"))
+
+	de := catalog("de")
+	for id, msg := range catalog("en").Messages {
+		if msg.ICUMessage == "Hello" {
+			m := de.Messages[id]
+			m.ICUMessage = "Hallo"
+			de.Messages[id] = m
+		}
+	}
+	var buf bytes.Buffer
+	require.NoError(t, arb.Encode(&buf, de, "\t"))
+	require.NoError(t, os.WriteFile(
+		filepath.Join(dir, "tokibundle", "catalog_de.arb"), buf.Bytes(), 0o644))
+
+	writeFiles(t, dir, map[string]string{"main.go": mainHeader + `
+			fmt.Println(r.String("Hello"))
+			// Greeting in the header.
+			fmt.Println(r.String("Hello"))
+			// Farewell in the footer.
+			fmt.Println(r.String("Bye"))
+			// Farewell in the footer.
+			fmt.Println(r.String("Bye"))
+			// Farewell after sign-out.
+			fmt.Println(r.String("Bye"))
+		}`})
+	generate()
+	want = map[string]string{
+		"Hello": "Greeting in the header.",
+		"Bye":   "Farewell in the footer. Farewell after sign-out.",
+	}
+	require.Equal(t, want, descriptions("en"))
+	require.Equal(t, want, descriptions("de"))
+	for _, msg := range catalog("de").Messages {
+		if msg.Description == want["Hello"] {
+			require.Equal(t, "Hallo", msg.ICUMessage, "the translation stays")
+		}
+	}
+}
+
 // TestGenerateModPath makes sure -m generates a module
 // outside the module of the working directory.
 func TestGenerateModPath(t *testing.T) {

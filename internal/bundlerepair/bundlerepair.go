@@ -9,7 +9,6 @@ package bundlerepair
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
@@ -131,7 +130,7 @@ func newARBMessage(
 		ID:               text.IDHash,
 		ICUMessage:       icuMsg,
 		ICUMessageTokens: icuTokens,
-		Description:      strings.Join(text.Comments, " "),
+		Description:      text.Description(),
 		Type:             arb.MessageTypeText,
 		Context:          text.Context(),
 		Placeholders:     placeholders,
