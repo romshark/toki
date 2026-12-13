@@ -197,8 +197,8 @@ func (p *Parser) Parse(
 	}
 	pkgs, err := packages.Load(conf, pathPattern+"/...")
 	for _, pkg := range pkgs {
-		if len(pkg.Errors) > 0 {
-			return nil, fmt.Errorf("errors in package %q: %v", pkg.Name, pkg.Errors)
+		if errs := packageErrors(pkg); len(errs) > 0 {
+			return nil, fmt.Errorf("errors in package %q: %v", pkg.Name, errs)
 		}
 	}
 	if err != nil {
@@ -254,6 +254,21 @@ func (p *Parser) Parse(
 	p.classifyNativeMessages(scan)
 
 	return scan, nil
+}
+
+// packageErrors returns the errors of pkg. go list compiles pkg for its export data
+// and reports the output of the compiler, headed by "# " and the package path.
+// It's left out when the type checker reported the errors as well.
+func packageErrors(pkg *packages.Package) []packages.Error {
+	typeChecked := slices.ContainsFunc(pkg.Errors, func(e packages.Error) bool {
+		return e.Kind == packages.TypeError
+	})
+	if !typeChecked {
+		return pkg.Errors
+	}
+	return slices.DeleteFunc(slices.Clone(pkg.Errors), func(e packages.Error) bool {
+		return e.Kind == packages.ListError && strings.HasPrefix(e.Msg, "# ")
+	})
 }
 
 func findBundlePkg(bundleDir string, pkgs []*packages.Package) *packages.Package {

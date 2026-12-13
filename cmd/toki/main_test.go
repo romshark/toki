@@ -1792,6 +1792,27 @@ func TestGenerateErr(t *testing.T) {
 			},
 		},
 		{
+			name: "type error reported once",
+			setup: Setup{
+				InitGoMod: true,
+				Files: map[string]string{
+					"main.go": `
+						package main
+						var x int = "text"
+						func main() { print(x) }
+					`,
+				},
+			},
+			args:           []string{"-l=en"},
+			expectExitCode: 1,
+			expectErr: func(tt require.TestingT, err error, i ...any) {
+				require.ErrorIs(tt, err, cli.ErrAnalyzingSource)
+				require.ErrorContains(tt, err,
+					`analyzing sources: errors in package "main"`)
+				require.Equal(tt, 1, strings.Count(err.Error(), "cannot use"))
+			},
+		},
+		{
 			name: "missing locale parameter",
 			setup: Setup{
 				InitGoMod: true,
