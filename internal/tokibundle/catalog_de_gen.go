@@ -1022,6 +1022,23 @@ var catalog_de = tokiruntime.Catalog{
 		msg6510096c731f223d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIKs mit fehlenden Übersetzungen")
 		},
+		msg66035f286080e1a: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "aktiviert die JSON-Ausgabe, nach = nur mit diesen kommagetrennten Feldern der Nachrichten: ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg674a7c81308e4e73: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Dies ist keine gültige ICU-Nachricht. Der Fehler unter dem Editor zeigt, wo das Parsen fehlgeschlagen ist.")
 		},

@@ -8,6 +8,7 @@ import (
 	"go/token"
 	"io"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -130,23 +131,24 @@ type messageList struct {
 	Messages []listMessage     `json:"messages"`
 }
 
-// listMessage is a message of a catalog.
+// listMessage is a message of a catalog. JSON leaves out its empty fields,
+// which lets -json=fields clear those it leaves out.
 type listMessage struct {
-	Locale string `json:"locale"`
-	ID     string `json:"id"`
-	Status string `json:"status"`
+	Locale string `json:"locale,omitempty"`
+	ID     string `json:"id,omitempty"`
+	Status string `json:"status,omitempty"`
 	// Message is the message in the catalog of Locale, empty when it is blank.
 	Message string `json:"message,omitempty"`
 	// Missing lists the options that the plural and select arguments of Message lack.
 	Missing []string `json:"missing,omitempty"`
 	// Source is the message in the catalog of the default locale.
-	Source      string `json:"source"`
+	Source      string `json:"source,omitempty"`
 	Description string `json:"description,omitempty"`
 	Context     string `json:"context,omitempty"`
 	Domain      string `json:"domain,omitempty"`
 	// Positions holds the calls with the TIK as "file:line:column",
 	// with the file relative to the module.
-	Positions []string `json:"positions"`
+	Positions []string `json:"positions,omitempty"`
 	// PluralOptions lists the cardinal plural options of Locale when the message
 	// is blank and Source has a plural argument.
 	PluralOptions []string `json:"plural-options,omitempty"`
@@ -156,6 +158,73 @@ type listMessage struct {
 
 	// The first of Positions, which the key position sorts by.
 	first token.Position
+}
+
+// listJSONFields returns the fields of the messages that -json=fields selects:
+// the JSON keys of [listMessage], in its order.
+func listJSONFields() []string {
+	t := reflect.TypeFor[listMessage]()
+	names := make([]string, 0, t.NumField())
+	for i := range t.NumField() {
+		if name := jsonKey(t.Field(i)); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// jsonKey returns the JSON key of f, or "" for a field that JSON leaves out.
+func jsonKey(f reflect.StructField) string {
+	name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+	return name
+}
+
+// keepJSONFields clears the fields of the messages of list that fields,
+// a list of [listJSONFields], leaves out, which JSON then leaves out too.
+// It also clears the domains, which describe the field domain.
+func (list *messageList) keepJSONFields(fields []string) {
+	if !slices.Contains(fields, "domain") {
+		list.Domains = nil
+	}
+	t := reflect.TypeFor[listMessage]()
+	for i := range list.Messages {
+		m := reflect.ValueOf(&list.Messages[i]).Elem()
+		for j := range t.NumField() {
+			name := jsonKey(t.Field(j))
+			if name != "" && !slices.Contains(fields, name) {
+				m.Field(j).SetZero()
+			}
+		}
+	}
+}
+
+// jsonFlag is the value of -json, which prints JSON,
+// as -json=fields only these comma-separated fields of the messages.
+// Without =, it takes no value, like a boolean flag.
+type jsonFlag struct {
+	enabled bool
+	fields  string // The value after =, "" for all the fields.
+}
+
+func (f *jsonFlag) IsBoolFlag() bool { return true }
+
+func (f *jsonFlag) String() string {
+	switch {
+	case !f.enabled:
+		return "false"
+	case f.fields == "":
+		return "true"
+	}
+	return f.fields
+}
+
+func (f *jsonFlag) Set(s string) error {
+	if b, err := strconv.ParseBool(s); err == nil {
+		f.enabled, f.fields = b, ""
+		return nil
+	}
+	f.enabled, f.fields = true, s
+	return nil
 }
 
 // statusCounts counts messages by status.
@@ -257,8 +326,12 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	summary := fs.Bool("summary", false, tr.String(
 		"prints the numbers of blank, incomplete and complete messages "+
 			"of each locale instead of the messages"))
-	// The usage of a flag.
-	jsonMode := fs.Bool("json", false, tr.String("enables JSON output"))
+	var jsonOut jsonFlag
+	// The usage of a flag, as -json or -json=id,source. The placeholder lists
+	// the fields, as "locale, id", which stay as they are. Keep =.
+	fs.Var(&jsonOut, "json", tr.String(
+		"enables JSON output, with only these comma-separated fields "+
+			"of the messages after =: {text}", strings.Join(listJSONFields(), ", ")))
 	// The usage of a flag.
 	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
 		"path to generated Go bundle package"))
@@ -269,7 +342,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	set := make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) {
 		if b, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && b.IsBoolFlag() {
-			set[f.Name] = f.Value.String() == "true"
+			set[f.Name] = f.Value.String() != "false"
 			return
 		}
 		set[f.Name] = true
@@ -280,10 +353,14 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 				&FlagConflictError{Flags: flags})}
 		}
 	}
+	if *summary && jsonOut.fields != "" { // The summary has no fields of messages.
+		return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
+			&FlagConflictError{Flags: [2]string{"summary", "json=" + jsonOut.fields}})}
+	}
 
-	result := Result{JSON: *jsonMode}
-	log.SetWriter(stderr, *jsonMode)
-	tr = logReader(tr, *jsonMode)
+	result := Result{JSON: jsonOut.enabled}
+	log.SetWriter(stderr, jsonOut.enabled)
+	tr = logReader(tr, jsonOut.enabled)
 
 	modDir, err := filepath.Abs(".")
 	if err != nil {
@@ -308,6 +385,11 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 		return result
 	}
+	jsonFields, err := parseChoices("json", jsonOut.fields, listJSONFields())
+	if err != nil {
+		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
+		return result
+	}
 
 	parser := codeparse.NewParser(xxhash.New(),
 		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
@@ -328,14 +410,17 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		return result
 	}
 	switch {
-	case *summary && *jsonMode:
+	case *summary && jsonOut.enabled:
 		result.Err = encodeJSON(stdout, newCatalogSummary(scan, opts, list))
 		return result
 	case *summary:
 		printSummary(tr, stdout, newCatalogSummary(scan, opts, list),
 			colorful(env, stdout))
 		return result
-	case *jsonMode:
+	case jsonOut.enabled:
+		if jsonFields != nil {
+			list.keepJSONFields(jsonFields)
+		}
 		result.Err = encodeJSON(stdout, list)
 		return result
 	case format != nil:

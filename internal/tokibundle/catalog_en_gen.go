@@ -1012,6 +1012,23 @@ var catalog_en = tokiruntime.Catalog{
 		msg6510096c731f223d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIKs with missing translations")
 		},
+		msg66035f286080e1a: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "enables JSON output, with only these comma-separated fields of the messages after =: ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg674a7c81308e4e73: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "This isn't a valid ICU message. The error below the editor shows where parsing failed.")
 		},

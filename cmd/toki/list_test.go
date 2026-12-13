@@ -221,6 +221,34 @@ func TestListJSON(t *testing.T) {
 	}`, stdout)
 }
 
+func TestListJSONFields(t *testing.T) {
+	dir := listModule(t)
+	stdout, r, exitCode := runList(t, dir,
+		"-json=id, missing", "-locale", "ru", "-limit", "2")
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.JSONEq(t, `{
+		"total": 3,
+		"messages": [
+			{"id": "msg7557f99a9b87579e"},
+			{"id": "msg9275690cfb4995db", "missing": ["few", "many"]}
+		]
+	}`, stdout)
+
+	stdout, _, _ = runList(t, dir, "-json=domain", "-locale", "ru", "-limit", "1")
+	require.JSONEq(t, `{
+		"total": 3,
+		"domains": {"tstmod.admin": "The admin panel."},
+		"messages": [{"domain": "tstmod.admin"}]
+	}`, stdout)
+
+	all, _, _ := runList(t, dir, "-json")
+	for _, value := range []string{"true", ""} {
+		stdout, _, _ = runList(t, dir, "-json="+value)
+		require.Equal(t, all, stdout, "-json=%s", value)
+	}
+}
+
 func TestListFilters(t *testing.T) {
 	dir := listModule(t)
 	// list returns the total of toki list -json with args, the locale and the
@@ -678,8 +706,17 @@ func Subtitle(r toki.Reader) string { return r.String("New") }
 		require.Equal(t, "{stat}", choice.Choice)
 		require.Equal(t, 2, exitCode)
 	})
+	t.Run("unknown json field", func(t *testing.T) {
+		_, r, exitCode := runList(t, t.TempDir(), "-json=id,position")
+		var choice *cli.ChoiceFlagError
+		require.ErrorAs(t, r.Err, &choice)
+		require.Equal(t, "position", choice.Choice)
+		require.Equal(t, 2, exitCode)
+	})
 	for _, flags := range [][]string{
 		{"-format", "{id}", "-json"},
+		{"-format", "{id}", "-json=id"},
+		{"-summary", "-json=id"},
 		{"-summary", "-format", "{id}"},
 		{"-summary", "-status", "blank"},
 		{"-summary", "-sort", "id"},

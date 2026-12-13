@@ -1067,6 +1067,23 @@ var catalog_fr = tokiruntime.Catalog{
 		msg6510096c731f223d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK avec des traductions manquantes")
 		},
+		msg66035f286080e1a: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "active la sortie JSON, après = avec seulement ces champs des messages, séparés par des virgules : ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg674a7c81308e4e73: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Ce n’est pas un message ICU valide. L’erreur sous l’éditeur indique où l’analyse a échoué.")
 		},

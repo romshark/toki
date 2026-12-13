@@ -681,6 +681,17 @@
 	"@msg6510096c731f223d": {
 		"type": "text"
 	},
+	"msg66035f286080e1a": "enables JSON output, with only these comma-separated fields of the messages after =: {var0}",
+	"@msg66035f286080e1a": {
+		"description": "The usage of a flag, as -json or -json=id,source. The placeholder lists the fields, as \"locale, id\", which stay as they are. Keep =.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg674a7c81308e4e73": "This isn''t a valid ICU message. The error below the editor shows where parsing failed.",
 	"@msg674a7c81308e4e73": {
 		"type": "text"

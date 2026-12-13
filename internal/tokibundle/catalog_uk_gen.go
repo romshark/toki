@@ -1122,6 +1122,23 @@ var catalog_uk = tokiruntime.Catalog{
 		msg6510096c731f223d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK з відсутніми перекладами")
 		},
+		msg66035f286080e1a: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "вмикає вивід у JSON, після = лише з цими полями повідомлень через кому: ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg674a7c81308e4e73: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Це неприпустиме повідомлення ICU. Помилка під редактором показує, де не вдався розбір.")
 		},

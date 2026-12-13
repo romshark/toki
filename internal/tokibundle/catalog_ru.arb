@@ -495,6 +495,11 @@
 	"@msg6510096c731f223d": {
 		"type": "text"
 	},
+	"msg66035f286080e1a": "включает вывод в JSON, после = только с этими полями сообщений через запятую: {var0}",
+	"@msg66035f286080e1a": {
+		"description": "The usage of a flag, as -json or -json=id,source. The placeholder lists the fields, as \"locale, id\", which stay as they are. Keep =.",
+		"type": "text"
+	},
 	"msg674a7c81308e4e73": "Это недопустимое сообщение ICU. Ошибка под редактором показывает, где разбор не удался.",
 	"@msg674a7c81308e4e73": {
 		"type": "text"

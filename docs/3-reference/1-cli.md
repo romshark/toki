@@ -53,7 +53,7 @@ Toki scans the packages that the current build configuration includes. TIKs in f
 | `-limit n` | Lists at most `n` messages after those that `-offset` leaves out. `0` lists all. Default: `50`. |
 | `-format format` | Prints each message in the format instead. See [Format](#format). |
 | `-summary` | Prints the number of blank, incomplete and complete messages of each locale instead of the messages. See [Summary](#summary). |
-| `-json` | Prints the list as JSON. |
+| `-json` | Prints the list as JSON. `-json=fields` prints only these comma-separated fields of the messages. See [JSON](#json). |
 | `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
 
 For each message, it prints a line with the status, locale, ID and position of the first call with the TIK. Indented lines follow with the message and, for an incomplete one, the options it lacks. The last line gives the number of messages:
@@ -181,6 +181,22 @@ toki list -json -locale ru -limit 2
 | `domain` | The domain of the TIK. |
 | `positions` | The calls with the TIK, as `file:line:column` relative to the module. |
 | `plural-options`, `selectordinal-options` | The options that a blank message needs in its locale for its `plural` and `selectordinal` arguments. |
+
+`-json=fields` prints only these comma-separated fields of the messages, and `domains` only with `domain`. Like any field, a selected one is left out where it's empty:
+
+```sh
+toki list -json=id,source -locale ru -limit 2
+```
+
+```json
+{
+  "total": 37,
+  "messages": [
+    {"id": "msgbe2fefc496f64dfb", "source": "{var0, plural, one {# file} other {# files}} copied."},
+    {"id": "msg4a7f2c9e81d05b36", "source": "{var0, plural, one {# line} other {# lines}}"}
+  ]
+}
+```
 
 `toki list` succeeds whatever it lists. `toki lint -require-complete` fails while a catalog is incomplete.
 
