@@ -352,7 +352,11 @@ func (a *App) fullRebuildLocked() error {
 
 	a.scan = scan
 	a.ensureNativeCatalogExists(scan)
-	a.buildTemplateDataFromScanLocked()
+	if err := a.buildTemplateDataFromScanLocked(); err != nil {
+		return a.failInitLocked(template.ProjectError{
+			Kind: template.ProjectErrorAnalyze, Err: err.Error(),
+		})
+	}
 	a.numCorrupt, a.numMissing = a.nativeCatalogStatusCounts()
 
 	// Populate the index DB from the scan results,
@@ -380,7 +384,7 @@ func (a *App) fullRebuildLocked() error {
 }
 
 // buildTemplateDataFromScanLocked builds template data structures from a.scan.
-func (a *App) buildTemplateDataFromScanLocked() {
+func (a *App) buildTemplateDataFromScanLocked() error {
 	scan := a.scan
 
 	a.locales = make([]locale.Tag, 0, scan.Catalogs.Len())
@@ -417,9 +421,14 @@ func (a *App) buildTemplateDataFromScanLocked() {
 		if t.Domain != nil {
 			domainFullName = t.Domain.FullName()
 		}
+		sig, err := icu.TIKSignature(a.tikICUTranslator, t.TIK)
+		if err != nil {
+			return err
+		}
 		tmplTIK := &template.TIK{
 			ID:          t.IDHash,
 			TIK:         t.TIK.Raw,
+			Signature:   sig,
 			Description: t.Description(),
 			Domain:      domainFullName,
 			ICU:         make([]*template.ICUMessage, 0, len(a.catalogs)),
@@ -438,7 +447,7 @@ func (a *App) buildTemplateDataFromScanLocked() {
 				Message:    m.ICUMessage,
 				IsReadOnly: isReadOnly,
 			}
-			a.validateLocked(tmplMsg, a.locales[iCatalog])
+			a.validateLocked(tmplMsg, a.locales[iCatalog], sig)
 			tmplTIK.ICU = append(tmplTIK.ICU, tmplMsg)
 		}
 		a.tiks = append(a.tiks, tmplTIK)
@@ -451,6 +460,7 @@ func (a *App) buildTemplateDataFromScanLocked() {
 	for _, tk := range a.tiks {
 		a.tiksByID[tk.ID] = tk
 	}
+	return nil
 }
 
 // populateDBFromScanLocked saves the current scan data into the index DB.
@@ -618,9 +628,18 @@ func (a *App) loadFromDBLocked() error {
 	// Build TIKs.
 	a.tiks = make([]*template.TIK, 0, len(dbTIKs))
 	for _, dt := range dbTIKs {
+		parsed, err := a.tikParser.Parse(dt.Raw)
+		if err != nil {
+			return fmt.Errorf("parsing TIK %q: %w", dt.Raw, err)
+		}
+		sig, err := icu.TIKSignature(a.tikICUTranslator, parsed)
+		if err != nil {
+			return err
+		}
 		tmplTIK := &template.TIK{
 			ID:          dt.ID,
 			TIK:         dt.Raw,
+			Signature:   sig,
 			Description: dt.Description,
 			Domain:      dt.Domain,
 			ICU:         make([]*template.ICUMessage, 0, len(a.catalogs)),
@@ -643,7 +662,7 @@ func (a *App) loadFromDBLocked() error {
 				tmplMsg.MessageOriginal = dm.OriginalICUMessage
 				a.changed = append(a.changed, tmplMsg)
 			}
-			a.validateLocked(tmplMsg, a.icuLocaleByLocale(dm.Locale))
+			a.validateLocked(tmplMsg, a.icuLocaleByLocale(dm.Locale), sig)
 			tmplTIK.ICU = append(tmplTIK.ICU, tmplMsg)
 		}
 		a.tiks = append(a.tiks, tmplTIK)
@@ -801,16 +820,18 @@ func (a *App) setMessageLocked(id, locale, newMessage string) error {
 		icuMsg.Message = newMessage
 		a.changed = append(a.changed, icuMsg)
 	}
-	a.validateLocked(icuMsg, a.locales[iCatalog])
+	a.validateLocked(icuMsg, a.locales[iCatalog], tk.Signature)
 
 	a.persistMessageLocked(tk, icuMsg)
 	return nil
 }
 
 // validateLocked sets the syntax error and the problems of msg, a message
-// in locale. Caller holds a.lock.
-func (a *App) validateLocked(msg *template.ICUMessage, locale locale.Tag) {
-	msg.Error, msg.Problems = nil, nil
+// in locale with signature sig. Caller holds a.lock.
+func (a *App) validateLocked(
+	msg *template.ICUMessage, locale locale.Tag, sig icu.Signature,
+) {
+	msg.Error, msg.Problems, msg.ArgProblems = nil, nil, nil
 	if msg.Message == "" {
 		return
 	}
@@ -823,6 +844,7 @@ func (a *App) validateLocked(msg *template.ICUMessage, locale locale.Tag) {
 	msg.Problems = icu.Analyze(
 		locale, msg.Message, a.icuTokBuffer, codeparse.ICUSelectOptions,
 	)
+	msg.ArgProblems = sig.Check(icu.Args(msg.Message, a.icuTokBuffer))
 }
 
 // persistMessageLocked stores msg of tk in the index DB and refreshes
@@ -913,7 +935,7 @@ func (a *App) resetMessage(id, locale string) (string, error) {
 		icuMsg.Message = icuMsg.MessageOriginal
 		icuMsg.Changed = false
 		icuMsg.MessageOriginal = ""
-		a.validateLocked(icuMsg, a.locales[iCatalog])
+		a.validateLocked(icuMsg, a.locales[iCatalog], tk.Signature)
 		a.changed = slices.DeleteFunc(a.changed, func(m *template.ICUMessage) bool {
 			return m == icuMsg
 		})
@@ -1064,26 +1086,15 @@ func (a *App) buildDashboardStats() template.DashboardStats {
 				if m.Changed {
 					localeStats[li].Changed++
 				}
-				if m.Message == "" {
+				switch {
+				case m.Message == "":
 					localeStats[li].Untranslated++
-				} else {
-					locTag := a.icuLocaleByLocale(m.Catalog.Locale)
-					var icuErr error
-					a.icuTokBuffer = a.icuTokBuffer[:0]
-					a.icuTokBuffer, icuErr = a.icuTokenizer.Tokenize(
-						locTag, a.icuTokBuffer, m.Message,
-					)
-					switch {
-					case icuErr != nil || m.Error != nil:
-						localeStats[li].Invalid++
-					case len(icu.Analyze(
-						locTag, m.Message, a.icuTokBuffer,
-						codeparse.ICUSelectOptions,
-					)) > 0:
-						localeStats[li].Incomplete++
-					default:
-						localeStats[li].Complete++
-					}
+				case m.Invalid():
+					localeStats[li].Invalid++
+				case len(m.Problems) > 0:
+					localeStats[li].Incomplete++
+				default:
+					localeStats[li].Complete++
 				}
 				break
 			}
@@ -1245,7 +1256,9 @@ func (a *App) doBuildBundleLocked(changed []*template.ICUMessage) error {
 	a.initErr = template.ProjectError{}
 	a.changed = nil
 	a.scan = scan
-	a.buildTemplateDataFromScanLocked()
+	if err := a.buildTemplateDataFromScanLocked(); err != nil {
+		return err
+	}
 	a.numCorrupt, a.numMissing = a.nativeCatalogStatusCounts()
 
 	if a.indexDB != nil {
@@ -1447,7 +1460,9 @@ func (a *App) regenerateLocked() error {
 	}
 	a.scan = scan
 	a.changed = nil
-	a.buildTemplateDataFromScanLocked()
+	if err := a.buildTemplateDataFromScanLocked(); err != nil {
+		return err
+	}
 	a.numCorrupt, a.numMissing = a.nativeCatalogStatusCounts()
 
 	if a.indexDB != nil {
@@ -1487,7 +1502,9 @@ func (a *App) repairCorruptLocked() error {
 	}
 	a.scan = scan
 	a.changed = nil
-	a.buildTemplateDataFromScanLocked()
+	if err := a.buildTemplateDataFromScanLocked(); err != nil {
+		return err
+	}
 	a.numCorrupt, a.numMissing = a.nativeCatalogStatusCounts()
 
 	if a.indexDB != nil {
@@ -1508,7 +1525,7 @@ func (a *App) repairCorruptLocked() error {
 
 func (a *App) canApplyChangesLocked() bool {
 	for _, c := range a.changed {
-		if c.Error != nil {
+		if c.Invalid() {
 			return false
 		}
 	}
@@ -1537,7 +1554,7 @@ func (a *App) buildTIKForDisplay(
 			if msg.Catalog != c {
 				continue
 			}
-			if msg.Error != nil {
+			if msg.Invalid() {
 				tmplTIK.IsInvalid = true
 			}
 			if len(msg.Problems) > 0 {
@@ -1711,24 +1728,10 @@ func (a *App) tikStatusFlags(
 		if m.Changed {
 			hasChanged = true
 		}
-		if m.Error != nil {
+		if m.Invalid() {
 			hasInvalid = true
-		} else if m.Message != "" {
-			// Look up the locale tag by catalog locale string.
-			locTag := a.icuLocaleByLocale(m.Catalog.Locale)
-			var icuErr error
-			a.icuTokBuffer = a.icuTokBuffer[:0]
-			a.icuTokBuffer, icuErr = a.icuTokenizer.Tokenize(
-				locTag, a.icuTokBuffer, m.Message,
-			)
-			if icuErr != nil {
-				hasInvalid = true
-			} else if len(icu.Analyze(
-				locTag, m.Message, a.icuTokBuffer,
-				codeparse.ICUSelectOptions,
-			)) > 0 {
-				hasIncomplete = true
-			}
+		} else if len(m.Problems) > 0 {
+			hasIncomplete = true
 		}
 	}
 	return

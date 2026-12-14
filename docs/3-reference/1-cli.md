@@ -38,6 +38,14 @@ Every TIK in the module goes into the bundle package that `-b` names. Each main 
 
 Toki scans the packages that the current build configuration includes. TIKs in files that build constraints leave out, as a file with `//go:build windows` on macOS, stay unseen, and `toki generate` removes their messages. `GOOS`, `GOARCH` and `GOFLAGS=-tags=…` change what Toki scans.
 
+Both fail when a message adds or leaves out an argument of its TIK, or changes its type or style, with the exceptions that [`toki apply`](#apply) lists. The bundle would render such a message wrong or panic. They log the locale and ID of each such message and the argument:
+
+```
+[ERROR] unknown argument {var1}, use {var0}
+id: "msg3a78acaba52ae449"
+locale: "de"
+```
+
 ## list
 
 `toki list` lists the messages that still need translating: the blank ones and those that lack plural or select options. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it in the root of the module, after `toki generate` has added the TIKs to the catalogs.
@@ -236,7 +244,7 @@ It rejects a message that:
 - has a locale without a catalog, an unknown ID, no text, or a second entry in the input,
 - changes a message of the default locale that its TIK fully determines,
 - isn't valid ICU,
-- adds or leaves out an argument of the source message, or changes its type or style. A `{varN}` from `{name}` may add `{varN_gender, select, ...}`,
+- adds or leaves out an argument of its TIK, or changes its type or style. A `{varN}` from `{text}` or `{name}` may also be a `{varN, select, ...}`, and one from `{name}` may add `{varN_gender, select, ...}` or give way to it,
 - lacks plural or select options that its language needs, or has options it doesn't.
 
 It writes the other messages and lists the rejected ones:
@@ -244,7 +252,7 @@ It writes the other messages and lists the rejected ones:
 ```
 REJECTED de msg90bf6c6032c4f138
   "Hallo {name}!"
-  unknown argument {name}, use {var0}, {var0_gender, select, ...}
+  unknown argument {name}, use {var0}, {var0, select, ...}, {var0_gender, select, ...}
   missing argument {var0}
 applied 1 message
 ```
@@ -260,7 +268,7 @@ applied 1 message
       "id": "msg90bf6c6032c4f138",
       "message": "Hallo {name}!",
       "errors": [
-        "unknown argument {name}, use {var0}, {var0_gender, select, ...}",
+        "unknown argument {name}, use {var0}, {var0, select, ...}, {var0_gender, select, ...}",
         "missing argument {var0}"
       ]
     }

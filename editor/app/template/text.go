@@ -23,8 +23,8 @@ func fmtInt(tr toki.Reader, n int) string {
 	return s
 }
 
-// fmtPercent formats ratio, from 0 to 1, as a percentage for the language of
-// tr, with up to 2 decimals and no trailing zeros, as 12.5% in English. A
+// fmtPercent formats ratio, from 0 to 1, as a percentage for the language of tr,
+// with up to 2 decimals and no trailing zeros, as 12.5% in English. A
 // positive ratio too small for 2 decimals shows as <0.01%.
 func fmtPercent(tr toki.Reader, ratio float64) string {
 	const smallest = 0.0001 // 0.01%
@@ -50,8 +50,8 @@ func FmtDuration(tr toki.Reader, d time.Duration) string {
 	return tr.String("{text} s", sec)
 }
 
-// localeName names the locale id in the language of tr, as German for de in
-// English. It returns "" when it knows no name.
+// localeName names the locale id in the language of tr, as German for de in English.
+// It returns "" when it knows no name.
 func localeName(tr toki.Reader, id string) string {
 	tag, err := locale.Parse(id)
 	if err != nil {
@@ -88,8 +88,8 @@ func capitalize(s string) string {
 // notFoundText is the text of [PageNotFound].
 func notFoundText(tr toki.Reader) string {
 	// The page for a URL that doesn't exist shows this text as if it were an
-	// ICU message. The placeholders show {name} and {text} as they are, as
-	// placeholders that nothing fills. Keep the line breaks.
+	// ICU message. The placeholders show {name} and {text} as they are,
+	// as placeholders that nothing fills. Keep the line breaks.
 	return tr.String("Hello, {text}!\n"+
 		"The page \"{text}\" you asked for doesn't exist.\n"+
 		"Want to go back, or to the dashboard?", "{name}", "{text}")
@@ -172,6 +172,39 @@ func problemText(tr toki.Reader, p icu.Problem) string {
 		p.Arg, len(p.Missing), strings.Join(p.Missing, ", "))
 }
 
+// argProblemText describes problem p of an ICU message in the language of tr.
+func argProblemText(tr toki.Reader, p icu.ArgProblem) string {
+	switch {
+	case p.Missing:
+		// Note under an ICU message editor. The placeholder is an ICU argument
+		// of the TIK that the message leaves out, as {var0}.
+		return tr.String("The message lacks the argument {text} of the TIK.",
+			p.Arg.String())
+	case len(p.Allowed) == 0:
+		// Note under an ICU message editor.
+		// The placeholder is an ICU argument of the message, as {var5}.
+		return tr.String("The TIK has no arguments. Remove {text}.", p.Arg.String())
+	}
+	allowed := make([]string, len(p.Allowed))
+	for i, a := range p.Allowed {
+		allowed[i] = a.String()
+	}
+	// Note under an ICU message editor. The first placeholder is an ICU argument
+	// of the message, as {var5}, the second lists those the message may use,
+	// as "{var0}, {var1, number}".
+	return tr.String("The TIK has no argument {text}. Use {text}.",
+		p.Arg.String(), strings.Join(allowed, ", "))
+}
+
+// argProblemsText explains the Invalid status of a message with argument
+// problems in the language of tr.
+func argProblemsText(tr toki.Reader) string {
+	// Popover of the Invalid status of an ICU message.
+	return tr.String("This message uses arguments that its TIK doesn't have, " +
+		"or leaves out some it has. The app would show it wrong or crash. " +
+		"The notes below the editor list them.")
+}
+
 // ProjectErrorKind is the reason the editor can't load a project.
 type ProjectErrorKind uint8
 
@@ -182,8 +215,7 @@ const (
 	ProjectErrorNoDir
 	// ProjectErrorBundleMissing means the bundle file Path doesn't exist.
 	ProjectErrorBundleMissing
-	// ProjectErrorBundleCheck means checking the bundle file Path failed
-	// with Err.
+	// ProjectErrorBundleCheck means checking the bundle file Path failed with Err.
 	ProjectErrorBundleCheck
 	// ProjectErrorAnalyze means analyzing the source code failed with Err.
 	ProjectErrorAnalyze
@@ -233,8 +265,7 @@ func projectErrorText(tr toki.Reader, e ProjectError) string {
 		// The placeholder is the path of a file. Keep toki generate, a command.
 		return tr.String("Bundle file {text} not found. Run toki generate first.", e.Path)
 	case ProjectErrorBundleCheck:
-		// The first placeholder is the path of a file, the second an error in
-		// English.
+		// The first placeholder is the path of a file, the second an error in English.
 		return tr.String("Checking bundle file {text} failed: {text}", e.Path, e.Err)
 	case ProjectErrorAnalyze:
 		// The placeholder is an error in English.

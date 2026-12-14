@@ -88,13 +88,13 @@ func (*Apply) Run(
 		result.Err = fmt.Errorf("resolving working directory: %w", err)
 		return result
 	}
-	scan, native, err := scanBundle(tr, env, modDir, *bundlePkg)
+	scan, _, err := scanBundle(tr, env, modDir, *bundlePkg)
 	if err != nil {
 		result.Err = err
 		return result
 	}
 
-	report, changed := applyMessages(scan, native, messages)
+	report, changed := applyMessages(scan, messages)
 	if len(changed) > 0 {
 		err := saveCatalogs(filepath.Join(modDir, *bundlePkg), scan, changed)
 		if err != nil {
@@ -138,7 +138,7 @@ func readMessages(stdin io.Reader, name string) ([]listMessage, error) {
 // applyMessages puts the messages that pass [checkMessage] into the catalogs of scan
 // and returns the catalogs it changed, which it leaves to the caller to write.
 func applyMessages(
-	scan *codeparse.Scan, native *codeparse.Catalog, messages []listMessage,
+	scan *codeparse.Scan, messages []listMessage,
 ) (report applyReport, changed []*codeparse.Catalog) {
 	report.Rejected = []rejectedMessage{}
 	type key struct {
@@ -152,9 +152,11 @@ func applyMessages(
 		given[keys[i]]++
 	}
 	var tokenizer icumsg.Tokenizer
+	translator := tik.NewICUTranslator(tik.DefaultConfig)
 	for i, m := range messages {
 		c := keys[i].catalog
-		tokens, errs := checkMessage(scan, native, c, &tokenizer, m, given[keys[i]] > 1)
+		duplicate := given[keys[i]] > 1
+		tokens, errs := checkMessage(scan, c, translator, &tokenizer, m, duplicate)
 		if errs != nil {
 			report.Rejected = append(report.Rejected, rejectedMessage{
 				Locale: m.Locale, ID: m.ID, Message: m.Message, Errors: errs,
@@ -190,10 +192,10 @@ func catalogOf(scan *codeparse.Scan, s string) *codeparse.Catalog {
 }
 
 // checkMessage returns the tokens of the message of m, or the errors that reject it.
-// c is the catalog of its locale, nil for none, and native that of the default locale.
+// c is the catalog of its locale, nil for none.
 func checkMessage(
-	scan *codeparse.Scan, native, c *codeparse.Catalog, tokenizer *icumsg.Tokenizer,
-	m listMessage, duplicate bool,
+	scan *codeparse.Scan, c *codeparse.Catalog, translator *tik.ICUTranslator,
+	tokenizer *icumsg.Tokenizer, m listMessage, duplicate bool,
 ) ([]icumsg.Token, []error) {
 	if c == nil {
 		return nil, []error{&NoCatalogError{Locale: m.Locale}}
@@ -217,49 +219,18 @@ func checkMessage(
 	if err != nil {
 		return nil, []error{&ICUSyntaxError{Index: tokenizer.Pos(), Err: err}}
 	}
-	source := native.ARB.Messages[m.ID]
-	errs := argErrors(icu.Args(m.Message, tokens),
-		icu.Args(source.ICUMessage, source.ICUMessageTokens), genderArgs(text.TIK))
+	sig, err := icu.TIKSignature(translator, text.TIK)
+	if err != nil {
+		return nil, []error{err}
+	}
+	var errs []error
+	for _, p := range sig.Check(icu.Args(m.Message, tokens)) {
+		errs = append(errs, &ArgError{p})
+	}
 	for _, p := range icu.Analyze(loc, m.Message, tokens, codeparse.ICUSelectOptions) {
-		errs = append(errs, &OptionError{Problem: p})
+		errs = append(errs, &OptionError{p})
 	}
 	return tokens, errs
-}
-
-// genderArgs returns a {varN_gender, select, ...} for each {name} placeholder of t.
-func genderArgs(t tik.TIK) (args []icu.Arg) {
-	for i, p := range t.Placeholders() {
-		if p.Type == tik.TokenTypeTextWithGender {
-			args = append(args,
-				icu.Arg{Name: fmt.Sprintf("var%d_gender", i), Type: "select"})
-		}
-	}
-	return args
-}
-
-// argErrors checks args, the arguments of a translation, against source, those of
-// its source message, and gender, the selects that [genderArgs] lets it add.
-func argErrors(args, source, gender []icu.Arg) (errs []error) {
-	var allowed []string
-	for _, a := range args {
-		if slices.Contains(source, a) || slices.Contains(gender, a) {
-			continue
-		}
-		if allowed == nil {
-			allowed = make([]string, 0, len(source)+len(gender))
-			for _, s := range slices.Concat(source, gender) {
-				allowed = append(allowed, s.String())
-			}
-		}
-		errs = append(errs, &UnknownArgError{Arg: a.String(), Args: allowed})
-	}
-	// An argument with another type or style is already unknown.
-	for _, s := range source {
-		if !slices.ContainsFunc(args, func(a icu.Arg) bool { return a.Name == s.Name }) {
-			errs = append(errs, &MissingArgError{Arg: s.String()})
-		}
-	}
-	return errs
 }
 
 // printApplyReport prints report in the language of tr, laid out as [printList] does.

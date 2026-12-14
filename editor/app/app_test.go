@@ -17,6 +17,7 @@ import (
 	"github.com/romshark/toki/editor/indexdb"
 	tokisqinn "github.com/romshark/toki/editor/sqinn"
 	"github.com/romshark/toki/internal/cli"
+	"github.com/romshark/toki/internal/icu"
 	"github.com/romshark/toki/internal/testmod"
 	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
 
@@ -124,6 +125,30 @@ func TestSetMessageReadOnly(t *testing.T) {
 	require.ErrorIs(t, err, datapages.ErrForbidden)
 	require.Equal(t, "first", tk.ICU[i].Message)
 	require.Empty(t, a.Changed())
+}
+
+// TestArgProblems makes sure a message with an argument that its TIK doesn't
+// have is invalid, after a start from the index DB too,
+// and keeps the changes from being applied.
+func TestArgProblems(t *testing.T) {
+	p := newProject(t, "first")
+	a := p.start()
+	id := findTIK(t, a, "first").ID
+	require.NoError(t, a.SetMessage(id, "de", "Erste {var0}"))
+
+	for _, a := range []*app.App{a, p.start()} {
+		require.Len(t, a.Changed(), 1)
+		msg := a.Changed()[0]
+		require.True(t, msg.Invalid())
+		require.Equal(t, []icu.ArgProblem{{Arg: icu.Arg{Name: "var0"}}}, msg.ArgProblems)
+		require.False(t, a.CanApplyChanges())
+	}
+
+	a = p.start()
+	require.True(t, a.LoadedFromIndexDB())
+	require.NoError(t, a.SetMessage(id, "de", "Erste"))
+	require.False(t, a.Changed()[0].Invalid())
+	require.True(t, a.CanApplyChanges())
 }
 
 // TestSearchIndexFollowsEdits makes sure search matches the current messages.

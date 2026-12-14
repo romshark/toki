@@ -167,7 +167,7 @@
 	},
 	"msg22af15226dd02e91": "unknown argument {var0}, the message takes none",
 	"@msg22af15226dd02e91": {
-		"description": "Why toki apply rejects a translation. The placeholder is an argument that the source message lacks, as {var5}.",
+		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholder is an argument that its TIK doesn't give, as {var5}.",
 		"placeholders": {
 			"var0": {
 				"type": "String",
@@ -220,6 +220,11 @@
 	"msg28884feb2e3175e7": "repair complete",
 	"@msg28884feb2e3175e7": {
 		"description": "Log message of toki repair, followed by the number of repaired messages.",
+		"type": "text"
+	},
+	"msg289c5cc3a537dd3d": "catalogs contain messages with wrong arguments",
+	"@msg289c5cc3a537dd3d": {
+		"description": "Error of toki generate and toki lint after the log listed the messages.",
 		"type": "text"
 	},
 	"msg292bf14d38f198da": "{var0, number, integer} of {var1, plural, one {# message} other {# messages}}",
@@ -282,6 +287,17 @@
 	},
 	"msg2ea44ad2d907465d": "Search fonts",
 	"@msg2ea44ad2d907465d": {
+		"type": "text"
+	},
+	"msg3179624e932fbf07": "The message lacks the argument {var0} of the TIK.",
+	"@msg3179624e932fbf07": {
+		"description": "Note under an ICU message editor. The placeholder is an ICU argument of the TIK that the message leaves out, as {var0}.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg3188438f52d94a13": "Repair failed:",
@@ -362,6 +378,17 @@
 	"msg3e5aefcfb53c85f8": "finished",
 	"@msg3e5aefcfb53c85f8": {
 		"description": "Log message of the report at the end of toki generate and toki lint.",
+		"type": "text"
+	},
+	"msg3efd8553c2f912d9": "The TIK has no arguments. Remove {var0}.",
+	"@msg3efd8553c2f912d9": {
+		"description": "Note under an ICU message editor. The placeholder is an ICU argument of the message, as {var5}.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg3f2f70ad832b8318": "lists only the messages of the catalogs of these comma-separated BCP 47 locales",
@@ -784,6 +811,11 @@
 	"@msg69ecef84ecc0d505": {
 		"type": "text"
 	},
+	"msg6a3f4e7303d9ec87": "This message uses arguments that its TIK doesn''t have, or leaves out some it has. The app would show it wrong or crash. The notes below the editor list them.",
+	"@msg6a3f4e7303d9ec87": {
+		"description": "Popover of the Invalid status of an ICU message.",
+		"type": "text"
+	},
 	"msg6a45ce589847ac96": "To change it, edit the TIK in the source code.",
 	"@msg6a45ce589847ac96": {
 		"type": "text"
@@ -1008,7 +1040,7 @@
 	},
 	"msg8b618a33f8cd0f03": "missing argument {var0}",
 	"@msg8b618a33f8cd0f03": {
-		"description": "Why toki apply rejects a translation. The placeholder is the argument it leaves out, as {var0}.",
+		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholder is the argument it leaves out, as {var0}.",
 		"placeholders": {
 			"var0": {
 				"type": "String",
@@ -1579,7 +1611,7 @@
 	},
 	"msgcb0e2c69e8330747": "unknown argument {var0}, use {var1}",
 	"@msgcb0e2c69e8330747": {
-		"description": "Why toki apply rejects a translation. The placeholders are an argument that the source message lacks, as {var5}, and those to use, as {var0}, {var1}.",
+		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholders are an argument that its TIK doesn't give, as {var5}, and those to use, as {var0}, {var1}.",
 		"placeholders": {
 			"var0": {
 				"type": "String",
@@ -1701,6 +1733,21 @@
 	},
 	"msgdb17cbf25369678b": "Theme",
 	"@msgdb17cbf25369678b": {
+		"type": "text"
+	},
+	"msgdcc594cd388f93e7": "The TIK has no argument {var0}. Use {var1}.",
+	"@msgdcc594cd388f93e7": {
+		"description": "Note under an ICU message editor. The first placeholder is an ICU argument of the message, as {var5}, the second lists those the message may use, as \"{var0}, {var1, number}\".",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgdd2635266015180": "All",

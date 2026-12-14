@@ -10,6 +10,7 @@ import (
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/config"
+	"github.com/romshark/toki/internal/icu"
 	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
 	"github.com/romshark/toki/internal/uilang"
 )
@@ -57,9 +58,11 @@ func TestErrorTextEnglish(t *testing.T) {
 		ErrDeterminedMessage,
 		&NoMessageError{ID: "msg0"},
 		&ICUSyntaxError{Index: 11, Err: errors.New("unexpected token")},
-		&UnknownArgError{Arg: "{var0, number}"},
-		&UnknownArgError{Arg: "{name}", Args: []string{"{var0}", "{var1, number}"}},
-		&MissingArgError{Arg: "{var0}"},
+		&ArgError{Arg: icu.Arg{Name: "var0", Type: "number"}},
+		&ArgError{Arg: icu.Arg{Name: "name"}, Allowed: []icu.Arg{
+			{Name: "var0"}, {Name: "var1", Type: "number"},
+		}},
+		&ArgError{Arg: icu.Arg{Name: "var0"}, Missing: true},
 		&OptionError{Arg: "var0_gender", Invalid: "neutral"},
 		&OptionError{Arg: "var0", Missing: []string{"one"}},
 		&OptionError{Arg: "var0", Missing: []string{"few", "many"}},

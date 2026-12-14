@@ -22,7 +22,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki edit`
 
-- Add `toki edit`, a translation editor that replaces `toki webedit`. It lists the TIKs of the module with their messages in every catalog, filters them by status, locale and domain, searches them and shows where the source code uses each TIK. It validates ICU messages while you type, writes the edits to the catalogs and regenerates the bundle. When the bundle is out of date or corrupt, it offers to run `toki generate` or `toki repair`.
+- Add `toki edit`, a translation editor that replaces `toki webedit`. It lists the TIKs of the module with their messages in every catalog, filters them by status, locale and domain, searches them and shows where the source code uses each TIK. It validates ICU messages and their arguments while you type, writes the edits to the catalogs and regenerates the bundle. When the bundle is out of date or corrupt, it offers to run `toki generate` or `toki repair`.
 - Open the editor as a desktop app when toki is built with cgo, which `go install` uses where a C compiler is available, as do the macOS release binaries. `-server <address>` serves it over HTTP instead. Builds without cgo, such as the release binaries for Linux and Windows, require it. `-b` sets the bundle package path.
 - Install toki on macOS with Homebrew: `brew install --cask romshark/tools/toki`.
 - Cache the scan of the module in `.toki/index.db`, together with the edits not yet written to the catalogs. Add `.toki/` to `.gitignore`.
@@ -123,6 +123,7 @@ Run `toki generate` to apply these.
 
 #### `toki generate` and `toki lint`
 
+- Reject a message that adds or leaves out an argument of its TIK, or changes its type or style, and log its locale and ID. The bundle panicked on such a message, as on `{var5}` in a message of a TIK with one placeholder, or rendered it wrong.
 - Generate the module `-m` points to. Loading its packages failed with "directory prefix ... does not contain main module", and the bundle package was created in the working directory.
 - Find the bundle package on Windows instead of emptying its catalogs, and stop taking other packages whose path ends in the bundle's name for it.
 - Reject a TIK used in multiple domains instead of writing a bundle that doesn't compile and breaks every later run.

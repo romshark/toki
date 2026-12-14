@@ -210,7 +210,8 @@ func TestApplyRejects(t *testing.T) {
 		{"argument type", [][3]string{{"de", files, "{var0} Dateien kopiert."}},
 			[]string{"unknown argument {var0}, use {var0, plural, ...}"}},
 		{"argument name", [][3]string{{"de", hello, "Hallo {name}!"}}, []string{
-			"unknown argument {name}, use {var0}, {var0_gender, select, ...}",
+			"unknown argument {name}, use {var0}, {var0, select, ...}, " +
+				"{var0_gender, select, ...}",
 			"missing argument {var0}",
 		}},
 		{"missing argument", [][3]string{{"de", files, "Dateien kopiert."}},
@@ -278,7 +279,7 @@ func TestApplyText(t *testing.T) {
 	require.Empty(t, stderr)
 	require.Equal(t, fmt.Sprintf(`REJECTED de %s
   "Hallo {name}!"
-  unknown argument {name}, use {var0}, {var0_gender, select, ...}
+  unknown argument {name}, use {var0}, {var0, select, ...}, {var0_gender, select, ...}
   missing argument {var0}
 applied 1 message
 `, ids[enHello]), stdout)
@@ -321,4 +322,31 @@ func greet(r toki.Reader) string { return r.String("Bye") }
 	require.Equal(t, 1, exitCode)
 	require.NoError(t, os.Remove(filepath.Join(dir, "new.go")))
 	ss.RequireUnchanged(t, dir)
+}
+
+// toki lint and toki generate reject the arguments that toki apply rejects.
+func TestLintArgs(t *testing.T) {
+	dir, _ := applyModule(t)
+	setMessages(t, dir, "de", map[string]string{
+		enHello: "Hallo {var1}!",
+		enSaved: "Gespeichert",
+	})
+	for _, command := range []string{"lint", "generate"} {
+		t.Run(command, func(t *testing.T) {
+			var stderr bytes.Buffer
+			ss := snapshotFiles(t, dir)
+			runInDir(t, dir, func() {
+				result, exitCode := cli.Run([]string{"toki", command},
+					append(osEnv(), "NO_COLOR=1"), english, nil,
+					&stderr, io.Discard, TimeNow)
+				require.ErrorIs(t, result.Err, cli.ErrArgMismatch)
+				require.Equal(t, 1, exitCode)
+			})
+			ss.RequireUnchanged(t, dir)
+			require.Contains(t, stderr.String(),
+				"unknown argument {var1}, use {var0}, {var0, select, ...}, "+
+					"{var0_gender, select, ...}")
+			require.Contains(t, stderr.String(), "missing argument {var0}")
+		})
+	}
 }

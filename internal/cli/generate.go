@@ -155,6 +155,17 @@ func (g *Generate) Run(
 		return result
 	}
 
+	// A message with arguments that its TIK doesn't give renders wrong or panics.
+	mismatch, err := logArgErrors(tr, scan, g.tikICUTranslator)
+	if err != nil {
+		result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
+		return result
+	}
+	if mismatch {
+		result.Err = ErrArgMismatch
+		return result
+	}
+
 	if conf.Locale != locale.Root {
 		// Locale parameter provided.
 		if scan.DefaultLocale != locale.Root && conf.Locale != scan.DefaultLocale {
@@ -367,6 +378,33 @@ func (g *Generate) Run(
 	}
 
 	return result
+}
+
+// logArgErrors logs the [ArgError]s of the messages of scan in the language of tr
+// and reports whether there were any.
+func logArgErrors(
+	tr toki.Reader, scan *codeparse.Scan, translator *tik.ICUTranslator,
+) (bool, error) {
+	found := false
+	for t := range scan.Texts.SeqRead() {
+		sig, err := icu.TIKSignature(translator, t.TIK)
+		if err != nil {
+			return false, err
+		}
+		for c := range scan.Catalogs.SeqRead() {
+			msg := c.ARB.Messages[t.IDHash]
+			if msg.ICUMessage == "" {
+				continue
+			}
+			for _, p := range sig.Check(icu.Args(msg.ICUMessage, msg.ICUMessageTokens)) {
+				found = true
+				log.Error(errorText(tr, &ArgError{p}), nil,
+					slog.String("locale", c.ARB.Locale.String()),
+					slog.String("id", t.IDHash))
+			}
+		}
+	}
+	return found, nil
 }
 
 func deleteAllTokiGeneratedFiles(dir string) error {
@@ -643,8 +681,8 @@ func CleanGenerated(bundlePkgPath string, defaultLocale locale.Tag) error {
 }
 
 // RegenerateBundle runs the same logic as `toki generate` but invoked
-// programmatically: walks source code, adds missing native-locale ARB
-// entries, ensures every non-native catalog mirrors the set of TIK IDs,
+// programmatically: walks source code, adds missing native-locale ARB entries,
+// ensures every non-native catalog mirrors the set of TIK IDs,
 // writes the ARB files, and regenerates the Go bundle. Refuses when the
 // bundle is corrupt (see [ErrBundleCorrupt]) — run [RepairBundle] first.
 //

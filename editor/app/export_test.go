@@ -28,6 +28,8 @@ func (a *App) NumMissing() int { return a.numMissing }
 
 func (a *App) Changed() []*template.ICUMessage { return a.changed }
 
+func (a *App) CanApplyChanges() bool { return a.canApplyChangesLocked() }
+
 // LoadedFromIndexDB reports whether the last init took the fast path,
 // which restores state without scanning the source.
 func (a *App) LoadedFromIndexDB() bool { return a.scan == nil }

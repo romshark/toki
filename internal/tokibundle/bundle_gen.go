@@ -191,6 +191,7 @@ const (
 	msg27042f1b9c05b608 = `applied {# messages}`
 	msg282a383c5176ecf6 = `argument {text}="{text}": {text}`
 	msg28884feb2e3175e7 = `repair complete`
+	msg289c5cc3a537dd3d = `catalogs contain messages with wrong arguments`
 	msg292bf14d38f198da = `{integer} of {# messages}`
 	msg2967dc4e528a4d06 = `[summary column] Complete`
 	msg297174539da165cf = `empty message`
@@ -202,6 +203,7 @@ const (
 	msg2d426ada71c6745d = `Unexpected token at index {integer}.`
 	msg2db3133a4f8c3686 = `Bundle Out of Date`
 	msg2ea44ad2d907465d = `Search fonts`
+	msg3179624e932fbf07 = `The message lacks the argument {text} of the TIK.`
 	msg3188438f52d94a13 = `Repair failed:`
 	msg3346a5c478403ee0 = `lists only the messages of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains`
 	msg33e0696fdbcbb90a = `default locale of the original source code texts in non-und BCP 47`
@@ -215,6 +217,7 @@ const (
 	msg3cd32ca235f7b3c2 = `{text} ms`
 	msg3dc50b1c6e744453 = `Bundle built successfully. The .arb files and Go code have been updated.`
 	msg3e5aefcfb53c85f8 = `finished`
+	msg3efd8553c2f912d9 = `The TIK has no arguments. Remove {text}.`
 	msg3f2f70ad832b8318 = `lists only the messages of the catalogs of these comma-separated BCP 47 locales`
 	msg402c25c43688abbb = `argument {text}="{text}": must be a valid non-und BCP 47 locale: {text}`
 	msg416a0609cfda5871 = `Invalid argument number at index {integer}.`
@@ -279,6 +282,7 @@ const (
 	msg674a7c81308e4e73 = `This isn't a valid ICU message. The error below the editor shows where parsing failed.`
 	msg684c5db7650c469  = `Open the translation editor`
 	msg69ecef84ecc0d505 = `Hide All`
+	msg6a3f4e7303d9ec87 = `This message uses arguments that its TIK doesn't have, or leaves out some it has. The app would show it wrong or crash. The notes below the editor list them.`
 	msg6a45ce589847ac96 = `To change it, edit the TIK in the source code.`
 	msg6b1d423c5db0ea36 = `[summary row] Total`
 	msg6bf4762b10c772a2 = `unexpected argument "{text}"`
@@ -429,6 +433,7 @@ const (
 	msgd8b9c1ce5482baa  = `Directory`
 	msgd92c6e7bb9ca6efa = `Regenerate Bundle`
 	msgdb17cbf25369678b = `Theme`
+	msgdcc594cd388f93e7 = `The TIK has no argument {text}. Use {text}.`
 	msgdd2635266015180  = `[TIKs] All`
 	msge1bbfa7d1db3c6f4 = `Check translations and write them into the catalogs`
 	msge263572cec2161dd = `System Mono`

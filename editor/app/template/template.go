@@ -285,7 +285,10 @@ type ICUMessage struct {
 	ID string
 	// Problems lists the plural and select options the message lacks or
 	// mustn't have.
-	Problems        []icu.Problem
+	Problems []icu.Problem
+	// ArgProblems lists the arguments the message uses but its TIK doesn't give,
+	// and those it lacks.
+	ArgProblems     []icu.ArgProblem
 	Message         string
 	Error           *ICUError // nil when the message is valid.
 	MessageOriginal string
@@ -293,6 +296,10 @@ type ICUMessage struct {
 	Changed         bool
 	IsReadOnly      bool
 }
+
+// Invalid reports whether m isn't valid ICU or has argument problems,
+// which keep the editor from building the bundle with it.
+func (m *ICUMessage) Invalid() bool { return m.Error != nil || len(m.ArgProblems) > 0 }
 
 // SourceOccurrence is a location where a TIK appears in the source code.
 type SourceOccurrence struct {
@@ -310,6 +317,7 @@ func (o SourceOccurrence) Pos() string {
 type TIK struct {
 	ID          string
 	TIK         string
+	Signature   icu.Signature // Of its messages.
 	Description string
 	Domain      string // Fully qualified domain name (empty if no domain).
 	ICU         []*ICUMessage

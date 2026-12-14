@@ -113,7 +113,7 @@
 	},
 	"msg22af15226dd02e91": "неизвестный аргумент {var0}, сообщение не принимает аргументов",
 	"@msg22af15226dd02e91": {
-		"description": "Why toki apply rejects a translation. The placeholder is an argument that the source message lacks, as {var5}.",
+		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholder is an argument that its TIK doesn't give, as {var5}.",
 		"type": "text"
 	},
 	"msg2434f9e9afdcb63f": "закрытие файла каталога .arb",
@@ -139,6 +139,11 @@
 	"msg28884feb2e3175e7": "восстановление завершено",
 	"@msg28884feb2e3175e7": {
 		"description": "Log message of toki repair, followed by the number of repaired messages.",
+		"type": "text"
+	},
+	"msg289c5cc3a537dd3d": "каталоги содержат сообщения с неверными аргументами",
+	"@msg289c5cc3a537dd3d": {
+		"description": "Error of toki generate and toki lint after the log listed the messages.",
 		"type": "text"
 	},
 	"msg292bf14d38f198da": "{var0, number, integer} из {var1, plural, one {# сообщения} few {# сообщений} many {# сообщений} other {# сообщения}}",
@@ -190,6 +195,11 @@
 	},
 	"msg2ea44ad2d907465d": "Поиск шрифтов",
 	"@msg2ea44ad2d907465d": {
+		"type": "text"
+	},
+	"msg3179624e932fbf07": "В сообщении не хватает аргумента {var0} из TIK.",
+	"@msg3179624e932fbf07": {
+		"description": "Note under an ICU message editor. The placeholder is an ICU argument of the TIK that the message leaves out, as {var0}.",
 		"type": "text"
 	},
 	"msg3188438f52d94a13": "Не удалось восстановить:",
@@ -249,6 +259,11 @@
 	"msg3e5aefcfb53c85f8": "готово",
 	"@msg3e5aefcfb53c85f8": {
 		"description": "Log message of the report at the end of toki generate and toki lint.",
+		"type": "text"
+	},
+	"msg3efd8553c2f912d9": "У TIK нет аргументов. Удалите {var0}.",
+	"@msg3efd8553c2f912d9": {
+		"description": "Note under an ICU message editor. The placeholder is an ICU argument of the message, as {var5}.",
 		"type": "text"
 	},
 	"msg3f2f70ad832b8318": "показывает только сообщения каталогов этих локалей BCP 47 через запятую",
@@ -553,6 +568,11 @@
 	"@msg69ecef84ecc0d505": {
 		"type": "text"
 	},
+	"msg6a3f4e7303d9ec87": "Это сообщение использует аргументы, которых нет в его TIK, или пропускает некоторые из тех, что в нём есть. Приложение покажет его неправильно или упадёт. Примечания под редактором их перечисляют.",
+	"@msg6a3f4e7303d9ec87": {
+		"description": "Popover of the Invalid status of an ICU message.",
+		"type": "text"
+	},
 	"msg6a45ce589847ac96": "Чтобы изменить его, отредактируйте TIK в исходном коде.",
 	"@msg6a45ce589847ac96": {
 		"type": "text"
@@ -742,7 +762,7 @@
 	},
 	"msg8b618a33f8cd0f03": "не хватает аргумента {var0}",
 	"@msg8b618a33f8cd0f03": {
-		"description": "Why toki apply rejects a translation. The placeholder is the argument it leaves out, as {var0}.",
+		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholder is the argument it leaves out, as {var0}.",
 		"type": "text"
 	},
 	"msg8c275afa52a9b3c2": "Очень мелкий",
@@ -1144,7 +1164,7 @@
 	},
 	"msgcb0e2c69e8330747": "неизвестный аргумент {var0}, используйте {var1}",
 	"@msgcb0e2c69e8330747": {
-		"description": "Why toki apply rejects a translation. The placeholders are an argument that the source message lacks, as {var5}, and those to use, as {var0}, {var1}.",
+		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholders are an argument that its TIK doesn't give, as {var5}, and those to use, as {var0}, {var1}.",
 		"type": "text"
 	},
 	"msgcce935f040e8287f": "{var0} с",
@@ -1230,6 +1250,11 @@
 	},
 	"msgdb17cbf25369678b": "Тема",
 	"@msgdb17cbf25369678b": {
+		"type": "text"
+	},
+	"msgdcc594cd388f93e7": "У TIK нет аргумента {var0}. Используйте {var1}.",
+	"@msgdcc594cd388f93e7": {
+		"description": "Note under an ICU message editor. The first placeholder is an ICU argument of the message, as {var5}, the second lists those the message may use, as \"{var0}, {var1, number}\".",
 		"type": "text"
 	},
 	"msgdd2635266015180": "Все",

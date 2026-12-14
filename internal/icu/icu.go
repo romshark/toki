@@ -7,6 +7,7 @@ import (
 
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
+	tik "github.com/romshark/tik/tik-go"
 )
 
 // ParseLocale returns the locale of the BCP 47 language tag s.
@@ -127,6 +128,70 @@ func Args(raw string, tokens []icumsg.Token) (args []Arg) {
 		}
 	}
 	return args
+}
+
+// Signature is the arguments of the messages of a TIK.
+type Signature struct {
+	Args []Arg // Those of the ICU message of the TIK, which every message uses.
+	// Those a message may add: a {varN, select, ...} for each {varN} of
+	// a {text} or {name} placeholder, and a {varN_gender, select, ...}
+	// for each {name}.
+	Optional []Arg
+}
+
+// TIKSignature returns the signature of the messages of t,
+// whose ICU message tr writes.
+func TIKSignature(tr *tik.ICUTranslator, t tik.TIK) (Signature, error) {
+	raw := tr.TIK2ICU(t)
+	var tokenizer icumsg.Tokenizer
+	tokens, err := tokenizer.Tokenize(locale.Root, nil, raw)
+	if err != nil {
+		return Signature{}, fmt.Errorf("ICU message %q of TIK %q: %w", raw, t.Raw, err)
+	}
+	s := Signature{Args: Args(raw, tokens)}
+	for _, a := range s.Args {
+		if a.Type == "" {
+			s.Optional = append(s.Optional, Arg{Name: a.Name, Type: "select"})
+		}
+	}
+	for i, p := range t.Placeholders() {
+		if p.Type == tik.TokenTypeTextWithGender {
+			s.Optional = append(s.Optional,
+				Arg{Name: fmt.Sprintf("var%d_gender", i), Type: "select"})
+		}
+	}
+	return s, nil
+}
+
+// ArgProblem is an argument that a message uses but mustn't, or lacks.
+type ArgProblem struct {
+	Arg     Arg
+	Missing bool  // The message lacks Arg. Otherwise it mustn't use it.
+	Allowed []Arg // The arguments the message may use, when it mustn't use Arg.
+}
+
+// Check returns the problems of args, the arguments of a message of s.
+func (s Signature) Check(args []Arg) (problems []ArgProblem) {
+	var allowed []Arg
+	for _, a := range args {
+		if slices.Contains(s.Args, a) || slices.Contains(s.Optional, a) {
+			continue
+		}
+		if allowed == nil {
+			allowed = slices.Concat(s.Args, s.Optional)
+		}
+		problems = append(problems, ArgProblem{Arg: a, Allowed: allowed})
+	}
+	// An argument with another type or style is already a problem.
+	// A select on the gender of a name, as for a pronoun, uses the name too.
+	for _, r := range s.Args {
+		if !slices.ContainsFunc(args, func(a Arg) bool {
+			return a.Name == r.Name || a.Name == r.Name+"_gender"
+		}) {
+			problems = append(problems, ArgProblem{Arg: r, Missing: true})
+		}
+	}
+	return problems
 }
 
 func isArgType(t icumsg.TokenType) bool {

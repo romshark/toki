@@ -77,15 +77,7 @@ func Title(r toki.Reader) string { return r.String("[page title] Users") }
 // keyed by their en message.
 func setMessages(tb testing.TB, dir, loc string, messages map[string]string) {
 	tb.Helper()
-	readCatalog := func(loc string) *arb.File {
-		f, err := os.Open(filepath.Join(dir, "tokibundle", "catalog_"+loc+".arb"))
-		require.NoError(tb, err)
-		defer func() { _ = f.Close() }()
-		catalog, err := arb.NewDecoder().Decode(f)
-		require.NoError(tb, err)
-		return catalog
-	}
-	en, catalog := readCatalog("en"), readCatalog(loc)
+	en, catalog := readCatalog(tb, dir, "en"), readCatalog(tb, dir, loc)
 	var enMessages []string
 	for id, msg := range en.Messages {
 		enMessages = append(enMessages, msg.ICUMessage)

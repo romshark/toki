@@ -89,7 +89,7 @@ templ tikSidebarNav(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 									@iconCircleMinus()
 								}
 							}
-							if msg.Error != nil || len(msg.Problems) > 0 {
+							if msg.Invalid() || len(msg.Problems) > 0 {
 								@neo.BadgeAttrs(
 									neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantDanger)},
 									templ.Attributes{"title": tr.String("Invalid ICU message")},

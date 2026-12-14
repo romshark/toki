@@ -1,6 +1,7 @@
 package icu_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/romshark/toki/internal/codeparse"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
+	tik "github.com/romshark/tik/tik-go"
 	"github.com/stretchr/testify/require"
 )
 
@@ -292,4 +294,63 @@ func TestArgs(t *testing.T) {
 			{Name: "var1", Type: "selectordinal"},
 		},
 		[]string{"{var0_gender, select, ...}", "{var0}", "{var1, selectordinal, ...}"})
+}
+
+func TestTIKSignature(t *testing.T) {
+	parser := tik.NewParser(tik.DefaultConfig)
+	translator := tik.NewICUTranslator(tik.DefaultConfig)
+	f := func(t *testing.T, raw string, expect icu.Signature) {
+		t.Helper()
+		tk, err := parser.Parse(raw)
+		require.NoError(t, err)
+		sig, err := icu.TIKSignature(translator, tk)
+		require.NoError(t, err)
+		require.Equal(t, expect, sig)
+	}
+
+	f(t, "Saved", icu.Signature{})
+	f(t, "{name} copied {# files} to {text} at {time-short}", icu.Signature{
+		Args: []icu.Arg{
+			{Name: "var0"},
+			{Name: "var1", Type: "plural"},
+			{Name: "var2"},
+			{Name: "var3", Type: "time", Style: "short"},
+		},
+		Optional: []icu.Arg{
+			{Name: "var0", Type: "select"},
+			{Name: "var2", Type: "select"},
+			{Name: "var0_gender", Type: "select"},
+		},
+	})
+}
+
+func TestSignatureCheck(t *testing.T) {
+	sig := icu.Signature{
+		Args: []icu.Arg{
+			{Name: "var0"},
+			{Name: "var1", Type: "number", Style: "integer"},
+		},
+		Optional: []icu.Arg{
+			{Name: "var0", Type: "select"},
+			{Name: "var0_gender", Type: "select"},
+		},
+	}
+	allowed := slices.Concat(sig.Args, sig.Optional)
+
+	require.Empty(t, sig.Check(sig.Args))
+	require.Empty(t, sig.Check(allowed))
+	require.Empty(t, sig.Check([]icu.Arg{
+		{Name: "var0", Type: "select"}, {Name: "var1", Type: "number", Style: "integer"},
+	}), "select on a value")
+	require.Empty(t, sig.Check([]icu.Arg{
+		{Name: "var0_gender", Type: "select"},
+		{Name: "var1", Type: "number", Style: "integer"},
+	}), "pronoun in place of the name")
+	require.Equal(t, []icu.ArgProblem{
+		{Arg: icu.Arg{Name: "var1", Type: "number"}, Allowed: allowed},
+		{Arg: icu.Arg{Name: "var2"}, Allowed: allowed},
+		{Arg: icu.Arg{Name: "var0"}, Missing: true},
+	}, sig.Check([]icu.Arg{{Name: "var1", Type: "number"}, {Name: "var2"}}))
+	require.Equal(t, []icu.ArgProblem{{Arg: icu.Arg{Name: "var0"}}},
+		icu.Signature{}.Check([]icu.Arg{{Name: "var0"}}))
 }

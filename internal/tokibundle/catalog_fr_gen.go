@@ -426,6 +426,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg28884feb2e3175e7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "réparation terminée")
 		},
+		msg289c5cc3a537dd3d: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "des catalogues contiennent des messages aux arguments incorrects")
+		},
 		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = writeNumber(w, decimal_fr.WithFractionDigits(0, 0), args[0])
@@ -520,6 +523,28 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Rechercher des polices")
+		},
+		msg3179624e932fbf07: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Il manque au message l’argument ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " du TIK.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg3188438f52d94a13: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Échec de la réparation\u00a0:")
@@ -645,6 +670,28 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg3e5aefcfb53c85f8: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "terminé")
+		},
+		msg3efd8553c2f912d9: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Le TIK n’a pas d’arguments. Supprimez ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, ".")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg3f2f70ad832b8318: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "liste uniquement les messages des catalogues de ces locales BCP 47, séparées par des virgules")
@@ -1244,6 +1291,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg69ecef84ecc0d505: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Tout masquer")
+		},
+		msg6a3f4e7303d9ec87: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Ce message utilise des arguments que son TIK n’a pas, ou en omet certains qu’il a. L’application l’afficherait mal ou planterait. Les remarques sous l’éditeur les indiquent.")
 		},
 		msg6a45ce589847ac96: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Pour le changer, modifiez le TIK dans le code source.")
@@ -2547,6 +2597,41 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msgdb17cbf25369678b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Thème")
+		},
+		msgdcc594cd388f93e7: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Le TIK n’a pas d’argument ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, ". Utilisez ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[1])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, ".")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msgdd2635266015180: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Tous")

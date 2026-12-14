@@ -140,26 +140,30 @@ func (e *ICUSyntaxError) Error() string {
 
 func (e *ICUSyntaxError) Unwrap() error { return e.Err }
 
-// UnknownArgError is the error of a translation with an argument that its source
-// message lacks, or has with another type or style.
-type UnknownArgError struct {
-	Arg  string   // As {var5}.
-	Args []string // Those a translation may use.
-}
+// ArgError is the error of a message with an argument that its TIK doesn't give,
+// or without one that it does.
+type ArgError struct{ icu.ArgProblem }
 
-func (e *UnknownArgError) Error() string {
-	if len(e.Args) == 0 {
+func (e *ArgError) Error() string {
+	switch {
+	case e.Missing:
+		return fmt.Sprintf("missing argument %s", e.Arg)
+	case len(e.Allowed) == 0:
 		return fmt.Sprintf("unknown argument %s, the message takes none", e.Arg)
 	}
-	return fmt.Sprintf("unknown argument %s, use %s", e.Arg, strings.Join(e.Args, ", "))
+	return fmt.Sprintf("unknown argument %s, use %s", e.Arg, joinArgs(e.Allowed))
 }
 
-// MissingArgError is the error of a translation that leaves out
-// an argument of its source message.
-type MissingArgError struct{ Arg string } // As {var0}.
-
-func (e *MissingArgError) Error() string {
-	return fmt.Sprintf("missing argument %s", e.Arg)
+// joinArgs joins args with commas: {var0}, {var1, number}.
+func joinArgs(args []icu.Arg) string {
+	var b strings.Builder
+	for i, a := range args {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(a.String())
+	}
+	return b.String()
 }
 
 // OptionError is the error of a plural or select argument that lacks options
@@ -217,8 +221,7 @@ func errorText(tr toki.Reader, err error) string {
 		unexpectedArg  *UnexpectedArgError
 		noMessage      *NoMessageError
 		icuSyntax      *ICUSyntaxError
-		unknownArg     *UnknownArgError
-		missingArg     *MissingArgError
+		arg            *ArgError
 		option         *OptionError
 		rejected       *RejectedError
 	)
@@ -276,6 +279,9 @@ func errorText(tr toki.Reader, err error) string {
 		return tr.String("source code contains errors")
 	case errors.Is(err, ErrBundleIncomplete):
 		return tr.String("bundle contains incomplete catalogs")
+	case errors.Is(err, ErrArgMismatch):
+		// Error of toki generate and toki lint after the log listed the messages.
+		return tr.String("catalogs contain messages with wrong arguments")
 	case errors.Is(err, ErrBundleOutdated):
 		// Keep toki generate, a command.
 		return tr.String("bundle is out of date — run `toki generate`")
@@ -339,21 +345,8 @@ func errorText(tr toki.Reader, err error) string {
 		// and the error in English, as "unexpected token".
 		return tr.String("invalid ICU message at index {integer}: {text}",
 			icuSyntax.Index, icuSyntax.Err.Error())
-	case errors.As(err, &unknownArg):
-		if len(unknownArg.Args) == 0 {
-			// Why toki apply rejects a translation. The placeholder is an argument
-			// that the source message lacks, as {var5}.
-			return tr.String("unknown argument {text}, the message takes none",
-				unknownArg.Arg)
-		}
-		// Why toki apply rejects a translation. The placeholders are an argument that
-		// the source message lacks, as {var5}, and those to use, as {var0}, {var1}.
-		return tr.String("unknown argument {text}, use {text}",
-			unknownArg.Arg, strings.Join(unknownArg.Args, ", "))
-	case errors.As(err, &missingArg):
-		// Why toki apply rejects a translation.
-		// The placeholder is the argument it leaves out, as {var0}.
-		return tr.String("missing argument {text}", missingArg.Arg)
+	case errors.As(err, &arg):
+		return argErrorText(tr, arg)
 	case errors.As(err, &option):
 		return optionErrorText(tr, option)
 	case errors.As(err, &rejected):
@@ -361,6 +354,26 @@ func errorText(tr toki.Reader, err error) string {
 		return tr.String("rejected {# messages}", rejected.Rejected)
 	}
 	return err.Error()
+}
+
+// argErrorText describes err in the language of tr.
+func argErrorText(tr toki.Reader, err *ArgError) string {
+	switch {
+	case err.Missing:
+		// Why toki apply rejects a translation, and toki lint a message.
+		// The placeholder is the argument it leaves out, as {var0}.
+		return tr.String("missing argument {text}", err.Arg.String())
+	case len(err.Allowed) == 0:
+		// Why toki apply rejects a translation, and toki lint a message.
+		// The placeholder is an argument that its TIK doesn't give, as {var5}.
+		return tr.String("unknown argument {text}, the message takes none",
+			err.Arg.String())
+	}
+	// Why toki apply rejects a translation, and toki lint a message.
+	// The placeholders are an argument that its TIK doesn't give, as {var5},
+	// and those to use, as {var0}, {var1}.
+	return tr.String("unknown argument {text}, use {text}",
+		err.Arg.String(), joinArgs(err.Allowed))
 }
 
 // optionErrorText describes err in the language of tr.

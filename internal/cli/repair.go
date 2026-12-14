@@ -18,12 +18,7 @@ import (
 	"github.com/romshark/toki/internal/log"
 )
 
-// Repair implements the command `toki repair`.
-//
-// Repair only fixes *corruption* — native-locale ARB messages that disagree
-// with the TIK in source code (locked-ICU mismatch or placeholder-metadata mismatch).
-// It does NOT add missing entries; that is `toki generate`'s job.
-// If the bundle is already consistent, Repair is a no-op.
+// Repair implements the command `toki repair`, which runs [RepairBundle].
 type Repair struct{}
 
 // Run runs the command of osArgs, logging in the language of tr.
@@ -59,30 +54,20 @@ func (e *Repair) Run(
 	return nil
 }
 
-// RepairBundle fixes corrupt native-locale ARB entries by regenerating
-// them from the TIK source, then writes the updated ARB and the Go bundle
-// back to disk. Returns the number of messages repaired (zero when the
-// bundle is already consistent). Missing entries are ignored — run
-// `toki generate` (or [GenerateBundle]) to add them.
+// RepairBundle regenerates the messages of the default locale that disagree
+// with their TIK, writes the catalog and the bundle and returns how many it regenerated.
+// It doesn't add missing messages, which [GenerateBundle] does.
 //
-// modDir is the absolute path to the Go module root.
-// bundlePkgPath is the bundle package path relative to modDir.
+// modDir is the absolute path of the module,
+// and bundlePkgPath the path of the bundle package relative to it.
 func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 	absBundlePkg := filepath.Join(modDir, bundlePkgPath)
 
-	// We may be about to parse source that references stale generated Go
-	// code — clean it first so `go list` / packages.Load succeeds. The
-	// default locale is recovered from the scan below.
 	parser := codeparse.NewParser(
 		xxhash.New(),
 		tik.NewParser(tik.DefaultConfig),
 		tik.NewICUTranslator(tik.DefaultConfig),
 	)
-
-	// Pre-clean using whatever locale the existing bundle advertises. We
-	// can't know it until we parse once, so we do a best-effort parse
-	// first; if it fails because the generated bundle is broken, fall
-	// back to cleaning blindly with the default language tag guess.
 	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath, false)
 	if err != nil {
 		return 0, fmt.Errorf("analyzing source: %w", err)
@@ -107,8 +92,8 @@ func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 	return len(repaired), nil
 }
 
-// ErrBundleCorrupt is returned by commands that require a consistent bundle
-// when they detect corrupt native-locale entries. Point users at `toki repair`.
+// ErrBundleCorrupt is the error of a bundle with messages of the default locale
+// that disagree with their TIK, which toki repair regenerates.
 var ErrBundleCorrupt = errors.New(
 	"bundle contains corrupt native-locale messages — run `toki repair`",
 )

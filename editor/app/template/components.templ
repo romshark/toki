@@ -500,12 +500,16 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 			}
 		}
 	}
-	if msg.Error != nil {
+	if msg.Invalid() {
 		@componentStatusButton(tr.String("[message] Invalid"), neo.ButtonVariantDanger, "", iconAlertTriangle()) {
-			<p>
-				{ tr.String("This isn't a valid ICU message. " +
-					"The error below the editor shows where parsing failed.") }
-			</p>
+			if msg.Error != nil {
+				<p>
+					{ tr.String("This isn't a valid ICU message. " +
+						"The error below the editor shows where parsing failed.") }
+				</p>
+			} else {
+				<p>{ argProblemsText(tr) }</p>
+			}
 			if msg.Changed {
 				<p>{ tr.String("The bundle can't be built until you fix or reset this change.") }</p>
 			}
@@ -614,6 +618,11 @@ templ componentICUMessageForm(
 		if msg.Error != nil {
 			@componentAlertDanger() {
 				{ icuErrorText(tr, msg.Error) }
+			}
+		}
+		for _, p := range msg.ArgProblems {
+			@componentAlertDanger() {
+				{ argProblemText(tr, p) }
 			}
 		}
 		for _, p := range msg.Problems {

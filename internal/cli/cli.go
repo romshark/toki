@@ -32,6 +32,7 @@ var (
 			"original code base using the 'l' parameter",
 	)
 	ErrBundleIncomplete = errors.New("bundle contains incomplete catalogs")
+	ErrArgMismatch      = errors.New("catalogs contain messages with wrong arguments")
 	ErrBundleOutdated   = errors.New("bundle is out of date — run `toki generate`")
 	ErrReadingMessages  = errors.New("reading the messages")
 )
@@ -198,8 +199,8 @@ func newFlagSet(command string) *flag.FlagSet {
 
 // flagError returns the error of the command fs parses arguments for given err,
 // the error of parsing them. On a help request it prints the usage of the command
-// to stdout in the language of tr and returns [flag.ErrHelp]. It wraps any
-// other error in [ErrInvalidCLIArgs].
+// to stdout in the language of tr and returns [flag.ErrHelp].
+// It wraps any other error in [ErrInvalidCLIArgs].
 func flagError(tr toki.Reader, fs *flag.FlagSet, stdout io.Writer, err error) error {
 	switch {
 	case err == nil:
@@ -225,16 +226,16 @@ func printCommandUsage(tr toki.Reader, w io.Writer, fs *flag.FlagSet) {
 	var b strings.Builder
 	switch {
 	case !hasFlags:
-		// The usage line of a command without flags. The placeholder is the
-		// command, as version.
+		// The usage line of a command without flags.
+		// The placeholder is the command, as version.
 		b.WriteString(tr.String("Usage: toki {text}", fs.Name()))
 	case c.args != "":
 		// Usage line of a command with arguments,
 		// as "Usage: toki apply [flags] [file]". Keep [flags].
 		b.WriteString(tr.String("Usage: toki {text} [flags] {text}", fs.Name(), c.args))
 	default:
-		// The usage line of a command. The placeholder is the command, as
-		// generate. Keep [flags], which stands for its flags.
+		// The usage line of a command. The placeholder is the command, as generate.
+		// Keep [flags], which stands for its flags.
 		b.WriteString(tr.String("Usage: toki {text} [flags]", fs.Name()))
 	}
 	b.WriteString("\n\n")
