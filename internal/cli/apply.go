@@ -169,6 +169,7 @@ func applyMessages(
 			continue
 		}
 		msg.ICUMessage, msg.ICUMessageTokens = m.Message, tokens
+		codeparse.ClearPrevious(&msg)
 		c.ARB.Messages[m.ID] = msg
 		if !slices.Contains(changed, c) {
 			changed = append(changed, c)

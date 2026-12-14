@@ -47,6 +47,10 @@
 	"@msg174ae5f53bcbbdfc": {
 		"type": "text"
 	},
+	"msg17646266d813b447": "TIK этого сообщения изменился. Перевод его старого TIK под редактором может больше не подходить.",
+	"@msg17646266d813b447": {
+		"type": "text"
+	},
 	"msg185940bdf7df50a5": "В каталоге исходной локали ещё нет записей для {var0, plural, one {# TIK} few {# TIK} many {# TIK} other {# TIK}} из исходного кода.",
 	"@msg185940bdf7df50a5": {
 		"type": "text"
@@ -225,6 +229,10 @@
 	"@msg3678d724f6eb1d0c": {
 		"type": "text"
 	},
+	"msg36edd9c34f20d754": "Пока вы не используете этот перевод или не переведёте сообщение заново, бандл использует сообщение локали по умолчанию.",
+	"@msg36edd9c34f20d754": {
+		"type": "text"
+	},
 	"msg38658ea1ee574ac5": "Показать все",
 	"@msg38658ea1ee574ac5": {
 		"type": "text"
@@ -337,6 +345,11 @@
 	},
 	"msg4874f214657f527e": "Контраст",
 	"@msg4874f214657f527e": {
+		"type": "text"
+	},
+	"msg489a21e1eb44e9be": "выводит вместо сообщений число пустых, устаревших, неполных и полных сообщений каждой локали, с =domain — каждого домена и локали",
+	"@msg489a21e1eb44e9be": {
+		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
 		"type": "text"
 	},
 	"msg4907ef145d92562": "не хватает варианта {var0}",
@@ -458,11 +471,6 @@
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"type": "text"
 	},
-	"msg5802bbeb24ac8c42": "выводит вместо сообщений число пустых, неполных и полных сообщений каждой локали, с =domain — каждого домена и локали",
-	"@msg5802bbeb24ac8c42": {
-		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
-		"type": "text"
-	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}}",
 	"@msg59c6af848dac10a8": {
 		"description": "The last line of toki list when it lists complete messages too.",
@@ -476,6 +484,10 @@
 	"msg5b13d14f6f5af75a": "Ошибка",
 	"@msg5b13d14f6f5af75a": {
 		"context": "[TIK]",
+		"type": "text"
+	},
+	"msg5b75156fc141b49b": "TIK с устаревшими переводами",
+	"@msg5b75156fc141b49b": {
 		"type": "text"
 	},
 	"msg5b8955596032111d": "завершает команду с ошибкой, если полнота какого-либо активного каталога \u003c 1,0 (меньше 100 %)",
@@ -496,6 +508,11 @@
 	"msg5f143ec76f3275c2": "сообщение указано больше одного раза",
 	"@msg5f143ec76f3275c2": {
 		"description": "Why toki apply rejects a message: the input has it twice.",
+		"type": "text"
+	},
+	"msg5f2a84b9e572ddab": "показывает только сообщения с этими статусами через запятую: blank, outdated, incomplete, complete",
+	"@msg5f2a84b9e572ddab": {
+		"description": "The usage of a flag. Keep blank, outdated, incomplete and complete, its values.",
 		"type": "text"
 	},
 	"msg5f34ba887dcde654": "Локали",
@@ -566,6 +583,11 @@
 	},
 	"msg69ecef84ecc0d505": "Скрыть все",
 	"@msg69ecef84ecc0d505": {
+		"type": "text"
+	},
+	"msg6a3443d586a4c13e": "Устаревшие",
+	"@msg6a3443d586a4c13e": {
+		"context": "[TIKs]",
 		"type": "text"
 	},
 	"msg6a3f4e7303d9ec87": "Это сообщение использует аргументы, которых нет в его TIK, или пропускает некоторые из тех, что в нём есть. Приложение покажет его неправильно или упадёт. Примечания под редактором их перечисляют.",
@@ -700,6 +722,12 @@
 	"@msg83905e030d72610a": {
 		"type": "text"
 	},
+	"msg84d0ed7f6d8f6d88": "Устаревшие",
+	"@msg84d0ed7f6d8f6d88": {
+		"context": "[summary column]",
+		"description": "Column heading in the summary of toki list: messages whose TIK changed.",
+		"type": "text"
+	},
 	"msg8595536f4dad28a9": "Не удалось перегенерировать:",
 	"@msg8595536f4dad28a9": {
 		"type": "text"
@@ -760,6 +788,11 @@
 		"description": "The synopsis of toki version in the list of commands.",
 		"type": "text"
 	},
+	"msg8a5d24f0273a4920": "исходное сообщение изменилось: {var0} → {var1}",
+	"@msg8a5d24f0273a4920": {
+		"description": "Line of toki list under an outdated message: its source message before and after the TIK changed, quoted as they are.",
+		"type": "text"
+	},
 	"msg8b618a33f8cd0f03": "не хватает аргумента {var0}",
 	"@msg8b618a33f8cd0f03": {
 		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholder is the argument it leaves out, as {var0}.",
@@ -772,6 +805,10 @@
 	},
 	"msg8c47a42b8bfc3b9c": "Шрифты не найдены",
 	"@msg8c47a42b8bfc3b9c": {
+		"type": "text"
+	},
+	"msg8ce93dcfb644f5c4": "Предыдущий перевод",
+	"@msg8ce93dcfb644f5c4": {
 		"type": "text"
 	},
 	"msg8cea9d890f95722c": "Шрифт",
@@ -824,6 +861,10 @@
 	},
 	"msg996193f83bf9e69d": "Недопустимое сообщение ICU",
 	"@msg996193f83bf9e69d": {
+		"type": "text"
+	},
+	"msg9a780a14b9999845": "Предыдущее исходное сообщение",
+	"@msg9a780a14b9999845": {
 		"type": "text"
 	},
 	"msg9ade02415f167e94": "Сбросить",
@@ -1008,6 +1049,10 @@
 		"description": "The placeholder is an error in English.",
 		"type": "text"
 	},
+	"msgb68e325f69b747b": "Использовать предыдущий перевод",
+	"@msgb68e325f69b747b": {
+		"type": "text"
+	},
 	"msgb70a169708dd45a7": "создание нового пакета бандла",
 	"@msgb70a169708dd45a7": {
 		"description": "Verbose log message.",
@@ -1094,11 +1139,6 @@
 	"@msgc0a2ac0e6e17a6a2": {
 		"type": "text"
 	},
-	"msgc11267fe66a7da8b": "показывает только сообщения с этими статусами через запятую: blank, incomplete, complete",
-	"@msgc11267fe66a7da8b": {
-		"description": "The usage of a flag. Keep blank, incomplete and complete, its values.",
-		"type": "text"
-	},
 	"msgc185a48c8ce2e032": "чтение сообщений: {var0}",
 	"@msgc185a48c8ce2e032": {
 		"description": "Error of toki apply. The placeholder is the reason, as a JSON syntax error, which may be in English.",
@@ -1165,6 +1205,11 @@
 	"msgcb0e2c69e8330747": "неизвестный аргумент {var0}, используйте {var1}",
 	"@msgcb0e2c69e8330747": {
 		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholders are an argument that its TIK doesn't give, as {var5}, and those to use, as {var0}, {var1}.",
+		"type": "text"
+	},
+	"msgcb8fceb65291a344": "Устаревшее",
+	"@msgcb8fceb65291a344": {
+		"context": "[message]",
 		"type": "text"
 	},
 	"msgcce935f040e8287f": "{var0} с",
@@ -1234,6 +1279,11 @@
 	},
 	"msgd8143d93376b81da": "Завершено за {var0}",
 	"@msgd8143d93376b81da": {
+		"type": "text"
+	},
+	"msgd822f4e33c09fce9": "устаревшее",
+	"@msgd822f4e33c09fce9": {
+		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msgd8a1edc072b8e5ee": "{var0, plural, one {# сообщение исходной локали не совпадает} few {# сообщения исходной локали не совпадают} many {# сообщений исходной локали не совпадают} other {# сообщения исходной локали не совпадают}} с исходным кодом (заблокированный ICU или расхождение плейсхолдеров).",
@@ -1413,6 +1463,11 @@
 	"msgfb472db9466db27c": "Крупный",
 	"@msgfb472db9466db27c": {
 		"context": "[font size]",
+		"type": "text"
+	},
+	"msgfbc5612a31ad3a2e": "изменённый TIK: его переводы устарели",
+	"@msgfbc5612a31ad3a2e": {
+		"description": "Log message. A changed TIK gets new messages, which keep the translations of the old TIK as outdated until confirmed.",
 		"type": "text"
 	},
 	"msgfbdbc333f54f8353": "Здравствуйте, {var0}!\nСтраница «{var1}», которую вы запросили, не существует.\nВернуться назад или перейти к сводке?",

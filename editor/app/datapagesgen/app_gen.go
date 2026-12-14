@@ -616,6 +616,9 @@ func setupHandlers(s *Server) {
 		"POST /reset/{$}",
 		appHandlers{s}.POSTReset)
 	s.Mux().HandleFunc(
+		"POST /use-previous-translation/{$}",
+		appHandlers{s}.POSTUsePreviousTranslation)
+	s.Mux().HandleFunc(
 		"POST /repair/{$}",
 		appHandlers{s}.POSTRepair)
 	s.Mux().HandleFunc(
@@ -772,6 +775,31 @@ func (s appHandlers) POSTReset(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		s.httpErrIntern(w, r, nil, "handling action App.Reset", err)
+		return
+	}
+}
+
+func (s appHandlers) POSTUsePreviousTranslation(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "App.UsePreviousTranslation")
+	if !s.CheckSameOrigin(w, r) {
+		return
+	}
+
+	var query datapages.Query[struct {
+		TIKID  string `query:"t"`
+		Locale string `query:"l"`
+	}]
+	query.Values.TIKID = httpread.QueryValue(r.URL.RawQuery, "t")
+	query.Values.Locale = httpread.QueryValue(r.URL.RawQuery, "l")
+
+	dispatchUpdated := dispatcherEventUpdated{s: s.Server, ctx: r.Context()}
+	err := s.app.POSTUsePreviousTranslation(
+		r,
+		dispatchUpdated,
+		query,
+	)
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "handling action App.UsePreviousTranslation", err)
 		return
 	}
 }

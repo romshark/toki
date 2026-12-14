@@ -191,6 +191,7 @@ type DashboardStats struct {
 	NumComplete     int
 	NumIncomplete   int
 	NumUntranslated int
+	NumOutdated     int
 	NumInvalid      int
 	Completeness    float64 // 0.0–1.0
 }
@@ -202,6 +203,7 @@ type LocaleStats struct {
 	Complete     int     // TIKs fully translated and valid for this locale
 	Incomplete   int     // TIKs whose translation is missing required ICU options
 	Untranslated int     // TIKs with no translation for this locale
+	Outdated     int     // TIKs with an outdated translation for this locale
 	Invalid      int     // TIKs with ICU errors for this locale
 	Changed      int     // messages with unsaved edits
 	Completeness float64 // 0.0–1.0
@@ -248,6 +250,7 @@ type DataIndex struct {
 	NumAll          int
 	NumChanged      int
 	NumUntranslated int
+	NumOutdated     int
 	NumComplete     int
 	NumIncomplete   int
 	NumInvalid      int
@@ -295,11 +298,26 @@ type ICUMessage struct {
 	Catalog         *Catalog
 	Changed         bool
 	IsReadOnly      bool
+	// PreviousSource and PreviousMessage are the source message and translation
+	// of the TIK that this message's TIK replaced.
+	PreviousSource  string
+	PreviousMessage string
 }
 
 // Invalid reports whether m isn't valid ICU or has argument problems,
 // which keep the editor from building the bundle with it.
 func (m *ICUMessage) Invalid() bool { return m.Error != nil || len(m.ArgProblems) > 0 }
+
+// Untranslated reports whether m has no translation, not even a previous one.
+func (m *ICUMessage) Untranslated() bool {
+	return m.Message == "" && m.PreviousMessage == ""
+}
+
+// Outdated reports whether m has only a previous translation,
+// which the bundle ignores.
+func (m *ICUMessage) Outdated() bool {
+	return m.Message == "" && m.PreviousMessage != ""
+}
 
 // SourceOccurrence is a location where a TIK appears in the source code.
 type SourceOccurrence struct {
@@ -325,6 +343,7 @@ type TIK struct {
 	// Status flags for client-side filtering.
 	IsChanged      bool
 	IsUntranslated bool
+	IsOutdated     bool
 	IsComplete     bool
 	IsIncomplete   bool
 	IsInvalid      bool
@@ -364,6 +383,7 @@ type DomainInfo struct {
 	NumComplete     int
 	NumIncomplete   int
 	NumUntranslated int
+	NumOutdated     int
 	NumInvalid      int
 	NumChanged      int
 	Completeness    float64 // 0.0–1.0

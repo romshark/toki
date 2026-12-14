@@ -80,7 +80,7 @@ type BundleEdit struct {
 
 // domainStats aggregates per-domain TIK status counts.
 type domainStats struct {
-	numTIKs, complete, incomplete, untranslated, invalid, changed int
+	numTIKs, complete, incomplete, untranslated, outdated, invalid, changed int
 }
 
 type App struct {
@@ -441,11 +441,14 @@ func (a *App) buildTemplateDataFromScanLocked() error {
 			if c.ARB.Locale == scan.DefaultLocale {
 				isReadOnly = tikutil.ProducesCompleteICU(defaultLocale, t.TIK)
 			}
+			previousSource, previousMessage, _ := codeparse.Previous(m)
 			tmplMsg := &template.ICUMessage{
-				ID:         t.IDHash,
-				Catalog:    a.catalogs[iCatalog],
-				Message:    m.ICUMessage,
-				IsReadOnly: isReadOnly,
+				ID:              t.IDHash,
+				Catalog:         a.catalogs[iCatalog],
+				Message:         m.ICUMessage,
+				IsReadOnly:      isReadOnly,
+				PreviousSource:  previousSource,
+				PreviousMessage: previousMessage,
 			}
 			a.validateLocked(tmplMsg, a.locales[iCatalog], sig)
 			tmplTIK.ICU = append(tmplTIK.ICU, tmplMsg)
@@ -525,6 +528,8 @@ func (a *App) populateDBFromScanLocked() error {
 				ICUMessage:         msg.Message,
 				OriginalICUMessage: msg.Message,
 				IsReadOnly:         msg.IsReadOnly,
+				PreviousSource:     msg.PreviousSource,
+				PreviousMessage:    msg.PreviousMessage,
 			}); err != nil {
 				return fmt.Errorf("inserting message %s/%s: %w",
 					tk.ID, msg.Catalog.Locale, err)
@@ -652,11 +657,13 @@ func (a *App) loadFromDBLocked() error {
 			}
 			changed := dm.ICUMessage != dm.OriginalICUMessage
 			tmplMsg := &template.ICUMessage{
-				ID:         dt.ID,
-				Catalog:    cat,
-				Message:    dm.ICUMessage,
-				IsReadOnly: dm.IsReadOnly,
-				Changed:    changed,
+				ID:              dt.ID,
+				Catalog:         cat,
+				Message:         dm.ICUMessage,
+				IsReadOnly:      dm.IsReadOnly,
+				Changed:         changed,
+				PreviousSource:  dm.PreviousSource,
+				PreviousMessage: dm.PreviousMessage,
 			}
 			if changed {
 				tmplMsg.MessageOriginal = dm.OriginalICUMessage
@@ -965,6 +972,44 @@ func (ResetSync) OnReset(event EventReset, sse datapages.SSE) error {
 	})
 }
 
+// POSTUsePreviousTranslation is /use-previous-translation/{$}
+//
+// It sets an outdated message to its previous translation, as an unsaved change.
+func (a *App) POSTUsePreviousTranslation(
+	r *http.Request,
+	updated datapages.Dispatcher[EventUpdated],
+	query datapages.Query[struct {
+		TIKID  string `query:"t"`
+		Locale string `query:"l"`
+	}],
+) error {
+	err := a.usePreviousTranslation(query.Values.TIKID, query.Values.Locale)
+	if err != nil {
+		return err
+	}
+	// No SourceStateID: the editor of the acting tab updates too.
+	return updated.Dispatch(EventUpdated{})
+}
+
+// usePreviousTranslation sets the message of TIK id in locale
+// to its [template.ICUMessage.PreviousMessage].
+func (a *App) usePreviousTranslation(id, locale string) error {
+	a.lock.Lock()
+	defer a.lock.Unlock()
+
+	tk := a.tiksByID[id]
+	if tk == nil {
+		return datapages.ErrBadRequest
+	}
+	i := slices.IndexFunc(tk.ICU, func(m *template.ICUMessage) bool {
+		return m.Catalog.Locale == locale
+	})
+	if i == -1 || tk.ICU[i].PreviousMessage == "" {
+		return datapages.ErrBadRequest
+	}
+	return a.setMessageLocked(id, locale, tk.ICU[i].PreviousMessage)
+}
+
 // POSTRepair is /repair/{$}
 func (a *App) POSTRepair(
 	r *http.Request,
@@ -1076,7 +1121,7 @@ func (a *App) buildDashboardStats() template.DashboardStats {
 	}
 
 	for _, tk := range a.tiks {
-		_, hasUntranslated, hasIncomplete, hasInvalid := a.tikStatusFlags(tk, nil)
+		st := a.tikStatusFlags(tk, nil)
 
 		for _, m := range tk.ICU {
 			for li := range localeStats {
@@ -1087,6 +1132,8 @@ func (a *App) buildDashboardStats() template.DashboardStats {
 					localeStats[li].Changed++
 				}
 				switch {
+				case m.Outdated():
+					localeStats[li].Outdated++
 				case m.Message == "":
 					localeStats[li].Untranslated++
 				case m.Invalid():
@@ -1099,23 +1146,26 @@ func (a *App) buildDashboardStats() template.DashboardStats {
 				break
 			}
 		}
-		if hasUntranslated {
+		if st.untranslated {
 			s.NumUntranslated++
 		}
-		if hasIncomplete {
+		if st.outdated {
+			s.NumOutdated++
+		}
+		if st.incomplete {
 			s.NumIncomplete++
 		}
-		if hasInvalid {
+		if st.invalid {
 			s.NumInvalid++
 		}
-		if !hasUntranslated && !hasIncomplete && !hasInvalid {
+		if st.complete() {
 			s.NumComplete++
 		}
 	}
 
 	for i := range localeStats {
 		ls := &localeStats[i]
-		total := ls.Complete + ls.Incomplete + ls.Untranslated + ls.Invalid
+		total := ls.Complete + ls.Incomplete + ls.Untranslated + ls.Outdated + ls.Invalid
 		if total > 0 {
 			ls.Completeness = float64(ls.Complete) / float64(total)
 		}
@@ -1560,8 +1610,11 @@ func (a *App) buildTIKForDisplay(
 			if len(msg.Problems) > 0 {
 				tmplTIK.IsIncomplete = true
 			}
-			if msg.Message == "" {
+			if msg.Untranslated() {
 				tmplTIK.IsUntranslated = true
+			}
+			if msg.Outdated() {
+				tmplTIK.IsOutdated = true
 			}
 			if msg.Changed {
 				tmplTIK.IsChanged = true
@@ -1572,6 +1625,7 @@ func (a *App) buildTIKForDisplay(
 	}
 	tmplTIK.IsComplete = !tmplTIK.IsIncomplete &&
 		!tmplTIK.IsUntranslated &&
+		!tmplTIK.IsOutdated &&
 		!tmplTIK.IsInvalid
 	return tmplTIK
 }
@@ -1644,33 +1698,40 @@ func (a *App) buildFilterDataIndex(
 		if data.ShownDomains != nil && !data.ShownDomains[tk.Domain] {
 			continue
 		}
-		changed, untranslated, incomplete, invalid := a.tikStatusFlags(tk, showLocales)
-		isComplete := !incomplete && !untranslated && !invalid
+		st := a.tikStatusFlags(tk, showLocales)
+		isComplete := st.complete()
 
 		data.NumAll++
 		if isComplete {
 			data.NumComplete++
 		}
-		if incomplete {
+		if st.incomplete {
 			data.NumIncomplete++
 		}
-		if untranslated {
+		if st.untranslated {
 			data.NumUntranslated++
 		}
-		if invalid {
+		if st.outdated {
+			data.NumOutdated++
+		}
+		if st.invalid {
 			data.NumInvalid++
 		}
-		if changed {
+		if st.changed {
 			data.NumChanged++
 		}
 
 		switch filterType {
 		case "changed":
-			if !changed {
+			if !st.changed {
 				continue
 			}
 		case "untranslated":
-			if !untranslated {
+			if !st.untranslated {
+				continue
+			}
+		case "outdated":
+			if !st.outdated {
 				continue
 			}
 		case "complete":
@@ -1678,11 +1739,11 @@ func (a *App) buildFilterDataIndex(
 				continue
 			}
 		case "incomplete":
-			if !incomplete {
+			if !st.incomplete {
 				continue
 			}
 		case "invalid":
-			if !invalid {
+			if !st.invalid {
 				continue
 			}
 		}
@@ -1711,30 +1772,42 @@ func (a *App) buildFilterDataIndex(
 	return data
 }
 
+// tikStatus holds the states of the messages of a TIK.
+type tikStatus struct {
+	changed, untranslated, outdated, incomplete, invalid bool
+}
+
+// complete reports whether no message needs translating or fixing.
+func (s tikStatus) complete() bool {
+	return !s.untranslated && !s.outdated && !s.incomplete && !s.invalid
+}
+
 // tikStatusFlags computes status flags for a TIK without building the
 // full display data. Used for fast counting in the first pass.
-func (a *App) tikStatusFlags(
-	tk *template.TIK, showLocales map[string]bool,
-) (hasChanged, hasUntranslated, hasIncomplete, hasInvalid bool) {
+func (a *App) tikStatusFlags(tk *template.TIK, showLocales map[string]bool) tikStatus {
+	var s tikStatus
 	for _, m := range tk.ICU {
 		if showLocales != nil {
 			if shown, ok := showLocales[m.Catalog.Locale]; !ok || !shown {
 				continue
 			}
 		}
-		if m.Message == "" {
-			hasUntranslated = true
+		if m.Untranslated() {
+			s.untranslated = true
+		}
+		if m.Outdated() {
+			s.outdated = true
 		}
 		if m.Changed {
-			hasChanged = true
+			s.changed = true
 		}
 		if m.Invalid() {
-			hasInvalid = true
+			s.invalid = true
 		} else if len(m.Problems) > 0 {
-			hasIncomplete = true
+			s.incomplete = true
 		}
 	}
-	return
+	return s
 }
 
 func (a *App) icuLocaleByLocale(name string) locale.Tag {
@@ -1769,20 +1842,23 @@ func (a *App) buildDomainData() template.DataDomains {
 			statsByName[tk.Domain] = ds
 		}
 		ds.numTIKs++
-		changed, untranslated, incomplete, invalid := a.tikStatusFlags(tk, nil)
-		if changed {
+		st := a.tikStatusFlags(tk, nil)
+		if st.changed {
 			ds.changed++
 		}
-		if !incomplete && !untranslated && !invalid {
+		if st.complete() {
 			ds.complete++
 		}
-		if incomplete {
+		if st.incomplete {
 			ds.incomplete++
 		}
-		if untranslated {
+		if st.untranslated {
 			ds.untranslated++
 		}
-		if invalid {
+		if st.outdated {
+			ds.outdated++
+		}
+		if st.invalid {
 			ds.invalid++
 		}
 	}
@@ -1819,6 +1895,7 @@ func (a *App) buildDomainInfo(
 		info.NumComplete = ds.complete
 		info.NumIncomplete = ds.incomplete
 		info.NumUntranslated = ds.untranslated
+		info.NumOutdated = ds.outdated
 		info.NumInvalid = ds.invalid
 		info.NumChanged = ds.changed
 		if ds.numTIKs > 0 {

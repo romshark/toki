@@ -96,6 +96,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg174ae5f53bcbbdfc: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Messages")
 		},
+		msg17646266d813b447: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Le TIK de ce message a changé. La traduction de son ancien TIK, sous l’éditeur, ne convient peut-être plus.")
+		},
 		msg185940bdf7df50a5: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Le catalogue de la locale source n’a encore aucune entrée pour ")
@@ -633,6 +636,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg3678d724f6eb1d0c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Afficher/masquer la barre latérale")
 		},
+		msg36edd9c34f20d754: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Tant que vous n’utilisez pas cette traduction ou ne traduisez pas à nouveau le message, le bundle utilise le message de la locale par défaut.")
+		},
 		msg38658ea1ee574ac5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Tout afficher")
 		},
@@ -873,6 +879,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Contraste")
 		},
+		msg489a21e1eb44e9be: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "affiche, au lieu des messages, le nombre de messages vides, obsolètes, incomplets et complets de chaque locale, avec =domain de chaque domaine et locale")
+		},
 		msg4907ef145d92562: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "il manque l’option ")
@@ -1081,9 +1090,6 @@ var catalog_fr = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msg5802bbeb24ac8c42: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "affiche, au lieu des messages, le nombre de messages vides, incomplets et complets de chaque locale, avec =domain de chaque domaine et locale")
-		},
 		msg59c6af848dac10a8: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			switch pluralCategory(cardinal_fr, decimal_fr, args[0]) {
@@ -1129,6 +1135,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg5b13d14f6f5af75a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Non valide")
 		},
+		msg5b75156fc141b49b: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "TIK aux traductions obsolètes")
+		},
 		msg5b8955596032111d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "fait échouer la commande si un catalogue actif a une complétude < 1,0 (moins de 100\u00a0%)")
 		},
@@ -1140,6 +1149,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg5f143ec76f3275c2: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "message donné plus d’une fois")
+		},
+		msg5f2a84b9e572ddab: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "liste uniquement les messages de ces statuts, séparés par des virgules : blank, outdated, incomplete, complete")
 		},
 		msg5f34ba887dcde654: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Locales")
@@ -1291,6 +1303,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg69ecef84ecc0d505: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Tout masquer")
+		},
+		msg6a3443d586a4c13e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Obsolètes")
 		},
 		msg6a3f4e7303d9ec87: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Ce message utilise des arguments que son TIK n’a pas, ou en omet certains qu’il a. L’application l’afficherait mal ou planterait. Les remarques sous l’éditeur les indiquent.")
@@ -1541,6 +1556,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg83905e030d72610a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Bundle corrompu")
 		},
+		msg84d0ed7f6d8f6d88: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Obsolètes")
+		},
 		msg8595536f4dad28a9: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Échec de la régénération\u00a0:")
 		},
@@ -1599,6 +1617,36 @@ var catalog_fr = tokiruntime.Catalog{
 		msg8a49a4ca171ca660: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Afficher les informations de version")
 		},
+		msg8a5d24f0273a4920: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "message source modifié\u00a0: ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " → ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[1])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg8b618a33f8cd0f03: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "il manque l’argument ")
@@ -1621,6 +1669,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg8c47a42b8bfc3b9c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Aucune police trouvée")
+		},
+		msg8ce93dcfb644f5c4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Traduction précédente")
 		},
 		msg8cea9d890f95722c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Police")
@@ -1692,6 +1743,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg996193f83bf9e69d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Message ICU non valide")
+		},
+		msg9a780a14b9999845: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Message source précédent")
 		},
 		msg9ade02415f167e94: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Réinitialiser")
@@ -2058,6 +2112,9 @@ var catalog_fr = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msgb68e325f69b747b: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Utiliser la traduction précédente")
+		},
 		msgb70a169708dd45a7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "création d’un nouveau paquet de bundle")
 		},
@@ -2272,9 +2329,6 @@ var catalog_fr = tokiruntime.Catalog{
 		msgc0a2ac0e6e17a6a2: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Absolument\u00a0! Décomposons cela…")
 		},
-		msgc11267fe66a7da8b: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "liste uniquement les messages de ces statuts, séparés par des virgules : blank, incomplete, complete")
-		},
 		msgc185a48c8ce2e032: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "lecture des messages : ")
@@ -2448,6 +2502,9 @@ var catalog_fr = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msgcb8fceb65291a344: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Obsolète")
+		},
 		msgcce935f040e8287f: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			{
@@ -2544,6 +2601,9 @@ var catalog_fr = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msgd822f4e33c09fce9: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "obsolète")
 		},
 		msgd8a1edc072b8e5ee: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -2934,6 +2994,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msgfb472db9466db27c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Grande")
+		},
+		msgfbc5612a31ad3a2e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "TIK modifié\u00a0: ses traductions sont obsolètes")
 		},
 		msgfbdbc333f54f8353: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

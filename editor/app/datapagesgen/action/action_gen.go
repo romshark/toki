@@ -174,12 +174,13 @@ func WithRequestCancellationController(expr string) Option {
 var App app
 
 type app struct {
-	OpenNewWindow   app_OpenNewWindow
-	Regenerate      app_Regenerate
-	Repair          app_Repair
-	Reset           app_Reset
-	SetLocaleOrder  app_SetLocaleOrder
-	SetSidebarWidth app_SetSidebarWidth
+	OpenNewWindow          app_OpenNewWindow
+	Regenerate             app_Regenerate
+	Repair                 app_Repair
+	Reset                  app_Reset
+	SetLocaleOrder         app_SetLocaleOrder
+	SetSidebarWidth        app_SetSidebarWidth
+	UsePreviousTranslation app_UsePreviousTranslation
 }
 
 type app_OpenNewWindow struct{}
@@ -288,6 +289,95 @@ func (app_SetSidebarWidth) POST(options ...Option) string {
 	b.WriteByte(')')
 	actionexpr.WriteAfter(&b, options)
 	return b.String()
+}
+
+type app_UsePreviousTranslation struct{}
+
+// POST references /use-previous-translation/
+func (app_UsePreviousTranslation) POST(
+	query app_UsePreviousTranslation_POSTQuery,
+	options ...Option,
+) string {
+	var (
+		tIKIDStr  string
+		localeStr string
+	)
+
+	if query.TIKID != "" {
+		tIKIDStr = url.QueryEscape(query.TIKID)
+	}
+	if query.Locale != "" {
+		localeStr = url.QueryEscape(query.Locale)
+	}
+
+	anyQuery := query.TIKID != "" ||
+		query.Locale != ""
+
+	var b strings.Builder
+	bl, al := actionexpr.BeforeAfterLen(options)
+	l := bl + len("@post('/use-previous-translation/'") + actionexpr.OptionsLen(options) + len(")") + al
+	if anyQuery {
+		l += len("?")
+	}
+	n := 0
+	if query.TIKID != "" {
+		if n > 0 {
+			l += len("&")
+		}
+		n++
+		l += len("t=") + len(tIKIDStr)
+	}
+	if query.Locale != "" {
+		if n > 0 {
+			l += len("&")
+		}
+		l += len("l=") + len(localeStr)
+	}
+
+	b.Grow(l)
+
+	actionexpr.WriteBefore(&b, options)
+	b.WriteString("@post('/use-previous-translation/")
+	if anyQuery {
+		b.WriteString("?")
+	}
+	n = 0
+	if query.TIKID != "" {
+		if n > 0 {
+			b.WriteString("&")
+		}
+		n++
+		b.WriteString("t=")
+		b.WriteString(tIKIDStr)
+	}
+	if query.Locale != "" {
+		if n > 0 {
+			b.WriteString("&")
+		}
+		b.WriteString("l=")
+		b.WriteString(localeStr)
+	}
+	b.WriteString("'")
+	actionexpr.WriteOptions(&b, options)
+	b.WriteByte(')')
+	actionexpr.WriteAfter(&b, options)
+
+	return b.String()
+}
+
+type app_UsePreviousTranslation_POSTQuery struct {
+	TIKID  string `query:"t"`
+	Locale string `query:"l"`
+}
+
+func (app_UsePreviousTranslation) POSTQuery(
+	vTIKID string,
+	vLocale string,
+) app_UsePreviousTranslation_POSTQuery {
+	return app_UsePreviousTranslation_POSTQuery{
+		TIKID:  vTIKID,
+		Locale: vLocale,
+	}
 }
 
 var PageProjectDir pageProjectDir

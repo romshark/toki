@@ -226,6 +226,29 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
+								Filter: "outdated",
+							}) }
+							class="dashboard-stat-link"
+						>
+							@componentStatLinkCard() {
+								@neo.CardHeader() {
+									<span class="dashboard-stat-value">
+										{ fmtInt(tr, stats.NumOutdated) }
+									</span>
+									<span class="dashboard-stat-label">
+										@iconHistory()
+										{ tr.String("[TIKs] Outdated") }
+									</span>
+								}
+								@neo.CardBody() {
+									<p class="dashboard-stat-desc">
+										{ tr.String("TIKs with outdated translations") }
+									</p>
+								}
+							}
+						</a>
+						<a
+							href={ href.PageTIKs(href.QueryPageTIKs{
 								Filter: "invalid",
 							}) }
 							class="dashboard-stat-link"
@@ -335,6 +358,12 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 													<span>{ fmtInt(tr, ls.Untranslated) }</span>
 												</div>
 											}
+											if ls.Outdated > 0 {
+												<div class="locale-stat-row">
+													<span>{ tr.String("[TIKs] Outdated") }</span>
+													<span>{ fmtInt(tr, ls.Outdated) }</span>
+												</div>
+											}
 											if ls.Invalid > 0 {
 												<div class="locale-stat-row">
 													<span>{ tr.String("[TIKs] Invalid") }</span>
@@ -416,6 +445,18 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 						@componentDomainStat(
 							fmtInt(tr, d.NumUntranslated), tr.String("[TIKs] Untranslated"),
 							iconCircleMinus(),
+						)
+					</a>
+				}
+				if d.NumOutdated > 0 {
+					<a
+						href={ href.PageTIKs(href.QueryPageTIKs{
+							Domains: d.FullName, Filter: "outdated",
+						}) }
+						class="domain-stat"
+					>
+						@componentDomainStat(
+							fmtInt(tr, d.NumOutdated), tr.String("[TIKs] Outdated"), iconHistory(),
 						)
 					</a>
 				}

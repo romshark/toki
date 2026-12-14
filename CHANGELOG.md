@@ -19,6 +19,7 @@ Releases up to v0.8.5 have their notes on
 - Write skills for AI coding agents to `.claude/skills/` and `.agents/skills/` in the module: `toki` for writing TIKs and `toki-translate` for translating the catalogs. Toki owns these files and rewrites them whenever they differ from what it writes. `-ai-skills=false` turns this off.
 - Report a main package that uses TIKs, in its own files or through the packages it imports, without importing the bundle package: "package main uses TIKs but doesn't import the bundle package". Tests may leave it out.
 - Add the import of the bundle package to the file that declares `func main` in each main package when creating the bundle package.
+- Keep the translations of a changed TIK as outdated instead of deleting them, when the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain. The bundle falls back to the default locale for an outdated message until `toki apply` or `toki edit` confirms or replaces its translation. `toki list` lists it with the source message of the old TIK.
 
 #### `toki edit`
 
@@ -33,6 +34,7 @@ Releases up to v0.8.5 have their notes on
 - Pick the motion of the editor in the settings: Animated, Reduced Motion, or System, which follows the reduced motion setting of the OS.
 - Pick the contrast of the editor in the settings: Standard, High Contrast, or System, which follows the contrast setting of the OS. High contrast shows dimmed text at full strength and draws borders as strong as the text.
 - Show the editor in English, German, French, Russian or Ukrainian: the language you pick in the settings, else the language of the terminal in the desktop app and the language the browser prefers with `-server`.
+- Show the source message and the translation of the old TIK under an outdated message, which Use Previous Translation makes its translation again. The Outdated filter and the dashboard count the TIKs with outdated messages.
 
 #### `toki repair`
 

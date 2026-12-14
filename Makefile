@@ -2,7 +2,7 @@ GOVULNCHECK = go run golang.org/x/vuln/cmd/govulncheck@latest
 GOFUMPT = go run mvdan.cc/gofumpt@latest
 GOLANGCI_LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 TEMPL = go run github.com/a-h/templ/cmd/templ@v0.3.1118
-DATAPAGES = go run github.com/romshark/datapages/cmd/datapages@v0.11.8
+DATAPAGES = go run github.com/romshark/datapages/cmd/datapages@v0.11.9
 DOCPAGES = go run github.com/romshark/docpages/cmd/docpages@v0.4.0
 # MORPHEUS runs Morpheus at the version go.mod requires.
 MORPHEUS = go run github.com/romshark/morpheus@$$(go list -m -f '{{.Version}}' github.com/romshark/morpheus)

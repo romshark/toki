@@ -182,6 +182,7 @@ templ sidebarContent(tr toki.Reader, data DataIndex) {
 						data.NumIncomplete)
 					@componentFilterRadio(tr, "untranslated", tr.String("[TIKs] Untranslated"),
 						data.NumUntranslated)
+					@componentFilterRadio(tr, "outdated", tr.String("[TIKs] Outdated"), data.NumOutdated)
 					@componentFilterRadio(tr, "invalid", tr.String("[TIKs] Invalid"), data.NumInvalid)
 				}
 			}

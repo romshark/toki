@@ -54,6 +54,10 @@ type Message struct {
 	ICUMessage         string
 	OriginalICUMessage string
 	IsReadOnly         bool
+	// PreviousSource and PreviousMessage are the source message and translation
+	// of the TIK that an outdated message's TIK replaced.
+	PreviousSource  string
+	PreviousMessage string
 }
 
 // Open opens (or creates) the index database at the given path.
@@ -111,6 +115,8 @@ func createSchema(sq *sqinn.Sqinn) error {
 			icu_message TEXT NOT NULL DEFAULT '',
 			original_icu_message TEXT NOT NULL DEFAULT '',
 			is_read_only INTEGER NOT NULL DEFAULT 0,
+			previous_source TEXT NOT NULL DEFAULT '',
+			previous_message TEXT NOT NULL DEFAULT '',
 			PRIMARY KEY (tik_id, locale)
 		)`,
 	}
@@ -134,6 +140,8 @@ func createSchema(sq *sqinn.Sqinn) error {
 		`ALTER TABLE catalog ADD COLUMN messages_missing INTEGER NOT NULL DEFAULT 0`,
 		// The editor names the locales in the language of its interface.
 		`ALTER TABLE catalog DROP COLUMN name`,
+		`ALTER TABLE message ADD COLUMN previous_source TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE message ADD COLUMN previous_message TEXT NOT NULL DEFAULT ''`,
 	}
 	for _, m := range migrations {
 		_ = sq.ExecSql(m) // Ignore "duplicate column" and "no such column" errors.
@@ -143,7 +151,7 @@ func createSchema(sq *sqinn.Sqinn) error {
 
 // SchemaVersion is incremented when the index DB schema or detection logic
 // changes in a way that requires a full rebuild of the cached data.
-const SchemaVersion = "5"
+const SchemaVersion = "6"
 
 // getMeta returns the value of key in the meta table, or "" if none.
 func (db *DB) getMeta(key string) (string, error) {
@@ -359,15 +367,18 @@ func (db *DB) InsertMessage(m Message) error {
 	}
 	return db.sq.ExecParams(
 		"INSERT OR REPLACE INTO message "+
-			"(tik_id, locale, icu_message, original_icu_message, is_read_only) "+
-			"VALUES (?, ?, ?, ?, ?)",
-		1, 5,
+			"(tik_id, locale, icu_message, original_icu_message, is_read_only, "+
+			"previous_source, previous_message) "+
+			"VALUES (?, ?, ?, ?, ?, ?, ?)",
+		1, 7,
 		[]sqinn.Value{
 			sqinn.StringValue(m.TIKID),
 			sqinn.StringValue(m.Locale),
 			sqinn.StringValue(m.ICUMessage),
 			sqinn.StringValue(m.OriginalICUMessage),
 			sqinn.Int32Value(isReadOnly),
+			sqinn.StringValue(m.PreviousSource),
+			sqinn.StringValue(m.PreviousMessage),
 		},
 	)
 }
@@ -461,12 +472,13 @@ func (db *DB) LoadOccurrences() ([]Occurrence, error) {
 // LoadMessages returns all messages from the database.
 func (db *DB) LoadMessages() ([]Message, error) {
 	rows, err := db.sq.QueryRows(
-		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only "+
+		"SELECT tik_id, locale, icu_message, original_icu_message, is_read_only, "+
+			"previous_source, previous_message "+
 			"FROM message ORDER BY tik_id, locale",
 		nil,
 		[]byte{
 			sqinn.ValString, sqinn.ValString, sqinn.ValString, sqinn.ValString,
-			sqinn.ValInt32,
+			sqinn.ValInt32, sqinn.ValString, sqinn.ValString,
 		},
 	)
 	if err != nil {
@@ -480,6 +492,8 @@ func (db *DB) LoadMessages() ([]Message, error) {
 			ICUMessage:         row[2].String,
 			OriginalICUMessage: row[3].String,
 			IsReadOnly:         row[4].Int32 != 0,
+			PreviousSource:     row[5].String,
+			PreviousMessage:    row[6].String,
 		}
 	}
 	return msgs, nil

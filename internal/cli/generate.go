@@ -258,8 +258,15 @@ func (g *Generate) Run(
 		// the comments may have changed.
 		for catalog := range scan.Catalogs.SeqRead() {
 			if msg, ok := catalog.ARB.Messages[id]; ok {
+				changed := false
 				if description := text.Description(); msg.Description != description {
-					msg.Description = description
+					msg.Description, changed = description, true
+				}
+				// Translated by hand since it became outdated.
+				if msg.ICUMessage != "" && codeparse.ClearPrevious(&msg) {
+					changed = true
+				}
+				if changed {
 					catalog.ARB.Messages[id] = msg
 				}
 				continue
@@ -284,6 +291,17 @@ func (g *Generate) Run(
 				CustomAttributes: newMsg.CustomAttributes,
 			}
 		}
+	}
+
+	for _, c := range keepChangedTranslations(scan, nativeARB, result.NewTexts) {
+		// Log message. A changed TIK gets new messages, which keep
+		// the translations of the old TIK as outdated until confirmed.
+		log.Info(tr.String("changed TIK: its translations are outdated"),
+			slog.String("position", log.FmtPos(c.text.Position)),
+			slog.String("previous-source", c.previousSource),
+			slog.String("source", nativeARB.Messages[c.text.IDHash].ICUMessage),
+			slog.String("locales", strings.Join(c.locales, ", ")))
+		result.ChangedTIKs++
 	}
 
 	// Delete unused messages.
@@ -774,6 +792,9 @@ func ApplyChangesAndBuild(
 		msg := c.ARB.Messages[e.TIKID]
 		msg.ICUMessage = e.Message
 		msg.ICUMessageTokens = editTokens[i]
+		if e.Message != "" {
+			codeparse.ClearPrevious(&msg)
+		}
 		c.ARB.Messages[e.TIKID] = msg
 		if !slices.Contains(changed, c) {
 			changed = append(changed, c)

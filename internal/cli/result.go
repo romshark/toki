@@ -21,7 +21,9 @@ type Result struct {
 	Scan       *codeparse.Scan
 	NewTexts   []codeparse.Text
 	RemovedIDs []string // IDs of the TIKs removed from the source.
-	Err        error
+	// ChangedTIKs counts the new TIKs that keep the translations of removed ones.
+	ChangedTIKs int
+	Err         error
 }
 
 type ResultJSONCatalog struct {
@@ -42,6 +44,7 @@ type ResultJSON struct {
 	TIKs           int                     `json:"tiks"`
 	TIKsUnique     int                     `json:"tiks-unique"`
 	TIKsNew        int                     `json:"tiks-new"`
+	TIKsChanged    int                     `json:"tiks-changed"`
 	FilesTraversed int                     `json:"files-traversed"`
 	SourceErrors   []ResultJSONSourceError `json:"source-errors,omitempty"`
 	TimeMS         int64                   `json:"time-ms"`
@@ -55,9 +58,10 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 		errMsg = r.Err.Error()
 	}
 	data := ResultJSON{
-		Error:   errMsg,
-		TIKsNew: len(r.NewTexts),
-		TimeMS:  time.Since(r.Start).Milliseconds(),
+		Error:       errMsg,
+		TIKsNew:     len(r.NewTexts),
+		TIKsChanged: r.ChangedTIKs,
+		TimeMS:      time.Since(r.Start).Milliseconds(),
 	}
 	// Errors that stop the source scan leave no scan to report.
 	if r.Scan != nil {
@@ -142,6 +146,7 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 			slog.Int("tiks.total", r.Scan.Texts.Len()),
 			slog.Int("tiks.unique", r.Scan.TextIndexByID.Len()),
 			slog.Int("tiks.new", len(r.NewTexts)),
+			slog.Int("tiks.changed", r.ChangedTIKs),
 			slog.Int("tiks.removed", len(r.RemovedIDs)),
 			slog.Int64("scan.files", r.Scan.FilesTraversed.Load()),
 			slog.String("scan.duration", time.Since(r.Start).String()),

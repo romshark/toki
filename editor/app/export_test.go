@@ -42,6 +42,16 @@ func (a *App) ResetMessage(id, locale string) (string, error) {
 	return a.resetMessage(id, locale)
 }
 
+func (a *App) UsePreviousTranslation(id, locale string) error {
+	return a.usePreviousTranslation(id, locale)
+}
+
+func (a *App) BuildDashboardStats() template.DashboardStats {
+	a.lock.Lock()
+	defer a.lock.Unlock()
+	return a.buildDashboardStats()
+}
+
 func (a *App) BuildFilteredDataIndex(
 	filterType string, showLocales, showDomains map[string]bool,
 	pageIdx, pageSize int, searchQuery string,

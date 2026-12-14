@@ -201,6 +201,72 @@ func TestSearchFiltersAndPages(t *testing.T) {
 	require.ElementsMatch(t, []string{"apple one", "apple two"}, tiks)
 }
 
+// TestOutdatedMessage makes sure the editor counts, filters and shows outdated
+// messages, also from the index DB, and restores their previous translation.
+func TestOutdatedMessage(t *testing.T) {
+	p := newProject(t, "Hello world")
+	oldID := findTIK(t, p.start(), "Hello world").ID
+	p.toki(fmt.Sprintf(
+		`{"messages": [{"locale": "de", "id": %q, "message": "Hallo Welt"}]}`, oldID,
+	), "apply")
+	p.writeMain("Hello world!")
+	p.toki("", "generate")
+
+	a := p.start()
+	require.False(t, a.LoadedFromIndexDB())
+	for _, a := range []*app.App{a, p.start()} {
+		tk := findTIK(t, a, "Hello world!")
+		msg := findMessage(t, tk, "de")
+		require.True(t, msg.Outdated())
+		require.False(t, msg.Untranslated())
+		require.Equal(t, "Hello world", msg.PreviousSource)
+		require.Equal(t, "Hallo Welt", msg.PreviousMessage)
+
+		data := a.BuildFilteredDataIndex("outdated", nil, nil, 0, 10, "")
+		require.Equal(t, 1, data.NumOutdated)
+		require.Zero(t, data.NumUntranslated)
+		require.Zero(t, data.NumComplete)
+		require.Len(t, data.TIKs, 1)
+		require.True(t, data.TIKs[0].IsOutdated)
+		require.False(t, data.TIKs[0].IsComplete)
+
+		stats := a.BuildDashboardStats()
+		require.Equal(t, 1, stats.NumOutdated)
+		require.Zero(t, stats.NumComplete)
+		i := slices.IndexFunc(stats.Locales, func(ls template.LocaleStats) bool {
+			return ls.Locale == "de"
+		})
+		require.Equal(t, 1, stats.Locales[i].Outdated)
+		require.Zero(t, stats.Locales[i].Untranslated)
+
+		var page strings.Builder
+		require.NoError(t, template.PageTIK(toki.Default(), tk, false, nil).
+			Render(t.Context(), &page))
+		require.Contains(t, page.String(), "Hallo Welt")
+		require.Contains(t, page.String(),
+			"/use-previous-translation/?t="+tk.ID+"&amp;l=de")
+	}
+
+	a = p.start()
+	require.True(t, a.LoadedFromIndexDB())
+	id := findTIK(t, a, "Hello world!").ID
+	require.ErrorIs(t, a.UsePreviousTranslation(id, "en"), datapages.ErrBadRequest)
+	require.ErrorIs(t, a.UsePreviousTranslation(oldID, "de"), datapages.ErrBadRequest)
+
+	require.NoError(t, a.UsePreviousTranslation(id, "de"))
+	msg := findMessage(t, findTIK(t, a, "Hello world!"), "de")
+	require.Equal(t, "Hallo Welt", msg.Message)
+	require.True(t, msg.Changed)
+	require.False(t, msg.Outdated())
+	data := a.BuildFilteredDataIndex("complete", nil, nil, 0, 10, "")
+	require.Equal(t, 1, data.NumComplete)
+
+	_, err := a.ResetMessage(id, "de")
+	require.NoError(t, err)
+	require.True(t, msg.Outdated())
+	require.Empty(t, a.Changed())
+}
+
 // TestDomainSignalKey makes sure domain signal keys are identifiers
 // that decode back to the domain names they encode.
 func TestDomainSignalKey(t *testing.T) {
@@ -279,6 +345,17 @@ func (p *project) writeMain(tiks ...string) {
 	))
 }
 
+// toki runs toki with args and stdin in the project.
+func (p *project) toki(stdin string, args ...string) {
+	p.t.Helper()
+	res, exitCode := cli.Run(
+		append([]string{"toki"}, args...),
+		env, toki.Default(), strings.NewReader(stdin), io.Discard, io.Discard, time.Now(),
+	)
+	require.NoError(p.t, res.Err)
+	require.Zero(p.t, exitCode)
+}
+
 // start simulates an editor start, closing the index DB of the previous one.
 func (p *project) start() *app.App {
 	p.t.Helper()
@@ -303,4 +380,13 @@ func findTIK(t *testing.T, a *app.App, raw string) *template.TIK {
 	}
 	t.Fatalf("TIK %q not found", raw)
 	return nil
+}
+
+func findMessage(t *testing.T, tk *template.TIK, locale string) *template.ICUMessage {
+	t.Helper()
+	i := slices.IndexFunc(tk.ICU, func(m *template.ICUMessage) bool {
+		return m.Catalog.Locale == locale
+	})
+	require.NotEqual(t, -1, i, "no %s message", locale)
+	return tk.ICU[i]
 }

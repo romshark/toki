@@ -21,7 +21,7 @@ A catalog is a JSON file in the ARB format. It holds each message as an ICU mess
 
 ## Find what to translate
 
-A message with the value `""` is blank: readers of the catalog get the text in `{{.DefaultLocale}}` instead. A message that lacks plural or select options is incomplete. `toki list` lists both, after `toki generate{{.Flags}}` added the new TIKs to the catalogs:
+A message with the value `""` is blank: readers of the catalog get the text in `{{.DefaultLocale}}` instead. A blank message whose TIK replaced a translated one is outdated: it keeps the translation of the old TIK for you to confirm. A message that lacks plural or select options is incomplete. `toki list` lists all 3, after `toki generate{{.Flags}}` added the new TIKs to the catalogs:
 
 ```sh
 toki list{{.Flags}} -json -locale de -limit 20
@@ -47,11 +47,11 @@ toki list{{.Flags}} -json -locale de -limit 20
 ```
 
 - `total` counts the messages to do, of which `-limit` lists the first. After applying their translations, run the same `toki list` again rather than `-offset`: translated messages leave the list. `-locale` and `-domain` narrow it, as `-locale de,fr`.
-- `status` is `blank` or `incomplete`. An incomplete message has its value in `message` and the options it lacks in `missing`.
+- `status` is `blank`, `outdated` or `incomplete`. An incomplete message has its value in `message` and the options it lacks in `missing`. An outdated message has the translation of the old TIK in `message` and the source message of the old TIK in `previous-source`.
 - `source` is the message in `{{.DefaultLocale}}`, `description` the comments above the calls and `context` the context of the TIK.
 - `positions` are the calls with the TIK in the source code.
 - `domains` describes the domains of the listed messages.
-- `plural-options` and `selectordinal-options` list the options a blank message needs for its `plural` and `selectordinal` arguments.
+- `plural-options` and `selectordinal-options` list the options a blank or outdated message needs for its `plural` and `selectordinal` arguments.
 
 To add a language, run `toki generate{{.Flags}} -t <locale>` with a BCP 47 locale, as `-t de` or `-t pt-BR`. It creates the catalog with every message blank. Repeat `-t` for more languages.
 
@@ -82,6 +82,14 @@ Keep the ICU arguments of the source message:
 - Escape `"` as `\"` and `\` as `\\`, as JSON requires.
 
 Write what a native speaker would write. Match the tone, the terms and the form of address, as German "Sie" or "du", of the translations already in the catalog. `toki list{{.Flags}} -locale de -status complete -match '(?i)file'` lists the German translations of the messages whose source message or translation contains "file". Keep labels about as long as the source. Leave product names and code as they are. When the tone or the form of address isn't settled, ask the user.
+
+## Confirm outdated translations
+
+Compare the `previous-source` of an outdated message with its `source`. Where its `message` still fits the new source, as after a typo fix, pass it to `toki apply` unchanged. Else correct it or translate the message anew. Passing the JSON of `toki list` to `toki apply` confirms the outdated messages that it selects as they are:
+
+```sh
+toki list{{.Flags}} -json -status outdated -match '(?i)connect' -limit 0 | toki apply{{.Flags}}
+```
 
 ## Complete the default locale
 

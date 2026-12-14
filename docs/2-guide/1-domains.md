@@ -49,7 +49,7 @@ Directories without a `.tokidomain.yml` file inherit the nearest ancestor's doma
 The ID of a message in the catalogs depends on the full name of its domain.
 
 > [!CAUTION]
-> Adding a `.tokidomain.yml` file, renaming a domain or moving a TIK into another domain gives its messages new IDs. `toki generate` then adds the messages under their new IDs, blank in the catalogs of other languages, and removes the old ones with their translations.
+> Adding a `.tokidomain.yml` file, renaming a domain or moving a TIK into another domain gives its messages new IDs. `toki generate` then adds the messages under their new IDs and removes the old ones. In the catalogs of other languages the new messages keep the translations of the old ones as [outdated](../3-reference/1-cli.md#changed-tiks), which the bundle doesn't use until [`toki apply`](../3-reference/1-cli.md#apply) confirms them.
 
 ## A TIK in several domains
 

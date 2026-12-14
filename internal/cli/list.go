@@ -35,12 +35,15 @@ type List struct{}
 // The statuses of a message.
 const (
 	statusBlank      = "blank"      // No text.
+	statusOutdated   = "outdated"   // No text, but the translation of a replaced TIK.
 	statusIncomplete = "incomplete" // Lacks plural or select options.
 	statusComplete   = "complete"
 )
 
 // listStatuses holds the statuses in the order of the -sort key status.
-var listStatuses = []string{statusBlank, statusIncomplete, statusComplete}
+var listStatuses = []string{
+	statusBlank, statusOutdated, statusIncomplete, statusComplete,
+}
 
 // sortKey is a key of -sort.
 type sortKey struct {
@@ -81,6 +84,7 @@ var listFields = []listField{
 	{"message", func(m listMessage) string { return m.Message }},
 	{"missing", func(m listMessage) string { return strings.Join(m.Missing, ", ") }},
 	{"source", func(m listMessage) string { return m.Source }},
+	{"previous-source", func(m listMessage) string { return m.PreviousSource }},
 	{"description", func(m listMessage) string { return m.Description }},
 	{"context", func(m listMessage) string { return m.Context }},
 	{"domain", func(m listMessage) string { return m.Domain }},
@@ -122,7 +126,7 @@ func statusColor(status string) color.Attribute {
 	switch status {
 	case statusBlank:
 		return color.FgRed
-	case statusIncomplete:
+	case statusOutdated, statusIncomplete:
 		return color.FgYellow
 	}
 	return color.FgGreen
@@ -149,21 +153,24 @@ type messageList struct {
 // listMessage is a message of a catalog. All its fields are omitempty,
 // which lets [messageList.keepJSONFields] leave them out.
 type listMessage struct {
-	Locale  string   `json:"locale,omitempty"`
-	ID      string   `json:"id,omitempty"`
-	Status  string   `json:"status,omitempty"`
-	Message string   `json:"message,omitempty"` // Empty when blank.
+	Locale string `json:"locale,omitempty"`
+	ID     string `json:"id,omitempty"`
+	Status string `json:"status,omitempty"`
+	// Message is the translation, or the previous one when outdated.
+	Message string   `json:"message,omitempty"`
 	Missing []string `json:"missing,omitempty"` // Plural and select options.
 	// Source is the message of the default locale.
-	Source      string `json:"source,omitempty"`
-	Description string `json:"description,omitempty"`
-	Context     string `json:"context,omitempty"`
-	Domain      string `json:"domain,omitempty"`
+	Source string `json:"source,omitempty"`
+	// PreviousSource is the source message that Message translates when outdated.
+	PreviousSource string `json:"previous-source,omitempty"`
+	Description    string `json:"description,omitempty"`
+	Context        string `json:"context,omitempty"`
+	Domain         string `json:"domain,omitempty"`
 	// Positions holds the calls with the TIK as "file:line:column",
 	// relative to the module.
 	Positions []string `json:"positions,omitempty"`
-	// For a blank message, the cardinal and ordinal plural options of Locale
-	// that the plural and selectordinal arguments of Source need.
+	// For a blank or outdated message, the cardinal and ordinal plural options
+	// of Locale that the plural and selectordinal arguments of Source need.
 	PluralOptions        []string `json:"plural-options,omitempty"`
 	SelectOrdinalOptions []string `json:"selectordinal-options,omitempty"`
 
@@ -237,6 +244,7 @@ func (f *optionalValue) Set(s string) error {
 // statusCounts counts messages by status.
 type statusCounts struct {
 	Blank      int `json:"blank"`
+	Outdated   int `json:"outdated"`
 	Incomplete int `json:"incomplete"`
 	Complete   int `json:"complete"`
 }
@@ -246,6 +254,8 @@ func (c *statusCounts) add(status string) {
 	switch status {
 	case statusBlank:
 		c.Blank++
+	case statusOutdated:
+		c.Outdated++
 	case statusIncomplete:
 		c.Incomplete++
 	default:
@@ -298,10 +308,11 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	pathFlag := fs.String("path", "", tr.String(
 		"lists only the messages of the TIKs called in these comma-separated "+
 			"files and directories, relative to the module"))
-	// The usage of a flag. Keep blank, incomplete and complete, its values.
-	statusFlag := fs.String("status", statusBlank+","+statusIncomplete, tr.String(
+	toTranslate := statusBlank + "," + statusOutdated + "," + statusIncomplete
+	// The usage of a flag. Keep blank, outdated, incomplete and complete, its values.
+	statusFlag := fs.String("status", toTranslate, tr.String(
 		"lists only the messages with these comma-separated statuses: "+
-			"blank, incomplete, complete"))
+			"blank, outdated, incomplete, complete"))
 	// The usage of a flag. Keep locale, position, id, domain and status, its values,
 	// and -status.
 	sortFlag := fs.String("sort", "locale,position", tr.String(
@@ -327,7 +338,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	var summary optionalValue
 	// The usage of a flag, as -summary or -summary=domain. Keep =domain.
 	fs.Var(&summary, "summary", tr.String(
-		"prints the numbers of blank, incomplete and complete messages "+
+		"prints the numbers of blank, outdated, incomplete and complete messages "+
 			"of each locale instead of the messages, with =domain "+
 			"of each domain and locale"))
 	var jsonOut optionalValue
@@ -688,6 +699,10 @@ func newMessageList(
 			m.Locale = c.ARB.Locale.String()
 			if msg.ICUMessage == "" {
 				m.Status = statusBlank
+				if source, message, ok := codeparse.Previous(msg); ok {
+					m.Status, m.Message = statusOutdated, message
+					m.PreviousSource = source
+				}
 				m.PluralOptions, m.SelectOrdinalOptions = pluralOptions(
 					c.ARB.Locale, native.ARB.Messages[m.ID].ICUMessageTokens)
 			} else {
@@ -793,6 +808,7 @@ func printList(
 		loc        = termcolor.New(colored, colorLocale)
 		id         = termcolor.New(colored, colorID)
 		blank      = termcolor.New(colored, statusColor(statusBlank))
+		outdated   = termcolor.New(colored, statusColor(statusOutdated))
 		incomplete = termcolor.New(colored, statusColor(statusIncomplete))
 		complete   = termcolor.New(colored, statusColor(statusComplete))
 		option     = termcolor.New(colored, colorOption)
@@ -805,6 +821,10 @@ func printList(
 			// The status of a message without translation in toki list,
 			// which writes it in capitals.
 			status = blank.Sprint(strings.ToUpper(tr.String("blank")))
+		case statusOutdated:
+			// The status of a message whose TIK changed in toki list,
+			// which writes it in capitals.
+			status = outdated.Sprint(strings.ToUpper(tr.String("outdated")))
 		case statusIncomplete:
 			// The status of a message that lacks plural or select options
 			// in toki list, which writes it in capitals.
@@ -817,6 +837,14 @@ func printList(
 		_, _ = fmt.Fprintf(&b, "%s %s %s %s\n  %q\n", status, loc.Sprint(m.Locale),
 			id.Sprint(m.ID), position.Sprint(m.Positions[0], ":"),
 			cmp.Or(m.Message, m.Source))
+		if m.Status == statusOutdated {
+			b.WriteString("  ")
+			// Line of toki list under an outdated message: its source message
+			// before and after the TIK changed, quoted as they are.
+			b.WriteString(outdated.Sprint(tr.String("source changed: {text} → {text}",
+				strconv.Quote(m.PreviousSource), strconv.Quote(m.Source))))
+			b.WriteByte('\n')
+		}
 		if len(m.Missing) > 0 {
 			b.WriteString("  ")
 			writeMissing(tr, &b, m.Missing, incomplete, option)
@@ -1011,6 +1039,7 @@ func printSummary(
 		plain      = termcolor.New(false)
 		heading    = termcolor.New(colored, color.Bold)
 		blank      = termcolor.New(colored, statusColor(statusBlank))
+		outdated   = termcolor.New(colored, statusColor(statusOutdated))
 		incomplete = termcolor.New(colored, statusColor(statusIncomplete))
 		complete   = termcolor.New(colored, statusColor(statusComplete))
 	)
@@ -1019,6 +1048,8 @@ func printSummary(
 		tr.String("[summary column] Locale"),
 		// Column heading in the summary of toki list: messages without translation.
 		tr.String("[summary column] Blank"),
+		// Column heading in the summary of toki list: messages whose TIK changed.
+		tr.String("[summary column] Outdated"),
 		// Column heading in the summary of toki list:
 		// messages that lack plural or select options.
 		tr.String("[summary column] Incomplete"),
@@ -1046,7 +1077,7 @@ func printSummary(
 	}
 	addRow := func(c statusCounts, label ...summaryCell) {
 		progress := summaryCell{"–", plain} // No messages.
-		if all := c.Blank + c.Incomplete + c.Complete; all > 0 {
+		if all := c.Blank + c.Outdated + c.Incomplete + c.Complete; all > 0 {
 			// The share of the complete messages of a locale in the summary
 			// of toki list, as 25%. It never rounds up to 100%.
 			progress.text = tr.String("{integer}%", c.Complete*100/all)
@@ -1055,7 +1086,8 @@ func printSummary(
 			}
 		}
 		rows = append(rows, append(label,
-			count(c.Blank, blank), count(c.Incomplete, incomplete),
+			count(c.Blank, blank), count(c.Outdated, outdated),
+			count(c.Incomplete, incomplete),
 			count(c.Complete, plain), progress,
 		))
 	}

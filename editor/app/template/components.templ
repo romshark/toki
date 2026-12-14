@@ -485,7 +485,18 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 			</p>
 		}
 	}
-	if msg.Message == "" {
+	if msg.Outdated() {
+		@componentStatusButton(tr.String("[message] Outdated"), neo.ButtonVariantSecondary, "", iconHistory()) {
+			<p>
+				{ tr.String("The TIK of this message changed. " +
+					"The translation of its old TIK, below the editor, may no longer fit.") }
+			</p>
+			<p>
+				{ tr.String("Until you use that translation or translate the message anew, " +
+					"the bundle falls back to the default locale's message.") }
+			</p>
+		}
+	} else if msg.Message == "" {
 		@componentStatusButton(tr.String("[message] Untranslated"), neo.ButtonVariantSecondary, "", iconCircleMinus()) {
 			if msg.Catalog.Default {
 				<p>
@@ -612,6 +623,37 @@ templ componentICUMessageForm(
 					},
 				) {
 					{ tr.String("Reset") }
+				}
+			</div>
+		}
+		// Stays as a reference while the user writes a new translation.
+		if msg.PreviousMessage != "" && msg.Message != msg.PreviousMessage {
+			<div class="icu-original">
+				<span class="icu-original-label">{ tr.String("Previous source message") }</span>
+				<toki-editor
+					id={ "previous-source-" + tikID + "-" + msg.Catalog.Locale }
+					value={ msg.PreviousSource }
+					data-attr:theme="$pref_theme_resolved"
+					readonly
+				></toki-editor>
+				<span class="icu-original-label">{ tr.String("Previous translation") }</span>
+				<toki-editor
+					id={ "previous-message-" + tikID + "-" + msg.Catalog.Locale }
+					value={ msg.PreviousMessage }
+					data-attr:theme="$pref_theme_resolved"
+					readonly
+				></toki-editor>
+				@neo.ButtonAttrs(
+					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantSecondary)},
+					templ.Attributes{
+						"style": "align-self:start",
+						"data-on:click": action.App.UsePreviousTranslation.POST(
+							action.App.UsePreviousTranslation.POSTQuery(tikID, msg.Catalog.Locale),
+							NoEditorSignals,
+						),
+					},
+				) {
+					{ tr.String("Use Previous Translation") }
 				}
 			</div>
 		}

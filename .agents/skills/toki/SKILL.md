@@ -119,15 +119,17 @@ label := reader.String(`Start`)
 
 A blank line between the comment and the call drops the comment. Changing a comment keeps the translations.
 
-## Changing a TIK drops its translations
+## Changing a TIK outdates its translations
 
-The ID of a message is a hash of its TIK and its domain. Changing a TIK, even to fix a typo, makes `toki generate` remove the old message with its translations from every catalog and add the new one, blank in the catalogs of other locales. Tell the user which translations a change discards. Where a message is blank, readers get its text in `en`.
+The ID of a message is a hash of its TIK and its domain. Changing a TIK, even to fix a typo, makes `toki generate` remove the old message from every catalog and add the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, the new message keeps the translations of the old one as outdated, and `toki generate` logs `changed TIK` with both. Readers get the text in `en` until the translations are confirmed, as the `toki-translate` skill describes. Tell the user which messages a change makes outdated or blank.
+
+Only TIKs that one run of `toki generate` removes and adds pair up. Change a TIK in place, then run `toki generate`: a run between removing the old TIK and adding the new one drops the translations.
 
 ## Domains
 
 A `.tokidomain.yml` file names the directory tree it is in. `toki generate` creates the one in the module root, and others in subdirectories create sub-domains. The `description` in a domain file tells translators the tone and terms of its texts.
 
-Adding, renaming or removing a domain file, or moving a TIK into another domain, gives its messages new IDs and drops their translations. Don't do it unless the user asks. A TIK used in 2 domains is an error: give one of them a context.
+Adding, renaming or removing a domain file, or moving a TIK into another domain, gives its messages new IDs and makes their translations outdated. Don't do it unless the user asks. A TIK used in 2 domains is an error: give one of them a context.
 
 ## After toki generate
 

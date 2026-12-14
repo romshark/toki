@@ -56,6 +56,10 @@
 	"@msg174ae5f53bcbbdfc": {
 		"type": "text"
 	},
+	"msg17646266d813b447": "The TIK of this message changed. The translation of its old TIK, below the editor, may no longer fit.",
+	"@msg17646266d813b447": {
+		"type": "text"
+	},
 	"msg185940bdf7df50a5": "The source code declares {var0, plural, one {# TIK that has} other {# TIKs that have}} no entry in the native-locale catalog yet.",
 	"@msg185940bdf7df50a5": {
 		"placeholders": {
@@ -338,6 +342,10 @@
 	"@msg3678d724f6eb1d0c": {
 		"type": "text"
 	},
+	"msg36edd9c34f20d754": "Until you use that translation or translate the message anew, the bundle falls back to the default locale''s message.",
+	"@msg36edd9c34f20d754": {
+		"type": "text"
+	},
 	"msg38658ea1ee574ac5": "Show All",
 	"@msg38658ea1ee574ac5": {
 		"type": "text"
@@ -506,6 +514,11 @@
 	"@msg4874f214657f527e": {
 		"type": "text"
 	},
+	"msg489a21e1eb44e9be": "prints the numbers of blank, outdated, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale",
+	"@msg489a21e1eb44e9be": {
+		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
+		"type": "text"
+	},
 	"msg4907ef145d92562": "missing option {var0}",
 	"@msg4907ef145d92562": {
 		"description": "The line of toki list under a message that lacks a plural or select option. The placeholder is the option in quotes, as \"one\", which stays as it is.",
@@ -660,11 +673,6 @@
 		},
 		"type": "text"
 	},
-	"msg5802bbeb24ac8c42": "prints the numbers of blank, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale",
-	"@msg5802bbeb24ac8c42": {
-		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
-		"type": "text"
-	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# message} other {# messages}}",
 	"@msg59c6af848dac10a8": {
 		"description": "The last line of toki list when it lists complete messages too.",
@@ -687,6 +695,10 @@
 		"context": "[TIK]",
 		"type": "text"
 	},
+	"msg5b75156fc141b49b": "TIKs with outdated translations",
+	"@msg5b75156fc141b49b": {
+		"type": "text"
+	},
 	"msg5b8955596032111d": "fails the command if any active catalog has a completeness \u003c 1.0 (under 100%)",
 	"@msg5b8955596032111d": {
 		"description": "The usage of a flag.",
@@ -705,6 +717,11 @@
 	"msg5f143ec76f3275c2": "message given more than once",
 	"@msg5f143ec76f3275c2": {
 		"description": "Why toki apply rejects a message: the input has it twice.",
+		"type": "text"
+	},
+	"msg5f2a84b9e572ddab": "lists only the messages with these comma-separated statuses: blank, outdated, incomplete, complete",
+	"@msg5f2a84b9e572ddab": {
+		"description": "The usage of a flag. Keep blank, outdated, incomplete and complete, its values.",
 		"type": "text"
 	},
 	"msg5f34ba887dcde654": "Locales",
@@ -809,6 +826,11 @@
 	},
 	"msg69ecef84ecc0d505": "Hide All",
 	"@msg69ecef84ecc0d505": {
+		"type": "text"
+	},
+	"msg6a3443d586a4c13e": "Outdated",
+	"@msg6a3443d586a4c13e": {
+		"context": "[TIKs]",
 		"type": "text"
 	},
 	"msg6a3f4e7303d9ec87": "This message uses arguments that its TIK doesn''t have, or leaves out some it has. The app would show it wrong or crash. The notes below the editor list them.",
@@ -972,6 +994,12 @@
 	"@msg83905e030d72610a": {
 		"type": "text"
 	},
+	"msg84d0ed7f6d8f6d88": "Outdated",
+	"@msg84d0ed7f6d8f6d88": {
+		"context": "[summary column]",
+		"description": "Column heading in the summary of toki list: messages whose TIK changed.",
+		"type": "text"
+	},
 	"msg8595536f4dad28a9": "Regenerate failed:",
 	"@msg8595536f4dad28a9": {
 		"type": "text"
@@ -1038,6 +1066,21 @@
 		"description": "The synopsis of toki version in the list of commands.",
 		"type": "text"
 	},
+	"msg8a5d24f0273a4920": "source changed: {var0} → {var1}",
+	"@msg8a5d24f0273a4920": {
+		"description": "Line of toki list under an outdated message: its source message before and after the TIK changed, quoted as they are.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg8b618a33f8cd0f03": "missing argument {var0}",
 	"@msg8b618a33f8cd0f03": {
 		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholder is the argument it leaves out, as {var0}.",
@@ -1056,6 +1099,10 @@
 	},
 	"msg8c47a42b8bfc3b9c": "No fonts found",
 	"@msg8c47a42b8bfc3b9c": {
+		"type": "text"
+	},
+	"msg8ce93dcfb644f5c4": "Previous translation",
+	"@msg8ce93dcfb644f5c4": {
 		"type": "text"
 	},
 	"msg8cea9d890f95722c": "Font",
@@ -1117,6 +1164,10 @@
 	},
 	"msg996193f83bf9e69d": "Invalid ICU message",
 	"@msg996193f83bf9e69d": {
+		"type": "text"
+	},
+	"msg9a780a14b9999845": "Previous source message",
+	"@msg9a780a14b9999845": {
 		"type": "text"
 	},
 	"msg9ade02415f167e94": "Reset",
@@ -1377,6 +1428,10 @@
 		},
 		"type": "text"
 	},
+	"msgb68e325f69b747b": "Use Previous Translation",
+	"@msgb68e325f69b747b": {
+		"type": "text"
+	},
 	"msgb70a169708dd45a7": "create new bundle package",
 	"@msgb70a169708dd45a7": {
 		"description": "Verbose log message.",
@@ -1512,11 +1567,6 @@
 	"@msgc0a2ac0e6e17a6a2": {
 		"type": "text"
 	},
-	"msgc11267fe66a7da8b": "lists only the messages with these comma-separated statuses: blank, incomplete, complete",
-	"@msgc11267fe66a7da8b": {
-		"description": "The usage of a flag. Keep blank, incomplete and complete, its values.",
-		"type": "text"
-	},
 	"msgc185a48c8ce2e032": "reading the messages: {var0}",
 	"@msgc185a48c8ce2e032": {
 		"description": "Error of toki apply. The placeholder is the reason, as a JSON syntax error, which may be in English.",
@@ -1624,6 +1674,11 @@
 		},
 		"type": "text"
 	},
+	"msgcb8fceb65291a344": "Outdated",
+	"@msgcb8fceb65291a344": {
+		"context": "[message]",
+		"type": "text"
+	},
 	"msgcce935f040e8287f": "{var0} s",
 	"@msgcce935f040e8287f": {
 		"description": "A duration in seconds, as 1.5 s.",
@@ -1710,6 +1765,11 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msgd822f4e33c09fce9": "outdated",
+	"@msgd822f4e33c09fce9": {
+		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msgd8a1edc072b8e5ee": "{var0, plural, one {# native-locale message disagrees} other {# native-locale messages disagree}} with the source code (locked ICU or placeholder mismatch).",
@@ -1959,6 +2019,11 @@
 	"msgfb472db9466db27c": "Big",
 	"@msgfb472db9466db27c": {
 		"context": "[font size]",
+		"type": "text"
+	},
+	"msgfbc5612a31ad3a2e": "changed TIK: its translations are outdated",
+	"@msgfbc5612a31ad3a2e": {
+		"description": "Log message. A changed TIK gets new messages, which keep the translations of the old TIK as outdated until confirmed.",
 		"type": "text"
 	},
 	"msgfbdbc333f54f8353": "Hello, {var0}!\nThe page \"{var1}\" you asked for doesn''t exist.\nWant to go back, or to the dashboard?",

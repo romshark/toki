@@ -593,55 +593,56 @@ func TestListSummary(t *testing.T) {
 	stdout, r, exitCode := runList(t, dir, "-summary")
 	require.NoError(t, r.Err)
 	require.Zero(t, exitCode)
-	require.Equal(t, `LOCALE  BLANK  INCOMPLETE  COMPLETE  PROGRESS
-de          3           0         1       25%
-en          0           2         2       50%
-ru          2           1         1       25%
-Total       5           3         4       33%
+	require.Equal(t, `LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
+de          3         0           0         1       25%
+en          0         0           2         2       50%
+ru          2         0           1         1       25%
+Total       5         0           3         4       33%
 `, stdout)
 
 	stdout, _, _ = runList(t, dir, "-summary", "-domain", "tstmod.admin", "-locale", "en")
-	require.Equal(t, `LOCALE  BLANK  INCOMPLETE  COMPLETE  PROGRESS
-en          0           0         1      100%
+	require.Equal(t, `LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
+en          0         0           0         1      100%
 `, stdout, "a single locale has no total")
 
 	stdout, _, _ = runList(t, dir, "-summary", "-match", "файл")
-	require.Equal(t, `LOCALE  BLANK  INCOMPLETE  COMPLETE  PROGRESS
-de          0           0         0         –
-en          0           0         0         –
-ru          0           1         0        0%
-Total       0           1         0        0%
+	require.Equal(t, `LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
+de          0         0           0         0         –
+en          0         0           0         0         –
+ru          0         0           1         0        0%
+Total       0         0           1         0        0%
 `, stdout, "a locale without messages has no progress")
 
 	stdout, r, _ = runList(t, dir, "-summary", "-json", "-locale", "de,ru")
 	require.NoError(t, r.Err)
 	require.JSONEq(t, `{
-		"blank": 5, "incomplete": 1, "complete": 2,
+		"blank": 5, "outdated": 0, "incomplete": 1, "complete": 2,
 		"locales": [
-			{"locale": "de", "blank": 3, "incomplete": 0, "complete": 1},
-			{"locale": "ru", "blank": 2, "incomplete": 1, "complete": 1}
+			{"locale": "de", "blank": 3, "outdated": 0, "incomplete": 0, "complete": 1},
+			{"locale": "ru", "blank": 2, "outdated": 0, "incomplete": 1, "complete": 1}
 		]
 	}`, stdout)
 
 	stdout, _, _ = runList(t, dir, "-summary=domain")
-	require.Equal(t, `DOMAIN        LOCALE  BLANK  INCOMPLETE  COMPLETE  PROGRESS
-tstmod        de          2           0         1       33%
-tstmod        en          0           2         1       33%
-tstmod        ru          1           1         1       33%
-tstmod.admin  de          1           0         0        0%
-tstmod.admin  en          0           0         1      100%
-tstmod.admin  ru          1           0         0        0%
-Total                     5           3         4       33%
+	require.Equal(t,
+		`DOMAIN        LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
+tstmod        de          2         0           0         1       33%
+tstmod        en          0         0           2         1       33%
+tstmod        ru          1         0           1         1       33%
+tstmod.admin  de          1         0           0         0        0%
+tstmod.admin  en          0         0           0         1      100%
+tstmod.admin  ru          1         0           0         0        0%
+Total                     5         0           3         4       33%
 `, stdout)
 
 	stdout, _, _ = runList(t, dir, "-summary=domain", "-json", "-locale", "en")
 	require.JSONEq(t, `{
-		"blank": 0, "incomplete": 2, "complete": 2,
+		"blank": 0, "outdated": 0, "incomplete": 2, "complete": 2,
 		"locales": [
 			{"domain": "tstmod", "locale": "en",
-				"blank": 0, "incomplete": 2, "complete": 1},
+				"blank": 0, "outdated": 0, "incomplete": 2, "complete": 1},
 			{"domain": "tstmod.admin", "locale": "en",
-				"blank": 0, "incomplete": 0, "complete": 1}
+				"blank": 0, "outdated": 0, "incomplete": 0, "complete": 1}
 		]
 	}`, stdout)
 
