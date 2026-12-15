@@ -243,6 +243,27 @@ func flagError(
 	return fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 }
 
+// flagConflict returns a [FlagConflictError], wrapped in [ErrInvalidCLIArgs],
+// for the first of the pairs of flags conflicts that fs parsed both of.
+// A boolean flag set to false, as -summary=false, counts as unset.
+func flagConflict(fs *flag.FlagSet, conflicts [][2]string) error {
+	set := make(map[string]bool)
+	fs.Visit(func(f *flag.Flag) {
+		if b, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && b.IsBoolFlag() {
+			set[f.Name] = f.Value.String() != "false"
+			return
+		}
+		set[f.Name] = true
+	})
+	for _, flags := range conflicts {
+		if set[flags[0]] && set[flags[1]] {
+			return fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
+				&FlagConflictError{Flags: flags})
+		}
+	}
+	return nil
+}
+
 // printCommandUsage prints the usage of the command of fs to w in the language of tr.
 func printCommandUsage(tr toki.Reader, w io.Writer, fs *flag.FlagSet) {
 	var c command

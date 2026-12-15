@@ -236,7 +236,6 @@ const (
 	msg4709b18128b120f3 = `Native locale`
 	msg47463dd161059ba9 = `Usage: toki {text} [flags]`
 	msg47b6749375b0a12d = `Close search`
-	msg4818086363d19a68 = `prints the summary of the TIKs and catalogs in toki lint, which toki generate always prints`
 	msg4874f214657f527e = `Contrast`
 	msg4907ef145d92562  = `missing option {text}`
 	msg49302ee4a0e443c  = `TIK navigation`
@@ -362,6 +361,7 @@ const (
 	msg9f6d68d78e6e55c5 = `Description`
 	msga0537653566e20c1 = `Language`
 	msga06696ace22cb495 = `Reset to original?`
+	msga079c5e3c3345559 = `prints the summary of the TIKs and catalogs`
 	msga0debb231d6f60ef = `Interface Font`
 	msga278994566746ab  = `also print the build information with the module dependencies`
 	msga2943a0cafb20b22 = `Search sizes…`

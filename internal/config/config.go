@@ -29,7 +29,7 @@ type ConfigGenerate struct {
 	Translations    []locale.Tag
 	TrimPath        bool
 	JSON            bool
-	Stat            bool // Whether toki lint prints the summary.
+	Stat            bool // Whether to print the summary.
 	QuietMode       bool
 	VerboseMode     bool
 	BundlePkgPath   string
@@ -76,10 +76,11 @@ func ParseLocaleFlag(name, value string) (locale.Tag, error) {
 	return t, nil
 }
 
-// ParseCLIArgsGenerate defines the flags of the commands "generate" and "lint"
+// ParseCLIArgsGenerate defines the flags of the command "generate", or "lint" if lint,
 // on cli, describing them in the language of tr, and parses args with it.
+// The flags that write files are only for "generate".
 func ParseCLIArgsGenerate(
-	tr toki.Reader, cli *flag.FlagSet, args []string,
+	tr toki.Reader, cli *flag.FlagSet, args []string, lint bool,
 ) (*ConfigGenerate, error) {
 	c := &ConfigGenerate{}
 
@@ -89,19 +90,24 @@ func ParseCLIArgsGenerate(
 	// The usage of a flag. Keep BCP 47 and "und", the undetermined locale.
 	cli.StringVar(&defaultLocale, "l", "", tr.String(
 		"default locale of the original source code texts in non-und BCP 47"))
-	// The usage of a flag. Keep BCP 47 and "und", the undetermined locale.
-	cli.Var(&translations, "t", tr.String("translation locale in non-und BCP 47 "+
-		"(multiple are accepted and duplicates are ignored). "+
-		"Creates new catalogs for locales for which no catalogs exist yet."))
+	if !lint {
+		// The usage of a flag. Keep BCP 47 and "und", the undetermined locale.
+		cli.Var(&translations, "t", tr.String("translation locale in non-und BCP 47 "+
+			"(multiple are accepted and duplicates are ignored). "+
+			"Creates new catalogs for locales for which no catalogs exist yet."))
+		// The usage of a flag. Keep the paths .claude/skills and .agents/skills.
+		cli.BoolVar(&c.AISkills, "ai-skills", true, tr.String(
+			"writes skills for AI coding agents to .claude/skills and .agents/skills "+
+				"in the module, replacing earlier versions"))
+	}
 	// The usage of a flag.
 	cli.BoolVar(&c.TrimPath, "trimpath", true, tr.String(
 		"enable source code path trimming"))
 	// The usage of a flag.
 	cli.BoolVar(&c.JSON, "json", false, tr.String("enables JSON output"))
-	// The usage of a flag. Keep toki lint and toki generate, commands.
+	// The usage of a flag.
 	cli.BoolVar(&c.Stat, "stat", false, tr.String(
-		"prints the summary of the TIKs and catalogs in toki lint, "+
-			"which toki generate always prints"))
+		"prints the summary of the TIKs and catalogs"))
 	// The usage of a flag.
 	cli.BoolVar(&c.QuietMode, "q", false, tr.String("logs only errors"))
 	// The usage of a flag.
@@ -110,10 +116,6 @@ func ParseCLIArgsGenerate(
 	// The usage of a flag.
 	cli.BoolVar(&c.RequireComplete, "require-complete", false, tr.String(
 		"fails the command if any active catalog has a completeness < 1.0 (under 100%)"))
-	// The usage of a flag. Keep the paths .claude/skills and .agents/skills.
-	cli.BoolVar(&c.AISkills, "ai-skills", true, tr.String(
-		"writes skills for AI coding agents to .claude/skills and .agents/skills "+
-			"in the module, replacing earlier versions"))
 
 	if err := cli.Parse(args); err != nil {
 		return nil, fmt.Errorf("parsing: %w", err)

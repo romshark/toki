@@ -17,7 +17,6 @@ import (
 type Result struct {
 	Config   *config.ConfigGenerate
 	JSON     bool // Whether the command ran with -json, which logs in English.
-	Lint     bool // Whether the command is toki lint.
 	Start    time.Time
 	Scan     *codeparse.Scan
 	NewTexts []codeparse.Text
@@ -154,7 +153,7 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 		logSourceErrors(tr, r.Scan)
 
 		// The summary names the incomplete catalogs.
-		if r.Lint && !r.Config.Stat && !errors.Is(r.Err, ErrBundleIncomplete) {
+		if !r.Config.Stat && !errors.Is(r.Err, ErrBundleIncomplete) {
 			return
 		}
 

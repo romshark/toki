@@ -876,9 +876,6 @@ var catalog_fr = tokiruntime.Catalog{
 		msg47b6749375b0a12d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Fermer la recherche")
 		},
-		msg4818086363d19a68: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "affiche dans toki lint le résumé des TIK et des catalogues, que toki generate affiche toujours")
-		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Contraste")
 		},
@@ -1858,6 +1855,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msga06696ace22cb495: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Rétablir l’original\u00a0?")
+		},
+		msga079c5e3c3345559: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "affiche le résumé des TIK et des catalogues")
 		},
 		msga0debb231d6f60ef: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Police de l’interface")

@@ -178,6 +178,11 @@ func TestCLIArgsErr(t *testing.T) {
 		{[]string{"edit", "x"}, cli.ErrInvalidCLIArgs},
 		{[]string{"repair", "x"}, cli.ErrInvalidCLIArgs},
 		{[]string{"version", "x"}, cli.ErrInvalidCLIArgs},
+		// toki lint writes no files.
+		{[]string{"lint", "-t", "de"}, cli.ErrInvalidCLIArgs},
+		{[]string{"lint", "-ai-skills=false"}, cli.ErrInvalidCLIArgs},
+		{[]string{"generate", "-q", "-v"}, cli.ErrInvalidCLIArgs},
+		{[]string{"lint", "-q", "-stat"}, cli.ErrInvalidCLIArgs},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
@@ -1061,10 +1066,11 @@ func requireCompiles(tb testing.TB, dir, goos, goarch string) {
 // TestGenerate tests success for `toki generate` and `toki lint`.
 func TestGenerate(t *testing.T) {
 	tests := []struct {
-		name        string
-		setup       Setup
-		args        []string
-		expectFiles map[string]string // expected files (path -> contents)
+		name         string
+		setup        Setup
+		args         []string
+		generateOnly bool              // args has flags that toki lint lacks.
+		expectFiles  map[string]string // expected files (path -> contents)
 	}{
 		{
 			name: "generate minimal bundle",
@@ -1135,6 +1141,7 @@ func TestGenerate(t *testing.T) {
 				"-t=de", "-t=en-US",
 				"-t=de", // Intentional duplicate.
 			},
+			generateOnly: true,
 			// TODO: make sure the .go files exist too.
 			expectFiles: map[string]string{
 				"pkg/i18n/toki/head.txt": ``,
@@ -1348,7 +1355,9 @@ func TestGenerate(t *testing.T) {
 				}
 				require.Zero(t, res.Scan.SourceErrors.Len())
 			}
-			check(t, resLint)
+			if !tt.generateOnly {
+				check(t, resLint)
+			}
 			check(t, resGenerate)
 			checkFiles(t, tmp, tt.expectFiles)
 			// TODO: make sure the program is compilable.
@@ -1473,9 +1482,9 @@ func TestLintNewTIK(t *testing.T) {
 	require.Zero(t, exitCode)
 }
 
-// TestLintStat makes sure toki lint prints nothing when it finds no errors,
-// and the summary with -stat or when -require-complete fails.
-func TestLintStat(t *testing.T) {
+// TestStat makes sure toki generate and toki lint print nothing when they find no errors
+// and change nothing, and the summary with -stat or when -require-complete fails.
+func TestStat(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, ModName)
 	writeFiles(t, dir, map[string]string{
@@ -1488,31 +1497,36 @@ func TestLintStat(t *testing.T) {
 		`,
 	})
 	initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
-	lint := func(t *testing.T, args ...string) (string, error) {
-		t.Helper()
-		var stderr bytes.Buffer
-		var r cli.Result
-		runInDir(t, dir, func() {
-			r, _ = cli.Run(append([]string{"toki", "lint"}, args...),
-				append(osEnv(), "NO_COLOR=1"), english, nil, &stderr, io.Discard, TimeNow)
-			r.Print(english, io.Discard)
+	for _, command := range []string{"generate", "lint"} {
+		t.Run(command, func(t *testing.T) {
+			run := func(t *testing.T, args ...string) (string, error) {
+				t.Helper()
+				var stderr bytes.Buffer
+				var r cli.Result
+				runInDir(t, dir, func() {
+					r, _ = cli.Run(append([]string{"toki", command}, args...),
+						append(osEnv(), "NO_COLOR=1"), english, nil,
+						&stderr, io.Discard, TimeNow)
+					r.Print(english, io.Discard)
+				})
+				return stderr.String(), r.Err
+			}
+
+			stderr, err := run(t)
+			require.NoError(t, err)
+			require.Empty(t, stderr)
+
+			stderr, err = run(t, "-stat")
+			require.NoError(t, err)
+			require.Contains(t, stderr, "[INFO] finished\n")
+			require.Contains(t, stderr, "catalog_en.arb: [completeness=0.00%]\n")
+
+			// English lacks the "one" option of the plural.
+			stderr, err = run(t, "-require-complete")
+			require.ErrorIs(t, err, cli.ErrBundleIncomplete)
+			require.Contains(t, stderr, "catalog_en.arb: [completeness=0.00%]\n")
 		})
-		return stderr.String(), r.Err
 	}
-
-	stderr, err := lint(t)
-	require.NoError(t, err)
-	require.Empty(t, stderr)
-
-	stderr, err = lint(t, "-stat")
-	require.NoError(t, err)
-	require.Contains(t, stderr, "[INFO] finished\n")
-	require.Contains(t, stderr, "catalog_en.arb: [completeness=0.00%]\n")
-
-	// English lacks the "one" option of the plural.
-	stderr, err = lint(t, "-require-complete")
-	require.ErrorIs(t, err, cli.ErrBundleIncomplete)
-	require.Contains(t, stderr, "catalog_en.arb: [completeness=0.00%]\n")
 }
 
 // TestGenerateWritesOnlyChanges makes sure toki generate writes only the files
@@ -2072,6 +2086,7 @@ func TestGenerateErr(t *testing.T) {
 		name           string
 		setup          Setup
 		args           []string
+		generateOnly   bool // args has flags that toki lint lacks.
 		expectExitCode int
 		expectErr      require.ErrorAssertionFunc
 		validate       func(t *testing.T, tmp string)
@@ -2205,6 +2220,7 @@ func TestGenerateErr(t *testing.T) {
 			},
 			expectExitCode: 2,
 			args:           []string{"-l=en", "-t=invalid"},
+			generateOnly:   true,
 			expectErr: func(tt require.TestingT, err error, i ...any) {
 				require.ErrorIs(tt, err, cli.ErrInvalidCLIArgs)
 				require.Equal(t, `invalid arguments: argument t="invalid": `+
@@ -2220,6 +2236,7 @@ func TestGenerateErr(t *testing.T) {
 			},
 			expectExitCode: 2,
 			args:           []string{"-l=en", "-t=und"},
+			generateOnly:   true,
 			expectErr: func(tt require.TestingT, err error, i ...any) {
 				require.ErrorIs(tt, err, cli.ErrInvalidCLIArgs)
 				require.Equal(t, `invalid arguments: argument t="und": `+
@@ -2349,7 +2366,9 @@ func TestGenerateErr(t *testing.T) {
 				tt.expectErr(t, res.Err)
 				require.Equal(t, tt.expectExitCode, res.ExitCode)
 			}
-			check(t, resLint)
+			if !tt.generateOnly {
+				check(t, resLint)
+			}
 			check(t, resGenerate)
 			if tt.validate != nil {
 				tt.validate(t, tmp)

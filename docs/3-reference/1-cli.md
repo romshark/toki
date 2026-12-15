@@ -21,18 +21,20 @@ Run toki anywhere in a Go module. It finds the module by the nearest `go.mod` in
 
 ## generate and lint
 
-`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files and logs only errors and warnings. It fails with "bundle is out of date" when the catalogs lack a new or changed TIK, on which the bundle would panic.
+`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files. It fails with "bundle is out of date" when the catalogs lack a new or changed TIK, on which the bundle would panic.
+
+Both log only problems and the changes that `toki generate` makes, such as a new catalog or a removed TIK. For the completeness of each catalog, run [`toki list -summary`](#summary).
 
 | Flag | What it does |
 | --- | --- |
 | `-l locale` | The default locale of the texts in the source code, in non-und BCP 47. Required when the bundle doesn't exist yet. Once it exists, it must match the default locale of the bundle. |
-| `-t locale` | A translation locale in non-und BCP 47. Creates a catalog for the locale if none exists. Repeat it for more locales. `lint` ignores it. |
+| `-t locale` | A translation locale in non-und BCP 47. Creates a catalog for the locale if none exists. Repeat it for more locales. `generate` only. |
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 | `-require-complete` | Fails if a catalog has blank messages or messages that lack plural or select options. |
-| `-ai-skills` | Writes the [skills for AI coding agents](../2-guide/3-ai-agents.md). Default: `true`. Turn it off with `-ai-skills=false`. `lint` ignores it. |
-| `-stat` | Makes `lint` log the summary that `generate` ends with: the number of TIKs and the completeness of each catalog. `lint` also logs it when `-require-complete` fails. `generate` ignores it. |
+| `-ai-skills` | Writes the [skills for AI coding agents](../2-guide/3-ai-agents.md). Default: `true`. Turn it off with `-ai-skills=false`. `generate` only. |
+| `-stat` | Logs a summary at the end: the number of TIKs and the completeness of each catalog. Both commands also log it when `-require-complete` fails. |
 | `-json` | Prints the result as JSON to stdout, and the logs as JSON to stderr. The result takes one line unless stdout is a terminal. |
-| `-q` | Logs only errors. |
+| `-q` | Logs only errors. Not with `-v` or `-stat`. |
 | `-v` | Logs more details, among them the options that each message lacks. |
 | `-trimpath` | Logs the positions of TIKs relative to the module. Default: `true`. Turn it off with `-trimpath=false`. |
 

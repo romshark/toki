@@ -925,9 +925,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg47b6749375b0a12d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Закрити пошук")
 		},
-		msg4818086363d19a68: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "виводить у toki lint зведення щодо TIK і каталогів, яке toki generate виводить завжди")
-		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Контраст")
 		},
@@ -1973,6 +1970,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msga06696ace22cb495: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Повернути початкове повідомлення?")
+		},
+		msga079c5e3c3345559: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "виводить зведення TIK і каталогів")
 		},
 		msga0debb231d6f60ef: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Шрифт інтерфейсу")

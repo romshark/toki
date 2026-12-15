@@ -33,7 +33,7 @@ toki lint -b internal/tokibundle     # runs the same checks without writing file
 
 Where `toki` isn't installed, run `go run github.com/romshark/toki/cmd/toki@latest` in its place.
 
-Run `toki generate` after every change to a TIK. It reports each error with its position and exits with status 1. Its last lines give the completeness of each catalog.
+Run `toki generate` after every change to a TIK. It reports each error with its position and exits with status 1. `toki list -b internal/tokibundle -summary` gives the completeness of each catalog.
 
 ## Read a localized text
 

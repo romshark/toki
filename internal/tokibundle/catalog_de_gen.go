@@ -847,9 +847,6 @@ var catalog_de = tokiruntime.Catalog{
 		msg47b6749375b0a12d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Suche schließen")
 		},
-		msg4818086363d19a68: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "gibt in toki lint die Zusammenfassung der TIKs und Kataloge aus, die toki generate immer ausgibt")
-		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Kontrast")
 		},
@@ -1773,6 +1770,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msga06696ace22cb495: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Auf Original zurücksetzen?")
+		},
+		msga079c5e3c3345559: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "gibt die Zusammenfassung der TIKs und Kataloge aus")
 		},
 		msga0debb231d6f60ef: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Schriftart der Oberfläche")

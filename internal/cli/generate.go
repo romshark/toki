@@ -43,14 +43,21 @@ type Generate struct {
 	tikICUTranslator *tik.ICUTranslator
 }
 
+// generateFlagConflicts holds the pairs of flags of toki generate and toki lint
+// that exclude each other.
+var generateFlagConflicts = [][2]string{{"q", "v"}, {"q", "stat"}}
+
 // Run runs the command of osArgs, logging in the language of tr.
 func (g *Generate) Run(
 	osArgs, env []string, tr toki.Reader, lintOnly bool,
 	stderr, stdout io.Writer, now time.Time,
 ) Result {
 	flags := newFlagSet(osArgs[1])
-	conf, err := config.ParseCLIArgsGenerate(tr, flags, osArgs[2:])
+	conf, err := config.ParseCLIArgsGenerate(tr, flags, osArgs[2:], lintOnly)
 	if err := flagError(tr, flags, stdout, err, 0); err != nil {
+		return Result{Err: err}
+	}
+	if err := flagConflict(flags, generateFlagConflicts); err != nil {
 		return Result{Err: err}
 	}
 	return g.run(conf, ".", env, tr, lintOnly, stderr, now)
@@ -63,7 +70,6 @@ func (g *Generate) run(
 	lintOnly bool, stderr io.Writer, now time.Time,
 ) (result Result) {
 	result.Start = now
-	result.Lint = lintOnly
 	result.Config = conf
 	result.JSON = conf.JSON
 

@@ -26,7 +26,7 @@ To translate the catalogs, read the `toki-translate` skill.
 
 {{template "run" .}}
 
-Run `toki generate` after every change to a TIK. It reports each error with its position and exits with status 1. Its last lines give the completeness of each catalog.
+Run `toki generate` after every change to a TIK. It reports each error with its position and exits with status 1. `toki list{{.Flags}} -summary` gives the completeness of each catalog.
 
 ## Read a localized text
 

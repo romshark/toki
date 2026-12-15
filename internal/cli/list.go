@@ -3,7 +3,6 @@ package cli
 import (
 	"cmp"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"go/token"
 	"io"
@@ -407,20 +406,8 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
 		return Result{Err: err}
 	}
-	// The flags given, except booleans set to false, as -summary=false.
-	set := make(map[string]bool)
-	fs.Visit(func(f *flag.Flag) {
-		if b, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && b.IsBoolFlag() {
-			set[f.Name] = f.Value.String() != "false"
-			return
-		}
-		set[f.Name] = true
-	})
-	for _, flags := range listFlagConflicts {
-		if set[flags[0]] && set[flags[1]] {
-			return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
-				&FlagConflictError{Flags: flags})}
-		}
+	if err := flagConflict(fs, listFlagConflicts); err != nil {
+		return Result{Err: err}
 	}
 	if summary.enabled && jsonOut.value != "" { // The summary has no fields of messages.
 		return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs,

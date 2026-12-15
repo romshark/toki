@@ -539,11 +539,6 @@
 	"@msg47b6749375b0a12d": {
 		"type": "text"
 	},
-	"msg4818086363d19a68": "выводит в toki lint сводку по TIK и каталогам, которую toki generate выводит всегда",
-	"@msg4818086363d19a68": {
-		"description": "The usage of a flag. Keep toki lint and toki generate, commands.",
-		"type": "text"
-	},
 	"msg4874f214657f527e": "Контраст",
 	"@msg4874f214657f527e": {
 		"type": "text"
@@ -1300,6 +1295,11 @@
 	},
 	"msga06696ace22cb495": "Вернуть исходное сообщение?",
 	"@msga06696ace22cb495": {
+		"type": "text"
+	},
+	"msga079c5e3c3345559": "выводит сводку по TIK и каталогам",
+	"@msga079c5e3c3345559": {
+		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msga0debb231d6f60ef": "Шрифт интерфейса",
