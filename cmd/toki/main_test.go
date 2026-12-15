@@ -1797,8 +1797,6 @@ func TestGenerateSubdir(t *testing.T) {
 		require.Zero(t, exitCode)
 	})
 	require.Equal(t, 1, result.Scan.Texts.Len())
-	// -trimpath trims the module directory.
-	require.Equal(t, "/main.go", result.Scan.Texts.At(0).Position.Filename)
 	require.FileExists(t, filepath.Join(dir, ".tokidomain.yml"))
 	require.NoDirExists(t, filepath.Join(sub, "tokibundle"))
 
@@ -1840,6 +1838,43 @@ func TestGenerateJSONPackageError(t *testing.T) {
 	var out cli.ResultJSON
 	require.NoError(t, json.Unmarshal(stdout.Bytes(), &out), stdout.String())
 	require.Equal(t, result.Err.Error(), out.Error)
+}
+
+// TestGenerateSourceErrorPosition makes sure source errors give their file
+// relative to the module, in the log and in JSON.
+func TestGenerateSourceErrorPosition(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"cmd/app/main.go": `
+			package main
+			import "github.com/romshark/toki"
+			func main() { print(toki.Default().String("{text}", 42)) }
+		`,
+	})
+	run := func(t *testing.T, args ...string) (stdout, stderr string) {
+		t.Helper()
+		var out, errOut bytes.Buffer
+		runInDir(t, dir, func() {
+			result, exitCode := cli.Run(append([]string{"toki", "generate"}, args...),
+				append(osEnv(), "NO_COLOR=1"), english, nil, &errOut, &out, TimeNow)
+			require.ErrorIs(t, result.Err, cli.ErrSourceErrors)
+			require.Equal(t, 1, exitCode)
+			result.Print(english, &out)
+		})
+		return out.String(), errOut.String()
+	}
+
+	_, stderr := run(t, "-l=en")
+	require.Contains(t, stderr, `pos: "cmd/app/main.go:`)
+
+	stdout, _ := run(t, "-l=en", "-json")
+	var out cli.ResultJSON
+	require.NoError(t, json.Unmarshal([]byte(stdout), &out), stdout)
+	require.NotEmpty(t, out.SourceErrors)
+	for _, e := range out.SourceErrors {
+		require.Equal(t, "cmd/app/main.go", e.File)
+	}
 }
 
 // TestGenerateDomainFileNotOverwritten verifies that an existing .tokidomain.yml file

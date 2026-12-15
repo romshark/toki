@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"go/token"
 	"io"
 	"log/slog"
 	"time"
@@ -18,6 +19,7 @@ type Result struct {
 	Config   *config.ConfigGenerate
 	JSON     bool // Whether the command ran with -json, which logs in English.
 	Start    time.Time
+	ModDir   string // The module of Scan, which the output gives positions relative to.
 	Scan     *codeparse.Scan
 	NewTexts []codeparse.Text
 	Removed  []RemovedTIK // Sorted by ID.
@@ -84,11 +86,12 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 		_ = r.Scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
 			data.SourceErrors = make([]ResultJSONSourceError, len(s))
 			for i, serr := range s {
+				pos := codeparse.RelPosition(r.ModDir, serr.Position)
 				data.SourceErrors[i] = ResultJSONSourceError{
 					Error: serr.Err.Error(),
-					File:  serr.Filename,
-					Line:  serr.Line,
-					Col:   serr.Column,
+					File:  pos.Filename,
+					Line:  pos.Line,
+					Col:   pos.Column,
 				}
 			}
 			return nil
@@ -118,8 +121,14 @@ func logReader(tr toki.Reader, json bool) toki.Reader {
 	return tr
 }
 
-// logSourceErrors logs the source errors of scan in the language of tr.
-func logSourceErrors(tr toki.Reader, scan *codeparse.Scan) {
+// fmtPos formats pos as file:line:column with the file relative to modDir.
+func fmtPos(modDir string, pos token.Position) string {
+	return log.FmtPos(codeparse.RelPosition(modDir, pos))
+}
+
+// logSourceErrors logs the source errors of scan of the module in modDir
+// in the language of tr.
+func logSourceErrors(tr toki.Reader, modDir string, scan *codeparse.Scan) {
 	_ = scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
 		if l := len(s); l > 0 {
 			// Log message that heads the list of the errors in the source code.
@@ -128,7 +137,7 @@ func logSourceErrors(tr toki.Reader, scan *codeparse.Scan) {
 				// Log message of an error in the source code,
 				// which follows in English with its position.
 				log.Error(tr.String("source"), e.Err,
-					slog.String("pos", log.FmtPos(e.Position)))
+					slog.String("pos", fmtPos(modDir, e.Position)))
 			}
 		}
 		return nil
@@ -150,7 +159,7 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 	}
 
 	if r.Scan != nil {
-		logSourceErrors(tr, r.Scan)
+		logSourceErrors(tr, r.ModDir, r.Scan)
 
 		// The summary names the incomplete catalogs.
 		if !r.Config.Stat && !errors.Is(r.Err, ErrBundleIncomplete) {

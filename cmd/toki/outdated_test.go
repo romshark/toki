@@ -114,12 +114,12 @@ func TestGenerateOutdated(t *testing.T) {
 	logged := []string{
 		"[INFO] changed TIK: its translations are outdated\n" +
 			`locales: "de"` + "\n" +
-			`position: "/main.go:15:14"` + "\n" +
+			`position: "main.go:15:14"` + "\n" +
 			`previous-source: "Hello {var0}!"` + "\n" +
 			`source: "Hello, {var0}!"`,
 		"[INFO] changed TIK: its translations are outdated\n" +
 			`locales: "de, ru"` + "\n" +
-			`position: "/main.go:17:14"` + "\n" +
+			`position: "main.go:17:14"` + "\n" +
 			`previous-source: "Saved"` + "\n" +
 			`source: "Saved!"`,
 	}

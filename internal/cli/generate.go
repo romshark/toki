@@ -150,9 +150,8 @@ func (g *Generate) run(
 	parser := codeparse.NewParser(g.hasher, g.tikParser, g.tikICUTranslator)
 
 	// Parse source code and bundle.
-	result.Scan, result.Err = parser.Parse(
-		env, modDir, ".", conf.BundlePkgPath, conf.TrimPath,
-	)
+	result.ModDir = modDir
+	result.Scan, result.Err = parser.Parse(env, modDir, ".", conf.BundlePkgPath)
 	if result.Err != nil {
 		result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, result.Err)
 		return result
@@ -253,7 +252,7 @@ func (g *Generate) run(
 			}
 			// Verbose log message about a TIK that is new in the source code.
 			log.Verbose(tr.String("new TIK"),
-				slog.String("position", log.FmtPos(text.Position)),
+				slog.String("position", fmtPos(modDir, text.Position)),
 				slog.String("id", newMsg.ID))
 			nativeARB.Messages[newMsg.ID] = newMsg
 		} else {
@@ -285,7 +284,7 @@ func (g *Generate) run(
 		// Log message. A changed TIK gets new messages, which keep
 		// the translations of the old TIK as outdated until confirmed.
 		log.Info(tr.String("changed TIK: its translations are outdated"),
-			slog.String("position", log.FmtPos(c.text.Position)),
+			slog.String("position", fmtPos(modDir, c.text.Position)),
 			slog.String("previous-source", c.previousSource),
 			slog.String("source", nativeARB.Messages[c.text.IDHash].ICUMessage),
 			slog.String("locales", strings.Join(c.locales, ", ")))
@@ -773,7 +772,7 @@ func RegenerateBundle(env []string, modDir, bundlePkgPath string) error {
 	// The editor can't know whether the project runs `toki generate`
 	// with -ai-skills=false, which is why it leaves the skills alone.
 	conf := &config.ConfigGenerate{
-		BundlePkgPath: bundlePkgPath, TrimPath: true, QuietMode: true,
+		BundlePkgPath: bundlePkgPath, QuietMode: true,
 	}
 	// The run writes nothing: its error goes to the editor.
 	r := g.run(conf, modDir, env, toki.Default(), false, io.Discard, time.Now())
@@ -834,7 +833,7 @@ func ApplyChangesAndBuild(
 		tik.NewParser(tik.DefaultConfig),
 		tik.NewICUTranslator(tik.DefaultConfig),
 	)
-	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath, false)
+	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath)
 	if err != nil {
 		return nil, fmt.Errorf("analyzing source: %w", err)
 	}

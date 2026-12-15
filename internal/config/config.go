@@ -27,7 +27,6 @@ func BundlePkgFlag(tr toki.Reader, fs *flag.FlagSet) *string {
 type ConfigGenerate struct {
 	Locale          locale.Tag
 	Translations    []locale.Tag
-	TrimPath        bool
 	JSON            bool
 	Stat            bool // Whether to print the summary.
 	QuietMode       bool
@@ -100,9 +99,6 @@ func ParseCLIArgsGenerate(
 			"writes skills for AI coding agents to .claude/skills and .agents/skills "+
 				"in the module, replacing earlier versions"))
 	}
-	// The usage of a flag.
-	cli.BoolVar(&c.TrimPath, "trimpath", true, tr.String(
-		"enable source code path trimming"))
 	// The usage of a flag.
 	cli.BoolVar(&c.JSON, "json", false, tr.String("enables JSON output"))
 	// The usage of a flag.

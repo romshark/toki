@@ -166,8 +166,9 @@ type Scan struct {
 // If dir is non-empty, package loading is rooted there instead of the
 // process working directory. Callers should prefer passing dir over
 // using os.Chdir, which is process-global and unsafe in servers.
+// The positions in the scan are absolute.
 func (p *Parser) Parse(
-	env []string, dir, pathPattern, bundlePkgPath string, trimpath bool,
+	env []string, dir, pathPattern, bundlePkgPath string,
 ) (scan *Scan, err error) {
 	fset := token.NewFileSet()
 
@@ -242,14 +243,11 @@ func (p *Parser) Parse(
 		scan.Domains = domains
 	}
 
-	// Trim positions relative to the directory the pattern is rooted in.
-	trimDir := filepath.Join(dir, strings.TrimSuffix(pathPattern, "/..."))
-	filesWithTIKs := p.collectTexts(fset, pkgs, bundleDir, trimDir, trimpath, scan)
+	filesWithTIKs := p.collectTexts(fset, pkgs, dir, bundleDir, scan)
 
 	// Without a bundle, there's nothing to import.
 	if pkgBundle != nil {
-		checkBundleImports(fset, pkgs, pkgBundle.PkgPath, filesWithTIKs,
-			trimDir, trimpath, scan)
+		checkBundleImports(fset, pkgs, pkgBundle.PkgPath, filesWithTIKs, scan)
 	}
 
 	p.classifyNativeMessages(scan)
@@ -580,10 +578,9 @@ func SetPlaceholders(msg *arb.Message, tk tik.TIK) bool {
 }
 
 // collectTexts adds the TIKs of pkgs to scan and returns the files using TIKs.
+// Its errors and logs show positions relative to dir.
 func (p *Parser) collectTexts(
-	fset *token.FileSet, pkgs []*packages.Package,
-	bundleDir, trimDir string, trimpath bool,
-	scan *Scan,
+	fset *token.FileSet, pkgs []*packages.Package, dir, bundleDir string, scan *Scan,
 ) (filesWithTIKs map[string]struct{}) {
 	filesWithTIKs = make(map[string]struct{})
 	seenFiles := make(map[string]struct{})
@@ -656,15 +653,11 @@ func (p *Parser) collectTexts(
 						return false
 					}
 
-					if trimpath {
-						posCall.Filename = mustTrimPath(trimDir, posCall.Filename)
-					}
-
 					comment := strings.Join(findLeadingComments(fset, file, call), " ")
 
 					id := HashMessage(p.hasher, fileDomain, tikVal.Raw)
 					log.Verbose(funcType,
-						slog.String("pos", log.FmtPos(posCall)))
+						slog.String("pos", log.FmtPos(RelPosition(dir, posCall))))
 					_ = scan.TextIndexByID.Access(func(s map[string]int) error {
 						if existingIdx, ok := s[id]; ok {
 							existing := scan.Texts.At(existingIdx)
@@ -676,7 +669,7 @@ func (p *Parser) collectTexts(
 										ErrTIKCollision,
 										tikVal.Raw,
 										existing.TIK.Raw,
-										existing.Position,
+										RelPosition(dir, existing.Position),
 									),
 								})
 								return nil
@@ -701,7 +694,7 @@ func (p *Parser) collectTexts(
 									"%w: %q (also at %s)",
 									ErrTIKInMultipleDomains,
 									tikVal.Raw,
-									existing.Position,
+									RelPosition(dir, existing.Position),
 								),
 							})
 							return nil
@@ -735,7 +728,7 @@ func (p *Parser) collectTexts(
 // through its imports, without importing bundlePath. Tests are exempt.
 func checkBundleImports(
 	fset *token.FileSet, pkgs []*packages.Package, bundlePath string,
-	filesWithTIKs map[string]struct{}, trimDir string, trimpath bool, scan *Scan,
+	filesWithTIKs map[string]struct{}, scan *Scan,
 ) {
 	// Without NeedDeps, imports are stubs with only an ID.
 	// Imports outside pkgs have no scanned TIKs and aren't followed.
@@ -771,12 +764,8 @@ func checkBundleImports(
 		if _, ok := pkg.Imports[bundlePath]; ok || !visit(pkg) {
 			continue
 		}
-		pos := fset.Position(mainFile(pkg).Package)
-		if trimpath {
-			pos.Filename = mustTrimPath(trimDir, pos.Filename)
-		}
 		scan.SourceErrors.Append(SourceError{
-			Position: pos,
+			Position: fset.Position(mainFile(pkg).Package),
 			Err:      fmt.Errorf("%w: add import _ %q", ErrBundleNotImported, bundlePath),
 		})
 	}
@@ -1134,13 +1123,13 @@ func isPkgBundle(bundleDir string, pkg *packages.Package) bool {
 	return pkg.Dir == bundleDir
 }
 
-// mustTrimPath trims the absolute path of dir from s.
-func mustTrimPath(dir, s string) string {
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		panic(fmt.Errorf("getting absolute path: %w", err))
+// RelPosition returns pos with its file relative to dir and slash-separated,
+// as cmd/app/main.go. A file outside dir stays as it is.
+func RelPosition(dir string, pos token.Position) token.Position {
+	if rel, err := filepath.Rel(dir, pos.Filename); err == nil && filepath.IsLocal(rel) {
+		pos.Filename = filepath.ToSlash(rel)
 	}
-	return strings.TrimPrefix(s, abs)
+	return pos
 }
 
 func findLeadingComments(fset *token.FileSet, file *ast.File, call ast.Expr) []string {

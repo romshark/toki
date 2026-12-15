@@ -2466,9 +2466,6 @@ var catalog_fr = tokiruntime.Catalog{
 		msgc7a580e00ced50c7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Thème sombre")
 		},
-		msgc81ed59767eb5248: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "raccourcit les chemins du code source")
-		},
 		msgc84d11054784a204: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Réparer le bundle")
 		},

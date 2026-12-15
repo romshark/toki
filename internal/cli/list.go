@@ -745,9 +745,7 @@ func selectMessages(
 		sorted := slices.SortedFunc(slices.Values(t.Positions), comparePositions)
 		positions := make([]string, len(sorted))
 		for i := range sorted {
-			if rel, err := filepath.Rel(modDir, sorted[i].Filename); err == nil {
-				sorted[i].Filename = filepath.ToSlash(rel)
-			}
+			sorted[i] = codeparse.RelPosition(modDir, sorted[i])
 			positions[i] = log.FmtPos(sorted[i])
 		}
 		if !slices.ContainsFunc(sorted, opts.selectsPosition) {

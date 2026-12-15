@@ -2364,9 +2364,6 @@ var catalog_de = tokiruntime.Catalog{
 		msgc7a580e00ced50c7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Dunkles Design")
 		},
-		msgc81ed59767eb5248: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "kürzt die Pfade des Quellcodes")
-		},
 		msgc84d11054784a204: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Bundle reparieren")
 		},

@@ -17,7 +17,7 @@ toki <command> [flags]
 
 `toki help` lists the commands. `toki help <command>` and `toki <command> -h` print the usage of a command.
 
-Run toki anywhere in a Go module. It finds the module by the nearest `go.mod` in the current directory or above it, and `-b`, the path to the bundle package, is relative to the module. A `//go:generate toki generate` directive works in any package.
+Run toki anywhere in a Go module. It finds the module by the nearest `go.mod` in the current directory or above it, and `-b`, the path to the bundle package, is relative to the module. A `//go:generate toki generate` directive works in any package. Positions in the output are relative to the module too, as `cmd/app/net.go:18:9`.
 
 ## generate and lint
 
@@ -36,7 +36,6 @@ Both log only problems and the changes that `toki generate` makes, such as a new
 | `-json` | Prints the result as JSON to stdout, and the logs as JSON to stderr. The result takes one line unless stdout is a terminal. |
 | `-q` | Logs only errors. Not with `-v` or `-stat`. |
 | `-v` | Logs more details, among them the options that each message lacks. |
-| `-trimpath` | Logs the positions of TIKs relative to the module. Default: `true`. Turn it off with `-trimpath=false`. |
 
 Every TIK in the module goes into the bundle package that `-b` names. Each main package that uses TIKs, in its own files or through the packages it imports, must import the bundle package, whose import registers its catalogs. Tests may leave it out. When `toki generate` creates the bundle package, it adds the import to the file that declares `func main` in each main package.
 
@@ -49,7 +48,7 @@ A changed TIK gets a new message ID. `toki generate` removes the message of the 
 ```
 [INFO] changed TIK: its translations are outdated
 locales: "de, fr"
-position: "/cmd/app/net.go:18:9"
+position: "cmd/app/net.go:18:9"
 previous-source: "Couldn't conect to {var0}."
 source: "Couldn't connect to {var0}."
 ```

@@ -66,7 +66,7 @@ func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 		tik.NewParser(tik.DefaultConfig),
 		tik.NewICUTranslator(tik.DefaultConfig),
 	)
-	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath, false)
+	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath)
 	if err != nil {
 		return 0, fmt.Errorf("analyzing source: %w", err)
 	}

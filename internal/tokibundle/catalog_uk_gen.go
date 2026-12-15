@@ -2603,9 +2603,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msgc7a580e00ced50c7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Темна тема")
 		},
-		msgc81ed59767eb5248: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "скорочує шляхи до вихідного коду")
-		},
 		msgc84d11054784a204: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Відновити бандл")
 		},

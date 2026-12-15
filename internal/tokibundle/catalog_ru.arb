@@ -1716,11 +1716,6 @@
 	"@msgc7a580e00ced50c7": {
 		"type": "text"
 	},
-	"msgc81ed59767eb5248": "сокращает пути к исходному коду",
-	"@msgc81ed59767eb5248": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msgc84d11054784a204": "Восстановить бандл",
 	"@msgc84d11054784a204": {
 		"type": "text"

@@ -22,12 +22,12 @@ func scanBundle(
 ) (*codeparse.Scan, *codeparse.Catalog, error) {
 	parser := codeparse.NewParser(xxhash.New(),
 		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
-	scan, err := parser.Parse(env, modDir, ".", bundlePkg, false)
+	scan, err := parser.Parse(env, modDir, ".", bundlePkg)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
 	}
 	if scan.SourceErrors.Len() > 0 {
-		logSourceErrors(tr, scan)
+		logSourceErrors(tr, modDir, scan)
 		return nil, nil, ErrSourceErrors
 	}
 	native, err := checkBundle(scan)

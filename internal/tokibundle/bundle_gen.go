@@ -421,7 +421,6 @@ const (
 	msgc6f7bae11438b0ff = `Server URL`
 	msgc71ffb01a1ed0b55 = `Building Bundle`
 	msgc7a580e00ced50c7 = `Dark theme`
-	msgc81ed59767eb5248 = `enable source code path trimming`
 	msgc84d11054784a204 = `Repair Bundle`
 	msgc94eb47532556dbe = `Minimal animations`
 	msgc9ab8b18e394542  = `Per page`

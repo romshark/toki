@@ -1716,11 +1716,6 @@
 	"@msgc7a580e00ced50c7": {
 		"type": "text"
 	},
-	"msgc81ed59767eb5248": "raccourcit les chemins du code source",
-	"@msgc81ed59767eb5248": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msgc84d11054784a204": "Réparer le bundle",
 	"@msgc84d11054784a204": {
 		"type": "text"
