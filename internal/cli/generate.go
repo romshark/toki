@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -33,6 +34,7 @@ import (
 	"github.com/romshark/icumsg"
 	"github.com/romshark/tik/tik-go"
 	"golang.org/x/mod/modfile"
+	"golang.org/x/sync/errgroup"
 )
 
 // Generate implements both the `toki generate` and the `toki lint` commands.
@@ -849,37 +851,46 @@ func generateGoBundle(
 
 // renderGoBundle generates and formats the Go bundle and catalog files
 // of scan without touching the existing ones.
+// It renders the files in parallel since formatting takes most of the time.
 func renderGoBundle(
 	bundlePkgPath string, scan *codeparse.Scan, headTxtLines []string,
 ) ([]goFile, error) {
 	pkgName := filepath.Base(bundlePkgPath)
-	writer := gengo.NewWriter(Version, scan)
-	files := make([]goFile, 0, 1+scan.Catalogs.Len())
+	catalogs := slices.Collect(scan.Catalogs.SeqRead())
+	files := make([]goFile, 1+len(catalogs))
 
-	var buf bytes.Buffer
-	writer.WritePackageBundle(&buf, pkgName, headTxtLines)
-	formatted, err := format.Source(buf.Bytes())
-	if err != nil {
-		return nil, fmt.Errorf("formatting bundle: %w", err)
-	}
-	files = append(files, goFile{
-		path:    filepath.Join(bundlePkgPath, MainBundleFileGo),
-		content: formatted,
-	})
-
-	for catalog := range scan.Catalogs.SeqRead() {
-		locale := catalog.ARB.Locale
-		buf.Reset()
-		writer.WritePackageCatalog(&buf, locale, pkgName, headTxtLines)
-		formatted, err := format.Source(buf.Bytes())
-		if err != nil {
-			return nil, fmt.Errorf("formatting package catalog: %w", err)
-		}
-		fileName := gengo.FileNameWithLocale(locale, "catalog", "_gen.go")
-		files = append(files, goFile{
-			path:    filepath.Join(bundlePkgPath, fileName),
-			content: formatted,
+	var g errgroup.Group
+	g.SetLimit(runtime.GOMAXPROCS(0))
+	// render formats what write writes into files[i], with a writer of its own
+	// since a writer holds the state of one file.
+	render := func(i int, name string, write func(w *gengo.Writer, buf io.Writer)) {
+		g.Go(func() error {
+			var buf bytes.Buffer
+			write(gengo.NewWriter(Version, scan), &buf)
+			formatted, err := format.Source(buf.Bytes())
+			if err != nil {
+				return fmt.Errorf("formatting %s: %w", name, err)
+			}
+			files[i] = goFile{
+				path:    filepath.Join(bundlePkgPath, name),
+				content: formatted,
+			}
+			return nil
 		})
+	}
+
+	render(0, MainBundleFileGo, func(w *gengo.Writer, buf io.Writer) {
+		w.WritePackageBundle(buf, pkgName, headTxtLines)
+	})
+	for i, catalog := range catalogs {
+		locale := catalog.ARB.Locale
+		name := gengo.FileNameWithLocale(locale, "catalog", "_gen.go")
+		render(1+i, name, func(w *gengo.Writer, buf io.Writer) {
+			w.WritePackageCatalog(buf, locale, pkgName, headTxtLines)
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return nil, err
 	}
 	return files, nil
 }

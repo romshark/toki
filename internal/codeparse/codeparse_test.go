@@ -1,6 +1,9 @@
 package codeparse_test
 
 import (
+	"go/ast"
+	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"testing"
@@ -38,4 +41,25 @@ func TestCollectARBFilesClosesFiles(t *testing.T) {
 		require.Equal(t, 1, scan.Catalogs.Len())
 	}
 	require.Equal(t, before, openFiles())
+}
+
+func TestFileParserDropsWriters(t *testing.T) {
+	const src = `package tokibundle
+
+var catalog_de = map[string]func() int{
+	"msg": func() int { return "not an int" },
+}
+`
+	dir := t.TempDir()
+	bundleDir := filepath.Join(dir, "tokibundle")
+	check := func(filename string) error {
+		fset := token.NewFileSet()
+		f, err := codeparse.FileParser(bundleDir)(fset, filename, []byte(src))
+		require.NoError(t, err)
+		_, err = new(types.Config).Check("tokibundle", fset, []*ast.File{f}, nil)
+		return err
+	}
+	require.NoError(t, check(filepath.Join(bundleDir, "catalog_de_gen.go")))
+	require.Error(t, check(filepath.Join(bundleDir, "bundle_gen.go")))
+	require.Error(t, check(filepath.Join(dir, "catalog_de_gen.go")))
 }

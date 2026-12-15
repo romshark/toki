@@ -7,6 +7,7 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/format"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"iter"
@@ -30,6 +31,7 @@ import (
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	tik "github.com/romshark/tik/tik-go"
+	"golang.org/x/tools/go/ast/astutil"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -177,6 +179,10 @@ func (p *Parser) Parse(
 		return nil, fmt.Errorf("resolving directory: %w", err)
 	}
 
+	// packages.Load runs go list in dir.
+	// Joining it yields the same path as the bundle's Dir.
+	bundleDir := filepath.Join(dir, bundlePkgPath)
+
 	// Without NeedDeps, dependency types come from export data instead of
 	// being type-checked from source, which takes most of the time.
 	conf := &packages.Config{
@@ -189,9 +195,10 @@ func (p *Parser) Parse(
 			packages.NeedCompiledGoFiles |
 			packages.NeedName |
 			packages.NeedModule,
-		Fset:  fset,
-		Tests: true,
-		Env:   env,
+		Fset:      fset,
+		ParseFile: fileParser(bundleDir),
+		Tests:     true,
+		Env:       env,
 	}
 	pkgs, err := packages.Load(conf, pathPattern+"/...")
 	for _, pkg := range pkgs {
@@ -210,9 +217,6 @@ func (p *Parser) Parse(
 		Catalogs:      sync.NewSlice[*Catalog](1),
 	}
 
-	// packages.Load runs go list in dir.
-	// Joining it yields the same path as the bundle's Dir.
-	bundleDir := filepath.Join(dir, bundlePkgPath)
 	pkgBundle := findBundlePkg(bundleDir, pkgs)
 	if pkgBundle != nil {
 		log.Verbose("bundle detected", slog.String("directory", pkgBundle.Dir))
@@ -252,6 +256,33 @@ func (p *Parser) Parse(
 	p.classifyNativeMessages(scan)
 
 	return scan, nil
+}
+
+// fileParser returns the parser of Go files for [packages.Load].
+// It replaces the message writers in the catalog files of bundleDir with nil:
+// type-checking them takes most of the time for large bundles,
+// and Toki reads only constants of the bundle.
+func fileParser(
+	bundleDir string,
+) func(*token.FileSet, string, []byte) (*ast.File, error) {
+	return func(fset *token.FileSet, filename string, src []byte) (*ast.File, error) {
+		const mode = parser.AllErrors | parser.ParseComments // As packages.Load does.
+		f, err := parser.ParseFile(fset, filename, src, mode)
+		name := filepath.Base(filename)
+		if f == nil || filepath.Dir(filename) != bundleDir ||
+			!strings.HasPrefix(name, "catalog_") || !strings.HasSuffix(name, "_gen.go") {
+			return f, err
+		}
+		// The writers are the values of the Messages map, which takes nil.
+		astutil.Apply(f, func(c *astutil.Cursor) bool {
+			if _, ok := c.Node().(*ast.FuncLit); ok {
+				c.Replace(ast.NewIdent("nil"))
+				return false
+			}
+			return true
+		}, nil)
+		return f, err
+	}
 }
 
 // packageErrors returns the errors of pkg. It drops the compiler output
