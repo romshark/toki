@@ -206,9 +206,7 @@ func TestSearchFiltersAndPages(t *testing.T) {
 func TestOutdatedMessage(t *testing.T) {
 	p := newProject(t, "Hello world")
 	oldID := findTIK(t, p.start(), "Hello world").ID
-	p.toki(fmt.Sprintf(
-		`{"messages": [{"locale": "de", "id": %q, "message": "Hallo Welt"}]}`, oldID,
-	), "apply")
+	p.toki(fmt.Sprintf(`{%q: {"de": "Hallo Welt"}}`, oldID), "apply")
 	p.writeMain("Hello world!")
 	p.toki("", "generate")
 

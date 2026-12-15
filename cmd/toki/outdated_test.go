@@ -155,11 +155,14 @@ func TestGenerateOutdated(t *testing.T) {
 
 	stdout, _, _ = runList(t, dir, "-summary", "-json")
 	require.JSONEq(t, `{
-		"blank": 5, "outdated": 3, "incomplete": 1, "complete": 3,
+		"blank": 5, "outdated": 3, "invalid": 0, "incomplete": 1, "complete": 3,
 		"locales": [
-			{"locale": "de", "blank": 2, "outdated": 2, "incomplete": 0, "complete": 0},
-			{"locale": "en", "blank": 0, "outdated": 0, "incomplete": 1, "complete": 3},
-			{"locale": "ru", "blank": 3, "outdated": 1, "incomplete": 0, "complete": 0}
+			{"locale": "de",
+				"blank": 2, "outdated": 2, "invalid": 0, "incomplete": 0, "complete": 0},
+			{"locale": "en",
+				"blank": 0, "outdated": 0, "invalid": 0, "incomplete": 1, "complete": 3},
+			{"locale": "ru",
+				"blank": 3, "outdated": 1, "invalid": 0, "incomplete": 0, "complete": 0}
 		]
 	}`, stdout)
 

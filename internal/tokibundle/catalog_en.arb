@@ -85,7 +85,7 @@
 	},
 	"msg19973e3ad7e457d1": "no message \"{var0}\"",
 	"@msg19973e3ad7e457d1": {
-		"description": "Why toki apply rejects a message. The placeholder is its ID, as msgbe2fefc496f64dfb.",
+		"description": "Why toki apply rejects a message, and the error of an ID of toki list -id that no TIK has. The placeholder is the ID, as msgbe2fefc496f64dfb.",
 		"placeholders": {
 			"var0": {
 				"type": "String",
@@ -342,6 +342,12 @@
 	"@msg3678d724f6eb1d0c": {
 		"type": "text"
 	},
+	"msg36d5c9cb5ea58a81": "Invalid",
+	"@msg36d5c9cb5ea58a81": {
+		"context": "[summary column]",
+		"description": "Column heading in the summary of toki list: messages with arguments that their TIK doesn't give, or without one that it does.",
+		"type": "text"
+	},
 	"msg36edd9c34f20d754": "Until you use that translation or translate the message anew, the bundle falls back to the default locale''s message.",
 	"@msg36edd9c34f20d754": {
 		"type": "text"
@@ -377,6 +383,11 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msg3cf48f2badbce817": "prints the numbers of blank, outdated, invalid, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale",
+	"@msg3cf48f2badbce817": {
+		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
 		"type": "text"
 	},
 	"msg3dc50b1c6e744453": "Bundle built successfully. The .arb files and Go code have been updated.",
@@ -514,11 +525,6 @@
 	"@msg4874f214657f527e": {
 		"type": "text"
 	},
-	"msg489a21e1eb44e9be": "prints the numbers of blank, outdated, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale",
-	"@msg489a21e1eb44e9be": {
-		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
-		"type": "text"
-	},
 	"msg4907ef145d92562": "missing option {var0}",
 	"@msg4907ef145d92562": {
 		"description": "The line of toki list under a message that lacks a plural or select option. The placeholder is the option in quotes, as \"one\", which stays as it is.",
@@ -532,6 +538,11 @@
 	},
 	"msg49302ee4a0e443c": "TIK navigation",
 	"@msg49302ee4a0e443c": {
+		"type": "text"
+	},
+	"msg493de1d530e25e37": "the input has no messages",
+	"@msg493de1d530e25e37": {
+		"description": "Error of toki apply when its JSON input holds no translations.",
 		"type": "text"
 	},
 	"msg4a6a833acc1ecd24": "Unsaved",
@@ -719,11 +730,6 @@
 		"description": "Why toki apply rejects a message: the input has it twice.",
 		"type": "text"
 	},
-	"msg5f2a84b9e572ddab": "lists only the messages with these comma-separated statuses: blank, outdated, incomplete, complete",
-	"@msg5f2a84b9e572ddab": {
-		"description": "The usage of a flag. Keep blank, outdated, incomplete and complete, its values.",
-		"type": "text"
-	},
 	"msg5f34ba887dcde654": "Locales",
 	"@msg5f34ba887dcde654": {
 		"type": "text"
@@ -809,17 +815,6 @@
 	"@msg6510096c731f223d": {
 		"type": "text"
 	},
-	"msg66035f286080e1a": "enables JSON output, with only these comma-separated fields of the messages after =: {var0}",
-	"@msg66035f286080e1a": {
-		"description": "The usage of a flag, as -json or -json=id,source. The placeholder, as \"locale, id\", stays as it is. Keep =.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
-		"type": "text"
-	},
 	"msg674a7c81308e4e73": "This isn''t a valid ICU message. The error below the editor shows where parsing failed.",
 	"@msg674a7c81308e4e73": {
 		"type": "text"
@@ -827,6 +822,11 @@
 	"msg684c5db7650c469": "Open the translation editor",
 	"@msg684c5db7650c469": {
 		"description": "The synopsis of toki edit in the list of commands.",
+		"type": "text"
+	},
+	"msg684e16b58ff078a8": "invalid",
+	"@msg684e16b58ff078a8": {
+		"description": "The status of a message with arguments that its TIK doesn't give, or without one that it does, in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msg69ecef84ecc0d505": "Hide All",
@@ -913,6 +913,11 @@
 		},
 		"type": "text"
 	},
+	"msg74152f7263fa5cc3": "lists at most this many messages, with -json TIKs, 0 for all",
+	"@msg74152f7263fa5cc3": {
+		"description": "The usage of a flag. Keep -json, a flag.",
+		"type": "text"
+	},
 	"msg7530ff1414efed33": "Continue",
 	"@msg7530ff1414efed33": {
 		"type": "text"
@@ -960,6 +965,17 @@
 	"@msg7b1ab3ba42f5bbc6": {
 		"type": "text"
 	},
+	"msg7b3056e471cd2e56": "enables JSON output, which groups the messages by TIK, with only these comma-separated fields after =: {var0}",
+	"@msg7b3056e471cd2e56": {
+		"description": "The usage of a flag, as -json or -json=id,source. The placeholder, as \"id, source\", stays as it is. Keep =.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg7b6855346d3b6594": "{var0, number, integer} of {var1, plural, one {# message} other {# messages}} to translate",
 	"@msg7b6855346d3b6594": {
 		"description": "The last line of toki list when -offset or -limit leave out messages, as \"50 of 312 messages to translate\".",
@@ -971,11 +987,6 @@
 				"example": "2"
 			}
 		},
-		"type": "text"
-	},
-	"msg7c1096e1e8537c6e": "lists at most this many messages, 0 for all",
-	"@msg7c1096e1e8537c6e": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg80d0eec76cc2ce49": "TIKs with ICU errors",
@@ -1442,17 +1453,6 @@
 		"description": "Verbose log message.",
 		"type": "text"
 	},
-	"msgb7874fcb5d0215d7": "Reads translations as the JSON that toki list -json prints, from file or else from stdin: {var0}. Writes those that pass its checks into the catalogs, regenerates the bundle and lists the others with the reasons.",
-	"@msgb7874fcb5d0215d7": {
-		"description": "Usage of toki apply. Keep file, its argument, and toki list -json. The placeholder is a JSON example.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
-		"type": "text"
-	},
 	"msgb85423fbc0a4908e": "Browse for folder…",
 	"@msgb85423fbc0a4908e": {
 		"type": "text"
@@ -1585,7 +1585,7 @@
 	},
 	"msgc22c576ae5e7b6a5": "{var0, plural, one {# message} other {# messages}} to translate",
 	"@msgc22c576ae5e7b6a5": {
-		"description": "The last line of toki list, which counts blank and incomplete messages.",
+		"description": "The last line of toki list, which counts the messages that are blank, outdated, invalid or incomplete.",
 		"placeholders": {
 			"var0": {
 				"type": "num",
@@ -1659,11 +1659,6 @@
 		},
 		"type": "text"
 	},
-	"msgca45fdd3768f36b6": "leaves out this many messages at the start of the list",
-	"@msgca45fdd3768f36b6": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msgcb0e2c69e8330747": "unknown argument {var0}, use {var1}",
 	"@msgcb0e2c69e8330747": {
 		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholders are an argument that its TIK doesn't give, as {var5}, and those to use, as {var0}, {var1}.",
@@ -1695,6 +1690,11 @@
 		},
 		"type": "text"
 	},
+	"msgcdd6c5a4ba1ba7b8": "leaves out this many messages, with -json TIKs, at the start of the list",
+	"@msgcdd6c5a4ba1ba7b8": {
+		"description": "The usage of a flag. Keep -json, a flag.",
+		"type": "text"
+	},
 	"msgce3e71939c48e386": "Incomplete",
 	"@msgce3e71939c48e386": {
 		"context": "[message]",
@@ -1715,11 +1715,6 @@
 	"msgcea3732db6a63477": "path to generated Go bundle package relative to module path (-m)",
 	"@msgcea3732db6a63477": {
 		"description": "The usage of a flag. Keep -m, the flag of the module path.",
-		"type": "text"
-	},
-	"msgcf45fcb68d7a4c9b": "the input has no \"messages\"",
-	"@msgcf45fcb68d7a4c9b": {
-		"description": "Error of toki apply. Keep \"messages\", a key of its JSON input.",
 		"type": "text"
 	},
 	"msgcff0852036afc540": "Project Directory",
@@ -1862,6 +1857,17 @@
 	"@msge4ea3a5f99b36da8": {
 		"type": "text"
 	},
+	"msge562a94b1a7700c0": "Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as {var0}, or the JSON that toki list -json prints. Writes those that pass its checks into the catalogs, regenerates the bundle and lists the others with the reasons.",
+	"@msge562a94b1a7700c0": {
+		"description": "Usage of toki apply. Keep file, its argument, and toki list -json. The placeholder is a JSON example.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msge8c3d20b7c25b14d": "Changed",
 	"@msge8c3d20b7c25b14d": {
 		"context": "[TIK]",
@@ -1935,6 +1941,11 @@
 	"@msgef92dde4cce687a5": {
 		"type": "text"
 	},
+	"msgefb7f4e12051c7fa": "lists only the messages with these comma-separated IDs",
+	"@msgefb7f4e12051c7fa": {
+		"description": "The usage of a flag. The IDs are those of toki list, as msgbe2fefc496f64dfb.",
+		"type": "text"
+	},
 	"msgefdb0ff861d03e61": "wrote AI agent skill",
 	"@msgefdb0ff861d03e61": {
 		"description": "Log message about a skill file for AI coding agents that toki wrote.",
@@ -2003,6 +2014,11 @@
 	"msgf78987793eec38c": "System",
 	"@msgf78987793eec38c": {
 		"context": "[motion]",
+		"type": "text"
+	},
+	"msgf87a3efab662f70": "lists only the messages with these comma-separated statuses: blank, outdated, invalid, incomplete, complete",
+	"@msgf87a3efab662f70": {
+		"description": "The usage of a flag. Keep blank, outdated, invalid, incomplete and complete, its values.",
 		"type": "text"
 	},
 	"msgf8e36be5c372bf1a": "bundle contains corrupt native-locale messages — run `toki repair` ({var0, plural, one {# corrupt native-locale entry} other {# corrupt native-locale entries}})",

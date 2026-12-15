@@ -66,7 +66,7 @@
 	},
 	"msg19973e3ad7e457d1": "нет сообщения «{var0}»",
 	"@msg19973e3ad7e457d1": {
-		"description": "Why toki apply rejects a message. The placeholder is its ID, as msgbe2fefc496f64dfb.",
+		"description": "Why toki apply rejects a message, and the error of an ID of toki list -id that no TIK has. The placeholder is the ID, as msgbe2fefc496f64dfb.",
 		"type": "text"
 	},
 	"msg1b0e9c9d7cf5f880": "режим проверки",
@@ -229,6 +229,12 @@
 	"@msg3678d724f6eb1d0c": {
 		"type": "text"
 	},
+	"msg36d5c9cb5ea58a81": "Некорректные",
+	"@msg36d5c9cb5ea58a81": {
+		"context": "[summary column]",
+		"description": "Column heading in the summary of toki list: messages with arguments that their TIK doesn't give, or without one that it does.",
+		"type": "text"
+	},
 	"msg36edd9c34f20d754": "Пока вы не используете этот перевод или не переведёте сообщение заново, бандл использует сообщение локали по умолчанию.",
 	"@msg36edd9c34f20d754": {
 		"type": "text"
@@ -258,6 +264,11 @@
 	"msg3cd32ca235f7b3c2": "{var0} мс",
 	"@msg3cd32ca235f7b3c2": {
 		"description": "A duration in milliseconds, as 250 ms.",
+		"type": "text"
+	},
+	"msg3cf48f2badbce817": "выводит вместо сообщений число пустых, устаревших, некорректных, неполных и полных сообщений каждой локали, с =domain — каждого домена и локали",
+	"@msg3cf48f2badbce817": {
+		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
 		"type": "text"
 	},
 	"msg3dc50b1c6e744453": "Бандл успешно собран. Файлы .arb и код Go обновлены.",
@@ -347,11 +358,6 @@
 	"@msg4874f214657f527e": {
 		"type": "text"
 	},
-	"msg489a21e1eb44e9be": "выводит вместо сообщений число пустых, устаревших, неполных и полных сообщений каждой локали, с =domain — каждого домена и локали",
-	"@msg489a21e1eb44e9be": {
-		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
-		"type": "text"
-	},
 	"msg4907ef145d92562": "не хватает варианта {var0}",
 	"@msg4907ef145d92562": {
 		"description": "The line of toki list under a message that lacks a plural or select option. The placeholder is the option in quotes, as \"one\", which stays as it is.",
@@ -359,6 +365,11 @@
 	},
 	"msg49302ee4a0e443c": "Навигация по TIK",
 	"@msg49302ee4a0e443c": {
+		"type": "text"
+	},
+	"msg493de1d530e25e37": "во входных данных нет сообщений",
+	"@msg493de1d530e25e37": {
+		"description": "Error of toki apply when its JSON input holds no translations.",
 		"type": "text"
 	},
 	"msg4a6a833acc1ecd24": "Не сохранено",
@@ -510,11 +521,6 @@
 		"description": "Why toki apply rejects a message: the input has it twice.",
 		"type": "text"
 	},
-	"msg5f2a84b9e572ddab": "показывает только сообщения с этими статусами через запятую: blank, outdated, incomplete, complete",
-	"@msg5f2a84b9e572ddab": {
-		"description": "The usage of a flag. Keep blank, outdated, incomplete and complete, its values.",
-		"type": "text"
-	},
 	"msg5f34ba887dcde654": "Локали",
 	"@msg5f34ba887dcde654": {
 		"type": "text"
@@ -572,11 +578,6 @@
 	"@msg6510096c731f223d": {
 		"type": "text"
 	},
-	"msg66035f286080e1a": "включает вывод в JSON, после = только с этими полями сообщений через запятую: {var0}",
-	"@msg66035f286080e1a": {
-		"description": "The usage of a flag, as -json or -json=id,source. The placeholder, as \"locale, id\", stays as it is. Keep =.",
-		"type": "text"
-	},
 	"msg674a7c81308e4e73": "Это недопустимое сообщение ICU. Ошибка под редактором показывает, где разбор не удался.",
 	"@msg674a7c81308e4e73": {
 		"type": "text"
@@ -584,6 +585,11 @@
 	"msg684c5db7650c469": "Открыть редактор переводов",
 	"@msg684c5db7650c469": {
 		"description": "The synopsis of toki edit in the list of commands.",
+		"type": "text"
+	},
+	"msg684e16b58ff078a8": "некорректное",
+	"@msg684e16b58ff078a8": {
+		"description": "The status of a message with arguments that its TIK doesn't give, or without one that it does, in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msg69ecef84ecc0d505": "Скрыть все",
@@ -656,6 +662,11 @@
 	"@msg73d56c8f4903f515": {
 		"type": "text"
 	},
+	"msg74152f7263fa5cc3": "показывает не больше указанного числа сообщений, с -json — TIK, 0 — все",
+	"@msg74152f7263fa5cc3": {
+		"description": "The usage of a flag. Keep -json, a flag.",
+		"type": "text"
+	},
 	"msg7530ff1414efed33": "Продолжить",
 	"@msg7530ff1414efed33": {
 		"type": "text"
@@ -696,14 +707,14 @@
 	"@msg7b1ab3ba42f5bbc6": {
 		"type": "text"
 	},
+	"msg7b3056e471cd2e56": "включает вывод в JSON, который группирует сообщения по TIK, после = только с этими полями через запятую: {var0}",
+	"@msg7b3056e471cd2e56": {
+		"description": "The usage of a flag, as -json or -json=id,source. The placeholder, as \"id, source\", stays as it is. Keep =.",
+		"type": "text"
+	},
 	"msg7b6855346d3b6594": "{var0, number, integer} из {var1, plural, one {# сообщения} few {# сообщений} many {# сообщений} other {# сообщения}} для перевода",
 	"@msg7b6855346d3b6594": {
 		"description": "The last line of toki list when -offset or -limit leave out messages, as \"50 of 312 messages to translate\".",
-		"type": "text"
-	},
-	"msg7c1096e1e8537c6e": "показывает не больше указанного числа сообщений, 0 — все",
-	"@msg7c1096e1e8537c6e": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg80d0eec76cc2ce49": "TIK с ошибками ICU",
@@ -1063,11 +1074,6 @@
 		"description": "Verbose log message.",
 		"type": "text"
 	},
-	"msgb7874fcb5d0215d7": "Читает переводы в JSON, который выводит toki list -json, из file, а без него — из stdin: {var0}. Записывает в каталоги те, что прошли проверки, заново генерирует бандл и перечисляет остальные с причинами.",
-	"@msgb7874fcb5d0215d7": {
-		"description": "Usage of toki apply. Keep file, its argument, and toki list -json. The placeholder is a JSON example.",
-		"type": "text"
-	},
 	"msgb85423fbc0a4908e": "Выбрать папку…",
 	"@msgb85423fbc0a4908e": {
 		"type": "text"
@@ -1151,7 +1157,7 @@
 	},
 	"msgc22c576ae5e7b6a5": "{var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}} для перевода",
 	"@msgc22c576ae5e7b6a5": {
-		"description": "The last line of toki list, which counts blank and incomplete messages.",
+		"description": "The last line of toki list, which counts the messages that are blank, outdated, invalid or incomplete.",
 		"type": "text"
 	},
 	"msgc2e75bb8be6a83f9": "Выполните {var0} или нажмите кнопку ниже, чтобы восстановить бандл.",
@@ -1202,11 +1208,6 @@
 		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0_gender, and the option in quotes, as \"neutral\".",
 		"type": "text"
 	},
-	"msgca45fdd3768f36b6": "пропускает указанное число сообщений в начале списка",
-	"@msgca45fdd3768f36b6": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msgcb0e2c69e8330747": "неизвестный аргумент {var0}, используйте {var1}",
 	"@msgcb0e2c69e8330747": {
 		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholders are an argument that its TIK doesn't give, as {var5}, and those to use, as {var0}, {var1}.",
@@ -1222,6 +1223,11 @@
 		"description": "A duration in seconds, as 1.5 s.",
 		"type": "text"
 	},
+	"msgcdd6c5a4ba1ba7b8": "пропускает указанное число сообщений, с -json — TIK, в начале списка",
+	"@msgcdd6c5a4ba1ba7b8": {
+		"description": "The usage of a flag. Keep -json, a flag.",
+		"type": "text"
+	},
 	"msgce3e71939c48e386": "Неполное",
 	"@msgce3e71939c48e386": {
 		"context": "[message]",
@@ -1235,11 +1241,6 @@
 	"msgcea3732db6a63477": "путь к сгенерированному Go-пакету бандла относительно пути модуля (-m)",
 	"@msgcea3732db6a63477": {
 		"description": "The usage of a flag. Keep -m, the flag of the module path.",
-		"type": "text"
-	},
-	"msgcf45fcb68d7a4c9b": "во входных данных нет «messages»",
-	"@msgcf45fcb68d7a4c9b": {
-		"description": "Error of toki apply. Keep \"messages\", a key of its JSON input.",
 		"type": "text"
 	},
 	"msgcff0852036afc540": "Папка проекта",
@@ -1359,6 +1360,11 @@
 	"@msge4ea3a5f99b36da8": {
 		"type": "text"
 	},
+	"msge562a94b1a7700c0": "Читает переводы в JSON из file, а без него — из stdin: объект, где каждому ID сообщения соответствует объект с его сообщениями по локалям, как {var0}, или JSON, который выводит toki list -json. Записывает в каталоги те, что прошли проверки, заново генерирует бандл и перечисляет остальные с причинами.",
+	"@msge562a94b1a7700c0": {
+		"description": "Usage of toki apply. Keep file, its argument, and toki list -json. The placeholder is a JSON example.",
+		"type": "text"
+	},
 	"msge8c3d20b7c25b14d": "Изменён",
 	"@msge8c3d20b7c25b14d": {
 		"context": "[TIK]",
@@ -1405,6 +1411,11 @@
 	},
 	"msgef92dde4cce687a5": "Внешний вид",
 	"@msgef92dde4cce687a5": {
+		"type": "text"
+	},
+	"msgefb7f4e12051c7fa": "показывает только сообщения с этими ID через запятую",
+	"@msgefb7f4e12051c7fa": {
+		"description": "The usage of a flag. The IDs are those of toki list, as msgbe2fefc496f64dfb.",
 		"type": "text"
 	},
 	"msgefdb0ff861d03e61": "записан навык ИИ-агента",
@@ -1454,6 +1465,11 @@
 	"msgf78987793eec38c": "Системное",
 	"@msgf78987793eec38c": {
 		"context": "[motion]",
+		"type": "text"
+	},
+	"msgf87a3efab662f70": "показывает только сообщения с этими статусами через запятую: blank, outdated, invalid, incomplete, complete",
+	"@msgf87a3efab662f70": {
+		"description": "The usage of a flag. Keep blank, outdated, invalid, incomplete and complete, its values.",
 		"type": "text"
 	},
 	"msgf8e36be5c372bf1a": "бандл содержит повреждённые сообщения исходной локали — выполните `toki repair` ({var0, plural, one {# повреждённая запись} few {# повреждённые записи} many {# повреждённых записей} other {# повреждённой записи}})",

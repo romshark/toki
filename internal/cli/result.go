@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -64,7 +63,6 @@ type ResultJSON struct {
 }
 
 func (r Result) mustPrintJSON(stdout io.Writer) {
-	enc := json.NewEncoder(stdout)
 	var errMsg string
 	if r.Err != nil {
 		errMsg = r.Err.Error()
@@ -108,8 +106,7 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 			return nil
 		})
 	}
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(data); err != nil {
+	if err := encodeJSON(stdout, data); err != nil {
 		panic(fmt.Errorf("encoding JSON to stdout: %w", err))
 	}
 }

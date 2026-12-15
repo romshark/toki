@@ -24,6 +24,11 @@ func Enabled(env []string, w io.Writer) bool {
 	case environ.Lookup(env, "TERM") == "dumb":
 		return false
 	}
+	return IsTerminal(w)
+}
+
+// IsTerminal reports whether w is a terminal.
+func IsTerminal(w io.Writer) bool {
 	f, ok := w.(*os.File)
 	return ok && (isatty.IsTerminal(f.Fd()) || isatty.IsCygwinTerminal(f.Fd()))
 }

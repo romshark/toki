@@ -111,8 +111,8 @@ func (e *UnexpectedArgError) Error() string {
 }
 
 // ErrNoMessages is the error of an input of toki apply without messages,
-// as one with another key.
-var ErrNoMessages = errors.New(`the input has no "messages"`)
+// as an empty object.
+var ErrNoMessages = errors.New("the input has no messages")
 
 // Why toki apply rejects a message, besides [NoCatalogError]
 // and the error types that follow.
@@ -123,7 +123,8 @@ var (
 		"the TIK fully determines this message, change the TIK in the source code")
 )
 
-// NoMessageError is the error of an ID that no TIK of the module has.
+// NoMessageError is the error of an ID that no TIK of the module has,
+// in the input of toki apply or in a flag -id.
 type NoMessageError struct{ ID string }
 
 func (e *NoMessageError) Error() string { return fmt.Sprintf("no message %q", e.ID) }
@@ -323,8 +324,8 @@ func errorText(tr toki.Reader, err error) string {
 		// The placeholder is a command line argument that the command doesn't take.
 		return tr.String("unexpected argument \"{text}\"", unexpectedArg.Arg)
 	case errors.Is(err, ErrNoMessages):
-		// Error of toki apply. Keep "messages", a key of its JSON input.
-		return tr.String("the input has no \"messages\"")
+		// Error of toki apply when its JSON input holds no translations.
+		return tr.String("the input has no messages")
 	case errors.Is(err, ErrEmptyMessage):
 		// Why toki apply rejects a message.
 		return tr.String("empty message")
@@ -337,8 +338,8 @@ func errorText(tr toki.Reader, err error) string {
 		return tr.String("the TIK fully determines this message, " +
 			"change the TIK in the source code")
 	case errors.As(err, &noMessage):
-		// Why toki apply rejects a message.
-		// The placeholder is its ID, as msgbe2fefc496f64dfb.
+		// Why toki apply rejects a message, and the error of an ID of toki list -id
+		// that no TIK has. The placeholder is the ID, as msgbe2fefc496f64dfb.
 		return tr.String("no message \"{text}\"", noMessage.ID)
 	case errors.As(err, &icuSyntax):
 		// Why toki apply rejects a message. The placeholders are a byte offset

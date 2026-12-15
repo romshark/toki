@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -127,88 +130,62 @@ func TestListJSON(t *testing.T) {
 	require.NoError(t, r.Err)
 	require.Zero(t, exitCode)
 	require.JSONEq(t, `{
-		"total": 8,
+		"total": 4,
 		"domains": {"tstmod.admin": "The admin panel."},
-		"messages": [
+		"tiks": [
 			{
-				"locale": "de",
 				"id": "msg7557f99a9b87579e",
-				"status": "blank",
 				"source": "Users",
 				"context": "[page title]",
 				"domain": "tstmod.admin",
-				"positions": ["admin/admin.go:5:43"]
+				"positions": ["admin/admin.go:5:43"],
+				"messages": {"de": {"status": "blank"}, "ru": {"status": "blank"}}
 			},
 			{
-				"locale": "de",
 				"id": "msg9275690cfb4995db",
-				"status": "blank",
 				"source": "{var0, plural, other {# files}} copied.",
 				"description": "Status line after a copy finishes.",
 				"domain": "tstmod",
 				"positions": ["main.go:14:14"],
-				"plural-options": ["one", "other"]
+				"messages": {
+					"de": {"status": "blank", "plural-options": ["one", "other"]},
+					"en": {
+						"status": "incomplete",
+						"message": "{var0, plural, other {# files}} copied.",
+						"missing": ["one"]
+					},
+					"ru": {
+						"status": "incomplete",
+						"message":
+							"{var0, plural, one {# файл} other {# файла}} скопировано.",
+						"missing": ["few", "many"]
+					}
+				}
 			},
 			{
-				"locale": "de",
 				"id": "msgac94a9aad2b4b43",
-				"status": "blank",
 				"source": "You''re {var0, selectordinal, other {#th}} in line.",
 				"domain": "tstmod",
 				"positions": ["main.go:15:33"],
-				"selectordinal-options": ["other"]
+				"messages": {
+					"de": {"status": "blank", "selectordinal-options": ["other"]},
+					"en": {
+						"status": "incomplete",
+						"message": "You''re {var0, selectordinal, other {#th}} in line.",
+						"missing": ["one", "two", "few"]
+					}
+				}
 			},
 			{
-				"locale": "en",
-				"id": "msg9275690cfb4995db",
-				"status": "incomplete",
-				"message": "{var0, plural, other {# files}} copied.",
-				"missing": ["one"],
-				"source": "{var0, plural, other {# files}} copied.",
-				"description": "Status line after a copy finishes.",
-				"domain": "tstmod",
-				"positions": ["main.go:14:14"]
-			},
-			{
-				"locale": "en",
-				"id": "msgac94a9aad2b4b43",
-				"status": "incomplete",
-				"message": "You''re {var0, selectordinal, other {#th}} in line.",
-				"missing": ["one", "two", "few"],
-				"source": "You''re {var0, selectordinal, other {#th}} in line.",
-				"domain": "tstmod",
-				"positions": ["main.go:15:33"]
-			},
-			{
-				"locale": "ru",
-				"id": "msg7557f99a9b87579e",
-				"status": "blank",
-				"source": "Users",
-				"context": "[page title]",
-				"domain": "tstmod.admin",
-				"positions": ["admin/admin.go:5:43"]
-			},
-			{
-				"locale": "ru",
-				"id": "msg9275690cfb4995db",
-				"status": "incomplete",
-				"message": "{var0, plural, one {# файл} other {# файла}} скопировано.",
-				"missing": ["few", "many"],
-				"source": "{var0, plural, other {# files}} copied.",
-				"description": "Status line after a copy finishes.",
-				"domain": "tstmod",
-				"positions": ["main.go:14:14"]
-			},
-			{
-				"locale": "ru",
 				"id": "msg137ae28933f39130",
-				"status": "blank",
 				"source": "Hello",
 				"domain": "tstmod",
-				"positions": ["main.go:15:14", "main.go:16:14"]
+				"positions": ["main.go:15:14", "main.go:16:14"],
+				"messages": {"ru": {"status": "blank"}}
 			}
 		]
 	}`, stdout)
+	require.Equal(t, 1, strings.Count(stdout, "\n"), "compact unless in a terminal")
 }
 
 func TestListJSONFields(t *testing.T) {
@@ -219,17 +196,24 @@ func TestListJSONFields(t *testing.T) {
 	require.Zero(t, exitCode)
 	require.JSONEq(t, `{
 		"total": 3,
-		"messages": [
-			{"id": "msg7557f99a9b87579e"},
-			{"id": "msg9275690cfb4995db", "missing": ["few", "many"]}
+		"tiks": [
+			{"id": "msg7557f99a9b87579e", "messages": {"ru": {}}},
+			{"id": "msg9275690cfb4995db",
+				"messages": {"ru": {"missing": ["few", "many"]}}}
 		]
 	}`, stdout)
+
+	stdout, _, _ = runList(t, dir, "-json=id,source", "-locale", "ru", "-limit", "1")
+	require.JSONEq(t, `{
+		"total": 3,
+		"tiks": [{"id": "msg7557f99a9b87579e", "source": "Users"}]
+	}`, stdout, "without fields of messages, no messages")
 
 	stdout, _, _ = runList(t, dir, "-json=domain", "-locale", "ru", "-limit", "1")
 	require.JSONEq(t, `{
 		"total": 3,
 		"domains": {"tstmod.admin": "The admin panel."},
-		"messages": [{"domain": "tstmod.admin"}]
+		"tiks": [{"domain": "tstmod.admin"}]
 	}`, stdout)
 
 	all, _, _ := runList(t, dir, "-json")
@@ -239,33 +223,97 @@ func TestListJSONFields(t *testing.T) {
 	}
 }
 
-func TestListFilters(t *testing.T) {
+// TestListJSONTIKs makes sure that -json lists the TIKs in the order of their first
+// message, that -offset and -limit count TIKs, and that domains describes only
+// the domains of the TIKs listed.
+func TestListJSONTIKs(t *testing.T) {
 	dir := listModule(t)
-	// list returns the total of toki list -json with args, the locale and the
-	// source of each message it lists, and the domains it describes.
-	list := func(
-		t *testing.T, args ...string,
-	) (total int, messages []string, domains []string) {
+	// list returns the total and the IDs of the TIKs of toki list -json with args,
+	// each with the locales of its messages, and the domains it describes.
+	list := func(t *testing.T, args ...string) (total int, tiks, domains []string) {
 		t.Helper()
-		stdout, r, exitCode := runList(t, dir, append(args, "-json")...)
+		stdout, r, exitCode := runList(t, dir, append(args, "-json=id,domain,status")...)
 		require.NoError(t, r.Err)
 		require.Zero(t, exitCode)
 		var l struct {
-			Total    int               `json:"total"`
-			Domains  map[string]string `json:"domains"`
-			Messages []struct {
-				Locale string `json:"locale"`
-				Source string `json:"source"`
-			} `json:"messages"`
+			Total   int               `json:"total"`
+			Domains map[string]string `json:"domains"`
+			TIKs    []struct {
+				ID       string         `json:"id"`
+				Messages map[string]any `json:"messages"`
+			} `json:"tiks"`
 		}
 		require.NoError(t, json.Unmarshal([]byte(stdout), &l))
-		for _, m := range l.Messages {
-			messages = append(messages, m.Locale+" "+m.Source)
+		for _, tk := range l.TIKs {
+			locales := slices.Sorted(maps.Keys(tk.Messages))
+			tiks = append(tiks, tk.ID+" "+strings.Join(locales, ","))
 		}
 		for d := range l.Domains {
 			domains = append(domains, d)
 		}
-		return l.Total, messages, domains
+		return l.Total, tiks, domains
+	}
+	const (
+		users   = "msg7557f99a9b87579e"
+		files   = "msg9275690cfb4995db"
+		ordinal = "msgac94a9aad2b4b43"
+		hello   = "msg137ae28933f39130"
+	)
+
+	total, tiks, domains := list(t, "-limit", "2", "-offset", "1")
+	require.Equal(t, 4, total)
+	require.Equal(t, []string{files + " de,en,ru", ordinal + " de,en"}, tiks)
+	require.Empty(t, domains, "domain tstmod has no description")
+
+	total, tiks, domains = list(t, "-sort", "-status")
+	require.Equal(t, 4, total)
+	require.Equal(t, []string{
+		files + " de,en,ru", ordinal + " de,en", users + " de,ru", hello + " ru",
+	}, tiks, "first the TIKs with incomplete messages")
+	require.Equal(t, []string{"tstmod.admin"}, domains)
+
+	total, tiks, _ = list(t, "-status", "", "-locale", "de", "-sort", "-position")
+	require.Equal(t, 4, total)
+	require.Equal(t, []string{
+		ordinal + " de", hello + " de", files + " de", users + " de",
+	}, tiks)
+}
+
+// runListStderr runs toki list with args in dir, which must succeed,
+// and returns what it wrote to stdout and stderr.
+func runListStderr(tb testing.TB, dir string, args ...string) (stdout, stderr string) {
+	tb.Helper()
+	var out, errOut bytes.Buffer
+	runInDir(tb, dir, func() {
+		r, exitCode := cli.Run(append([]string{"toki", "list"}, args...),
+			append(osEnv(), "NO_COLOR=", "FORCE_COLOR="), english, nil, &errOut, &out,
+			TimeNow)
+		require.NoError(tb, r.Err)
+		require.Zero(tb, exitCode)
+	})
+	return out.String(), errOut.String()
+}
+
+// listCount matches the number of messages in the footer of toki list,
+// as 8 in "2 of 8 messages to translate".
+var listCount = regexp.MustCompile(`(\d+) messages?\b`)
+
+func TestListFilters(t *testing.T) {
+	dir := listModule(t)
+	// list returns the total of toki list with args
+	// and the locale and the source of each message it lists.
+	list := func(t *testing.T, args ...string) (total int, messages []string) {
+		t.Helper()
+		stdout, stderr := runListStderr(t, dir,
+			append(args, "-format", "{locale} {source}")...)
+		if stdout != "" {
+			messages = strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
+		}
+		count := listCount.FindStringSubmatch(stderr)
+		require.NotNil(t, count, "footer %q", stderr)
+		total, err := strconv.Atoi(count[1])
+		require.NoError(t, err)
+		return total, messages
 	}
 
 	const (
@@ -273,104 +321,109 @@ func TestListFilters(t *testing.T) {
 		ordinal = "You''re {var0, selectordinal, other {#th}} in line."
 	)
 	t.Run("locale", func(t *testing.T) {
-		total, messages, domains := list(t, "-locale", "ru")
+		total, messages := list(t, "-locale", "ru")
 		require.Equal(t, 3, total)
 		require.Equal(t, []string{"ru Users", "ru " + files, "ru Hello"}, messages)
-		require.Equal(t, []string{"tstmod.admin"}, domains)
 	})
 	t.Run("locales", func(t *testing.T) {
-		total, _, _ := list(t, "-locale", "de, ru")
+		total, _ := list(t, "-locale", "de, ru")
 		require.Equal(t, 6, total)
 	})
 	t.Run("domain", func(t *testing.T) {
-		total, messages, domains := list(t, "-domain", "tstmod")
+		total, messages := list(t, "-domain", "tstmod")
 		require.Equal(t, 6, total)
 		require.NotContains(t, messages, "de Users")
-		require.Empty(t, domains, "domain tstmod has no description")
 	})
 	t.Run("domains", func(t *testing.T) {
-		total, _, _ := list(t, "-domain", "tstmod,tstmod.admin")
+		total, _ := list(t, "-domain", "tstmod,tstmod.admin")
 		require.Equal(t, 8, total)
 	})
 	t.Run("domain and subdomains", func(t *testing.T) {
-		total, _, _ := list(t, "-domain", "tstmod.*")
+		total, _ := list(t, "-domain", "tstmod.*")
 		require.Equal(t, 8, total)
-		total, messages, _ := list(t, "-domain", "tstmod.admin.*")
+		total, messages := list(t, "-domain", "tstmod.admin.*")
 		require.Equal(t, 2, total)
 		require.Equal(t, []string{"de Users", "ru Users"}, messages)
 	})
 	t.Run("path", func(t *testing.T) {
-		total, messages, _ := list(t, "-path", "admin")
+		total, messages := list(t, "-path", "admin")
 		require.Equal(t, 2, total)
 		require.Equal(t, []string{"de Users", "ru Users"}, messages)
-		total, _, _ = list(t, "-path", "./admin/admin.go")
+		total, _ = list(t, "-path", "./admin/admin.go")
 		require.Equal(t, 2, total)
-		total, _, _ = list(t, "-path", "main.go")
+		total, _ = list(t, "-path", "main.go")
 		require.Equal(t, 6, total)
-		total, _, _ = list(t, "-path", "admin, main.go")
+		total, _ = list(t, "-path", "admin, main.go")
 		require.Equal(t, 8, total)
-		total, _, _ = list(t, "-path", ".")
+		total, _ = list(t, "-path", ".")
 		require.Equal(t, 8, total)
-		total, _, _ = list(t, "-path", filepath.Join(dir, "admin"))
+		total, _ = list(t, "-path", filepath.Join(dir, "admin"))
 		require.Equal(t, 2, total, "an absolute path")
 	})
+	t.Run("id", func(t *testing.T) {
+		total, messages := list(t, "-id", "msg137ae28933f39130", "-status", "")
+		require.Equal(t, 3, total)
+		require.Equal(t, []string{"de Hello", "en Hello", "ru Hello"}, messages)
+		total, messages = list(t, "-id", "msg137ae28933f39130, msg7557f99a9b87579e")
+		require.Equal(t, 3, total)
+		require.Equal(t, []string{"de Users", "ru Users", "ru Hello"}, messages)
+	})
 	t.Run("limit", func(t *testing.T) {
-		total, messages, domains := list(t, "-limit", "2", "-domain", "tstmod")
+		total, messages := list(t, "-limit", "2", "-domain", "tstmod")
 		require.Equal(t, 6, total)
 		require.Equal(t, []string{"de " + files, "de " + ordinal}, messages)
-		require.Empty(t, domains)
 	})
 	t.Run("offset", func(t *testing.T) {
-		total, messages, _ := list(t, "-offset", "6")
+		total, messages := list(t, "-offset", "6")
 		require.Equal(t, 8, total)
 		require.Equal(t, []string{"ru " + files, "ru Hello"}, messages)
-		total, messages, _ = list(t, "-offset", "2", "-limit", "2")
+		total, messages = list(t, "-offset", "2", "-limit", "2")
 		require.Equal(t, 8, total)
 		require.Equal(t, []string{"de " + ordinal, "en " + files}, messages)
-		total, messages, _ = list(t, "-offset", "9")
+		total, messages = list(t, "-offset", "9")
 		require.Equal(t, 8, total)
 		require.Empty(t, messages)
 	})
 	t.Run("nothing", func(t *testing.T) {
-		total, messages, _ := list(t, "-locale", "en", "-domain", "tstmod.admin")
+		total, messages := list(t, "-locale", "en", "-domain", "tstmod.admin")
 		require.Zero(t, total)
 		require.Empty(t, messages)
 	})
 	t.Run("status", func(t *testing.T) {
-		total, messages, _ := list(t, "-status", "complete")
+		total, messages := list(t, "-status", "complete")
 		require.Equal(t, 4, total)
 		require.Equal(t, []string{
 			"de Hello", "en Users", "en Hello", "ru " + ordinal,
 		}, messages)
 	})
 	t.Run("all statuses", func(t *testing.T) {
-		total, _, _ := list(t, "-status", "blank,incomplete,complete")
+		total, _ := list(t, "-status", "blank,incomplete,complete")
 		require.Equal(t, 12, total, "3 catalogs of 4 messages")
-		total, _, _ = list(t, "-status", "")
+		total, _ = list(t, "-status", "")
 		require.Equal(t, 12, total)
 	})
 	t.Run("match source", func(t *testing.T) {
-		total, messages, _ := list(t, "-match", "^Hel", "-status", "")
+		total, messages := list(t, "-match", "^Hel", "-status", "")
 		require.Equal(t, 3, total)
 		require.Equal(t, []string{"de Hello", "en Hello", "ru Hello"}, messages)
 	})
 	t.Run("match translation", func(t *testing.T) {
-		total, messages, _ := list(t, "-match", "файл")
+		total, messages := list(t, "-match", "файл")
 		require.Equal(t, 1, total)
 		require.Equal(t, []string{"ru " + files}, messages)
 	})
 	t.Run("sort", func(t *testing.T) {
-		_, messages, _ := list(t, "-sort", "status,position", "-locale", "ru")
+		_, messages := list(t, "-sort", "status,position", "-locale", "ru")
 		require.Equal(t, []string{"ru Users", "ru Hello", "ru " + files}, messages)
 	})
 	t.Run("sort reverse", func(t *testing.T) {
-		_, messages, _ := list(t, "-sort", "-status,position", "-locale", "ru")
+		_, messages := list(t, "-sort", "-status,position", "-locale", "ru")
 		require.Equal(t, []string{"ru " + files, "ru Users", "ru Hello"}, messages)
-		_, messages, _ = list(t, "-sort=-position", "-locale", "ru")
+		_, messages = list(t, "-sort=-position", "-locale", "ru")
 		require.Equal(t, []string{"ru Hello", "ru " + files, "ru Users"}, messages)
 	})
 	t.Run("sort ties", func(t *testing.T) {
-		total, messages, _ := list(t, "-sort", "position", "-limit", "5")
+		total, messages := list(t, "-sort", "position", "-limit", "5")
 		require.Equal(t, 8, total)
 		require.Equal(t, []string{
 			"de Users", "ru Users", "de " + files, "en " + files, "ru " + files,
@@ -438,6 +491,79 @@ INCOMPLETE en msgac94a9aad2b4b43 main.go:15:33:
 		require.Zero(t, exitCode)
 		require.Equal(t, test.want, stdout, "toki list %q", test.args)
 	}
+}
+
+// TestListInvalid makes sure toki list reports the messages with arguments that
+// their TIK doesn't give, or without one that it does, which toki generate
+// fails on and toki apply replaces.
+func TestListInvalid(t *testing.T) {
+	dir, ids := applyModule(t)
+	hello, files := ids[enHello], ids[enFiles]
+	const (
+		deHello = "Hallo {var1}!"
+		ruFiles = "{var0} файлов скопировано."
+	)
+	setMessages(t, dir, "de", map[string]string{enHello: deHello, enSaved: "Gespeichert"})
+	setMessages(t, dir, "ru", map[string]string{enFiles: ruFiles})
+	const (
+		unknownArg = "unknown argument {var1}, use {var0}, {var0, select, ...}, " +
+			"{var0_gender, select, ...}"
+		missingArg = "missing argument {var0}"
+		pluralArg  = "unknown argument {var0}, use {var0, plural, ...}"
+	)
+
+	stdout, r, exitCode := runList(t, dir, "-status", "invalid")
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.Equal(t, fmt.Sprintf(`INVALID de %s main.go:15:14:
+  %q
+  %s
+  %s
+INVALID ru %s main.go:16:14:
+  %q
+  %s
+2 messages to translate
+`, hello, deHello, unknownArg, missingArg, files, ruFiles, pluralArg), stdout)
+
+	stdout, _, _ = runList(t, dir, "-json=id,status,message,errors")
+	var list struct {
+		TIKs []struct {
+			ID       string `json:"id"`
+			Messages map[string]struct {
+				Status  string   `json:"status"`
+				Message string   `json:"message"`
+				Errors  []string `json:"errors"`
+			} `json:"messages"`
+		} `json:"tiks"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(stdout), &list))
+	require.Len(t, list.TIKs, 3, "Hello, the files and Saved in ru")
+	require.Equal(t, hello, list.TIKs[0].ID)
+	de := list.TIKs[0].Messages["de"]
+	require.Equal(t, "invalid", de.Status)
+	require.Equal(t, deHello, de.Message)
+	require.Equal(t, []string{unknownArg, missingArg}, de.Errors)
+	require.Equal(t, files, list.TIKs[1].ID)
+	ru := list.TIKs[1].Messages["ru"]
+	require.Equal(t, "invalid", ru.Status)
+	require.Equal(t, []string{pluralArg}, ru.Errors)
+
+	stdout, _, _ = runList(t, dir, "-summary", "-locale", "de,ru")
+	require.Equal(t, `LOCALE  BLANK  OUTDATED  INVALID  INCOMPLETE  COMPLETE  PROGRESS
+de          1         0        1           0         1       33%
+ru          2         0        1           0         0        0%
+Total       3         0        2           0         1       16%
+`, stdout)
+
+	_, _, r, _ = runApply(t, dir, applyInput(t,
+		[3]string{"de", hello, "Hallo {var0}!"},
+		[3]string{"ru", files, "{var0, plural, one {# файл скопирован} " +
+			"few {# файла скопировано} many {# файлов скопировано} " +
+			"other {# файла скопировано}}."},
+	))
+	require.NoError(t, r.Err)
+	stdout, _, _ = runList(t, dir, "-status", "invalid")
+	require.Equal(t, "0 messages to translate\n", stdout)
 }
 
 // TestListDefaultLimit makes sure toki list lists 50 messages
@@ -508,19 +634,9 @@ func TestListTextColor(t *testing.T) {
 
 func TestListFormat(t *testing.T) {
 	dir := listModule(t)
-	// list runs toki list with args in dir and returns what it wrote
-	// to stdout and stderr.
 	list := func(t *testing.T, args ...string) (stdout, stderr string) {
 		t.Helper()
-		var out, errOut bytes.Buffer
-		runInDir(t, dir, func() {
-			r, exitCode := cli.Run(append([]string{"toki", "list"}, args...),
-				append(osEnv(), "NO_COLOR=", "FORCE_COLOR="), english, nil, &errOut, &out,
-				TimeNow)
-			require.NoError(t, r.Err)
-			require.Zero(t, exitCode)
-		})
-		return out.String(), errOut.String()
+		return runListStderr(t, dir, args...)
 	}
 
 	stdout, stderr := list(t, "-locale", "ru", "-limit", "2",
@@ -593,56 +709,58 @@ func TestListSummary(t *testing.T) {
 	stdout, r, exitCode := runList(t, dir, "-summary")
 	require.NoError(t, r.Err)
 	require.Zero(t, exitCode)
-	require.Equal(t, `LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
-de          3         0           0         1       25%
-en          0         0           2         2       50%
-ru          2         0           1         1       25%
-Total       5         0           3         4       33%
+	require.Equal(t, `LOCALE  BLANK  OUTDATED  INVALID  INCOMPLETE  COMPLETE  PROGRESS
+de          3         0        0           0         1       25%
+en          0         0        0           2         2       50%
+ru          2         0        0           1         1       25%
+Total       5         0        0           3         4       33%
 `, stdout)
 
 	stdout, _, _ = runList(t, dir, "-summary", "-domain", "tstmod.admin", "-locale", "en")
-	require.Equal(t, `LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
-en          0         0           0         1      100%
+	require.Equal(t, `LOCALE  BLANK  OUTDATED  INVALID  INCOMPLETE  COMPLETE  PROGRESS
+en          0         0        0           0         1      100%
 `, stdout, "a single locale has no total")
 
 	stdout, _, _ = runList(t, dir, "-summary", "-match", "файл")
-	require.Equal(t, `LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
-de          0         0           0         0         –
-en          0         0           0         0         –
-ru          0         0           1         0        0%
-Total       0         0           1         0        0%
+	require.Equal(t, `LOCALE  BLANK  OUTDATED  INVALID  INCOMPLETE  COMPLETE  PROGRESS
+de          0         0        0           0         0         –
+en          0         0        0           0         0         –
+ru          0         0        0           1         0        0%
+Total       0         0        0           1         0        0%
 `, stdout, "a locale without messages has no progress")
 
 	stdout, r, _ = runList(t, dir, "-summary", "-json", "-locale", "de,ru")
 	require.NoError(t, r.Err)
 	require.JSONEq(t, `{
-		"blank": 5, "outdated": 0, "incomplete": 1, "complete": 2,
+		"blank": 5, "outdated": 0, "invalid": 0, "incomplete": 1, "complete": 2,
 		"locales": [
-			{"locale": "de", "blank": 3, "outdated": 0, "incomplete": 0, "complete": 1},
-			{"locale": "ru", "blank": 2, "outdated": 0, "incomplete": 1, "complete": 1}
+			{"locale": "de",
+				"blank": 3, "outdated": 0, "invalid": 0, "incomplete": 0, "complete": 1},
+			{"locale": "ru",
+				"blank": 2, "outdated": 0, "invalid": 0, "incomplete": 1, "complete": 1}
 		]
 	}`, stdout)
 
 	stdout, _, _ = runList(t, dir, "-summary=domain")
 	require.Equal(t,
-		`DOMAIN        LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
-tstmod        de          2         0           0         1       33%
-tstmod        en          0         0           2         1       33%
-tstmod        ru          1         0           1         1       33%
-tstmod.admin  de          1         0           0         0        0%
-tstmod.admin  en          0         0           0         1      100%
-tstmod.admin  ru          1         0           0         0        0%
-Total                     5         0           3         4       33%
+		`DOMAIN        LOCALE  BLANK  OUTDATED  INVALID  INCOMPLETE  COMPLETE  PROGRESS
+tstmod        de          2         0        0           0         1       33%
+tstmod        en          0         0        0           2         1       33%
+tstmod        ru          1         0        0           1         1       33%
+tstmod.admin  de          1         0        0           0         0        0%
+tstmod.admin  en          0         0        0           0         1      100%
+tstmod.admin  ru          1         0        0           0         0        0%
+Total                     5         0        0           3         4       33%
 `, stdout)
 
 	stdout, _, _ = runList(t, dir, "-summary=domain", "-json", "-locale", "en")
 	require.JSONEq(t, `{
-		"blank": 0, "outdated": 0, "incomplete": 2, "complete": 2,
+		"blank": 0, "outdated": 0, "invalid": 0, "incomplete": 2, "complete": 2,
 		"locales": [
 			{"domain": "tstmod", "locale": "en",
-				"blank": 0, "outdated": 0, "incomplete": 2, "complete": 1},
+				"blank": 0, "outdated": 0, "invalid": 0, "incomplete": 2, "complete": 1},
 			{"domain": "tstmod.admin", "locale": "en",
-				"blank": 0, "outdated": 0, "incomplete": 0, "complete": 1}
+				"blank": 0, "outdated": 0, "invalid": 0, "incomplete": 0, "complete": 1}
 		]
 	}`, stdout)
 
@@ -691,6 +809,11 @@ func Subtitle(r toki.Reader) string { return r.String("New") }
 	t.Run("no domain", func(t *testing.T) {
 		_, r, exitCode := runList(t, listModule(t), "-domain", "admin")
 		require.Equal(t, &cli.NoDomainError{Domain: "admin"}, r.Err)
+		require.Equal(t, 1, exitCode)
+	})
+	t.Run("no message", func(t *testing.T) {
+		_, r, exitCode := runList(t, listModule(t), "-id", "msg137ae28933f39130,msg0")
+		require.Equal(t, &cli.NoMessageError{ID: "msg0"}, r.Err)
 		require.Equal(t, 1, exitCode)
 	})
 	t.Run("invalid locale", func(t *testing.T) {

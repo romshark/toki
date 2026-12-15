@@ -29,7 +29,7 @@ toki <command> [flags]
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 | `-require-complete` | Fails if a catalog has blank messages or messages that lack plural or select options. |
 | `-ai-skills` | Writes the [skills for AI coding agents](../2-guide/3-ai-agents.md). Default: `true`. Turn it off with `-ai-skills=false`. `lint` ignores it. |
-| `-json` | Prints the result as JSON to stdout, and the logs as JSON to stderr. |
+| `-json` | Prints the result as JSON to stdout, and the logs as JSON to stderr. The result takes one line unless stdout is a terminal. |
 | `-q` | Logs only errors. |
 | `-v` | Logs more details, among them the options that each message lacks. |
 | `-trimpath` | Logs the positions of TIKs relative to the module. Default: `true`. Turn it off with `-trimpath=false`. |
@@ -63,7 +63,7 @@ source: "Saved"
 
 With `-json`, `removed` in the result lists every removed TIK with its `id`, its `source` and these `locales`. `toki lint` reports the same without deleting anything: run it before `toki generate` to see which translations a change deletes.
 
-Both fail when a message adds or leaves out an argument of its TIK, or changes its type or style, with the exceptions that [`toki apply`](#apply) lists. The bundle would render such a message wrong or panic. They log the locale and ID of each such message and the argument:
+Both fail when a message adds or leaves out an argument of its TIK, or changes its type or style, with the exceptions that [`toki apply`](#apply) lists. The bundle would render such a message wrong or panic. They log the locale and ID of each such message and the argument, and [`toki list -status invalid`](#list) lists them:
 
 ```
 [ERROR] unknown argument {var1}, use {var0}
@@ -73,24 +73,25 @@ locale: "de"
 
 ## list
 
-`toki list` lists the messages that still need translating: the blank ones, the [outdated](#changed-tiks) ones and those that lack plural or select options. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it in the root of the module, after `toki generate` has added the TIKs to the catalogs.
+`toki list` lists the messages that still need translating: the blank ones, the [outdated](#changed-tiks) ones, the invalid ones and those that lack plural or select options. An invalid message adds or leaves out an argument of its TIK, which makes `toki generate` fail. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it in the root of the module, after `toki generate` has added the TIKs to the catalogs.
 
 | Flag | What it does |
 | --- | --- |
 | `-locale locales` | Lists only these comma-separated locales, as `de,fr`. |
 | `-domain names` | Lists only these comma-separated domains, by full name, as `toki.cli` for the domain `cli` in `toki`. `toki.*` adds the subdomains of `toki`. |
 | `-path paths` | Lists only the TIKs called in these comma-separated files and directories inside the module, relative to it or absolute. |
-| `-status statuses` | Lists only these comma-separated statuses: `blank`, `outdated`, `incomplete` or `complete`. Default: `blank,outdated,incomplete`. |
+| `-id ids` | Lists only the messages with these comma-separated IDs. |
+| `-status statuses` | Lists only these comma-separated statuses: `blank`, `outdated`, `invalid`, `incomplete` or `complete`. Default: `blank,outdated,invalid,incomplete`. |
 | `-match regexp` | Lists only the messages whose source or translation matches the [regular expression](https://pkg.go.dev/regexp/syntax). |
 | `-sort keys` | Sorts by these comma-separated keys: `locale`, `position` of the first call, `id`, `domain` or `status`. A `-` reverses a key, as `-status`. Ties fall back to `locale`, then `position`. Default: `locale,position`. |
-| `-offset n` | Skips the first `n` messages. |
-| `-limit n` | Lists at most `n` messages, `0` for all. Default: `50`. |
+| `-offset n` | Skips the first `n` messages, with `-json` TIKs. |
+| `-limit n` | Lists at most `n` messages, with `-json` TIKs, `0` for all. Default: `50`. |
 | `-format format` | Prints each message in this format. See [Format](#format). |
 | `-summary` | Prints the counts of each locale instead, with `-summary=domain` of each domain and locale. See [Summary](#summary). |
-| `-json` | Prints JSON, with `-json=fields` only these comma-separated fields. See [JSON](#json). |
+| `-json` | Prints JSON that groups the messages by TIK, with `-json=fields` only these comma-separated fields. See [JSON](#json). |
 | `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
 
-Each message gets a line with its status, locale, ID and first position, then its text and the options it lacks, indented:
+Each message gets a line with its status, locale, ID and first position, then its text, its errors and the options it lacks, indented:
 
 ```
 BLANK ru msgbe2fefc496f64dfb cmd/app/copy.go:42:15:
@@ -101,10 +102,14 @@ INCOMPLETE ru msg4a7f2c9e81d05b36 cmd/app/lines.go:7:9:
 OUTDATED ru msg7d20c4e9a1b85f36 cmd/app/net.go:18:9:
   "Не удалось подключиться к {var0}."
   source changed: "Couldn't conect to {var0}." → "Couldn't connect to {var0}."
-3 messages to translate
+INVALID ru msg90bf6c6032c4f138 cmd/app/greet.go:9:12:
+  "Привет, {name}!"
+  unknown argument {name}, use {var0}, {var0, select, ...}, {var0_gender, select, ...}
+  missing argument {var0}
+4 messages to translate
 ```
 
-A blank message shows its source message, and an outdated one the translation of the old TIK and how the source message changed. When `-offset` or `-limit` leave out messages, a line after the count gives the `-offset` of the next ones. This finds every translation of a text:
+A blank message shows its source message, an outdated one the translation of the old TIK and how the source message changed, and an invalid one why [`toki apply`](#apply) would reject it. When `-offset` or `-limit` leave out messages, a line after the count gives the `-offset` of the next ones. This finds every translation of a text:
 
 ```sh
 toki list -status complete,incomplete -match '(?i)copied'
@@ -127,6 +132,7 @@ incomplete msg4a7f2c9e81d05b36 | cmd/app/lines.go:7  {var0, plural, one {# Zeile
 | --- | --- |
 | `{status}`, `{locale}`, `{id}`, `{message}`, `{source}`, `{previous-source}`, `{description}`, `{context}`, `{domain}` | As in [JSON](#json). `{status}` is always English. |
 | `{missing}`, `{positions}`, `{plural-options}`, `{selectordinal-options}` | As in [JSON](#json), joined by `, `. |
+| `{errors}` | As in [JSON](#json), joined by `; `. |
 | `{position}` | The first call, as `file:line:column`. |
 | `{file}`, `{line}`, `{column}` | The parts of `{position}`. |
 | `{text}` | The translation, or the source message of a blank message. |
@@ -142,22 +148,22 @@ toki list -summary -domain toki.cli
 ```
 
 ```
-LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
-de          3         0           0        85       96%
-en          0         0           2        86       97%
-ru          2         1           1        84       95%
-Total       5         1           3       255       96%
+LOCALE  BLANK  OUTDATED  INVALID  INCOMPLETE  COMPLETE  PROGRESS
+de          3         0        0           0        85       96%
+en          0         0        0           2        86       97%
+ru          2         1        0           1        84       95%
+Total       5         1        0           3       255       96%
 ```
 
 `PROGRESS` is the share of complete messages, rounded down: 100% means done. A locale without selected messages shows `–`. `-summary` counts every status without paging, which makes `-status`, `-sort`, `-offset`, `-limit` and `-format` errors with it. With `-json`:
 
 ```json
 {
-  "blank": 5, "outdated": 1, "incomplete": 3, "complete": 255,
+  "blank": 5, "outdated": 1, "invalid": 0, "incomplete": 3, "complete": 255,
   "locales": [
-    {"locale": "de", "blank": 3, "outdated": 0, "incomplete": 0, "complete": 85},
-    {"locale": "en", "blank": 0, "outdated": 0, "incomplete": 2, "complete": 86},
-    {"locale": "ru", "blank": 2, "outdated": 1, "incomplete": 1, "complete": 84}
+    {"locale": "de", "blank": 3, "outdated": 0, "invalid": 0, "incomplete": 0, "complete": 85},
+    {"locale": "en", "blank": 0, "outdated": 0, "invalid": 0, "incomplete": 2, "complete": 86},
+    {"locale": "ru", "blank": 2, "outdated": 1, "invalid": 0, "incomplete": 1, "complete": 84}
   ]
 }
 ```
@@ -169,48 +175,52 @@ toki list -summary=domain -locale de,fr -domain 'toki.*'
 ```
 
 ```
-DOMAIN       LOCALE  BLANK  OUTDATED  INCOMPLETE  COMPLETE  PROGRESS
-toki.cli     de          0         0           0        94      100%
-toki.cli     fr          0         0           0        94      100%
-toki.editor  de          0         0           3       194       98%
-toki.editor  fr          5         0           0       192       97%
-Total                    5         0           3       574       98%
+DOMAIN       LOCALE  BLANK  OUTDATED  INVALID  INCOMPLETE  COMPLETE  PROGRESS
+toki.cli     de          0         0        0           0        94      100%
+toki.cli     fr          0         0        0           0        94      100%
+toki.editor  de          0         0        0           3       194       98%
+toki.editor  fr          5         0        0           0       192       97%
+Total                    5         0        0           3       574       98%
 ```
 
 With `-json`, each entry of `locales` gets a `domain`.
 
 ### JSON
 
-`-json` prints the list for AI agents and other programs:
+`-json` prints the list for AI agents and other programs. It groups the selected messages by TIK: each TIK comes once, in the place of its first message, with its messages by locale. `total`, `-offset` and `-limit` count TIKs. The JSON takes one line unless stdout is a terminal.
 
 ```sh
-toki list -json -locale ru -limit 2
+toki list -json -locale de,ru -limit 2
 ```
 
 ```json
 {
   "total": 37,
   "domains": {"toki.cli": "The output of toki, the command-line tool that Go developers run …"},
-  "messages": [
+  "tiks": [
     {
-      "locale": "ru",
       "id": "msgbe2fefc496f64dfb",
-      "status": "blank",
       "source": "{var0, plural, one {# file} other {# files}} copied.",
       "description": "Status line after a copy finishes.",
       "domain": "toki.cli",
       "positions": ["cmd/app/copy.go:42:15"],
-      "plural-options": ["one", "few", "many", "other"]
+      "messages": {
+        "de": {"status": "blank", "plural-options": ["one", "other"]},
+        "ru": {"status": "blank", "plural-options": ["one", "few", "many", "other"]}
+      }
     },
     {
-      "locale": "ru",
       "id": "msg4a7f2c9e81d05b36",
-      "status": "incomplete",
-      "message": "{var0, plural, one {# строка} other {# строки}}",
-      "missing": ["few", "many"],
       "source": "{var0, plural, one {# line} other {# lines}}",
       "domain": "toki.cli",
-      "positions": ["cmd/app/lines.go:7:9"]
+      "positions": ["cmd/app/lines.go:7:9"],
+      "messages": {
+        "ru": {
+          "status": "incomplete",
+          "message": "{var0, plural, one {# строка} other {# строки}}",
+          "missing": ["few", "many"]
+        }
+      }
     }
   ]
 }
@@ -218,20 +228,23 @@ toki list -json -locale ru -limit 2
 
 | Field | What it holds |
 | --- | --- |
-| `total` | The number of selected messages, before `-offset` and `-limit`. |
-| `domains` | The descriptions of the domains of the listed messages. |
-| `locale`, `id` | The catalog and the ID of the message. |
-| `status` | `blank`, `outdated`, `incomplete` or `complete`. |
-| `message` | The translation, for an outdated message the translation of the old TIK. |
-| `missing` | The options that an incomplete message lacks. |
+| `total` | The number of TIKs of the selected messages, before `-offset` and `-limit`. |
+| `domains` | The descriptions of the domains of the listed TIKs. |
+| `tiks` | The TIKs, with these fields. |
+| `id` | The ID of the messages of the TIK. |
 | `source` | The message of the default locale. |
-| `previous-source` | The message of the old TIK in the default locale, which the `message` of an outdated message translates. |
 | `description`, `context` | The comments above the calls and the context of the TIK. |
 | `domain` | The domain of the TIK. |
 | `positions` | The calls, as `file:line:column` relative to the module. |
+| `messages` | The selected messages of the TIK by locale, with these fields. |
+| `status` | `blank`, `outdated`, `invalid`, `incomplete` or `complete`. |
+| `message` | The translation, for an outdated message the translation of the old TIK. |
+| `errors` | Why an invalid message is invalid, in English. |
+| `missing` | The options that an incomplete message lacks. |
+| `previous-source` | The message of the old TIK in the default locale, which the `message` of an outdated message translates. |
 | `plural-options`, `selectordinal-options` | The options that a blank or outdated message needs in its locale for its `plural` and `selectordinal` arguments. |
 
-Empty fields are left out. `-json=fields` keeps only these comma-separated fields, and `domains` only with `domain`:
+Empty fields are left out. `-json=fields` keeps only these comma-separated fields, `domains` only with `domain` and `messages` only with one of its fields:
 
 ```sh
 toki list -json=id,source -locale ru -limit 2
@@ -240,7 +253,7 @@ toki list -json=id,source -locale ru -limit 2
 ```json
 {
   "total": 37,
-  "messages": [
+  "tiks": [
     {"id": "msgbe2fefc496f64dfb", "source": "{var0, plural, one {# file} other {# files}} copied."},
     {"id": "msg4a7f2c9e81d05b36", "source": "{var0, plural, one {# line} other {# lines}}"}
   ]
@@ -251,22 +264,24 @@ toki list -json=id,source -locale ru -limit 2
 
 ## apply
 
-`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads the JSON of [`toki list -json`](#json) with a translation in each `message`, from the file it names or else from stdin, and ignores the other fields. Run it in the root of the module, after `toki generate`.
-
-An outdated message holds the translation of the old TIK in `message`, which passing it on unchanged confirms. This confirms the outdated German messages whose source message contains "connect":
-
-```sh
-toki list -json -status outdated -locale de -match connect -limit 0 | toki apply
-```
+`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. Run it in the root of the module, after `toki generate`.
 
 ```sh
 toki apply <<'EOF'
-{"messages": [
-  {"locale": "de", "id": "msgbe2fefc496f64dfb",
-   "message": "{var0, plural, one {# Datei kopiert} other {# Dateien kopiert}}"},
-  {"locale": "de", "id": "msg3a78acaba52ae449", "message": "Gespeichert"}
-]}
+{
+  "msgbe2fefc496f64dfb": {
+    "de": "{var0, plural, one {# Datei kopiert} other {# Dateien kopiert}}",
+    "fr": "{var0, plural, one {# fichier copié} many {# de fichiers copiés} other {# fichiers copiés}}"
+  },
+  "msg3a78acaba52ae449": {"de": "Gespeichert"}
+}
 EOF
+```
+
+It also reads the JSON of [`toki list -json`](#json), with a translation in each `message`, and ignores its other fields. An outdated message holds the translation of the old TIK in `message`, which passing it on unchanged confirms. This confirms the outdated German messages whose source message contains "connect":
+
+```sh
+toki list -json -status outdated -locale de -match connect -limit 0 | toki apply
 ```
 
 | Flag | What it does |

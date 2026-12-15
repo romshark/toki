@@ -19,6 +19,7 @@ import (
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/cldr/plural"
 	"github.com/romshark/icumsg"
+	"github.com/romshark/tik/tik-go"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/arb"
@@ -34,15 +35,17 @@ type List struct{}
 
 // The statuses of a message.
 const (
-	statusBlank      = "blank"      // No text.
-	statusOutdated   = "outdated"   // No text, but the translation of a replaced TIK.
+	statusBlank    = "blank"    // No text.
+	statusOutdated = "outdated" // No text, but the translation of a replaced TIK.
+	// With arguments that its TIK doesn't give, or without one that it does.
+	statusInvalid    = "invalid"
 	statusIncomplete = "incomplete" // Lacks plural or select options.
 	statusComplete   = "complete"
 )
 
 // listStatuses holds the statuses in the order of the -sort key status.
 var listStatuses = []string{
-	statusBlank, statusOutdated, statusIncomplete, statusComplete,
+	statusBlank, statusOutdated, statusInvalid, statusIncomplete, statusComplete,
 }
 
 // sortKey is a key of -sort.
@@ -82,6 +85,9 @@ var listFields = []listField{
 	{"column", func(m listMessage) string { return strconv.Itoa(m.first.Column) }},
 	{"text", func(m listMessage) string { return cmp.Or(m.Message, m.Source) }},
 	{"message", func(m listMessage) string { return m.Message }},
+	{"errors", func(m listMessage) string {
+		return strings.Join(m.Errors.texts(), "; ")
+	}},
 	{"missing", func(m listMessage) string { return strings.Join(m.Missing, ", ") }},
 	{"source", func(m listMessage) string { return m.Source }},
 	{"previous-source", func(m listMessage) string { return m.PreviousSource }},
@@ -124,7 +130,7 @@ const (
 // statusColor returns the terminal color of status.
 func statusColor(status string) color.Attribute {
 	switch status {
-	case statusBlank:
+	case statusBlank, statusInvalid:
 		return color.FgRed
 	case statusOutdated, statusIncomplete:
 		return color.FgYellow
@@ -142,52 +148,82 @@ var listFlagConflicts = [][2]string{
 	{"summary", "limit"},
 }
 
-// messageList is the list of toki list, as -json prints it.
+// messageList is a page of the messages of toki list.
 type messageList struct {
-	Total int `json:"total"` // Before -offset and -limit.
-	// Domains maps the domains of Messages to their descriptions, if any.
-	Domains  map[string]string `json:"domains,omitempty"`
-	Messages []listMessage     `json:"messages"`
+	Total    int // Before -offset and -limit.
+	Messages []listMessage
 }
 
-// listMessage is a message of a catalog. All its fields are omitempty,
-// which lets [messageList.keepJSONFields] leave them out.
+// listMessage is a message of a catalog with the fields of its TIK.
 type listMessage struct {
-	Locale string `json:"locale,omitempty"`
-	ID     string `json:"id,omitempty"`
-	Status string `json:"status,omitempty"`
-	// Message is the translation, or the previous one when outdated.
-	Message string   `json:"message,omitempty"`
-	Missing []string `json:"missing,omitempty"` // Plural and select options.
-	// Source is the message of the default locale.
-	Source string `json:"source,omitempty"`
-	// PreviousSource is the source message that Message translates when outdated.
-	PreviousSource string `json:"previous-source,omitempty"`
-	Description    string `json:"description,omitempty"`
-	Context        string `json:"context,omitempty"`
-	Domain         string `json:"domain,omitempty"`
-	// Positions holds the calls with the TIK as "file:line:column",
-	// relative to the module.
-	Positions []string `json:"positions,omitempty"`
-	// For a blank or outdated message, the cardinal and ordinal plural options
-	// of Locale that the plural and selectordinal arguments of Source need.
-	PluralOptions        []string `json:"plural-options,omitempty"`
-	SelectOrdinalOptions []string `json:"selectordinal-options,omitempty"`
+	Locale string
+	tikFields
+	messageFields
 
 	first token.Position // Positions[0], for sorting.
 }
 
+// tikFields are the fields of a TIK, which its messages share.
+// All are omitempty, which lets [tikList.keepJSONFields] leave them out.
+type tikFields struct {
+	ID string `json:"id,omitempty"`
+	// Source is the message of the default locale.
+	Source      string `json:"source,omitempty"`
+	Description string `json:"description,omitempty"`
+	Context     string `json:"context,omitempty"`
+	Domain      string `json:"domain,omitempty"`
+	// Positions holds the calls with the TIK as "file:line:column",
+	// relative to the module.
+	Positions []string `json:"positions,omitempty"`
+}
+
+// messageFields are the fields of a message of a catalog. All are omitempty,
+// which lets [tikList.keepJSONFields] leave them out.
+type messageFields struct {
+	Status string `json:"status,omitempty"`
+	// Message is the translation, or the previous one when outdated.
+	Message string    `json:"message,omitempty"`
+	Errors  errorList `json:"errors,omitempty"`  // The [ArgError]s of Message.
+	Missing []string  `json:"missing,omitempty"` // Plural and select options.
+	// PreviousSource is the source message that Message translates when outdated.
+	PreviousSource string `json:"previous-source,omitempty"`
+	// For a blank or outdated message, the cardinal and ordinal plural options
+	// of its locale that the plural and selectordinal arguments of the source need.
+	PluralOptions        []string `json:"plural-options,omitempty"`
+	SelectOrdinalOptions []string `json:"selectordinal-options,omitempty"`
+}
+
+// tikList is the list of toki list, as -json prints it: the TIKs of the selected
+// messages, each with its messages by locale, in the order of its first message.
+type tikList struct {
+	Total int `json:"total"` // TIKs before -offset and -limit.
+	// Domains maps the domains of TIKs to their descriptions, if any.
+	Domains map[string]string `json:"domains,omitempty"`
+	TIKs    []listTIK         `json:"tiks"`
+}
+
+// listTIK is a TIK of [tikList].
+type listTIK struct {
+	tikFields
+	Messages map[string]messageFields `json:"messages,omitempty"` // By locale.
+}
+
 // listJSONFields returns the fields that -json=fields accepts:
-// the JSON keys of [listMessage].
+// the JSON keys of [tikFields] and [messageFields].
 func listJSONFields() []string {
-	t := reflect.TypeFor[listMessage]()
-	names := make([]string, 0, t.NumField())
+	return append(jsonKeys(reflect.TypeFor[tikFields]()),
+		jsonKeys(reflect.TypeFor[messageFields]())...)
+}
+
+// jsonKeys returns the JSON keys of the fields of the struct type t.
+func jsonKeys(t reflect.Type) []string {
+	keys := make([]string, 0, t.NumField())
 	for i := range t.NumField() {
-		if name := jsonKey(t.Field(i)); name != "" {
-			names = append(names, name)
+		if key := jsonKey(t.Field(i)); key != "" {
+			keys = append(keys, key)
 		}
 	}
-	return names
+	return keys
 }
 
 // jsonKey returns the JSON key of f, "" for none.
@@ -196,20 +232,35 @@ func jsonKey(f reflect.StructField) string {
 	return name
 }
 
-// keepJSONFields clears the message fields that fields leaves out,
-// which omitempty then drops from the JSON. Without domain, it clears Domains too.
-func (list *messageList) keepJSONFields(fields []string) {
+// keepJSONFields clears the fields of the TIKs and messages that fields leaves out,
+// which omitempty then drops from the JSON. Without domain, it clears Domains too,
+// and without a field of [messageFields], the messages.
+func (list *tikList) keepJSONFields(fields []string) {
 	if !slices.Contains(fields, "domain") {
 		list.Domains = nil
 	}
-	t := reflect.TypeFor[listMessage]()
-	for i := range list.Messages {
-		m := reflect.ValueOf(&list.Messages[i]).Elem()
-		for j := range t.NumField() {
-			name := jsonKey(t.Field(j))
-			if name != "" && !slices.Contains(fields, name) {
-				m.Field(j).SetZero()
-			}
+	messages := slices.ContainsFunc(jsonKeys(reflect.TypeFor[messageFields]()),
+		func(key string) bool { return slices.Contains(fields, key) })
+	for i := range list.TIKs {
+		t := &list.TIKs[i]
+		clearJSONFields(reflect.ValueOf(&t.tikFields).Elem(), fields)
+		if !messages {
+			t.Messages = nil
+			continue
+		}
+		for loc, m := range t.Messages {
+			clearJSONFields(reflect.ValueOf(&m).Elem(), fields)
+			t.Messages[loc] = m
+		}
+	}
+}
+
+// clearJSONFields clears the fields of the struct v whose JSON keys fields leaves out.
+func clearJSONFields(v reflect.Value, fields []string) {
+	t := v.Type()
+	for i := range t.NumField() {
+		if key := jsonKey(t.Field(i)); key != "" && !slices.Contains(fields, key) {
+			v.Field(i).SetZero()
 		}
 	}
 }
@@ -245,6 +296,7 @@ func (f *optionalValue) Set(s string) error {
 type statusCounts struct {
 	Blank      int `json:"blank"`
 	Outdated   int `json:"outdated"`
+	Invalid    int `json:"invalid"`
 	Incomplete int `json:"incomplete"`
 	Complete   int `json:"complete"`
 }
@@ -256,6 +308,8 @@ func (c *statusCounts) add(status string) {
 		c.Blank++
 	case statusOutdated:
 		c.Outdated++
+	case statusInvalid:
+		c.Invalid++
 	case statusIncomplete:
 		c.Incomplete++
 	default:
@@ -285,6 +339,7 @@ type listOptions struct {
 	// Files and directories with the calls, slash-separated and relative
 	// to the module, nil for all.
 	paths    []string
+	ids      []string // nil for all.
 	statuses []string
 	match    *regexp.Regexp // Matches the source or the message, nil for all.
 	// The keys of -sort, then locale and position, which break ties.
@@ -308,11 +363,15 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	pathFlag := fs.String("path", "", tr.String(
 		"lists only the messages of the TIKs called in these comma-separated "+
 			"files and directories, relative to the module"))
-	toTranslate := statusBlank + "," + statusOutdated + "," + statusIncomplete
-	// The usage of a flag. Keep blank, outdated, incomplete and complete, its values.
+	// The usage of a flag. The IDs are those of toki list, as msgbe2fefc496f64dfb.
+	idFlag := fs.String("id", "", tr.String(
+		"lists only the messages with these comma-separated IDs"))
+	toTranslate := strings.Join(listStatuses[:len(listStatuses)-1], ",")
+	// The usage of a flag. Keep blank, outdated, invalid, incomplete and complete,
+	// its values.
 	statusFlag := fs.String("status", toTranslate, tr.String(
 		"lists only the messages with these comma-separated statuses: "+
-			"blank, outdated, incomplete, complete"))
+			"blank, outdated, invalid, incomplete, complete"))
 	// The usage of a flag. Keep locale, position, id, domain and status, its values,
 	// and -status.
 	sortFlag := fs.String("sort", "locale,position", tr.String(
@@ -323,12 +382,12 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	matchFlag := fs.String("match", "", tr.String(
 		"lists only the messages whose source or translation matches "+
 			"this regular expression"))
-	// The usage of a flag.
+	// The usage of a flag. Keep -json, a flag.
 	offset := fs.Uint("offset", 0, tr.String(
-		"leaves out this many messages at the start of the list"))
-	// The usage of a flag.
+		"leaves out this many messages, with -json TIKs, at the start of the list"))
+	// The usage of a flag. Keep -json, a flag.
 	limit := fs.Uint("limit", 50, tr.String(
-		"lists at most this many messages, 0 for all"))
+		"lists at most this many messages, with -json TIKs, 0 for all"))
 	// The usage of a flag. The placeholders, as "{status}, {locale}" and
 	// "{text:q}", stay as they are. Keep :q.
 	formatFlag := fs.String("format", "", tr.String(
@@ -338,15 +397,16 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	var summary optionalValue
 	// The usage of a flag, as -summary or -summary=domain. Keep =domain.
 	fs.Var(&summary, "summary", tr.String(
-		"prints the numbers of blank, outdated, incomplete and complete messages "+
-			"of each locale instead of the messages, with =domain "+
+		"prints the numbers of blank, outdated, invalid, incomplete and complete "+
+			"messages of each locale instead of the messages, with =domain "+
 			"of each domain and locale"))
 	var jsonOut optionalValue
 	// The usage of a flag, as -json or -json=id,source. The placeholder,
-	// as "locale, id", stays as it is. Keep =.
+	// as "id, source", stays as it is. Keep =.
 	fs.Var(&jsonOut, "json", tr.String(
-		"enables JSON output, with only these comma-separated fields "+
-			"of the messages after =: {text}", strings.Join(listJSONFields(), ", ")))
+		"enables JSON output, which groups the messages by TIK, with only these "+
+			"comma-separated fields after =: {text}",
+		strings.Join(listJSONFields(), ", ")))
 	// The usage of a flag.
 	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
 		"path to generated Go bundle package"))
@@ -391,9 +451,10 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 		return result
 	}
+	opts.ids = splitList(*idFlag)
 	opts.offset, opts.limit = int(*offset), int(*limit)
 	if summary.enabled {
-		opts.statuses, opts.limit = listStatuses, 0 // The summary counts them all.
+		opts.statuses = listStatuses // The summary counts them all.
 	}
 	format, err := parseFormat(*formatFlag)
 	if err != nil {
@@ -417,26 +478,31 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		result.Err = err
 		return result
 	}
-	list, err := newMessageList(scan, native, opts, modDir)
+	messages, domains, err := selectMessages(scan, native, opts, modDir)
 	if err != nil {
 		result.Err = err
 		return result
 	}
 	switch {
 	case summary.enabled && jsonOut.enabled:
-		result.Err = encodeJSON(stdout, newCatalogSummary(scan, opts, list, byDomain))
+		result.Err = encodeJSON(stdout, newCatalogSummary(scan, opts, messages, byDomain))
 		return result
 	case summary.enabled:
-		printSummary(tr, stdout, newCatalogSummary(scan, opts, list, byDomain),
+		printSummary(tr, stdout, newCatalogSummary(scan, opts, messages, byDomain),
 			byDomain, termcolor.Enabled(env, stdout))
 		return result
 	case jsonOut.enabled:
+		list := newTIKList(messages, domains, opts)
 		if jsonFields != nil {
 			list.keepJSONFields(jsonFields)
 		}
 		result.Err = encodeJSON(stdout, list)
 		return result
-	case format != nil:
+	}
+	list := messageList{
+		Total: len(messages), Messages: page(messages, opts.offset, opts.limit),
+	}
+	if format != nil {
 		// Programs read the messages from stdout, people the footer on stderr.
 		printFormat(stdout, list, format, termcolor.Enabled(env, stdout))
 		footer := listFooter(tr, list, opts, termcolor.Enabled(env, stderr))
@@ -447,12 +513,23 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	return result
 }
 
-// encodeJSON writes v to w as indented JSON.
+// encodeJSON writes v to w as JSON, indented only for people at a terminal.
 func encodeJSON(w io.Writer, v any) error {
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false) // Messages and descriptions hold <, > and &.
-	enc.SetIndent("", "  ")
+	if termcolor.IsTerminal(w) {
+		enc.SetIndent("", "  ")
+	}
 	return enc.Encode(v)
+}
+
+// page returns the items of s that offset and limit select, limit 0 for all.
+func page[T any](s []T, offset, limit int) []T {
+	s = s[min(offset, len(s)):]
+	if limit > 0 && limit < len(s) {
+		s = s[:limit]
+	}
+	return s
 }
 
 // parseFormat splits format, the value of -format, into text and fields,
@@ -629,17 +706,18 @@ func (opts listOptions) selects(m listMessage) bool {
 		opts.match.MatchString(m.Source) || opts.match.MatchString(m.Message))
 }
 
-// newMessageList lists the messages of scan that opts selects, in its order,
-// with positions relative to modDir. native is the catalog of the default locale.
-func newMessageList(
+// selectMessages returns the messages of scan that opts selects, in its order,
+// with positions relative to modDir, and the descriptions of the domains
+// of the module by full name. native is the catalog of the default locale.
+func selectMessages(
 	scan *codeparse.Scan, native *codeparse.Catalog, opts listOptions, modDir string,
-) (messageList, error) {
+) (messages []listMessage, domains map[string]string, err error) {
 	catalogs := slices.Collect(scan.Catalogs.SeqRead())
 	for _, loc := range opts.locales {
 		if !slices.ContainsFunc(catalogs, func(c *codeparse.Catalog) bool {
 			return c.ARB.Locale == loc
 		}) {
-			return messageList{}, &NoCatalogError{Locale: loc.String()}
+			return nil, nil, &NoCatalogError{Locale: loc.String()}
 		}
 	}
 	if opts.locales != nil {
@@ -648,26 +726,39 @@ func newMessageList(
 		})
 	}
 
-	descriptions := make(map[string]string)
+	domains = make(map[string]string)
 	if scan.Domains != nil {
 		for d := range scan.Domains.All() {
-			descriptions[d.FullName()] = d.Description
+			domains[d.FullName()] = d.Description
 		}
 	}
 	for _, d := range opts.domains {
-		if _, ok := descriptions[strings.TrimSuffix(d, ".*")]; !ok {
-			return messageList{}, &NoDomainError{Domain: d}
+		if _, ok := domains[strings.TrimSuffix(d, ".*")]; !ok {
+			return nil, nil, &NoDomainError{Domain: d}
+		}
+	}
+	for _, id := range opts.ids {
+		if _, ok := scan.TextIndexByID.Get(id); !ok {
+			return nil, nil, &NoMessageError{ID: id}
 		}
 	}
 
-	// The selected TIKs, with the fields their messages share.
-	var tiks []listMessage
+	// The selected TIKs, with the fields their messages share
+	// and the signature of their arguments.
+	type selectedTIK struct {
+		tikFields
+		first token.Position
+		sig   icu.Signature
+	}
+	var tiks []selectedTIK
+	translator := tik.NewICUTranslator(tik.DefaultConfig)
 	for t := range scan.Texts.SeqRead() {
 		var domain string
 		if t.Domain != nil {
 			domain = t.Domain.FullName()
 		}
-		if !opts.selectsDomain(domain) {
+		if !opts.selectsDomain(domain) ||
+			opts.ids != nil && !slices.Contains(opts.ids, t.IDHash) {
 			continue
 		}
 		sorted := slices.SortedFunc(slices.Values(t.Positions), comparePositions)
@@ -681,42 +772,39 @@ func newMessageList(
 		if !slices.ContainsFunc(sorted, opts.selectsPosition) {
 			continue
 		}
-		tiks = append(tiks, listMessage{
-			ID:          t.IDHash,
-			Source:      native.ARB.Messages[t.IDHash].ICUMessage,
-			Description: t.Description(),
-			Context:     t.Context(),
-			Domain:      domain,
-			Positions:   positions,
-			first:       sorted[0],
+		sig, err := icu.TIKSignature(translator, t.TIK)
+		if err != nil {
+			return nil, nil, fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
+		}
+		tiks = append(tiks, selectedTIK{
+			tikFields: tikFields{
+				ID:          t.IDHash,
+				Source:      native.ARB.Messages[t.IDHash].ICUMessage,
+				Description: t.Description(),
+				Context:     t.Context(),
+				Domain:      domain,
+				Positions:   positions,
+			},
+			first: sorted[0],
+			sig:   sig,
 		})
 	}
 
-	list := messageList{Messages: []listMessage{}}
 	for _, c := range catalogs {
-		for _, m := range tiks {
-			msg := c.ARB.Messages[m.ID]
-			m.Locale = c.ARB.Locale.String()
-			if msg.ICUMessage == "" {
-				m.Status = statusBlank
-				if source, message, ok := codeparse.Previous(msg); ok {
-					m.Status, m.Message = statusOutdated, message
-					m.PreviousSource = source
-				}
-				m.PluralOptions, m.SelectOrdinalOptions = pluralOptions(
-					c.ARB.Locale, native.ARB.Messages[m.ID].ICUMessageTokens)
-			} else {
-				m.Status, m.Message = statusComplete, msg.ICUMessage
-				if m.Missing = missingOptions(c.ARB.Locale, msg); m.Missing != nil {
-					m.Status = statusIncomplete
-				}
+		for _, t := range tiks {
+			m := listMessage{
+				Locale:    c.ARB.Locale.String(),
+				tikFields: t.tikFields,
+				messageFields: newMessageFields(c.ARB.Locale, c.ARB.Messages[t.ID],
+					native.ARB.Messages[t.ID], t.sig),
+				first: t.first,
 			}
 			if opts.selects(m) {
-				list.Messages = append(list.Messages, m)
+				messages = append(messages, m)
 			}
 		}
 	}
-	slices.SortFunc(list.Messages, func(a, b listMessage) int {
+	slices.SortFunc(messages, func(a, b listMessage) int {
 		for _, compare := range opts.order {
 			if c := compare(a, b); c != 0 {
 				return c
@@ -724,21 +812,79 @@ func newMessageList(
 		}
 		return 0
 	})
+	return messages, domains, nil
+}
 
-	list.Total = len(list.Messages)
-	list.Messages = list.Messages[min(opts.offset, list.Total):]
-	if opts.limit > 0 && opts.limit < len(list.Messages) {
-		list.Messages = list.Messages[:opts.limit]
+// newMessageFields returns the fields of msg, a message of the catalog of loc.
+// source is the message of the default locale, and sig the signature of its TIK.
+func newMessageFields(
+	loc locale.Tag, msg, source arb.Message, sig icu.Signature,
+) (f messageFields) {
+	if msg.ICUMessage == "" {
+		f.Status = statusBlank
+		if previous, message, ok := codeparse.Previous(msg); ok {
+			f.Status, f.Message, f.PreviousSource = statusOutdated, message, previous
+		}
+		f.PluralOptions, f.SelectOrdinalOptions = pluralOptions(
+			loc, source.ICUMessageTokens)
+		return f
 	}
-	for _, m := range list.Messages {
-		if d := descriptions[m.Domain]; d != "" {
+	f.Message = msg.ICUMessage
+	// The scan rejects select options that aren't allowed, which leaves
+	// the missing ones.
+	for _, err := range messageErrors(loc, msg.ICUMessage, msg.ICUMessageTokens, sig) {
+		o, ok := err.(*OptionError)
+		if !ok {
+			f.Errors = append(f.Errors, err)
+			continue
+		}
+		for _, option := range o.Missing {
+			if !slices.Contains(f.Missing, option) {
+				f.Missing = append(f.Missing, option)
+			}
+		}
+	}
+	switch {
+	case f.Errors != nil:
+		f.Status = statusInvalid
+	case f.Missing != nil:
+		f.Status = statusIncomplete
+	default:
+		f.Status = statusComplete
+	}
+	return f
+}
+
+// newTIKList groups messages by TIK in the order of their first message, pages the
+// TIKs by opts and describes their domains with domains, which maps full names
+// to descriptions.
+func newTIKList(
+	messages []listMessage, domains map[string]string, opts listOptions,
+) tikList {
+	list := tikList{TIKs: []listTIK{}}
+	index := make(map[string]int) // Of the TIKs by ID.
+	for _, m := range messages {
+		i, ok := index[m.ID]
+		if !ok {
+			i = len(list.TIKs)
+			index[m.ID] = i
+			list.TIKs = append(list.TIKs, listTIK{
+				tikFields: m.tikFields, Messages: make(map[string]messageFields, 1),
+			})
+		}
+		list.TIKs[i].Messages[m.Locale] = m.messageFields
+	}
+	list.Total = len(list.TIKs)
+	list.TIKs = page(list.TIKs, opts.offset, opts.limit)
+	for _, t := range list.TIKs {
+		if d := domains[t.Domain]; d != "" {
 			if list.Domains == nil {
 				list.Domains = make(map[string]string)
 			}
-			list.Domains[m.Domain] = d
+			list.Domains[t.Domain] = d
 		}
 	}
-	return list, nil
+	return list
 }
 
 // comparePositions orders positions by file, line and column.
@@ -783,22 +929,8 @@ func categoryNames(c plural.Categories) []string {
 	return names
 }
 
-// missingOptions returns the options that the plural and select arguments
-// of msg lack in loc, each once.
-func missingOptions(loc locale.Tag, msg arb.Message) (missing []string) {
-	for _, p := range icu.Analyze(loc, msg.ICUMessage, msg.ICUMessageTokens,
-		codeparse.ICUSelectOptions) {
-		for _, o := range p.Missing {
-			if !slices.Contains(missing, o) {
-				missing = append(missing, o)
-			}
-		}
-	}
-	return missing
-}
-
 // printList prints list in the language of tr: for each message a line with its status,
-// locale, ID and position, then indented its text and the options it lacks,
+// locale, ID and position, then indented its text, its errors and the options it lacks,
 // and at the end [listFooter].
 func printList(
 	tr toki.Reader, w io.Writer, list messageList, opts listOptions, colored bool,
@@ -809,6 +941,7 @@ func printList(
 		id         = termcolor.New(colored, colorID)
 		blank      = termcolor.New(colored, statusColor(statusBlank))
 		outdated   = termcolor.New(colored, statusColor(statusOutdated))
+		invalid    = termcolor.New(colored, statusColor(statusInvalid))
 		incomplete = termcolor.New(colored, statusColor(statusIncomplete))
 		complete   = termcolor.New(colored, statusColor(statusComplete))
 		option     = termcolor.New(colored, colorOption)
@@ -825,6 +958,10 @@ func printList(
 			// The status of a message whose TIK changed in toki list,
 			// which writes it in capitals.
 			status = outdated.Sprint(strings.ToUpper(tr.String("outdated")))
+		case statusInvalid:
+			// The status of a message with arguments that its TIK doesn't give,
+			// or without one that it does, in toki list, which writes it in capitals.
+			status = invalid.Sprint(strings.ToUpper(tr.String("invalid")))
 		case statusIncomplete:
 			// The status of a message that lacks plural or select options
 			// in toki list, which writes it in capitals.
@@ -843,6 +980,11 @@ func printList(
 			// before and after the TIK changed, quoted as they are.
 			b.WriteString(outdated.Sprint(tr.String("source changed: {text} → {text}",
 				strconv.Quote(m.PreviousSource), strconv.Quote(m.Source))))
+			b.WriteByte('\n')
+		}
+		for _, err := range m.Errors {
+			b.WriteString("  ")
+			b.WriteString(invalid.Sprint(errorText(tr, err)))
 			b.WriteByte('\n')
 		}
 		if len(m.Missing) > 0 {
@@ -934,6 +1076,8 @@ func formatColor(name string, m listMessage) (color.Attribute, bool) {
 		return colorPosition, true
 	case "missing":
 		return colorOption, true
+	case "errors":
+		return statusColor(statusInvalid), true
 	}
 	return 0, false
 }
@@ -963,7 +1107,8 @@ func listTotal(tr toki.Reader, list messageList, opts listOptions) string {
 	toTranslate := opts.toTranslate()
 	switch {
 	case len(list.Messages) == list.Total && toTranslate:
-		// The last line of toki list, which counts blank and incomplete messages.
+		// The last line of toki list, which counts the messages that are blank,
+		// outdated, invalid or incomplete.
 		return tr.String("{# messages} to translate", list.Total)
 	case len(list.Messages) == list.Total:
 		// The last line of toki list when it lists complete messages too.
@@ -980,11 +1125,11 @@ func listTotal(tr toki.Reader, list messageList, opts listOptions) string {
 	}
 }
 
-// newCatalogSummary counts the messages of list by status and locale,
-// and by domain when byDomain, each sorted by name. Every selected locale
-// gets counts, even without messages.
+// newCatalogSummary counts messages by status and locale, and by domain
+// when byDomain, each sorted by name. Every selected locale gets counts,
+// even without messages.
 func newCatalogSummary(
-	scan *codeparse.Scan, opts listOptions, list messageList, byDomain bool,
+	scan *codeparse.Scan, opts listOptions, messages []listMessage, byDomain bool,
 ) catalogSummary {
 	var locales []string
 	for c := range scan.Catalogs.SeqRead() {
@@ -996,7 +1141,7 @@ func newCatalogSummary(
 	domains := []string{""} // Without byDomain, all domains count as one.
 	if byDomain {
 		domains = domains[:0]
-		for _, m := range list.Messages {
+		for _, m := range messages {
 			if !slices.Contains(domains, m.Domain) {
 				domains = append(domains, m.Domain)
 			}
@@ -1010,7 +1155,7 @@ func newCatalogSummary(
 			s.Locales = append(s.Locales, localeCounts{Domain: d, Locale: l})
 		}
 	}
-	for _, m := range list.Messages {
+	for _, m := range messages {
 		var domain string
 		if byDomain {
 			domain = m.Domain
@@ -1040,6 +1185,7 @@ func printSummary(
 		heading    = termcolor.New(colored, color.Bold)
 		blank      = termcolor.New(colored, statusColor(statusBlank))
 		outdated   = termcolor.New(colored, statusColor(statusOutdated))
+		invalid    = termcolor.New(colored, statusColor(statusInvalid))
 		incomplete = termcolor.New(colored, statusColor(statusIncomplete))
 		complete   = termcolor.New(colored, statusColor(statusComplete))
 	)
@@ -1050,6 +1196,9 @@ func printSummary(
 		tr.String("[summary column] Blank"),
 		// Column heading in the summary of toki list: messages whose TIK changed.
 		tr.String("[summary column] Outdated"),
+		// Column heading in the summary of toki list: messages with arguments
+		// that their TIK doesn't give, or without one that it does.
+		tr.String("[summary column] Invalid"),
 		// Column heading in the summary of toki list:
 		// messages that lack plural or select options.
 		tr.String("[summary column] Incomplete"),
@@ -1077,7 +1226,7 @@ func printSummary(
 	}
 	addRow := func(c statusCounts, label ...summaryCell) {
 		progress := summaryCell{"–", plain} // No messages.
-		if all := c.Blank + c.Outdated + c.Incomplete + c.Complete; all > 0 {
+		if all := c.Blank + c.Outdated + c.Invalid + c.Incomplete + c.Complete; all > 0 {
 			// The share of the complete messages of a locale in the summary
 			// of toki list, as 25%. It never rounds up to 100%.
 			progress.text = tr.String("{integer}%", c.Complete*100/all)
@@ -1087,7 +1236,7 @@ func printSummary(
 		}
 		rows = append(rows, append(label,
 			count(c.Blank, blank), count(c.Outdated, outdated),
-			count(c.Incomplete, incomplete),
+			count(c.Invalid, invalid), count(c.Incomplete, incomplete),
 			count(c.Complete, plain), progress,
 		))
 	}

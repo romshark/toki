@@ -94,20 +94,38 @@ func runApply(
 	return out.String(), errOut.String(), result, exitCode
 }
 
-// applyInput returns the input of toki apply for messages,
-// each as locale, ID and message.
+// applyInput returns the input of toki apply for messages, each as locale, ID
+// and message: an object that maps the IDs to objects that map locales to messages.
 func applyInput(tb testing.TB, messages ...[3]string) string {
 	tb.Helper()
+	in := make(map[string]map[string]string)
+	for _, m := range messages {
+		if in[m[1]] == nil {
+			in[m[1]] = make(map[string]string)
+		}
+		in[m[1]][m[0]] = m[2]
+	}
+	b, err := json.Marshal(in)
+	require.NoError(tb, err)
+	return string(b)
+}
+
+// listInput returns the input of toki apply for messages as the JSON of toki list
+// -json, with a TIK for each message, which may repeat a TIK.
+func listInput(tb testing.TB, messages ...[3]string) string {
+	tb.Helper()
 	type message struct {
-		Locale  string `json:"locale"`
-		ID      string `json:"id"`
 		Message string `json:"message"`
 	}
-	in := struct {
-		Messages []message `json:"messages"`
-	}{}
+	type tik struct {
+		ID       string             `json:"id"`
+		Messages map[string]message `json:"messages"`
+	}
+	var in struct {
+		TIKs []tik `json:"tiks"`
+	}
 	for _, m := range messages {
-		in.Messages = append(in.Messages, message{m[0], m[1], m[2]})
+		in.TIKs = append(in.TIKs, tik{m[1], map[string]message{m[0]: {m[2]}}})
 	}
 	b, err := json.Marshal(in)
 	require.NoError(tb, err)
@@ -117,26 +135,28 @@ func applyInput(tb testing.TB, messages ...[3]string) string {
 func TestApply(t *testing.T) {
 	dir, ids := applyModule(t)
 
-	// toki apply reads what toki list -json prints.
-	stdout, r, exitCode := runList(t, dir, "-json=locale,id,source", "-locale", "de")
+	// The input maps the IDs that toki list -json prints to the translations.
+	stdout, r, exitCode := runList(t, dir, "-json=id,source", "-locale", "de")
 	require.NoError(t, r.Err)
 	require.Zero(t, exitCode)
 	var list struct {
-		Messages []map[string]string `json:"messages"`
+		TIKs []struct {
+			ID     string `json:"id"`
+			Source string `json:"source"`
+		} `json:"tiks"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(stdout), &list))
-	require.Len(t, list.Messages, 3)
+	require.Len(t, list.TIKs, 3)
 	german := map[string]string{
 		enHello: "Hallo {var0}!",
 		enFiles: "{var0, plural, one {# Datei} other {# Dateien}} kopiert.",
 		enSaved: "Gespeichert",
 	}
-	for _, m := range list.Messages {
-		m["message"] = german[m["source"]]
+	var input [][3]string
+	for _, tk := range list.TIKs {
+		input = append(input, [3]string{"de", tk.ID, german[tk.Source]})
 	}
-	input, err := json.Marshal(list)
-	require.NoError(t, err)
-	stdout, stderr, r, exitCode := runApply(t, dir, string(input))
+	stdout, stderr, r, exitCode := runApply(t, dir, applyInput(t, input...))
 	require.NoError(t, r.Err)
 	require.Zero(t, exitCode)
 	require.Equal(t, "applied 3 messages\n", stdout)
@@ -192,9 +212,6 @@ func TestApplyRejects(t *testing.T) {
 		{"no message", [][3]string{{"de", "msg0", "Hallo"}},
 			[]string{`no message "msg0"`}},
 		{"empty", [][3]string{{"de", hello, ""}}, []string{"empty message"}},
-		{"duplicate", [][3]string{
-			{"ru", hello, "Привет, {var0}!"}, {"ru", hello, "Здравствуйте, {var0}!"},
-		}, []string{"message given more than once"}},
 		{"determined", [][3]string{{"en", saved, "Stored"}}, []string{
 			"the TIK fully determines this message, change the TIK in the source code",
 		}},
@@ -254,10 +271,24 @@ func TestApplyRejects(t *testing.T) {
 			require.Equal(t, tt.expectErrors, last.Errors)
 		})
 	}
+
+	// The JSON of toki list holds a TIK twice.
+	stdout, _, r, exitCode := runApply(t, dir, listInput(t,
+		[3]string{"ru", hello, "Привет, {var0}!"},
+		[3]string{"ru", hello, "Здравствуйте, {var0}!"},
+	), "-json")
+	require.Equal(t, 1, exitCode)
+	require.Equal(t, &cli.RejectedError{Rejected: 2}, r.Err)
+	require.JSONEq(t, fmt.Sprintf(`{"applied": 0, "rejected": [
+		{"locale": "ru", "id": %[1]q, "message": "Привет, {var0}!",
+			"errors": ["message given more than once"]},
+		{"locale": "ru", "id": %[1]q, "message": "Здравствуйте, {var0}!",
+			"errors": ["message given more than once"]}
+	]}`, hello), stdout)
 	ss.RequireUnchanged(t, dir)
 
 	// The other messages of the input go into the catalogs.
-	_, _, r, exitCode := runApply(t, dir, applyInput(t,
+	_, _, r, exitCode = runApply(t, dir, applyInput(t,
 		[3]string{"de", hello, "Hallo {var5}!"},
 		[3]string{"de", saved, "Gespeichert"},
 	))
@@ -294,9 +325,12 @@ func TestApplyErr(t *testing.T) {
 		expectErr   error
 		expectCode  int
 	}{
-		{"malformed", `{"messages": [`, nil, cli.ErrReadingMessages, 1},
+		{"malformed", `{"msg0": {`, nil, cli.ErrReadingMessages, 1},
 		{"empty", "", nil, cli.ErrNoMessages, 1},
-		{"no messages", `{"translations": []}`, nil, cli.ErrNoMessages, 1},
+		{"no messages", `{}`, nil, cli.ErrNoMessages, 1},
+		{"no locales", `{"msg0": {}}`, nil, cli.ErrNoMessages, 1},
+		{"no TIKs", `{"total": 0, "tiks": []}`, nil, cli.ErrNoMessages, 1},
+		{"message without locale", `{"msg0": "Hallo"}`, nil, cli.ErrReadingMessages, 1},
 		{"no file", "", []string{"missing.json"}, os.ErrNotExist, 1},
 		{"too many files", "", []string{"a.json", "b.json"}, cli.ErrInvalidCLIArgs, 2},
 	} {

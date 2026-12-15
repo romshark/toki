@@ -43,11 +43,11 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki list`
 
-- Add `toki list`, which lists the messages left to translate with the positions of their TIKs, as text, JSON or a summary per locale.
+- Add `toki list`, which lists the messages left to translate with the positions of their TIKs, as text, JSON grouped by TIK or a summary per locale. It also lists the messages with arguments that their TIK doesn't give, or without one that it does, on which `toki generate` fails.
 
 #### `toki apply`
 
-- Add `toki apply`, which checks the translations in the JSON of `toki list -json` and writes those that pass into the catalogs. It gives the reason for each message it rejects, as a missing plural option or an argument the source message lacks. The `toki-translate` skill has AI agents use it instead of editing the `.arb` files.
+- Add `toki apply`, which checks translations, given as JSON that maps message IDs to the translations of each locale, and writes those that pass into the catalogs. It gives the reason for each message it rejects, as a missing plural option or an argument the source message lacks. The `toki-translate` skill has AI agents use it instead of editing the `.arb` files.
 
 #### `toki help`
 
@@ -70,7 +70,7 @@ Releases up to v0.8.5 have their notes on
 - Fail with "bundle contains corrupt native-locale messages — run `toki repair`" when a native-locale message disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
 - Fill an empty native-locale message from its TIK instead of keeping it empty.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
-- Print the `-json` result to stdout instead of stderr.
+- Print the `-json` result to stdout instead of stderr, on one line unless stdout is a terminal.
 - Print the usage for `-h` to stdout, headed by the name of the command and what it does instead of "Usage of toki:". Report an unknown flag in one line, without the usage.
 - Check plural options against the plural rules of CLDR 49 instead of CLDR 47. A message that lacks an option its locale now has counts as incomplete: the ordinal `few` in Afrikaans, the ordinals `one`, `two` and `few` in Bulgarian, the ordinal `one` in Spanish, the cardinal `many` in Galician and the cardinal `one` in Vietnamese. Plural messages in Chuvash, Interlingue, Konkani, Samogitian and Tajik, which allowed only `other`, now need the options of their plural rules.
 

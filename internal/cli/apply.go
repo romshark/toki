@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,8 +29,7 @@ import (
 type Apply struct{}
 
 // applyExample is the input that the usage of toki apply shows.
-const applyExample = `{"messages": [{"locale": "de", "id": "msgbe2fefc496f64dfb", ` +
-	`"message": "Hallo"}]}`
+const applyExample = `{"msgbe2fefc496f64dfb": {"de": "Hallo", "fr": "Bonjour"}}`
 
 // applyReport is the result of toki apply, as -json prints it.
 type applyReport struct {
@@ -37,23 +37,31 @@ type applyReport struct {
 	Rejected []rejectedMessage `json:"rejected"`
 }
 
+// translation is a message of the input of toki apply.
+type translation struct {
+	Locale  string `json:"locale"`
+	ID      string `json:"id"`
+	Message string `json:"message"`
+}
+
 // rejectedMessage is a message of the input that toki apply rejected.
 type rejectedMessage struct {
-	Locale  string    `json:"locale"`
-	ID      string    `json:"id"`
-	Message string    `json:"message"`
-	Errors  errorList `json:"errors"`
+	translation
+	Errors errorList `json:"errors"`
 }
 
 // errorList marshals to JSON as the English texts of its errors.
 type errorList []error
 
-func (l errorList) MarshalJSON() ([]byte, error) {
+func (l errorList) MarshalJSON() ([]byte, error) { return json.Marshal(l.texts()) }
+
+// texts returns the English texts of the errors.
+func (l errorList) texts() []string {
 	texts := make([]string, len(l))
 	for i, err := range l {
 		texts[i] = err.Error()
 	}
-	return json.Marshal(texts)
+	return texts
 }
 
 // Run runs toki apply. It prints in the language of tr, or with -json as English JSON.
@@ -113,8 +121,10 @@ func (*Apply) Run(
 	return result
 }
 
-// readMessages decodes the [messageList] in the file name, or in stdin if name is "".
-func readMessages(stdin io.Reader, name string) ([]listMessage, error) {
+// readMessages decodes the translations in the file name, or in stdin if name is "",
+// sorted by ID and locale. The input maps IDs to objects that map locales
+// to messages, or is the [tikList] of toki list -json.
+func readMessages(stdin io.Reader, name string) ([]translation, error) {
 	r := stdin
 	if name != "" {
 		f, err := os.Open(name)
@@ -124,21 +134,47 @@ func readMessages(stdin io.Reader, name string) ([]listMessage, error) {
 		defer func() { _ = f.Close() }()
 		r = f
 	}
-	var in messageList
+	var in map[string]json.RawMessage
 	err := json.NewDecoder(r).Decode(&in)
 	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
-	if len(in.Messages) == 0 {
+	var messages []translation
+	if raw, ok := in["tiks"]; ok {
+		var tiks []listTIK
+		if err := json.Unmarshal(raw, &tiks); err != nil {
+			return nil, err
+		}
+		for _, t := range tiks {
+			for loc, m := range t.Messages {
+				messages = append(messages, translation{loc, t.ID, m.Message})
+			}
+		}
+	} else {
+		for id, raw := range in {
+			var byLocale map[string]string
+			if err := json.Unmarshal(raw, &byLocale); err != nil {
+				return nil, fmt.Errorf("message %q: %w", id, err)
+			}
+			for loc, message := range byLocale {
+				messages = append(messages, translation{loc, id, message})
+			}
+		}
+	}
+	if len(messages) == 0 {
 		return nil, ErrNoMessages
 	}
-	return in.Messages, nil
+	// Stable: a TIK that the list holds twice keeps its order.
+	slices.SortStableFunc(messages, func(a, b translation) int {
+		return cmp.Or(strings.Compare(a.ID, b.ID), strings.Compare(a.Locale, b.Locale))
+	})
+	return messages, nil
 }
 
 // applyMessages puts the messages that pass [checkMessage] into the catalogs of scan
 // and returns the catalogs it changed, which it leaves to the caller to write.
 func applyMessages(
-	scan *codeparse.Scan, messages []listMessage,
+	scan *codeparse.Scan, messages []translation,
 ) (report applyReport, changed []*codeparse.Catalog) {
 	report.Rejected = []rejectedMessage{}
 	type key struct {
@@ -158,9 +194,7 @@ func applyMessages(
 		duplicate := given[keys[i]] > 1
 		tokens, errs := checkMessage(scan, c, translator, &tokenizer, m, duplicate)
 		if errs != nil {
-			report.Rejected = append(report.Rejected, rejectedMessage{
-				Locale: m.Locale, ID: m.ID, Message: m.Message, Errors: errs,
-			})
+			report.Rejected = append(report.Rejected, rejectedMessage{m, errs})
 			continue
 		}
 		report.Applied++
@@ -196,7 +230,7 @@ func catalogOf(scan *codeparse.Scan, s string) *codeparse.Catalog {
 // c is the catalog of its locale, nil for none.
 func checkMessage(
 	scan *codeparse.Scan, c *codeparse.Catalog, translator *tik.ICUTranslator,
-	tokenizer *icumsg.Tokenizer, m listMessage, duplicate bool,
+	tokenizer *icumsg.Tokenizer, m translation, duplicate bool,
 ) ([]icumsg.Token, []error) {
 	if c == nil {
 		return nil, []error{&NoCatalogError{Locale: m.Locale}}
@@ -224,14 +258,23 @@ func checkMessage(
 	if err != nil {
 		return nil, []error{err}
 	}
+	return tokens, messageErrors(loc, m.Message, tokens, sig)
+}
+
+// messageErrors returns the [ArgError]s of the message raw with tokens against sig,
+// the signature of its TIK, and the [OptionError]s of its plural and select
+// arguments in loc.
+func messageErrors(
+	loc locale.Tag, raw string, tokens []icumsg.Token, sig icu.Signature,
+) []error {
 	var errs []error
-	for _, p := range sig.Check(icu.Args(m.Message, tokens)) {
+	for _, p := range sig.Check(icu.Args(raw, tokens)) {
 		errs = append(errs, &ArgError{p})
 	}
-	for _, p := range icu.Analyze(loc, m.Message, tokens, codeparse.ICUSelectOptions) {
+	for _, p := range icu.Analyze(loc, raw, tokens, codeparse.ICUSelectOptions) {
 		errs = append(errs, &OptionError{p})
 	}
-	return tokens, errs
+	return errs
 }
 
 // printApplyReport prints report in the language of tr, laid out as [printList] does.

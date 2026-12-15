@@ -21,36 +21,38 @@ A catalog is a JSON file in the ARB format. It holds each message as an ICU mess
 
 ## Find what to translate
 
-A message with the value `""` is blank: readers of the catalog get the text in `{{.DefaultLocale}}` instead. A blank message whose TIK replaced a translated one is outdated: it keeps the translation of the old TIK for you to confirm. A message that lacks plural or select options is incomplete. `toki list` lists all 3, after `toki generate{{.Flags}}` added the new TIKs to the catalogs:
+A message with the value `""` is blank: readers of the catalog get the text in `{{.DefaultLocale}}` instead. A blank message whose TIK replaced a translated one is outdated: it keeps the translation of the old TIK for you to confirm. A message with arguments that its TIK doesn't give, or without one that it does, is invalid, and `toki generate` fails on it. A message that lacks plural or select options is incomplete. `toki list` lists all 4, after `toki generate{{.Flags}}` added the new TIKs to the catalogs. `-json` groups them by TIK:
 
 ```sh
-toki list{{.Flags}} -json -locale de -limit 20
+toki list{{.Flags}} -json -limit 20
 ```
 
 ```json
 {
   "total": 37,
   "domains": {"app": "The web shop. Address the customer informally."},
-  "messages": [
+  "tiks": [
     {
-      "locale": "de",
       "id": "msgbe2fefc496f64dfb",
-      "status": "blank",
       "source": "{var0, plural, one {# file} other {# files}} copied.",
       "description": "Status line after a copy finishes.",
       "domain": "app",
       "positions": ["cmd/app/copy.go:42:15"],
-      "plural-options": ["one", "other"]
+      "messages": {
+        "de": {"status": "blank", "plural-options": ["one", "other"]},
+        "fr": {"status": "blank", "plural-options": ["one", "many", "other"]}
+      }
     }
   ]
 }
 ```
 
-- `total` counts the messages to do, of which `-limit` lists the first. After applying their translations, run the same `toki list` again rather than `-offset`: translated messages leave the list. `-locale` and `-domain` narrow it, as `-locale de,fr`.
-- `status` is `blank`, `outdated` or `incomplete`. An incomplete message has its value in `message` and the options it lacks in `missing`. An outdated message has the translation of the old TIK in `message` and the source message of the old TIK in `previous-source`.
+- `total` counts the TIKs to do, of which `-limit` lists the first. After applying their translations, run the same `toki list` again rather than `-offset`: translated messages leave the list. `-locale`, `-domain` and `-id` narrow it, as `-locale de,fr`.
 - `source` is the message in `{{.DefaultLocale}}`, `description` the comments above the calls and `context` the context of the TIK.
 - `positions` are the calls with the TIK in the source code.
-- `domains` describes the domains of the listed messages.
+- `domains` describes the domains of the listed TIKs.
+- `messages` holds the messages to do by locale. Their `status` is `blank`, `outdated`, `invalid` or `incomplete`.
+- An incomplete message has its value in `message` and the options it lacks in `missing`. An invalid message has its value in `message` and why in `errors`. An outdated message has the translation of the old TIK in `message` and the source message of the old TIK in `previous-source`.
 - `plural-options` and `selectordinal-options` list the options a blank or outdated message needs for its `plural` and `selectordinal` arguments.
 
 To add a language, run `toki generate{{.Flags}} -t <locale>` with a BCP 47 locale, as `-t de` or `-t pt-BR`. It creates the catalog with every message blank. Repeat `-t` for more languages.
@@ -59,14 +61,14 @@ To add a language, run `toki generate{{.Flags}} -t <locale>` with a BCP 47 local
 
 1. Read the `source` and the `description` of the message. When they leave doubt, read the code at its `positions` to see where the text appears.
 2. Read the description of its domain in `domains`. It gives the tone and terms of its texts.
-3. Set the translation as `message` in the JSON of `toki list` and pass the JSON to `toki apply` on stdin or as a file. It reads only `locale`, `id` and `message`. Pass the translations of all locales in one call:
+3. Pass the translations to `toki apply` on stdin or as a file, as JSON that maps each ID to its translations by locale. Pass the translations of all locales and TIKs in one call:
 
 ```sh
 toki apply{{.Flags}} <<'EOF'
-{"messages": [
-  {"locale": "de", "id": "msgbe2fefc496f64dfb", "message": "{var0, plural, one {# Datei kopiert} other {# Dateien kopiert}}"},
-  {"locale": "fr", "id": "msgbe2fefc496f64dfb", "message": "{var0, plural, one {# fichier copié} many {# de fichiers copiés} other {# fichiers copiés}}"}
-]}
+{"msgbe2fefc496f64dfb": {
+  "de": "{var0, plural, one {# Datei kopiert} other {# Dateien kopiert}}",
+  "fr": "{var0, plural, one {# fichier copié} many {# de fichiers copiés} other {# fichiers copiés}}"
+}}
 EOF
 ```
 
@@ -91,12 +93,16 @@ Compare the `previous-source` of an outdated message with its `source`. Where it
 toki list{{.Flags}} -json -status outdated -match '(?i)connect' -limit 0 | toki apply{{.Flags}}
 ```
 
+## Fix invalid messages
+
+A message turns invalid when someone edits or merges a catalog by hand. Its `errors` name the arguments it adds or leaves out, as `unknown argument {var1}, use {var0}`. Correct its `message` and pass it to `toki apply`. `toki list{{.Flags}} -json -status invalid` lists them all.
+
 ## Complete the default locale
 
 A message in `{{.NativeCatalog}}` may need plural options that its TIK can't express, as English `one` for `{# files}`. `toki list{{.Flags}} -locale {{.DefaultLocale}}` lists such messages. Complete them with `toki apply`:
 
 ```json
-{"locale": "{{.DefaultLocale}}", "id": "msgd1c9be5db1bc2f12", "message": "{var0, plural, one {# file} other {# files}} copied."}
+{"msgd1c9be5db1bc2f12": {"{{.DefaultLocale}}": "{var0, plural, one {# file} other {# files}} copied."}}
 ```
 
 Add only the missing options to such a message and keep the rest as Toki wrote it. `toki apply` rejects a change to a message that its TIK fully determines. Change its TIK in the source code instead.

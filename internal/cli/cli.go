@@ -71,10 +71,11 @@ func commands(tr toki.Reader) []command {
 			args:     "[file]",
 			// Usage of toki apply. Keep file, its argument, and toki list -json.
 			// The placeholder is a JSON example.
-			details: tr.String("Reads translations as the JSON that toki list -json "+
-				"prints, from file or else from stdin: {text}. Writes those that pass "+
-				"its checks into the catalogs, regenerates the bundle and lists "+
-				"the others with the reasons.", applyExample),
+			details: tr.String("Reads translations as JSON from file or else from "+
+				"stdin: an object that maps message IDs to objects that map locales "+
+				"to messages, as {text}, or the JSON that toki list -json prints. "+
+				"Writes those that pass its checks into the catalogs, regenerates "+
+				"the bundle and lists the others with the reasons.", applyExample),
 		},
 		// The synopsis of toki edit in the list of commands.
 		{name: "edit", synopsis: tr.String("Open the translation editor")},

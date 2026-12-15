@@ -210,6 +210,7 @@ const (
 	msg33e0696fdbcbb90a = `default locale of the original source code texts in non-und BCP 47`
 	msg352292ce24926a0c = `Argument {text} is missing {# options}: {text}.`
 	msg3678d724f6eb1d0c = `Toggle sidebar`
+	msg36d5c9cb5ea58a81 = `[summary column] Invalid`
 	msg36edd9c34f20d754 = `Until you use that translation or translate the message anew, the bundle falls back to the default locale's message.`
 	msg38658ea1ee574ac5 = `Show All`
 	msg387f447f0cf50a46 = `writes skills for AI coding agents to .claude/skills and .agents/skills in the module, replacing earlier versions`
@@ -217,6 +218,7 @@ const (
 	msg3a67cca6614073a0 = `translation locale in non-und BCP 47 (multiple are accepted and duplicates are ignored). Creates new catalogs for locales for which no catalogs exist yet.`
 	msg3b87fd603b6c3c3d = `Project Folder`
 	msg3cd32ca235f7b3c2 = `{text} ms`
+	msg3cf48f2badbce817 = `prints the numbers of blank, outdated, invalid, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale`
 	msg3dc50b1c6e744453 = `Bundle built successfully. The .arb files and Go code have been updated.`
 	msg3e5aefcfb53c85f8 = `finished`
 	msg3efd8553c2f912d9 = `The TIK has no arguments. Remove {text}.`
@@ -236,9 +238,9 @@ const (
 	msg47463dd161059ba9 = `Usage: toki {text} [flags]`
 	msg47b6749375b0a12d = `Close search`
 	msg4874f214657f527e = `Contrast`
-	msg489a21e1eb44e9be = `prints the numbers of blank, outdated, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale`
 	msg4907ef145d92562  = `missing option {text}`
 	msg49302ee4a0e443c  = `TIK navigation`
+	msg493de1d530e25e37 = `the input has no messages`
 	msg4a6a833acc1ecd24 = `[changes] Unsaved`
 	msg4a9e9b56b7b5a144 = `[font size] Bigger`
 	msg4ae96107fb345768 = `{# unsaved changes} ready to build.`
@@ -270,7 +272,6 @@ const (
 	msg5d6fac6bc9aadd8f = `enables verbose console logging`
 	msg5edbc6e02352dbb8 = `Print the usage of a command`
 	msg5f143ec76f3275c2 = `message given more than once`
-	msg5f2a84b9e572ddab = `lists only the messages with these comma-separated statuses: blank, outdated, incomplete, complete`
 	msg5f34ba887dcde654 = `Locales`
 	msg5fabaf8f616ed774 = `argument {text}: missing options {text}`
 	msg60805665e157ae14 = `Extract texts from the source code and generate the localization bundle`
@@ -283,9 +284,9 @@ const (
 	msg649dbf93cd4235ff = `path to Go module`
 	msg64fe6a77240aeaed = `removed TIK: its translations are deleted`
 	msg6510096c731f223d = `TIKs with missing translations`
-	msg66035f286080e1a  = `enables JSON output, with only these comma-separated fields of the messages after =: {text}`
 	msg674a7c81308e4e73 = `This isn't a valid ICU message. The error below the editor shows where parsing failed.`
 	msg684c5db7650c469  = `Open the translation editor`
+	msg684e16b58ff078a8 = `invalid`
 	msg69ecef84ecc0d505 = `Hide All`
 	msg6a3443d586a4c13e = `[TIKs] Outdated`
 	msg6a3f4e7303d9ec87 = `This message uses arguments that its TIK doesn't have, or leaves out some it has. The app would show it wrong or crash. The notes below the editor list them.`
@@ -301,6 +302,7 @@ const (
 	msg73129e1feb194faa = `Toki is an i18n framework for Go.`
 	msg734796f4f659ec16 = `Usage:`
 	msg73d56c8f4903f515 = `{integer} of {# TIKs}`
+	msg74152f7263fa5cc3 = `lists at most this many messages, with -json TIKs, 0 for all`
 	msg7530ff1414efed33 = `Continue`
 	msg754da36cdfbb73eb = `Match OS setting`
 	msg76d938096395206c = `blank`
@@ -310,8 +312,8 @@ const (
 	msg7a5cb957f30600c5 = `Rebuilding the index database…`
 	msg7a7dbfa31c4137bc = `[font size] Small`
 	msg7b1ab3ba42f5bbc6 = `Total translation keys`
+	msg7b3056e471cd2e56 = `enables JSON output, which groups the messages by TIK, with only these comma-separated fields after =: {text}`
 	msg7b6855346d3b6594 = `{integer} of {# messages} to translate`
-	msg7c1096e1e8537c6e = `lists at most this many messages, 0 for all`
 	msg80d0eec76cc2ce49 = `TIKs with ICU errors`
 	msg80dc77088178cce7 = `head.txt not found, creating a new one`
 	msg82b0e16358914b62 = `Editor Font`
@@ -392,7 +394,6 @@ const (
 	msgb666cc5c311077e1 = `Loading the unsaved changes failed: {text}`
 	msgb68e325f69b747b  = `Use Previous Translation`
 	msgb70a169708dd45a7 = `create new bundle package`
-	msgb7874fcb5d0215d7 = `Reads translations as the JSON that toki list -json prints, from file or else from stdin: {text}. Writes those that pass its checks into the catalogs, regenerates the bundle and lists the others with the reasons.`
 	msgb85423fbc0a4908e = `Browse for folder…`
 	msgb8b97743a6cc6e40 = `Invalid offset at index {integer}.`
 	msgb93d9c05702acdad = `please provide a valid non-und BCP 47 locale for the default language of your original code base using the 'l' parameter`
@@ -422,14 +423,13 @@ const (
 	msgc94eb47532556dbe = `Minimal animations`
 	msgc9ab8b18e394542  = `Per page`
 	msgca0e6598c942aad8 = `argument {text}: invalid option {text}`
-	msgca45fdd3768f36b6 = `leaves out this many messages at the start of the list`
 	msgcb0e2c69e8330747 = `unknown argument {text}, use {text}`
 	msgcb8fceb65291a344 = `[message] Outdated`
 	msgcce935f040e8287f = `{text} s`
+	msgcdd6c5a4ba1ba7b8 = `leaves out this many messages, with -json TIKs, at the start of the list`
 	msgce3e71939c48e386 = `[message] Incomplete`
 	msgcea1fb7dbe8884d4 = `invalid ICU message at index {integer}: {text}`
 	msgcea3732db6a63477 = `path to generated Go bundle package relative to module path (-m)`
-	msgcf45fcb68d7a4c9b = `the input has no "messages"`
 	msgcff0852036afc540 = `Project Directory`
 	msgd1bdc13770abd0   = `Previous page`
 	msgd1f1ff30c43621ef = `[summary column] Domain`
@@ -457,6 +457,7 @@ const (
 	msge49e278b497dfb53 = `Next page`
 	msge4a22ca50b583839 = `Languages configured`
 	msge4ea3a5f99b36da8 = `Dashboard`
+	msge562a94b1a7700c0 = `Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as {text}, or the JSON that toki list -json prints. Writes those that pass its checks into the catalogs, regenerates the bundle and lists the others with the reasons.`
 	msge8c3d20b7c25b14d = `[TIK] Changed`
 	msge95d52f540951be9 = `Previous`
 	msgeac2fc6541312cda = `Close`
@@ -468,6 +469,7 @@ const (
 	msgedc9dc8d0db1a26  = `This will discard your changes and restore the original ICU message.`
 	msgee90a62d620ceb98 = `Copy to clipboard`
 	msgef92dde4cce687a5 = `Appearance`
+	msgefb7f4e12051c7fa = `lists only the messages with these comma-separated IDs`
 	msgefdb0ff861d03e61 = `wrote AI agent skill`
 	msgf1c253a7372d809e = `System Default`
 	msgf208c0c0c20613a0 = `new TIK`
@@ -479,6 +481,7 @@ const (
 	msgf6c1bdee7c4a02f1 = `Build Successful`
 	msgf750d55d5e9ea48c = `Read only`
 	msgf78987793eec38c  = `[motion] System`
+	msgf87a3efab662f70  = `lists only the messages with these comma-separated statuses: blank, outdated, invalid, incomplete, complete`
 	msgf8e36be5c372bf1a = "bundle contains corrupt native-locale messages — run `toki repair` ({# corrupt native-locale entries})"
 	msgf9de86316817f08  = `The TIKs in the source code are written in this locale. Other locales fall back to its messages wherever they have no translation.`
 	msgfb472db9466db27c = `[font size] Big`
