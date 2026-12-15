@@ -165,8 +165,10 @@ func TestApply(t *testing.T) {
 	// It reads the file it names, completes the en message and selects on gender.
 	path := filepath.Join(t.TempDir(), "ru.json")
 	require.NoError(t, os.WriteFile(path, []byte(applyInput(t,
-		[3]string{"en", ids[enFiles],
-			"{var0, plural, one {# file} other {# files}} copied."},
+		[3]string{
+			"en", ids[enFiles],
+			"{var0, plural, one {# file} other {# files}} copied.",
+		},
 		[3]string{"ru", ids[enHello], "{var0_gender, select, " +
 			"male {Уважаемый {var0}!} female {Уважаемая {var0}!} " +
 			"other {Привет, {var0}!}}"},
@@ -207,46 +209,81 @@ func TestApplyRejects(t *testing.T) {
 		input        [][3]string
 		expectErrors []string // Of the last message.
 	}{
-		{"no catalog", [][3]string{{"fr", saved, "Enregistré"}},
-			[]string{`no catalog for locale "fr"`}},
-		{"no message", [][3]string{{"de", "msg0", "Hallo"}},
-			[]string{`no message "msg0"`}},
+		{
+			"no catalog",
+			[][3]string{{"fr", saved, "Enregistré"}},
+			[]string{`no catalog for locale "fr"`},
+		},
+		{
+			"no message",
+			[][3]string{{"de", "msg0", "Hallo"}},
+			[]string{`no message "msg0"`},
+		},
 		{"empty", [][3]string{{"de", hello, ""}}, []string{"empty message"}},
 		{"determined", [][3]string{{"en", saved, "Stored"}}, []string{
 			"the TIK fully determines this message, change the TIK in the source code",
 		}},
-		{"syntax", [][3]string{{"de", hello, "Hallo {var0!"}},
-			[]string{"invalid ICU message at index 11: unexpected token"}},
-		{"plural option of another language", [][3]string{{"de", files,
-			"{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}} kopiert."}},
+		{
+			"syntax",
+			[][3]string{{"de", hello, "Hallo {var0!"}},
+			[]string{"invalid ICU message at index 11: unexpected token"},
+		},
+		{
+			"plural option of another language",
+			[][3]string{{
+				"de", files,
+				"{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}}" +
+					" kopiert.",
+			}},
 			[]string{
 				"invalid ICU message at index 29: plural rule unsupported for locale",
-			}},
-		{"no arguments", [][3]string{{"de", saved, "Gespeichert {var0, number}"}},
-			[]string{"unknown argument {var0, number}, the message takes none"}},
-		{"argument type", [][3]string{{"de", files, "{var0} Dateien kopiert."}},
-			[]string{"unknown argument {var0}, use {var0, plural, ...}"}},
+			},
+		},
+		{
+			"no arguments",
+			[][3]string{{"de", saved, "Gespeichert {var0, number}"}},
+			[]string{"unknown argument {var0, number}, the message takes none"},
+		},
+		{
+			"argument type",
+			[][3]string{{"de", files, "{var0} Dateien kopiert."}},
+			[]string{"unknown argument {var0}, use {var0, plural, ...}"},
+		},
 		{"argument name", [][3]string{{"de", hello, "Hallo {name}!"}}, []string{
 			"unknown argument {name}, use {var0}, {var0, select, ...}, " +
 				"{var0_gender, select, ...}",
 			"missing argument {var0}",
 		}},
-		{"missing argument", [][3]string{{"de", files, "Dateien kopiert."}},
-			[]string{"missing argument {var0, plural, ...}"}},
-		{"missing options", [][3]string{{"ru", files,
-			"{var0, plural, one {# файл} other {# файла}} скопировано."}},
-			[]string{`argument var0: missing options "few", "many"`}},
-		{"gender", [][3]string{{"ru", hello, "{var0_gender, select, " +
-			"male {Привет, {var0}!} neutral {Привет!} other {Привет, {var0}!}}"}},
+		{
+			"missing argument",
+			[][3]string{{"de", files, "Dateien kopiert."}},
+			[]string{"missing argument {var0, plural, ...}"},
+		},
+		{
+			"missing options",
+			[][3]string{{
+				"ru", files,
+				"{var0, plural, one {# файл} other {# файла}} скопировано.",
+			}},
+			[]string{`argument var0: missing options "few", "many"`},
+		},
+		{
+			"gender",
+			[][3]string{{"ru", hello, "{var0_gender, select, " +
+				"male {Привет, {var0}!} neutral {Привет!} other {Привет, {var0}!}}"}},
 			[]string{
 				`argument var0_gender: invalid option "neutral"`,
 				`argument var0_gender: missing option "female"`,
-			}},
-		{"gender of a text", [][3]string{{"ru", saved, "{var0_gender, select, " +
-			"male {Сохранил} female {Сохранила} other {Сохранено}}"}},
+			},
+		},
+		{
+			"gender of a text",
+			[][3]string{{"ru", saved, "{var0_gender, select, " +
+				"male {Сохранил} female {Сохранила} other {Сохранено}}"}},
 			[]string{
 				"unknown argument {var0_gender, select, ...}, the message takes none",
-			}},
+			},
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			stdout, stderr, r, exitCode := runApply(t, dir,
@@ -267,7 +304,8 @@ func TestApplyRejects(t *testing.T) {
 			require.Zero(t, report.Applied)
 			require.Len(t, report.Rejected, len(tt.input))
 			last, in := report.Rejected[len(tt.input)-1], tt.input[len(tt.input)-1]
-			require.Equal(t, in, [3]string{last.Locale, last.ID, last.Message})
+			got := [3]string{last.Locale, last.ID, last.Message}
+			require.Equal(t, in, got)
 			require.Equal(t, tt.expectErrors, last.Errors)
 		})
 	}
