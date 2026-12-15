@@ -258,9 +258,8 @@ func (g *Generate) Run(
 		}
 	}
 	catalogs := slices.Collect(scan.Catalogs.SeqRead())
-	_ = sync.Each(len(catalogs), func(i int) error {
+	sync.For(len(catalogs), func(i int) {
 		syncCatalog(catalogs[i], texts, defaultLocale)
-		return nil
 	})
 
 	replaced := make(map[string]bool) // IDs that changed TIKs replace.
@@ -358,10 +357,7 @@ func (g *Generate) Run(
 
 	// Synchronization added and removed messages since parsing counted them.
 	catalogs = slices.Collect(scan.Catalogs.SeqRead())
-	_ = sync.Each(len(catalogs), func(i int) error {
-		catalogs[i].CountIncomplete()
-		return nil
-	})
+	sync.For(len(catalogs), func(i int) { catalogs[i].CountIncomplete() })
 
 	if !conf.QuietMode && conf.VerboseMode {
 		// Report incomplete messages in verbose mode.
@@ -444,7 +440,7 @@ func logInvalidMessages(
 	catalogs := slices.Collect(scan.Catalogs.SeqRead())
 	// errs[c][i] holds the errors of the message of texts[i] in catalogs[c].
 	errs := make([][][]error, len(catalogs))
-	_ = sync.Each(len(catalogs), func(c int) error {
+	sync.For(len(catalogs), func(c int) {
 		errs[c] = make([][]error, len(texts))
 		for i, t := range texts {
 			msg := catalogs[c].ARB.Messages[t.IDHash]
@@ -458,7 +454,6 @@ func logInvalidMessages(
 					return ok && o.Invalid == "" // Incomplete, not invalid.
 				})
 		}
-		return nil
 	})
 
 	found := false

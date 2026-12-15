@@ -2,23 +2,41 @@ package sync
 
 import (
 	"runtime"
-
-	"golang.org/x/sync/errgroup"
+	"sync"
+	"sync/atomic"
 )
 
-// Each calls fn with each index from 0 to n-1 in parallel, at most GOMAXPROCS
-// at a time, and returns the error of the lowest index whose call failed.
+// For calls fn with each index from 0 to n-1 in parallel, at most GOMAXPROCS at a time.
+func For(n int, fn func(i int)) {
+	if n == 0 {
+		return
+	}
+	workers := min(n, runtime.GOMAXPROCS(0))
+	// Each worker, the caller included, takes the next index until none is left.
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	work := func() {
+		defer wg.Done()
+		for {
+			i := int(next.Add(1)) - 1
+			if i >= n {
+				return
+			}
+			fn(i)
+		}
+	}
+	for range workers - 1 {
+		go work()
+	}
+	work()
+	wg.Wait()
+}
+
+// Each is like For and returns the error of the lowest index whose call failed.
 func Each(n int, fn func(i int) error) error {
 	errs := make([]error, n)
-	var g errgroup.Group
-	g.SetLimit(runtime.GOMAXPROCS(0))
-	for i := range n {
-		g.Go(func() error {
-			errs[i] = fn(i)
-			return nil
-		})
-	}
-	_ = g.Wait()
+	For(n, func(i int) { errs[i] = fn(i) })
 	for _, err := range errs {
 		if err != nil {
 			return err
