@@ -22,7 +22,7 @@ type ConfigGenerate struct {
 	ModPath         string
 	TrimPath        bool
 	JSON            bool
-	Stat            bool // Whether toki lint prints the summary, which generate always prints.
+	Stat            bool // Whether toki lint prints the summary.
 	QuietMode       bool
 	VerboseMode     bool
 	BundlePkgPath   string
