@@ -236,7 +236,7 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.As(err, &bundleCorrupt):
 		// Keep toki repair, a command.
 		return tr.String(
-			"bundle contains corrupt native-locale messages — run `toki repair` "+
+			"bundle contains corrupt native-locale messages: run `toki repair` "+
 				"({# corrupt native-locale entries})", bundleCorrupt.Corrupt)
 	case errors.As(err, &localeMismatch):
 		// Keep -l, a flag, and DefaultLocale, a Go constant. The placeholders
@@ -271,7 +271,7 @@ func errorText(tr toki.Reader, err error) string {
 		return tr.String("catalogs contain invalid messages")
 	case errors.Is(err, ErrBundleOutdated):
 		// Keep toki generate, a command.
-		return tr.String("bundle is out of date — run `toki generate`")
+		return tr.String("bundle is out of date: run `toki generate`")
 	case errors.Is(err, ErrGenerateBundleFirst):
 		// Keep toki generate, a command.
 		return tr.String("first generate a bundle using `toki generate`")
@@ -304,7 +304,7 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.Is(err, ErrDesktopUnavailable):
 		// Keep cgo, the Go feature, and toki edit -server <addr>, a command.
 		return tr.String("this build of toki was compiled without cgo; " +
-			"the native desktop app is unavailable — " +
+			"the native desktop app is unavailable: " +
 			"run `toki edit -server <addr>` instead")
 	case errors.As(err, &unexpectedArg):
 		// The placeholder is a command line argument that the command doesn't take.

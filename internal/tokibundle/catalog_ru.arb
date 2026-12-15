@@ -102,6 +102,11 @@
 		},
 		"type": "text"
 	},
+	"msg19dceb62d999b92": "эта сборка toki скомпилирована без cgo; нативное десктопное приложение недоступно: выполните вместо этого `toki edit -server \u003caddr\u003e`",
+	"@msg19dceb62d999b92": {
+		"description": "Keep cgo, the Go feature, and toki edit -server \u003caddr\u003e, a command.",
+		"type": "text"
+	},
 	"msg1b0e9c9d7cf5f880": "режим проверки",
 	"@msg1b0e9c9d7cf5f880": {
 		"description": "Log message of toki lint, which checks without writing files.",
@@ -916,11 +921,6 @@
 		"description": "The synopsis of toki repair in the list of commands.",
 		"type": "text"
 	},
-	"msg6f8e3f856532ce51": "эта сборка toki скомпилирована без cgo; нативное настольное приложение недоступно — выполните вместо этого `toki edit -server \u003caddr\u003e`",
-	"@msg6f8e3f856532ce51": {
-		"description": "Keep cgo, the Go feature, and toki edit -server \u003caddr\u003e, a command.",
-		"type": "text"
-	},
 	"msg70089d99139dc154": "Нет несохранённых изменений для сборки.",
 	"@msg70089d99139dc154": {
 		"type": "text"
@@ -1100,7 +1100,7 @@
 	"@msg893d5b55fa207f2a": {
 		"type": "text"
 	},
-	"msg89485d5f890f252e": "работать как обычный HTTP-сервер по этому адресу вместо нативного настольного приложения",
+	"msg89485d5f890f252e": "работать как обычный HTTP-сервер по этому адресу вместо нативного десктопного приложения",
 	"@msg89485d5f890f252e": {
 		"description": "The usage of a flag.",
 		"type": "text"
@@ -1220,6 +1220,11 @@
 		"context": "[contrast]",
 		"type": "text"
 	},
+	"msg97865bb9b41969b0": "бандл устарел: выполните `toki generate`",
+	"@msg97865bb9b41969b0": {
+		"description": "Keep toki generate, a command.",
+		"type": "text"
+	},
 	"msg97e4766ffe432da0": "Отмена",
 	"@msg97e4766ffe432da0": {
 		"type": "text"
@@ -1230,6 +1235,18 @@
 	},
 	"msg9a780a14b9999845": "Предыдущее исходное сообщение",
 	"@msg9a780a14b9999845": {
+		"type": "text"
+	},
+	"msg9aaea662c680da0b": "бандл содержит повреждённые сообщения исходной локали: выполните `toki repair` ({var0, plural, one {# повреждённая запись} few {# повреждённые записи} many {# повреждённых записей} other {# повреждённой записи}})",
+	"@msg9aaea662c680da0b": {
+		"description": "Keep toki repair, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg9ade02415f167e94": "Сбросить",
@@ -1819,11 +1836,6 @@
 	"@msgd44f0a25fe711d48": {
 		"type": "text"
 	},
-	"msgd46ad8986eb10658": "бандл устарел — выполните `toki generate`",
-	"@msgd46ad8986eb10658": {
-		"description": "Keep toki generate, a command.",
-		"type": "text"
-	},
 	"msgd7268c12096d4deb": "По этому фильтру TIK не найдены.",
 	"@msgd7268c12096d4deb": {
 		"type": "text"
@@ -2094,18 +2106,6 @@
 	"msgf87a3efab662f70": "показывает только сообщения с этими статусами через запятую: blank, outdated, invalid, incomplete, complete",
 	"@msgf87a3efab662f70": {
 		"description": "The usage of a flag. Keep blank, outdated, invalid, incomplete and complete, its values.",
-		"type": "text"
-	},
-	"msgf8e36be5c372bf1a": "бандл содержит повреждённые сообщения исходной локали — выполните `toki repair` ({var0, plural, one {# повреждённая запись} few {# повреждённые записи} many {# повреждённых записей} other {# повреждённой записи}})",
-	"@msgf8e36be5c372bf1a": {
-		"description": "Keep toki repair, a command.",
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
 		"type": "text"
 	},
 	"msgf9de86316817f08": "TIK в исходном коде написаны в этой локали. Другие локали используют её сообщения там, где у них нет перевода.",

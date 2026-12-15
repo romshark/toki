@@ -102,6 +102,11 @@
 		},
 		"type": "text"
 	},
+	"msg19dceb62d999b92": "cette version de toki a été compilée sans cgo ; l’application de bureau native n’est pas disponible : exécutez plutôt `toki edit -server \u003caddr\u003e`",
+	"@msg19dceb62d999b92": {
+		"description": "Keep cgo, the Go feature, and toki edit -server \u003caddr\u003e, a command.",
+		"type": "text"
+	},
 	"msg1b0e9c9d7cf5f880": "mode vérification",
 	"@msg1b0e9c9d7cf5f880": {
 		"description": "Log message of toki lint, which checks without writing files.",
@@ -916,11 +921,6 @@
 		"description": "The synopsis of toki repair in the list of commands.",
 		"type": "text"
 	},
-	"msg6f8e3f856532ce51": "cette version de toki a été compilée sans cgo ; l’application de bureau native n’est pas disponible — exécutez plutôt `toki edit -server \u003caddr\u003e`",
-	"@msg6f8e3f856532ce51": {
-		"description": "Keep cgo, the Go feature, and toki edit -server \u003caddr\u003e, a command.",
-		"type": "text"
-	},
 	"msg70089d99139dc154": "Aucune modification non enregistrée à générer.",
 	"@msg70089d99139dc154": {
 		"type": "text"
@@ -1220,6 +1220,11 @@
 		"context": "[contrast]",
 		"type": "text"
 	},
+	"msg97865bb9b41969b0": "le bundle est obsolète : exécutez `toki generate`",
+	"@msg97865bb9b41969b0": {
+		"description": "Keep toki generate, a command.",
+		"type": "text"
+	},
 	"msg97e4766ffe432da0": "Annuler",
 	"@msg97e4766ffe432da0": {
 		"type": "text"
@@ -1230,6 +1235,18 @@
 	},
 	"msg9a780a14b9999845": "Message source précédent",
 	"@msg9a780a14b9999845": {
+		"type": "text"
+	},
+	"msg9aaea662c680da0b": "le bundle contient des messages corrompus de la locale source : exécutez `toki repair` ({var0, plural, one {# entrée corrompue} many {# d’entrées corrompues} other {# entrées corrompues}})",
+	"@msg9aaea662c680da0b": {
+		"description": "Keep toki repair, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg9ade02415f167e94": "Réinitialiser",
@@ -1819,11 +1836,6 @@
 	"@msgd44f0a25fe711d48": {
 		"type": "text"
 	},
-	"msgd46ad8986eb10658": "le bundle est obsolète — exécutez `toki generate`",
-	"@msgd46ad8986eb10658": {
-		"description": "Keep toki generate, a command.",
-		"type": "text"
-	},
 	"msgd7268c12096d4deb": "Aucun TIK trouvé pour ce filtre.",
 	"@msgd7268c12096d4deb": {
 		"type": "text"
@@ -2094,18 +2106,6 @@
 	"msgf87a3efab662f70": "liste uniquement les messages de ces statuts, séparés par des virgules : blank, outdated, invalid, incomplete, complete",
 	"@msgf87a3efab662f70": {
 		"description": "The usage of a flag. Keep blank, outdated, invalid, incomplete and complete, its values.",
-		"type": "text"
-	},
-	"msgf8e36be5c372bf1a": "le bundle contient des messages corrompus de la locale source — exécutez `toki repair` ({var0, plural, one {# entrée corrompue} many {# d’entrées corrompues} other {# entrées corrompues}})",
-	"@msgf8e36be5c372bf1a": {
-		"description": "Keep toki repair, a command.",
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
 		"type": "text"
 	},
 	"msgf9de86316817f08": "Les TIK du code source sont écrits dans cette locale. Les autres locales se rabattent sur ses messages là où elles n’ont pas de traduction.",

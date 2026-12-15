@@ -43,7 +43,7 @@ func main() {
 }
 
 // runGenerate runs toki generate, or toki lint with lint, in dir
-// and returns what it logged.
+// and returns what it logged. toki lint fails on the new TIKs.
 func runGenerate(
 	tb testing.TB, dir string, lint bool, args ...string,
 ) (stderr string, result cli.Result) {
@@ -57,6 +57,11 @@ func runGenerate(
 		var exitCode int
 		result, exitCode = cli.Run(append([]string{"toki", command}, args...),
 			append(osEnv(), "NO_COLOR=1"), english, nil, &errOut, io.Discard, TimeNow)
+		if lint {
+			require.ErrorIs(tb, result.Err, cli.ErrBundleOutdated)
+			require.Equal(tb, 1, exitCode)
+			return
+		}
 		require.NoError(tb, result.Err)
 		require.Zero(tb, exitCode)
 	})
@@ -238,15 +243,17 @@ func TestGenerateRemoved(t *testing.T) {
 	runInDir(t, dir, func() {
 		r, exitCode := cli.Run([]string{"toki", "lint", "-json"}, osEnv(), english, nil,
 			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, r.Err)
-		require.Zero(t, exitCode)
+		require.ErrorIs(t, r.Err, cli.ErrBundleOutdated)
+		require.Equal(t, 1, exitCode)
 		r.Print(english, &stdout)
 	})
 	var result struct {
+		Error       string           `json:"error"`
 		TIKsRemoved int              `json:"tiks-removed"`
 		Removed     []cli.RemovedTIK `json:"removed"`
 	}
 	require.NoError(t, json.Unmarshal(stdout.Bytes(), &result))
+	require.Equal(t, cli.ErrBundleOutdated.Error(), result.Error)
 	require.Equal(t, 2, result.TIKsRemoved)
 	require.ElementsMatch(t, []cli.RemovedTIK{
 		{ID: ids[enHello], Source: enHello},

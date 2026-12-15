@@ -1397,6 +1397,58 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 	})
 }
 
+// TestLintNewTIK makes sure toki lint fails on a TIK that toki generate
+// hasn't added to the bundle, which panics on it at runtime.
+func TestLintNewTIK(t *testing.T) {
+	const mainHeader = `
+		package main
+		import "fmt"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
+		func main() {
+			r := toki.Default()
+	`
+	run := func(t *testing.T, dir, command string) (cli.Result, int) {
+		t.Helper()
+		var r cli.Result
+		var exitCode int
+		runInDir(t, dir, func() {
+			r, exitCode = cli.Run([]string{"toki", command},
+				osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
+		})
+		return r, exitCode
+	}
+
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"main.go": mainHeader + `fmt.Println(r.String("first")) }`,
+	})
+	initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+	r, exitCode := run(t, dir, "lint")
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+
+	writeFiles(t, dir, map[string]string{
+		"main.go": mainHeader + `
+			fmt.Println(r.String("first"))
+			fmt.Println(r.String("second"))
+		}`,
+	})
+	ss := snapshotFiles(t, dir)
+	r, exitCode = run(t, dir, "lint")
+	ss.RequireUnchanged(t, dir)
+	require.ErrorIs(t, r.Err, cli.ErrBundleOutdated)
+	require.Equal(t, 1, exitCode)
+
+	r, exitCode = run(t, dir, "generate")
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	r, exitCode = run(t, dir, "lint")
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+}
+
 // TestGenerateWritesOnlyChanges makes sure toki generate writes only the files
 // that change, including generated files changed by hand.
 func TestGenerateWritesOnlyChanges(t *testing.T) {

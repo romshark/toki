@@ -373,6 +373,12 @@ func (g *Generate) Run(
 		}
 	}
 
+	// The bundle panics on a TIK missing from the catalog of the default locale.
+	if lintOnly && len(result.NewTexts) > 0 {
+		result.Err = ErrBundleOutdated
+		return result
+	}
+
 	if conf.RequireComplete && result.Err == nil {
 		for catalog := range scan.Catalogs.SeqRead() {
 			if catalog.MessagesIncomplete.Load() > 0 {

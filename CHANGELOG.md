@@ -70,7 +70,7 @@ Releases up to v0.8.5 have their notes on
 - Take about 95% less time on large bundles, as do `toki repair` and `toki edit`.
 - Skip compiling the bundle package, which took 41 s of the first run after a change of the bundle with 10,000 TIKs in 12 locales. `toki repair` and `toki edit` skip it too.
 - Write only the files that change.
-- Fail with "bundle contains corrupt native-locale messages — run `toki repair`" when a native-locale message disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
+- Fail with "bundle contains corrupt native-locale messages: run `toki repair`" when a native-locale message disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
 - Fill an empty native-locale message from its TIK instead of keeping it empty.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr, on one line unless stdout is a terminal.
@@ -129,6 +129,7 @@ Run `toki generate` to apply these.
 
 #### `toki generate` and `toki lint`
 
+- Fail `toki lint` on a new or changed TIK that `toki generate` hasn't added to the bundle yet. It passed, and the bundle panicked on the TIK at runtime.
 - Reject a message that adds or leaves out an argument of its TIK, or changes its type or style, and log its locale and ID. The bundle panicked on such a message, as on `{var5}` in a message of a TIK with one placeholder, or rendered it wrong.
 - Generate the module `-m` points to. Loading its packages failed with "directory prefix ... does not contain main module", and the bundle package was created in the working directory.
 - Find the bundle package on Windows instead of emptying its catalogs, and stop taking other packages whose path ends in the bundle's name for it.

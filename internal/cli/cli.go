@@ -33,7 +33,7 @@ var (
 	)
 	ErrBundleIncomplete = errors.New("bundle contains incomplete catalogs")
 	ErrInvalidMessages  = errors.New("catalogs contain invalid messages")
-	ErrBundleOutdated   = errors.New("bundle is out of date — run `toki generate`")
+	ErrBundleOutdated   = errors.New("bundle is out of date: run `toki generate`")
 	ErrReadingMessages  = errors.New("reading the messages")
 )
 

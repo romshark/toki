@@ -95,5 +95,5 @@ func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 // ErrBundleCorrupt is the error of a bundle with messages of the default locale
 // that disagree with their TIK, which toki repair regenerates.
 var ErrBundleCorrupt = errors.New(
-	"bundle contains corrupt native-locale messages — run `toki repair`",
+	"bundle contains corrupt native-locale messages: run `toki repair`",
 )

@@ -177,6 +177,7 @@ const (
 	msg1862e1c85df4011b = `Expected a colon at index {integer}.`
 	msg1979cff996e72e6d = `The bundle can't be built until you fix or reset this change.`
 	msg19973e3ad7e457d1 = `no message "{text}"`
+	msg19dceb62d999b92  = "this build of toki was compiled without cgo; the native desktop app is unavailable: run `toki edit -server <addr>` instead"
 	msg1b0e9c9d7cf5f880 = `linting mode`
 	msg1b2ec9bba2cafae0 = `3. Just kidding! I tried translating your messages but I kept outputting {text}. You're welcome.`
 	msg1d6d22048f1dfbc3 = `{integer}%`
@@ -296,7 +297,6 @@ const (
 	msg6c0e8f51f7f708f  = `/path/to/your/project`
 	msg6c2c8442427f2791 = `Completeness`
 	msg6f26008b4129abf5 = `Rewrite native-locale messages that disagree with their TIK`
-	msg6f8e3f856532ce51 = "this build of toki was compiled without cgo; the native desktop app is unavailable — run `toki edit -server <addr>` instead"
 	msg70089d99139dc154 = `No unsaved changes to build.`
 	msg73129e1feb194faa = `Toki is an i18n framework for Go.`
 	msg734796f4f659ec16 = `Usage:`
@@ -347,9 +347,11 @@ const (
 	msg930a54fe7092702a = `Toki Project Directory`
 	msg943b9be1d97d1050 = `Search…`
 	msg96b07b3aa8550333 = `[contrast] System`
+	msg97865bb9b41969b0 = "bundle is out of date: run `toki generate`"
 	msg97e4766ffe432da0 = `Cancel`
 	msg996193f83bf9e69d = `Invalid ICU message`
 	msg9a780a14b9999845 = `Previous source message`
+	msg9aaea662c680da0b = "bundle contains corrupt native-locale messages: run `toki repair` ({# corrupt native-locale entries})"
 	msg9ade02415f167e94 = `Reset`
 	msg9b01ee519c455631 = `Usage: toki {text} [flags] {text}`
 	msg9b5a56836abcc9c1 = `Missing Translation`
@@ -437,7 +439,6 @@ const (
 	msgd349459fae6adb62 = `[theme] Light`
 	msgd40013ff9ec2cd6f = `Build Failed`
 	msgd44f0a25fe711d48 = `AI Translation Service`
-	msgd46ad8986eb10658 = "bundle is out of date — run `toki generate`"
 	msgd7268c12096d4deb = `No TIKs found for this filter.`
 	msgd8143d93376b81da = `Completed in {text}`
 	msgd822f4e33c09fce9 = `outdated`
@@ -482,7 +483,6 @@ const (
 	msgf750d55d5e9ea48c = `Read only`
 	msgf78987793eec38c  = `[motion] System`
 	msgf87a3efab662f70  = `lists only the messages with these comma-separated statuses: blank, outdated, invalid, incomplete, complete`
-	msgf8e36be5c372bf1a = "bundle contains corrupt native-locale messages — run `toki repair` ({# corrupt native-locale entries})"
 	msgf9de86316817f08  = `The TIKs in the source code are written in this locale. Other locales fall back to its messages wherever they have no translation.`
 	msgfb472db9466db27c = `[font size] Big`
 	msgfbc5612a31ad3a2e = `changed TIK: its translations are outdated`

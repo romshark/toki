@@ -18,7 +18,7 @@ import (
 // build without cgo, which the desktop app needs.
 var ErrDesktopUnavailable = errors.New(
 	"this build of toki was compiled without cgo; " +
-		"the native desktop app is unavailable — " +
+		"the native desktop app is unavailable: " +
 		"run `toki edit -server <addr>` instead",
 )
 

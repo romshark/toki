@@ -181,6 +181,9 @@ var catalog_de = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg19dceb62d999b92: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "dieser Build von toki wurde ohne cgo kompiliert; die native Desktop-App ist nicht verfügbar: Führen Sie stattdessen `toki edit -server <addr>` aus")
+		},
 		msg1b0e9c9d7cf5f880: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Prüfmodus")
 		},
@@ -1285,9 +1288,6 @@ var catalog_de = tokiruntime.Catalog{
 		msg6f26008b4129abf5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Nachrichten der Quell-Locale neu schreiben, die von ihrem TIK abweichen")
 		},
-		msg6f8e3f856532ce51: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "dieser Build von toki wurde ohne cgo kompiliert; die native Desktop-App ist nicht verfügbar — führen Sie stattdessen `toki edit -server <addr>` aus")
-		},
 		msg70089d99139dc154: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Keine ungespeicherten Änderungen zum Erstellen.")
 		},
@@ -1667,6 +1667,9 @@ var catalog_de = tokiruntime.Catalog{
 		msg96b07b3aa8550333: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "System")
 		},
+		msg97865bb9b41969b0: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Bundle ist veraltet: Führen Sie `toki generate` aus")
+		},
 		msg97e4766ffe432da0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Abbrechen")
 		},
@@ -1675,6 +1678,44 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg9a780a14b9999845: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vorherige Quellnachricht")
+		},
+		msg9aaea662c680da0b: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Bundle enthält beschädigte Nachrichten der Quell-Locale: Führen Sie `toki repair` aus (")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_de, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " beschädigter Eintrag")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_de, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " beschädigte Einträge")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, ")")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg9ade02415f167e94: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Zurücksetzen")
@@ -2469,9 +2510,6 @@ var catalog_de = tokiruntime.Catalog{
 		msgd44f0a25fe711d48: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "KI-Übersetzungsdienst")
 		},
-		msgd46ad8986eb10658: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Bundle ist veraltet — führen Sie `toki generate` aus")
-		},
 		msgd7268c12096d4deb: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Keine TIKs für diesen Filter gefunden.")
 		},
@@ -2840,44 +2878,6 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msgf87a3efab662f70: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "listet nur die Nachrichten mit diesen kommagetrennten Status auf: blank, outdated, invalid, incomplete, complete")
-		},
-		msgf8e36be5c372bf1a: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "Bundle enthält beschädigte Nachrichten der Quell-Locale — führen Sie `toki repair` aus (")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
-			case plural.One:
-				n, err = writeNumber(w, decimal_de, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " beschädigter Eintrag")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			default:
-				n, err = writeNumber(w, decimal_de, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " beschädigte Einträge")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			}
-			n, err = wrs(w, ")")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
 		},
 		msgf9de86316817f08: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Die TIKs im Quellcode sind in dieser Locale geschrieben. Andere Locales greifen auf ihre Nachrichten zurück, wo ihnen eine Übersetzung fehlt.")
