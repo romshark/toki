@@ -24,7 +24,7 @@ The Makefile has these targets:
 | ------ | ------------ |
 | `make`, `make all` | Runs `templ`, `test` and `vulncheck` |
 | `make templ` | Regenerates the editor's `*_templ.go` files with the templ version the Makefile pins |
-| `make test` | Runs `fmtcheck`, `lint` and the tests of the root package |
+| `make test` | Runs `fmtcheck`, `lint` and the tests of the root package and `cmd/toki` |
 | `make fmtcheck` | Fails when a file is not formatted with gofumpt |
 | `make fmt` | Formats the code with gofumpt |
 | `make lint` | Runs golangci-lint |

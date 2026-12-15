@@ -1036,6 +1036,11 @@
 		},
 		"type": "text"
 	},
+	"msg7e2cc6100c69a119": "ne journalise que les erreurs dans la console",
+	"@msg7e2cc6100c69a119": {
+		"description": "The usage of a flag.",
+		"type": "text"
+	},
 	"msg80d0eec76cc2ce49": "TIK avec des erreurs ICU",
 	"@msg80d0eec76cc2ce49": {
 		"type": "text"
@@ -2064,11 +2069,6 @@
 				"description": "arbitrary string"
 			}
 		},
-		"type": "text"
-	},
-	"msgf40bb5f684bcb4e8": "désactive toute journalisation dans la console",
-	"@msgf40bb5f684bcb4e8": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgf485a47ef771b266": "Aller au tableau de bord",

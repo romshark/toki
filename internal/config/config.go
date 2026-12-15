@@ -98,7 +98,7 @@ func ParseCLIArgsGenerate(
 		"prints the summary of the TIKs and catalogs in toki lint, "+
 			"which toki generate always prints"))
 	// The usage of a flag.
-	cli.BoolVar(&c.QuietMode, "q", false, tr.String("disable all console logging"))
+	cli.BoolVar(&c.QuietMode, "q", false, tr.String("logs only errors"))
 	// The usage of a flag.
 	cli.BoolVar(&c.VerboseMode, "v", false, tr.String("enables verbose console logging"))
 	// The usage of a flag. Keep -m, the flag of the module path.

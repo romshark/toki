@@ -10,7 +10,7 @@ go run github.com/romshark/toki/cmd/toki@latest lint -require-complete
 
 ## Check that the bundle is up to date
 
-`lint` writes no files and doesn't fail when the catalogs or the bundle lag behind the source code. To catch that too, generate the bundle and fail if it changed:
+`lint` writes no files. It fails when the catalogs lack a TIK of the source code, but not when they still hold the messages of removed TIKs or the generated Go files lag behind the catalogs. To catch that too, generate the bundle and fail if it changed:
 
 ```sh
 go run github.com/romshark/toki/cmd/toki@latest generate -require-complete

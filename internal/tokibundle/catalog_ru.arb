@@ -1036,6 +1036,11 @@
 		},
 		"type": "text"
 	},
+	"msg7e2cc6100c69a119": "выводит в консоль только ошибки",
+	"@msg7e2cc6100c69a119": {
+		"description": "The usage of a flag.",
+		"type": "text"
+	},
 	"msg80d0eec76cc2ce49": "TIK с ошибками ICU",
 	"@msg80d0eec76cc2ce49": {
 		"type": "text"
@@ -2064,11 +2069,6 @@
 				"description": "arbitrary string"
 			}
 		},
-		"type": "text"
-	},
-	"msgf40bb5f684bcb4e8": "отключает весь вывод в консоль",
-	"@msgf40bb5f684bcb4e8": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgf485a47ef771b266": "Перейти к сводке",

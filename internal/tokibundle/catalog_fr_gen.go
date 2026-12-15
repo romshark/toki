@@ -1547,6 +1547,9 @@ var catalog_fr = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg7e2cc6100c69a119: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "ne journalise que les erreurs dans la console")
+		},
 		msg80d0eec76cc2ce49: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK avec des erreurs ICU")
 		},
@@ -2952,9 +2955,6 @@ var catalog_fr = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
-		},
-		msgf40bb5f684bcb4e8: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "désactive toute journalisation dans la console")
 		},
 		msgf485a47ef771b266: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Aller au tableau de bord")

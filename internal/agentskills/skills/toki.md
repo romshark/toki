@@ -148,4 +148,5 @@ Adding, renaming or removing a domain file, or moving a TIK into another domain,
 | `unknown argument ...`, `missing argument ...`, `argument ...: invalid option ...`, `invalid ICU message ...` with a locale and an ID | A message in a catalog doesn't match the arguments of its TIK, has a plural or select option that isn't allowed or has a syntax error. `toki list{{.Flags}} -status invalid` lists such messages. Correct them as the `toki-translate` skill describes. |
 | `TIK collision` | 2 TIKs have the same hash. Give one of them a context. |
 | `package main uses TIKs but doesn't import the bundle package` | Add `import _ "{{.BundleImportPath}}"` to the main package. |
+| `bundle is out of date` | `toki lint` found a new or changed TIK that the catalogs lack. Run `toki generate{{.Flags}}`. |
 | `bundle contains corrupt native-locale messages` | Undo the edit of `{{.NativeCatalog}}`, or run `toki repair{{.Flags}}`, which rewrites such messages from their TIKs. |

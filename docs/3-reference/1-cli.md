@@ -19,7 +19,7 @@ toki <command> [flags]
 
 ## generate and lint
 
-`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files and logs only errors and warnings.
+`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files and logs only errors and warnings. It fails with "bundle is out of date" when the catalogs lack a new or changed TIK, on which the bundle would panic.
 
 | Flag | What it does |
 | --- | --- |

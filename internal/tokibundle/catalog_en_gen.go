@@ -1453,6 +1453,9 @@ var catalog_en = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg7e2cc6100c69a119: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "logs only errors")
+		},
 		msg80d0eec76cc2ce49: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIKs with ICU errors")
 		},
@@ -2808,9 +2811,6 @@ var catalog_en = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
-		},
-		msgf40bb5f684bcb4e8: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "disable all console logging")
 		},
 		msgf485a47ef771b266: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Go to Dashboard")

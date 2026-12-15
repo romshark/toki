@@ -314,6 +314,7 @@ const (
 	msg7b1ab3ba42f5bbc6 = `Total translation keys`
 	msg7b3056e471cd2e56 = `enables JSON output, which groups the messages by TIK, with only these comma-separated fields after =: {text}`
 	msg7b6855346d3b6594 = `{integer} of {# messages} to translate`
+	msg7e2cc6100c69a119 = `logs only errors`
 	msg80d0eec76cc2ce49 = `TIKs with ICU errors`
 	msg80dc77088178cce7 = `head.txt not found, creating a new one`
 	msg82b0e16358914b62 = `Editor Font`
@@ -476,7 +477,6 @@ const (
 	msgf1c253a7372d809e = `System Default`
 	msgf208c0c0c20613a0 = `new TIK`
 	msgf3e3d93582ee0171 = `{text}–{text} of {text}`
-	msgf40bb5f684bcb4e8 = `disable all console logging`
 	msgf485a47ef771b266 = `Go to Dashboard`
 	msgf4a57c5c895c9ebc = `This locale has no translation for this message yet. Until it has one, the bundle falls back to the default locale's message.`
 	msgf53a53c1b5e8d054 = `Error at index {integer}: {text}`
