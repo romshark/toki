@@ -1,14 +1,11 @@
-/* Basecoat (Tailwind-based) shipped a universal border-box reset; Morpheus
-   sets box-sizing only on <neo-layout>, so without this every control given
-   width:100% — button-styled links, alerts, badges — overflows its container
-   by exactly its own padding. */
+/* Morpheus sets box-sizing only on <neo-layout>. Without this, a control
+   with width:100% overflows its container by its padding. */
 *,
 *::before,
 *::after {
 	box-sizing: border-box;
 }
 
-/* Bundled web font — Fira Code variable (all weights, single file) */
 @font-face {
 	font-family: 'Fira Code';
 	src: url('FiraCode-VF.woff2') format('woff2-variations');
@@ -17,18 +14,15 @@
 	font-display: swap;
 }
 
-/* Every animation and transition scales its duration by the scale of Morpheus,
-   which is 0 where the user or the OS asks for less motion.
-   The user's pick of animations overrides the OS preference. */
+/* Durations scale by --neo-duration-scale, which is 0 when the user or the
+   OS asks for less motion. Full motion picked in the settings overrides the OS. */
 :root[data-pref-full-motion] {
 	--neo-duration-scale: 1;
 }
 
-/* The contrast is high where the user or the OS asks for it, unless the
-   user picks standard contrast. Dimmed text then shows at full opacity, as
-   max(<opacity>, var(--contrast-more, 0)) makes it, and borders and
-   separators turn as strong as the text. Morpheus raises the contrast of
-   its own components. */
+/* High contrast shows dimmed text at full opacity, through
+   max(<opacity>, var(--contrast-more, 0)), and borders in the text color.
+   Morpheus handles its own components. */
 :root[data-pref-contrast-more] {
 	--contrast-more: 1;
 	--btn-border: currentColor;
@@ -41,12 +35,11 @@
 	}
 }
 
-/* Enable cross-document view transitions on navigation */
 @view-transition {
 	navigation: auto;
 }
 
-/* Only transition the main content area */
+/* Slide only <main>. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
 	animation: none;
@@ -74,31 +67,27 @@ main {
 	to { opacity: 1; transform: translateX(0); }
 }
 
-/* Page shell: <neo-sidebar> and .main-area sit side by side. This must be a
-   real flex row rather than display:contents — <neo-sidebar> picks in-flow vs
-   overlay mode from its parent's measured width, and a display:contents parent
-   measures 0, which reads as a narrow viewport and slides it off-canvas. */
+/* <neo-sidebar> picks in-flow or overlay mode from the width of its parent.
+   The shell must be a real flex row: with display:contents it measures 0,
+   which overlays the sidebar. */
 .page-shell {
 	flex: 1 1 auto;
 	block-size: 100dvh;
 	min-inline-size: 0;
 }
 
-/* The <neo-resizable> that lets the user drag the width of the sidebar,
-   which takes the width of the wrapper: the width a drag set, else
-   --sidebar-width, which the head sets from the cookie. */
+/* The sidebar takes the width of its <neo-resizable>: the width a drag set,
+   else --sidebar-width from [prefsStyleTag]. */
 .sidebar-resizable {
 	flex-shrink: 0;
 	inline-size: var(--sidebar-width, 16rem);
 	--neo-sidebar-width: var(--neo-resizable-width, var(--sidebar-width, 16rem));
 
-	/* A closed sidebar, or one that overlays the page on a narrow screen,
-	   leaves the row to the main area. The important overrides the size a
-	   drag set inline, which --neo-resizable-width keeps for the sidebar
-	   when it opens again. Until Morpheus upgrades the sidebar, its
-	   open="false" closes it and a viewport below 50rem overlays it, as
-	   Morpheus renders it then. Without these, the main area moves when
-	   the upgrade collapses the row. */
+	/* A closed or overlaid sidebar leaves the row to the main area.
+	   !important beats the inline width of a drag, which
+	   --neo-resizable-width keeps for reopening. Before Morpheus upgrades
+	   the sidebar, open="false" and a viewport below 50rem predict its mode,
+	   which keeps the main area still on upgrade. */
 	&:has(> neo-sidebar:defined:not([open])),
 	&:has(> neo-sidebar:not(:defined)[open="false"]),
 	&:has(> neo-sidebar:state(overlay)) {
@@ -115,11 +104,10 @@ main {
 		}
 	}
 
-	/* The row narrows and widens with the sidebar, at the pace of its
-	   transition. Without it, the main area takes the row at once and the
-	   closing sidebar draws over it. Like the sidebar, the row doesn't
-	   animate its first render, a switch between in-flow and overlay, or a
-	   drag. The bounds move too, which would cut the transition short. */
+	/* Resize along with the sidebar, or the main area jumps and the closing
+	   sidebar draws over it. Like the sidebar, skip the first render,
+	   mode switches and drags. The min and max widths move too, or they would
+	   cut the transition short. */
 	&:has(> neo-sidebar:state(ready):not(:state(mode-snap))):not(:state(resizing)) {
 		transition-property: width, min-width, max-width;
 		transition-duration: var(--neo-sidebar-transition-duration);
@@ -127,13 +115,13 @@ main {
 	}
 }
 
-/* Centred single-card pages have no sidebar; fill the shell. */
+/* Pages without a sidebar fill the shell. */
 .page-center {
 	flex: 1 1 auto;
 	min-inline-size: 0;
 }
 
-/* Lock page to viewport — only <main> scrolls */
+/* Only <main> scrolls. */
 html {
 	height: 100dvh;
 	overflow: clip;
@@ -148,14 +136,13 @@ body {
 	font-family: var(--font-ui);
 }
 
-/* Morpheus mixes the secondary background and hover overlays from --page-fg
-   but keeps a black active overlay, which darkens a pressed secondary button
-   on a dark page. Mix it from --page-fg too, a step above the hover. */
+/* Morpheus mixes the hover of a secondary button from --page-fg but its
+   active state from black, which darkens a pressed button on a dark page. */
 :root {
 	--neo-button-secondary-active-bg: color-mix(in srgb, var(--page-fg) 20%, transparent);
 }
 
-/* Changed accent color */
+/* Colors of unsaved changes. */
 :root {
 	--changed: oklch(0.75 0.15 70);
 	--changed-foreground: oklch(0.2 0 0);
@@ -172,8 +159,7 @@ body {
 	border-color: transparent;
 }
 
-/* The unsaved-change status button: the changed colors go through the
-   secondary variant's knobs, which keeps Morpheus's hover and focus states. */
+/* The secondary variant's colors keep Morpheus's hover and focus states. */
 neo-button.btn-changed {
 	--neo-button-secondary-bg: var(--changed);
 	--neo-button-secondary-color: var(--changed-foreground);
@@ -181,8 +167,8 @@ neo-button.btn-changed {
 	--neo-button-secondary-active-bg: color-mix(in srgb, var(--changed), #000 20%);
 }
 
-/* A status button's explanation. Type is set explicitly: the panel would
-   otherwise inherit the small type of the label row it is declared in. */
+/* The popover of [componentStatusButton] sets its own type, or it would
+   inherit the small type of the label row. */
 .status-popover {
 	display: flex;
 	flex-direction: column;
@@ -245,17 +231,14 @@ neo-button.btn-changed {
 	opacity: max(0.7, var(--contrast-more, 0));
 }
 
-/* Anchors styled as buttons don't support the :disabled attribute;
-   mirror basecoat's disabled treatment via aria-disabled. */
+/* Anchors have no disabled attribute. */
 a[aria-disabled="true"] {
 	pointer-events: none;
 	opacity: 0.5;
 }
 
-/* Morpheus ships no base anchor or list reset — basecoat did, so bare
-   anchors fell back to the UA's link blue and nav lists grew bullets.
-   Morpheus's own anchors (a[data-neo-link], breadcrumb items) carry
-   higher-specificity rules and are unaffected by this. */
+/* Morpheus doesn't reset anchors and lists.
+   Its own anchors, as a[data-neo-link], out-specify this. */
 a {
 	color: inherit;
 	text-decoration: none;
@@ -267,7 +250,7 @@ a {
 	padding: 0;
 }
 
-/* --- Navbar (pinned at top of main-area) --- */
+/* --- Navbar --- */
 
 .navbar {
 	display: flex;
@@ -306,17 +289,15 @@ a {
 	pointer-events: none;
 	opacity: 0.5;
 }
-/* No block padding: Morpheus pins the field to --neo-control-height, and
-   padding the host around it would make this navbar taller than the others
-   and than the sidebar header. */
+/* Morpheus pins the field to --neo-control-height. Block padding would make
+   this navbar taller than the others and the sidebar header. */
 .navbar-search neo-textinput {
 	inline-size: 100%;
 	padding-inline-start: 2rem;
 	text-overflow: ellipsis;
 }
 
-/* The hint of the shortcut that opens the search, at the end of the field.
-   A touch screen rarely comes with a keyboard. */
+/* The search shortcut. Touch screens rarely have a keyboard. */
 .navbar-search-kbd {
 	position: absolute;
 	inset-inline-end: 0.5rem;
@@ -343,7 +324,6 @@ a {
 	font-size: 0.9rem;
 }
 
-/* Responsive: desktop vs mobile navbar parts */
 .navbar-mobile-only { display: none !important; }
 
 @media (max-width: 48rem) {
@@ -351,11 +331,9 @@ a {
 	.navbar-mobile-only { display: flex !important; }
 }
 
-/* Icon-only controls are a fixed square at Morpheus's control height, so
-   they stay identical to each other and line up with the text inputs in the
-   same row regardless of how large the individual glyph is. Selector needs
-   to out-specify Morpheus's own `neo-button:not([variant=anchor])` padding,
-   which otherwise lets each button size to its icon. */
+/* Icon buttons are squares of the control height, which lines them up with
+   each other and with text inputs whatever the glyph. The selector
+   out-specifies the padding of Morpheus's neo-button:not([variant=anchor]). */
 :is(neo-button, a[data-neo-link]).btn-icon {
 	inline-size: var(--neo-control-height);
 	block-size: var(--neo-control-height);
@@ -377,8 +355,7 @@ a {
 	font-size: 1.1rem;
 }
 
-/* Morpheus pads the sidebar slots and owns their scrolling; the app only
-   styles what lives inside the content slot. */
+/* Morpheus pads and scrolls the sidebar slots. */
 
 #editor-sidebar nav a {
 	display: flex;
@@ -407,9 +384,7 @@ a {
 	}
 }
 
-/* Sidebar navigation rows are full-width ghost buttons, so the padding,
-   hover and focus ring all come from Morpheus; the list only supplies
-   the rhythm between rows. */
+/* The rows are ghost buttons, which Morpheus styles. The list only spaces them. */
 .sidebar-nav-list {
 	display: flex;
 	flex-direction: column;
@@ -427,36 +402,32 @@ a {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		/* The button's line-height of 1 makes the box as tall as the font size,
-		   which clips descenders such as g and accents such as Ü.
-		   The padding makes room for them and the margin keeps the layout. */
+		/* The button's line-height of 1 clips descenders and accents, as of g and Ü.
+		   The padding makes room and the margin keeps the layout. */
 		padding-block: 0.2em;
 		margin-block: -0.2em;
 	}
 }
 
-/* The heading of a collapsible sidebar section labels its summary button,
-   which spaces it. */
+/* The summary button spaces the heading. */
 .sidebar-section > h3[slot="summary"] {
 	margin: 0;
 }
 
-/* The panel of a collapsible is a grid whose auto column grows to the
-   widest text that doesn't wrap. A column as wide as the collapsible makes
-   its content truncate or wrap that text instead. */
+/* The panel's auto column grows to its widest unwrapped text.
+   A column as wide as the panel truncates or wraps that text instead. */
 neo-collapsible::part(panel) {
 	grid-template-columns: minmax(0, 1fr);
 }
 
-/* A sortable list of locales keeps the nav rows' rhythm. Each row is the
-   drag grip, then the row's own link or switch. */
+/* Rows of a drag grip and a link or switch, spaced as the nav rows. */
 .locale-sortable {
 	display: flex;
 	flex-direction: column;
 	gap: 0.125rem;
 
-	/* Plain rows, not the cards that Morpheus draws by default. Only the
-	   row lifted during a drag gets a background, to cover the rows below. */
+	/* Plain rows instead of Morpheus's cards.
+	   The dragged row gets a background to cover the rows below. */
 	& [data-neo-sortable-item] {
 		display: flex;
 		align-items: center;
@@ -476,7 +447,7 @@ neo-collapsible::part(panel) {
 	}
 }
 
-/* Switch and radio rows share the nav rows' hit area and rhythm. */
+/* Switch and radio rows, spaced as the nav rows. */
 .switch-label,
 .filter-option {
 	display: flex;
@@ -502,14 +473,12 @@ neo-radio-group {
 }
 
 .sidebar-project-dir {
-	/* Ghost-button styling comes from Morpheus; these only shape the
-	   two-line content inside it. */
 	inline-size: 100%;
 	text-align: start;
 	overflow: hidden;
 
-	/* Morpheus centers the content of a button. Filling the button puts
-	   it at the start, in line with the rows above. */
+	/* Morpheus centers button content.
+	   Filling the button aligns it with the rows above. */
 	& neo-layout {
 		flex: 1 1 auto;
 		min-inline-size: 0;
@@ -522,8 +491,7 @@ neo-radio-group {
 	}
 }
 
-/* Morpheus lays the footer slot out as a centred row; the editor stacks
-   its version and server-URL blocks instead. */
+/* Stack [componentSidebarFooter], which Morpheus lays out as a row. */
 #editor-sidebar > [data-neo-sidebar-footer] {
 	flex-direction: column;
 	align-items: stretch;
@@ -653,7 +621,6 @@ neo-radio-group {
 	overflow: clip;
 }
 
-/* Scroll container — only <main> scrolls */
 main {
 	flex: 1 1 0;
 	min-block-size: 0;
@@ -702,9 +669,8 @@ main {
 	}
 }
 
-/* A stat card stacks its label below its figure: beside it, a long label,
-   as in Russian, runs into the arrow in the corner or wraps in some cards
-   only. */
+/* The label goes below the figure. Beside it, a long label, as in Russian,
+   runs into the corner arrow or wraps in only some cards. */
 .dashboard-stat-link [data-neo-card-header] {
 	flex-direction: column;
 	gap: 0.4rem;
@@ -884,14 +850,12 @@ main {
 	outline-offset: -3px;
 }
 
-/* componentFieldStack spaces a field's label and content with its gap; a
-   paragraph's default margins would add to it. */
+/* [componentFieldStack] spaces its children with a gap. */
 .field p {
 	margin: 0;
 }
 
-/* A field's label, then the buttons that act on the field, as the copy
-   button of a TIK. */
+/* A label and its buttons, as the copy button of a TIK. */
 .field > .label {
 	display: flex;
 	align-items: center;
@@ -949,11 +913,9 @@ main {
 	inline-size: 100%;
 	list-style: none;
 	margin: 0;
-	/* Without this the UA's 40px padding-inline-start on <ol> pushes the
-	   list past its parent, and neo-card's overflow:hidden clips the last
-	   locale column instead of the list scrolling. overflow-x makes the list
-	   clip vertically too: the top padding keeps a hovered button, which
-	   lifts, inside it. */
+	/* The inline padding of <ol> would push the last locale out of the card
+	   instead of scrolling. overflow-x clips vertically too:
+	   the top padding leaves room for a hovered button, which lifts. */
 	padding: 0.25rem 0 0;
 }
 
@@ -999,24 +961,21 @@ main {
 		overflow: auto;
 	}
 
-	/* Long unbreakable tokens in an ICU error would otherwise widen the
-	   column instead of wrapping. */
+	/* Long tokens of an ICU error would widen the column. */
 	& neo-alert {
 		overflow-wrap: anywhere;
 	}
 }
 
-/* <toki-editor> web component — CM6 lives inside shadow DOM,
-   so only host-level sizing rules are needed here. */
+/* <toki-editor> styles CodeMirror in its shadow DOM. */
 toki-editor {
 	inline-size: 100%;
 	max-block-size: 80dvh;
 	overflow: auto;
 }
 
-/* Prevent CodeMirror from overflowing cards. The card clips, not its header
-   and body: their boxes fit their content tightly and would clip the focus
-   ring of a control at their edge, which the padding of the card holds. */
+/* Keep CodeMirror inside cards. The card clips, not its header and body,
+   whose tight boxes would clip the focus ring of a control at their edge. */
 neo-card {
 	min-inline-size: 0;
 	overflow: hidden;
@@ -1026,7 +985,7 @@ neo-card {
 		min-inline-size: 0;
 	}
 
-	/* Native locale card: allow tooltip to escape */
+	/* Let the tooltip of the native locale card out. */
 	&.native-locale-cell {
 		overflow: visible;
 
@@ -1126,11 +1085,11 @@ neo-card {
 	font-variant-numeric: tabular-nums;
 }
 
-/* The flex basis fits the arrows and five pages in English and German. With less
-   room beside the other items, the pagination wraps onto its own row.
-   The auto margins put the arrows at the edges and center the pages between them.
-   Overflow must stay on the inline end: <neo-pagination> drops chips until its
-   scrollWidth fits, and overflow on the inline start counts toward no scrollWidth. */
+/* The basis fits the arrows and five pages in English and German.
+   With less room, the pagination wraps onto its own row. The auto margins center the
+   pages between the arrows. Overflow must stay at the inline end:
+   <neo-pagination> drops chips until its scrollWidth fits,
+   which ignores overflow at the start. */
 .pagination {
 	flex: 1 1 26rem;
 
@@ -1180,7 +1139,6 @@ neo-card {
 	}
 }
 
-/* Modal overlay */
 .modal-overlay {
 	position: fixed;
 	inset: 0;
@@ -1222,7 +1180,7 @@ neo-card {
 	
 	& .occurrence-file {
 		word-break: break-all;
-		/* Flex collapses whitespace-only text nodes from templ formatting */
+		/* Flex drops the whitespace text nodes of Templ's formatting. */
 		display: inline-flex;
 		flex-wrap: wrap;
 	}
@@ -1230,18 +1188,29 @@ neo-card {
 	& .occurrence-pos {
 		opacity: max(0.5, var(--contrast-more, 0));
 		font-variant-numeric: tabular-nums;
-		/* Flex also collapses inner whitespace text nodes */
+		/* As above. */
 		display: inline-flex;
 	}
 }
 
-/* Copy button — icon swap via data attribute (per-element scoped) */
-/* <neo-clipcopy> already swaps its idle/copied slots; this only adds
-   the accent flash on the trigger while `copied` is set. */
+/* Flash the copy button while <neo-clipcopy> sets copied. */
 .copy-btn[copied] > neo-button {
 	background: var(--accent);
 	color: var(--accent-fg);
 	border-color: var(--accent);
+}
+
+/* A message, in [componentICUMessageForm] or a card of [PageTIK], shows its
+   copy button only while hovered or focused. Opacity keeps the button in
+   the layout and the tab order. */
+@media (hover: hover) {
+	:is(.icu-form, .icu-card) .copy-btn {
+		opacity: 0;
+		transition: opacity 0.15s;
+	}
+	:is(.icu-form, .icu-card):is(:hover, :focus-within) .copy-btn {
+		opacity: 1;
+	}
 }
 
 
@@ -1428,9 +1397,8 @@ neo-card {
 		& > svg { width: 1.25rem; height: 1.25rem; }
 	}
 
-	/* The rule of a collapsible section's heading runs under its chevron too.
-	   The spacing matches a plain h2's: the margins move out of the summary,
-	   which centers the chevron on the heading. */
+	/* The heading's rule runs under the chevron too. The spacing matches a plain h2,
+	   with the margins outside the summary to center the chevron on the heading. */
 	& .page-section {
 		margin-block-start: 1.25rem;
 
@@ -1446,7 +1414,7 @@ neo-card {
 			border-block-end: 0;
 		}
 
-		/* The bottom margin of a plain h2 and the gap of .contents. */
+		/* A plain h2's bottom margin plus the gap of .contents. */
 		& > neo-card {
 			margin-block-start: 2.25rem;
 		}
@@ -1473,7 +1441,7 @@ neo-card {
 		align-self: start;
 	}
 
-	/* The cards of the options of a preference, as the theme. */
+	/* Option cards of a preference, as the theme. */
 	& .pref-picker {
 		display: flex;
 		gap: 1rem;
@@ -1498,8 +1466,8 @@ neo-card {
 		&[aria-pressed="true"] {
 			border-color: var(--accent, oklch(0.55 0.15 250));
 			background: var(--btn-hover-bg, oklch(0 0 0 / 0.04));
-			/* Under high contrast every border is as strong as the accent,
-			   which leaves an outline to mark the option. */
+			/* High contrast makes every border as strong as the accent.
+			   An outline marks the option instead. */
 			outline: calc(2px * var(--contrast-more, 0)) solid var(--accent, currentColor);
 			outline-offset: 2px;
 		}
@@ -1552,8 +1520,7 @@ neo-card {
 		&.tp-short { inline-size: 50%; }
 	}
 
-	/* A heading and the lines of a text, faint or strong. The preview keeps
-	   its own contrast, whichever option applies. */
+	/* A heading and lines of text, faint or strong whatever the current contrast. */
 	& .contrast-preview {
 		flex-direction: column;
 		justify-content: center;
@@ -1617,13 +1584,7 @@ neo-card {
 		}
 	}
 
-
-	@media (max-width: 60rem) {
-
-	}
-
-	/* The two-line face shared by a font option's listbox row and the
-	   combobox trigger. Row hover/selected states belong to <neo-option>. */
+	/* A font's name and sample, in the listbox and the combobox trigger. */
 	& .font-option {
 		display: flex;
 		flex-direction: column;
@@ -1634,11 +1595,8 @@ neo-card {
 	& .font-picker {
 		inline-size: 100%;
 
-		/* Morpheus builds its own [data-neo-combobox-trigger-view] for a rich
-		   trigger and gives it overflow:hidden, but sizes it 1px short of the
-		   content, clipping descenders off the sample. Horizontal truncation
-		   is handled by .font-option-preview's own ellipsis, so letting the
-		   view overflow costs nothing. */
+		/* Morpheus sizes this view 1px short of its content, which clips the
+		   descenders of the sample. .font-option-preview truncates itself. */
 		& > [data-neo-combobox-trigger-view] {
 			overflow: visible;
 		}

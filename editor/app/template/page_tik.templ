@@ -158,7 +158,8 @@ templ tikMainArea(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 				</h2>
 				for _, msg := range tk.ICU {
 					@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{
-						"id": fmt.Sprintf("icu-%s-%s", tk.ID, msg.Catalog.Locale),
+						"id":    fmt.Sprintf("icu-%s-%s", tk.ID, msg.Catalog.Locale),
+						"class": "icu-card",
 					}) {
 						@neo.CardHeader() {
 							<span class="icu-form-label">
