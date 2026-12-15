@@ -433,9 +433,7 @@ func logInvalidMessages(
 			if msg.ICUMessage == "" {
 				continue
 			}
-			for _, err := range messageErrors(
-				c.ARB.Locale, msg.ICUMessage, msg.ICUMessageTokens, sig,
-			) {
+			for _, err := range messageErrors(c.ARB.Locale, msg, sig) {
 				if o, ok := err.(*OptionError); ok && o.Invalid == "" {
 					continue // Incomplete, not invalid.
 				}
@@ -561,6 +559,7 @@ func writeMissingARBFilesAndUpdateCatalogs(
 				// Reset the message, don't copy from native.
 				m.ICUMessage = ""
 				m.ICUMessageTokens = nil
+				m.ICUMessageError = nil
 			})
 			newFile.Locale = locale
 			newFile.LastModified = now
@@ -816,6 +815,7 @@ func ApplyChangesAndBuild(
 		msg := c.ARB.Messages[e.TIKID]
 		msg.ICUMessage = e.Message
 		msg.ICUMessageTokens = editTokens[i]
+		msg.ICUMessageError = nil
 		if e.Message != "" {
 			codeparse.ClearPrevious(&msg)
 		}

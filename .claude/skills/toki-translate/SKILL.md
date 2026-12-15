@@ -28,7 +28,7 @@ Where `toki` isn't installed, run `go run github.com/romshark/toki/cmd/toki@late
 
 ## Find what to translate
 
-A message with the value `""` is blank: readers of the catalog get the text in `en` instead. A blank message whose TIK replaced a translated one is outdated: it keeps the translation of the old TIK for you to confirm. A message with arguments that its TIK doesn't give, without one that it does, or with a plural or select option that isn't allowed, is invalid, and `toki generate` fails on it. A message that lacks plural or select options is incomplete. `toki list` lists all 4, after `toki generate -b internal/tokibundle` added the new TIKs to the catalogs. `-json` groups them by TIK:
+A message with the value `""` is blank: readers of the catalog get the text in `en` instead. A blank message whose TIK replaced a translated one is outdated: it keeps the translation of the old TIK for you to confirm. A message with arguments that its TIK doesn't give, without one that it does, with a plural or select option that isn't allowed or with a syntax error, is invalid, and `toki generate` fails on it. A message that lacks plural or select options is incomplete. `toki list` lists all 4, after `toki generate -b internal/tokibundle` added the new TIKs to the catalogs. `-json` groups them by TIK:
 
 ```sh
 toki list -b internal/tokibundle -json -limit 20
@@ -102,7 +102,7 @@ toki list -b internal/tokibundle -json -status outdated -match '(?i)connect' -li
 
 ## Fix invalid messages
 
-A message turns invalid when someone edits or merges a catalog by hand. Its `errors` name the arguments it adds or leaves out, as `unknown argument {var1}, use {var0}`, and the options that aren't allowed, as `argument var0: invalid option "few"` for a plural option that its language doesn't have. Correct its `message` and pass it to `toki apply`. `toki list -b internal/tokibundle -json -status invalid` lists them all.
+A message turns invalid when someone edits or merges a catalog by hand. Its `errors` name the arguments it adds or leaves out, as `unknown argument {var1}, use {var0}`, the options that aren't allowed, as `argument var0: invalid option "few"` for a plural option that its language doesn't have, and syntax errors with their byte offset, as `invalid ICU message at index 11: unexpected token` for `Hallo {var0!`. Correct its `message` and pass it to `toki apply`. `toki list -b internal/tokibundle -json -status invalid` lists them all.
 
 ## Complete the default locale
 

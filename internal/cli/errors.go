@@ -127,18 +127,6 @@ type NoMessageError struct{ ID string }
 
 func (e *NoMessageError) Error() string { return fmt.Sprintf("no message %q", e.ID) }
 
-// ICUSyntaxError is the error of a message that [icumsg.Tokenizer] rejects.
-type ICUSyntaxError struct {
-	Index int // Byte offset in the message, from [icumsg.Tokenizer.Pos].
-	Err   error
-}
-
-func (e *ICUSyntaxError) Error() string {
-	return fmt.Sprintf("invalid ICU message at index %d: %v", e.Index, e.Err)
-}
-
-func (e *ICUSyntaxError) Unwrap() error { return e.Err }
-
 // ArgError is the error of a message with an argument that its TIK doesn't give,
 // or without one that it does.
 type ArgError struct{ icu.ArgProblem }
@@ -219,7 +207,7 @@ func errorText(tr toki.Reader, err error) string {
 		flagConflict   *FlagConflictError
 		unexpectedArg  *UnexpectedArgError
 		noMessage      *NoMessageError
-		icuSyntax      *ICUSyntaxError
+		icuSyntax      *icu.SyntaxError
 		arg            *ArgError
 		option         *OptionError
 		rejected       *RejectedError
@@ -340,7 +328,7 @@ func errorText(tr toki.Reader, err error) string {
 		// The placeholder is an ID, as msgbe2fefc496f64dfb.
 		return tr.String("no message \"{text}\"", noMessage.ID)
 	case errors.As(err, &icuSyntax):
-		// Why toki apply rejects a message. The placeholders are a byte offset
+		// Why a message is invalid. The placeholders are a byte offset
 		// and the error in English, as "unexpected token".
 		return tr.String("invalid ICU message at index {integer}: {text}",
 			icuSyntax.Index, icuSyntax.Err.Error())

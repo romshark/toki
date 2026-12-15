@@ -30,16 +30,32 @@ var everyPluralCategory = locale.MustParse("cy")
 
 // Tokenize is [icumsg.Tokenizer.Tokenize], but accepts plural options
 // that locale doesn't have, for [Analyze] to report.
+// Its errors are [*SyntaxError]s.
 func Tokenize(
 	t *icumsg.Tokenizer, locale locale.Tag, buffer []icumsg.Token, s string,
 ) ([]icumsg.Token, error) {
 	tokens, err := t.Tokenize(locale, buffer, s)
 	if errors.Is(err, icumsg.ErrUnsupportedPluralRule) {
 		// The locale only decides which options pass.
-		return t.Tokenize(everyPluralCategory, buffer, s)
+		tokens, err = t.Tokenize(everyPluralCategory, buffer, s)
 	}
-	return tokens, err
+	if err != nil {
+		return nil, &SyntaxError{Index: t.Pos(), Err: err}
+	}
+	return tokens, nil
 }
+
+// SyntaxError is the error of an ICU message that doesn't tokenize.
+type SyntaxError struct {
+	Index int // Byte offset in the message, from [icumsg.Tokenizer.Pos].
+	Err   error
+}
+
+func (e *SyntaxError) Error() string {
+	return fmt.Sprintf("invalid ICU message at index %d: %v", e.Index, e.Err)
+}
+
+func (e *SyntaxError) Unwrap() error { return e.Err }
 
 // Problem is a plural or select argument of an ICU message that lacks options
 // its locale needs, or that has an option that isn't allowed.

@@ -1702,7 +1702,7 @@
 	},
 	"msgcea1fb7dbe8884d4": "invalid ICU message at index {var0, number, integer}: {var1}",
 	"@msgcea1fb7dbe8884d4": {
-		"description": "Why toki apply rejects a message. The placeholders are a byte offset and the error in English, as \"unexpected token\".",
+		"description": "Why a message is invalid. The placeholders are a byte offset and the error in English, as \"unexpected token\".",
 		"placeholders": {
 			"var0": {},
 			"var1": {

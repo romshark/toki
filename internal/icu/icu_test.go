@@ -297,8 +297,10 @@ func TestTokenize(t *testing.T) {
 
 	// Syntax errors still fail.
 	var tokenizer icumsg.Tokenizer
-	_, err := icu.Tokenize(&tokenizer, de, nil, "{var0, plural, few {x} other {y}")
+	tokens, err := icu.Tokenize(&tokenizer, de, nil, "{var0, plural, few {x} other {y}")
+	require.Nil(t, tokens)
 	require.ErrorIs(t, err, icumsg.ErrUnexpectedEOF)
+	require.EqualError(t, err, "invalid ICU message at index 32: unexpected EOF")
 }
 
 func TestArgs(t *testing.T) {

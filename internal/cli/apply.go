@@ -17,6 +17,7 @@ import (
 	"github.com/romshark/tik/tik-go"
 
 	"github.com/romshark/toki"
+	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/config"
 	"github.com/romshark/toki/internal/icu"
@@ -200,7 +201,7 @@ func applyMessages(
 		if msg.ICUMessage == m.Message {
 			continue
 		}
-		msg.ICUMessage, msg.ICUMessageTokens = m.Message, tokens
+		msg.ICUMessage, msg.ICUMessageTokens, msg.ICUMessageError = m.Message, tokens, nil
 		codeparse.ClearPrevious(&msg)
 		c.ARB.Messages[m.ID] = msg
 		if !slices.Contains(changed, c) {
@@ -250,20 +251,23 @@ func checkMessage(
 	}
 	tokens, err := icu.Tokenize(tokenizer, loc, nil, m.Message)
 	if err != nil {
-		return nil, []error{&ICUSyntaxError{Index: tokenizer.Pos(), Err: err}}
+		return nil, []error{err}
 	}
 	sig, err := icu.TIKSignature(translator, text.TIK)
 	if err != nil {
 		return nil, []error{err}
 	}
-	return tokens, messageErrors(loc, m.Message, tokens, sig)
+	msg := arb.Message{ICUMessage: m.Message, ICUMessageTokens: tokens}
+	return tokens, messageErrors(loc, msg, sig)
 }
 
-// messageErrors returns the [ArgError]s and [OptionError]s of the message raw
-// in loc, whose TIK has signature sig.
-func messageErrors(
-	loc locale.Tag, raw string, tokens []icumsg.Token, sig icu.Signature,
-) []error {
+// messageErrors returns the [*icu.SyntaxError], or the [ArgError]s and
+// [OptionError]s, of msg in loc, whose TIK has signature sig.
+func messageErrors(loc locale.Tag, msg arb.Message, sig icu.Signature) []error {
+	if msg.ICUMessageError != nil {
+		return []error{msg.ICUMessageError}
+	}
+	raw, tokens := msg.ICUMessage, msg.ICUMessageTokens
 	var errs []error
 	for _, p := range sig.Check(icu.Args(raw, tokens)) {
 		errs = append(errs, &ArgError{p})

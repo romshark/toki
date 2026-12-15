@@ -259,9 +259,6 @@ func TestDecodeErr(t *testing.T) {
 		require.EqualError(t, err, expectErrMsg)
 	}
 
-	f(t, arb.ErrInvalidICUMessage,
-		"invalid ICU message: at index 9: missing the mandatory 'other' option",
-		MustReadFile(t, "testdata/err_invalid_icu_msg.arb.txt"))
 	f(t, arb.ErrMissingRequiredLocale,
 		`missing required @@locale`,
 		MustReadFile(t, "testdata/err_missing_locale.arb.txt"))
@@ -299,6 +296,20 @@ func TestDecodePluralOptionOfAnotherLocale(t *testing.T) {
 	tokens := f.Messages["msg"].ICUMessageTokens
 	require.NotEmpty(t, tokens)
 	require.Equal(t, msg, tokens[0].String(msg, tokens))
+}
+
+func TestDecodeSyntaxError(t *testing.T) {
+	t.Parallel()
+	f, err := arb.NewDecoder().Decode(strings.NewReader(
+		MustReadFile(t, "testdata/err_invalid_icu_msg.arb.txt")))
+	require.NoError(t, err)
+	msg := f.Messages["invalidMsg"]
+	require.Equal(t, "You have {newMessages, plural, }", msg.ICUMessage)
+	require.Nil(t, msg.ICUMessageTokens)
+	require.EqualError(t, msg.ICUMessageError,
+		"invalid ICU message at index 9: missing the mandatory 'other' option")
+	require.Equal(t, "This is an intentionally broken message for testing",
+		msg.Description)
 }
 
 func MustReadFile(tb testing.TB, fileName string) string {

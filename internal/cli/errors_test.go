@@ -57,7 +57,7 @@ func TestErrorTextEnglish(t *testing.T) {
 		ErrDuplicateMessage,
 		ErrDeterminedMessage,
 		&NoMessageError{ID: "msg0"},
-		&ICUSyntaxError{Index: 11, Err: errors.New("unexpected token")},
+		&icu.SyntaxError{Index: 11, Err: errors.New("unexpected token")},
 		&ArgError{Arg: icu.Arg{Name: "var0", Type: "number"}},
 		&ArgError{Arg: icu.Arg{Name: "name"}, Allowed: []icu.Arg{
 			{Name: "var0"}, {Name: "var1", Type: "number"},

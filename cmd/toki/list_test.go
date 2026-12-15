@@ -561,19 +561,20 @@ Total       3         0        2           0         1       16%
 	require.Equal(t, "0 messages to translate\n", stdout)
 }
 
-// TestListInvalidOptions makes sure toki list lists messages with options
-// that aren't allowed, which toki apply then replaces.
-func TestListInvalidOptions(t *testing.T) {
+// TestListBrokenCatalogMessages makes sure toki list lists messages with options
+// that aren't allowed or syntax errors, which toki apply then replaces.
+func TestListBrokenCatalogMessages(t *testing.T) {
 	dir, ids := applyModule(t)
-	hello, files := ids[enHello], ids[enFiles]
+	hello, files, saved := ids[enHello], ids[enFiles], ids[enSaved]
 	const (
 		deFiles = "{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}}" +
 			" kopiert."
 		ruHello = "{var0_gender, select, female {Привет, {var0}!} " +
 			"male {Привет, {var0}!} neutral {Привет!} other {Привет, {var0}!}}"
+		ruSaved = "{Сохранено"
 	)
 	setMessages(t, dir, "de", map[string]string{enFiles: deFiles})
-	setMessages(t, dir, "ru", map[string]string{enHello: ruHello})
+	setMessages(t, dir, "ru", map[string]string{enHello: ruHello, enSaved: ruSaved})
 
 	stdout, r, exitCode := runList(t, dir, "-status", "invalid")
 	require.NoError(t, r.Err)
@@ -584,8 +585,11 @@ func TestListInvalidOptions(t *testing.T) {
 INVALID ru %s main.go:15:14:
   %q
   argument var0_gender: invalid option "neutral"
-2 messages to translate
-`, files, deFiles, hello, ruHello), stdout)
+INVALID ru %s main.go:17:14:
+  %q
+  invalid ICU message at index 19: unexpected EOF
+3 messages to translate
+`, files, deFiles, hello, ruHello, saved, ruSaved), stdout)
 
 	_, _, r, _ = runApply(t, dir, applyInput(t,
 		[3]string{
@@ -593,6 +597,7 @@ INVALID ru %s main.go:15:14:
 		},
 		[3]string{"ru", hello, "{var0_gender, select, female {Привет, {var0}!} " +
 			"male {Привет, {var0}!} other {Привет, {var0}!}}"},
+		[3]string{"ru", saved, "Сохранено"},
 	))
 	require.NoError(t, r.Err)
 	stdout, _, _ = runList(t, dir, "-status", "invalid")

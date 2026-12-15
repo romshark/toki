@@ -70,6 +70,7 @@ func (src *File) Copy(onMsg func(m *Message)) (dst *File) {
 		msgCopy := Message{
 			ID:               msg.ID,
 			ICUMessage:       msg.ICUMessage,
+			ICUMessageError:  msg.ICUMessageError,
 			Description:      msg.Description,
 			Comment:          msg.Comment,
 			Type:             msg.Type,
@@ -105,6 +106,8 @@ type Message struct {
 	ID               string // "greeting"
 	ICUMessage       string // "Hello, {name}!"
 	ICUMessageTokens []icumsg.Token
+	// ICUMessageError is the [*icu.SyntaxError] of ICUMessage, without tokens.
+	ICUMessageError  error
 	Description      string                 // @greeting.description
 	Comment          string                 // @greeting.comment
 	Type             MessageType            // @greeting.type (text/image/css)
@@ -123,7 +126,6 @@ type Placeholder struct {
 }
 
 var (
-	ErrInvalidICUMessage     = errors.New("invalid ICU message")
 	ErrMissingRequiredLocale = errors.New("missing required @@locale")
 	ErrInvalid               = errors.New("invalid")
 	ErrMalformedJSON         = errors.New("malformed JSON")
@@ -233,11 +235,12 @@ func (d *Decoder) Decode(r io.Reader) (*File, error) {
 		d.buffer = d.buffer[:0] // Reuse buffer.
 		d.buffer, err = icu.Tokenize(&d.tokenizer, file.Locale, d.buffer, msgText)
 		if err != nil {
-			return nil, fmt.Errorf("%w: at index %d: %w",
-				ErrInvalidICUMessage, d.tokenizer.Pos(), err)
+			// Left to the commands to report and toki apply to fix.
+			msg.ICUMessageError = err
+		} else {
+			msg.ICUMessageTokens = make([]icumsg.Token, len(d.buffer))
+			copy(msg.ICUMessageTokens, d.buffer)
 		}
-		msg.ICUMessageTokens = make([]icumsg.Token, len(d.buffer))
-		copy(msg.ICUMessageTokens, d.buffer)
 
 		// Check for @key metadata.
 		metaKey := "@" + k

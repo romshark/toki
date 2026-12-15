@@ -167,6 +167,7 @@ func TestBrokenCatalogMessages(t *testing.T) {
 			r, _ := toki.Match(locale.MustParse("en"))
 			fmt.Println(r.String("{# files}", 3))
 			fmt.Println(r.String("Hello {name}!", toki.String{Value: "Ada"}))
+			fmt.Println(r.String("Goodbye"))
 		}
 	`), 0o644))
 	p.toki("", "generate")
@@ -175,6 +176,7 @@ func TestBrokenCatalogMessages(t *testing.T) {
 			"one {# Datei} few {# Dateien} other {# Dateien}}",
 		"Hello {var0}!": "{var0_gender, select, female {Hallo {var0}!} " +
 			"male {Hallo {var0}!} neutral {Hallo!} other {Hallo!}}",
+		"Goodbye": "{Tschüss",
 	})
 
 	a := p.start()
@@ -186,6 +188,10 @@ func TestBrokenCatalogMessages(t *testing.T) {
 	require.Nil(t, hello.Error)
 	require.Equal(t,
 		[]icu.Problem{{Arg: "var0_gender", Invalid: "neutral"}}, hello.Problems)
+	goodbye := findMessage(t, findTIK(t, a, "Goodbye"), "de")
+	require.NotNil(t, goodbye.Error)
+	require.ErrorIs(t, goodbye.Error.Err, icumsg.ErrUnexpectedEOF)
+	require.True(t, goodbye.Invalid())
 }
 
 // setMessages writes messages, keyed by their en message, into the catalog of loc.

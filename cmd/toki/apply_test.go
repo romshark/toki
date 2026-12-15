@@ -403,6 +403,7 @@ func TestLintInvalid(t *testing.T) {
 	setMessages(t, dir, "ru", map[string]string{
 		enHello: "{var0_gender, select, female {Привет, {var0}!} " +
 			"male {Привет, {var0}!} neutral {Привет!} other {Привет, {var0}!}}",
+		enSaved: "{Сохранено",
 	})
 	for _, command := range []string{"lint", "generate"} {
 		t.Run(command, func(t *testing.T) {
@@ -426,6 +427,9 @@ func TestLintInvalid(t *testing.T) {
 			require.Contains(t, stderr.String(), fmt.Sprintf(
 				"[ERROR] argument var0_gender: invalid option \"neutral\"\n"+
 					"id: %q\nlocale: \"ru\"\n", ids[enHello]))
+			require.Contains(t, stderr.String(), fmt.Sprintf(
+				"[ERROR] invalid ICU message at index 19: unexpected EOF\n"+
+					"id: %q\nlocale: \"ru\"\n", ids[enSaved]))
 		})
 	}
 }

@@ -1235,7 +1235,7 @@
 	},
 	"msgcea1fb7dbe8884d4": "неприпустиме повідомлення ICU на позиції {var0, number, integer}: {var1}",
 	"@msgcea1fb7dbe8884d4": {
-		"description": "Why toki apply rejects a message. The placeholders are a byte offset and the error in English, as \"unexpected token\".",
+		"description": "Why a message is invalid. The placeholders are a byte offset and the error in English, as \"unexpected token\".",
 		"type": "text"
 	},
 	"msgcea3732db6a63477": "шлях до згенерованого Go-пакета бандла відносно шляху модуля (-m)",

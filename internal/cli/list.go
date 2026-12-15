@@ -824,7 +824,7 @@ func newMessageFields(
 		return f
 	}
 	f.Message = msg.ICUMessage
-	for _, err := range messageErrors(loc, msg.ICUMessage, msg.ICUMessageTokens, sig) {
+	for _, err := range messageErrors(loc, msg, sig) {
 		o, ok := err.(*OptionError)
 		if !ok || o.Invalid != "" {
 			f.Errors = append(f.Errors, err)
