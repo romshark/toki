@@ -1224,6 +1224,9 @@ var catalog_de = tokiruntime.Catalog{
 		msg649dbf93cd4235ff: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Pfad zum Go-Modul")
 		},
+		msg64fe6a77240aeaed: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "entfernter TIK: seine Übersetzungen werden gelöscht")
+		},
 		msg6510096c731f223d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIKs mit fehlenden Übersetzungen")
 		},

@@ -463,7 +463,7 @@
 	},
 	"msg537d8f9aeadade90": "неиспользуемый TIK",
 	"@msg537d8f9aeadade90": {
-		"description": "The TIK is gone from the source, which leaves only its catalog entry. Verbose log message about a TIK that the source code no longer uses.",
+		"description": "Verbose log message about a TIK that the source code no longer uses.",
 		"type": "text"
 	},
 	"msg55465a52686313c": "Ожидалась открывающая фигурная скобка в позиции {var0, number, integer}.",
@@ -561,6 +561,11 @@
 	"msg649dbf93cd4235ff": "путь к Go-модулю",
 	"@msg649dbf93cd4235ff": {
 		"description": "The usage of a flag.",
+		"type": "text"
+	},
+	"msg64fe6a77240aeaed": "удалённый TIK: его переводы удаляются",
+	"@msg64fe6a77240aeaed": {
+		"description": "Log message about a TIK that the source code no longer uses and that no changed TIK replaces. Its translations go with it.",
 		"type": "text"
 	},
 	"msg6510096c731f223d": "TIK с недостающими переводами",

@@ -52,6 +52,17 @@ source: "Couldn't connect to {var0}."
 
 Only the TIKs that one run removes and adds pair up, each with the removed TIK of the most similar text. Toki compares the source messages without their ICU syntax and the plural and select options that a TIK doesn't write. Their similarity is 1 minus their edit distance by the length of the longer one, and it takes at least 0.5 to pair them. When a run removes and adds so many TIKs that comparing each with each would take more than about a second, only TIKs of equal text pair.
 
+A removed TIK that no new TIK replaces takes its translations along. Both commands log each such TIK with the locales whose translations `toki generate` deletes:
+
+```
+[WARN] removed TIK: its translations are deleted
+id: "msg3a78acaba52ae449"
+locales: "de, fr"
+source: "Saved"
+```
+
+With `-json`, `removed` in the result lists every removed TIK with its `id`, its `source` and these `locales`. `toki lint` reports the same without deleting anything: run it before `toki generate` to see which translations a change deletes.
+
 Both fail when a message adds or leaves out an argument of its TIK, or changes its type or style, with the exceptions that [`toki apply`](#apply) lists. The bundle would render such a message wrong or panic. They log the locale and ID of each such message and the argument:
 
 ```

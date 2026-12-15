@@ -281,6 +281,7 @@ const (
 	msg64031fb4721596f5 = `Unclosed quote at index {integer}.`
 	msg645b08afb94a99d1 = `This message lacks plural or select options that this locale needs, or uses an option it doesn't allow. The notes below the editor list what to add or fix.`
 	msg649dbf93cd4235ff = `path to Go module`
+	msg64fe6a77240aeaed = `removed TIK: its translations are deleted`
 	msg6510096c731f223d = `TIKs with missing translations`
 	msg66035f286080e1a  = `enables JSON output, with only these comma-separated fields of the messages after =: {text}`
 	msg674a7c81308e4e73 = `This isn't a valid ICU message. The error below the editor shows where parsing failed.`

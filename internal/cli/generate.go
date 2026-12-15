@@ -293,6 +293,7 @@ func (g *Generate) Run(
 		}
 	}
 
+	replaced := make(map[string]bool) // IDs of the TIKs that changed TIKs replace.
 	for _, c := range keepChangedTranslations(scan, nativeARB, result.NewTexts) {
 		// Log message. A changed TIK gets new messages, which keep
 		// the translations of the old TIK as outdated until confirmed.
@@ -302,24 +303,42 @@ func (g *Generate) Run(
 			slog.String("source", nativeARB.Messages[c.text.IDHash].ICUMessage),
 			slog.String("locales", strings.Join(c.locales, ", ")))
 		result.ChangedTIKs++
+		replaced[c.previousID] = true
 	}
 
-	// Delete unused messages.
-	for id, msg := range nativeARB.Messages {
-		if _, ok := scan.TextIndexByID.Get(id); ok {
-			continue
+	// Delete unused messages, those of TIKs gone from the source code.
+	var unused []string
+	for id := range nativeARB.Messages {
+		if _, ok := scan.TextIndexByID.Get(id); !ok {
+			unused = append(unused, id)
 		}
-		// The TIK is gone from the source, which leaves only its catalog entry.
-		// Verbose log message about a TIK that the source code no longer uses.
-		log.Verbose(tr.String("unused TIK"),
-			slog.String("id", id),
-			slog.String("message", msg.ICUMessage),
-		)
+	}
+	slices.Sort(unused)
+	for _, id := range unused {
+		msg := nativeARB.Messages[id]
+		removed := RemovedTIK{ID: id, Source: msg.ICUMessage}
+		if !replaced[id] {
+			removed.Locales = translatedLocales(scan, nativeARB, id)
+		}
+		if removed.Locales != nil {
+			// Log message about a TIK that the source code no longer uses
+			// and that no changed TIK replaces. Its translations go with it.
+			log.Warn(tr.String("removed TIK: its translations are deleted"),
+				slog.String("id", id),
+				slog.String("source", msg.ICUMessage),
+				slog.String("locales", strings.Join(removed.Locales, ", ")))
+		} else {
+			// Verbose log message about a TIK that the source code no longer uses.
+			log.Verbose(tr.String("unused TIK"),
+				slog.String("id", id),
+				slog.String("message", msg.ICUMessage),
+			)
+		}
 		// Delete the message in all catalogs, including the native one.
 		for c := range scan.Catalogs.Seq() {
 			delete(c.ARB.Messages, id)
 		}
-		result.RemovedIDs = append(result.RemovedIDs, id)
+		result.Removed = append(result.Removed, removed)
 	}
 
 	// (Re-)Generate .arb files.

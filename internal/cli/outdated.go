@@ -23,6 +23,7 @@ const maxComparisons = 1_000_000
 // of the TIK it replaced as outdated.
 type changedTIK struct {
 	text           codeparse.Text
+	previousID     string   // ID of the replaced TIK.
 	previousSource string   // Source message of the replaced TIK.
 	locales        []string // Catalogs with outdated messages.
 }
@@ -35,14 +36,17 @@ func keepChangedTranslations(
 ) []changedTIK {
 	var removed []string
 	for id := range native.Messages {
-		if _, ok := scan.TextIndexByID.Get(id); !ok && hasTranslation(scan, native, id) {
+		if _, ok := scan.TextIndexByID.Get(id); !ok &&
+			translatedLocales(scan, native, id) != nil {
 			removed = append(removed, id)
 		}
 	}
 	var changed []changedTIK
 	for _, p := range pairChangedTIKs(native, added, removed) {
 		c := changedTIK{
-			text: p.text, previousSource: native.Messages[p.removed].ICUMessage,
+			text:           p.text,
+			previousID:     p.removed,
+			previousSource: native.Messages[p.removed].ICUMessage,
 		}
 		for catalog := range scan.Catalogs.SeqRead() {
 			msg := catalog.ARB.Messages[p.text.IDHash]
@@ -68,19 +72,21 @@ func keepChangedTranslations(
 	return changed
 }
 
-// hasTranslation reports whether a catalog other than native
-// has a translation or a previous one for message id.
-func hasTranslation(scan *codeparse.Scan, native *arb.File, id string) bool {
+// translatedLocales returns the sorted locales of the catalogs other than native
+// with a translation or a previous one for message id, nil for none.
+func translatedLocales(scan *codeparse.Scan, native *arb.File, id string) []string {
+	var locales []string
 	for c := range scan.Catalogs.SeqRead() {
 		if c.ARB == native {
 			continue
 		}
 		msg := c.ARB.Messages[id]
 		if _, _, outdated := codeparse.Previous(msg); msg.ICUMessage != "" || outdated {
-			return true
+			locales = append(locales, c.ARB.Locale.String())
 		}
 	}
-	return false
+	slices.Sort(locales)
+	return locales
 }
 
 // tikPair is the ID of a removed TIK and the new TIK that replaces it.

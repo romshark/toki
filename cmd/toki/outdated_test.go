@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os/exec"
@@ -203,4 +204,54 @@ func TestGenerateOutdated(t *testing.T) {
 	de = readCatalog(t, dir, "de")
 	require.Equal(t, "Hallo {var0}!!", de.Messages[hello].ICUMessage)
 	require.Empty(t, de.Messages[hello].CustomAttributes)
+}
+
+// TestGenerateRemoved makes sure toki lint and toki generate report the TIKs
+// gone from the source code with the locales whose translations go with them.
+func TestGenerateRemoved(t *testing.T) {
+	dir, ids := applyModule(t)
+	setMessages(t, dir, "de", map[string]string{
+		enHello: "Hallo {var0}!",
+		enSaved: "Gespeichert",
+	})
+	setMessages(t, dir, "ru", map[string]string{enSaved: "Сохранено"})
+	// Hello changes, Saved goes and Quit comes, which is nothing like Saved.
+	writeFiles(t, dir, map[string]string{
+		"main.go": outdatedMain("Hello, {name}!", "Quit"),
+	})
+	logged := "[WARN] removed TIK: its translations are deleted\n" +
+		fmt.Sprintf("id: %q\n", ids[enSaved]) +
+		`locales: "de, ru"` + "\n" +
+		`source: "Saved"`
+
+	ss := snapshotFiles(t, dir)
+	stderr, _ := runGenerate(t, dir, true)
+	ss.RequireUnchanged(t, dir)
+	require.Contains(t, stderr, logged)
+	require.NotContains(t, stderr, "Hello {var0}!\n", "its changed TIK keeps de")
+
+	var stdout bytes.Buffer
+	runInDir(t, dir, func() {
+		r, exitCode := cli.Run([]string{"toki", "lint", "-json"}, osEnv(), english, nil,
+			io.Discard, io.Discard, TimeNow)
+		require.NoError(t, r.Err)
+		require.Zero(t, exitCode)
+		r.Print(english, &stdout)
+	})
+	var result struct {
+		TIKsRemoved int              `json:"tiks-removed"`
+		Removed     []cli.RemovedTIK `json:"removed"`
+	}
+	require.NoError(t, json.Unmarshal(stdout.Bytes(), &result))
+	require.Equal(t, 2, result.TIKsRemoved)
+	require.ElementsMatch(t, []cli.RemovedTIK{
+		{ID: ids[enHello], Source: enHello},
+		{ID: ids[enSaved], Source: enSaved, Locales: []string{"de", "ru"}},
+	}, result.Removed)
+
+	stderr, r := runGenerate(t, dir, false)
+	require.Contains(t, stderr, logged)
+	require.Equal(t, result.Removed, r.Removed)
+	_, ok := readCatalog(t, dir, "de").Messages[ids[enSaved]]
+	require.False(t, ok)
 }

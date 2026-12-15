@@ -121,7 +121,7 @@ A blank line between the comment and the call drops the comment. Changing a comm
 
 ## Changing a TIK outdates its translations
 
-The ID of a message is a hash of its TIK and its domain. Changing a TIK, even to fix a typo, makes `toki generate` remove the old message from every catalog and add the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, the new message keeps the translations of the old one as outdated, and `toki generate` logs `changed TIK` with both. Readers get the text in `en` until the translations are confirmed, as the `toki-translate` skill describes. Tell the user which messages a change makes outdated or blank.
+The ID of a message is a hash of its TIK and its domain. Changing a TIK, even to fix a typo, makes `toki generate` remove the old message from every catalog and add the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, the new message keeps the translations of the old one as outdated, and `toki generate` logs `changed TIK` with both. Readers get the text in `en` until the translations are confirmed, as the `toki-translate` skill describes. A removed TIK that no new one replaces takes its translations along, and `toki generate` logs `removed TIK` with the locales that lose one. `toki lint` logs both without writing files: run it first and tell the user which messages a change makes outdated or deletes.
 
 Only TIKs that one run of `toki generate` removes and adds pair up. Change a TIK in place, then run `toki generate`: a run between removing the old TIK and adding the new one drops the translations.
 

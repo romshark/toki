@@ -15,15 +15,25 @@ import (
 )
 
 type Result struct {
-	Config     *config.ConfigGenerate
-	JSON       bool // Whether the command ran with -json, which logs in English.
-	Start      time.Time
-	Scan       *codeparse.Scan
-	NewTexts   []codeparse.Text
-	RemovedIDs []string // IDs of the TIKs removed from the source.
+	Config   *config.ConfigGenerate
+	JSON     bool // Whether the command ran with -json, which logs in English.
+	Start    time.Time
+	Scan     *codeparse.Scan
+	NewTexts []codeparse.Text
+	Removed  []RemovedTIK // The TIKs removed from the source, sorted by ID.
 	// ChangedTIKs counts the new TIKs that keep the translations of removed ones.
 	ChangedTIKs int
 	Err         error
+}
+
+// RemovedTIK is a TIK gone from the source code, whose messages
+// toki generate deletes.
+type RemovedTIK struct {
+	ID     string `json:"id"`
+	Source string `json:"source"` // The message of the default locale.
+	// Locales holds the sorted catalogs whose translations go with the messages.
+	// It's empty for a TIK whose changed TIK keeps them as outdated.
+	Locales []string `json:"locales,omitempty"`
 }
 
 type ResultJSONCatalog struct {
@@ -45,6 +55,8 @@ type ResultJSON struct {
 	TIKsUnique     int                     `json:"tiks-unique"`
 	TIKsNew        int                     `json:"tiks-new"`
 	TIKsChanged    int                     `json:"tiks-changed"`
+	TIKsRemoved    int                     `json:"tiks-removed"`
+	Removed        []RemovedTIK            `json:"removed,omitempty"`
 	FilesTraversed int                     `json:"files-traversed"`
 	SourceErrors   []ResultJSONSourceError `json:"source-errors,omitempty"`
 	TimeMS         int64                   `json:"time-ms"`
@@ -61,6 +73,8 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 		Error:       errMsg,
 		TIKsNew:     len(r.NewTexts),
 		TIKsChanged: r.ChangedTIKs,
+		TIKsRemoved: len(r.Removed),
+		Removed:     r.Removed,
 		TimeMS:      time.Since(r.Start).Milliseconds(),
 	}
 	// Errors that stop the source scan leave no scan to report.
@@ -147,7 +161,7 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 			slog.Int("tiks.unique", r.Scan.TextIndexByID.Len()),
 			slog.Int("tiks.new", len(r.NewTexts)),
 			slog.Int("tiks.changed", r.ChangedTIKs),
-			slog.Int("tiks.removed", len(r.RemovedIDs)),
+			slog.Int("tiks.removed", len(r.Removed)),
 			slog.Int64("scan.files", r.Scan.FilesTraversed.Load()),
 			slog.String("scan.duration", time.Since(r.Start).String()),
 			slog.Int64("catalogs", int64(r.Scan.Catalogs.Len())),
