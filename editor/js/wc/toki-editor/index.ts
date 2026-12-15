@@ -3,7 +3,7 @@
 //
 // Uses Shadow DOM so morphdom cannot see or modify the internal CM6 DOM.
 // Readonly editors stay as lightweight static HTML (never create EditorView).
-// Editable editors show a static preview first, then create EditorView on click.
+// Editable editors show a static preview first, then create EditorView when pressed.
 //
 // Reactive attributes:
 //   value     — editor content
@@ -14,10 +14,15 @@
 import { EditorState, Compartment, type Extension } from "@codemirror/state";
 import {
   EditorView,
+  Decoration,
+  MatchDecorator,
+  ViewPlugin,
   lineNumbers,
   drawSelection,
   highlightSpecialChars,
   keymap,
+  type DecorationSet,
+  type ViewUpdate,
 } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { icuMode, icuTokenizer } from "./icu-mode";
@@ -149,6 +154,47 @@ class SimpleStream implements SimpleStreamLike {
   current() { return this.string.slice(this.start, this.pos); }
 }
 
+// The .cm-nbsp style overlays a non-breaking space with a faint mark.
+// The span keeps the character itself, so lines wrap as they would without it.
+const nbspClass = "cm-whitespace cm-nbsp";
+const nbspTitle = "non-breaking space";
+
+function nbspMark(): HTMLElement {
+  const span = document.createElement("span");
+  span.className = nbspClass;
+  span.textContent = " ";
+  span.title = nbspTitle;
+  return span;
+}
+
+// highlightNbsp marks non-breaking spaces in the editable view as nbspMark
+// does in the static one. A replacing widget, as highlightSpecialChars uses,
+// would let the line break next to the space.
+const nbspDecorator = new MatchDecorator({
+  regexp: / /g,
+  decoration: Decoration.mark({ class: nbspClass, attributes: { title: nbspTitle } }),
+});
+
+const highlightNbsp = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = nbspDecorator.createDeco(view);
+    }
+    update(update: ViewUpdate) {
+      this.decorations = nbspDecorator.updateDeco(update, this.decorations);
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
+
+function appendText(parent: HTMLElement, text: string) {
+  text.split(" ").forEach((part, i) => {
+    if (i > 0) parent.appendChild(nbspMark());
+    if (part) parent.appendChild(document.createTextNode(part));
+  });
+}
+
 function renderStatic(text: string, dark: boolean): HTMLElement {
   const editor = document.createElement("div");
   editor.className = "cm-static";
@@ -192,10 +238,10 @@ function renderStatic(text: string, dark: boolean): HTMLElement {
         if (tokenType && tokenClasses[tokenType]) {
           const span = document.createElement("span");
           span.className = tokenClasses[tokenType];
-          span.textContent = value;
+          appendText(span, value);
           lineEl.appendChild(span);
         } else {
-          lineEl.appendChild(document.createTextNode(value));
+          appendText(lineEl, value);
         }
       }
     }
@@ -252,11 +298,19 @@ class TokiEditorElement extends HTMLElement {
     if (font) this.style.setProperty("--te-font", font);
     if (fontSize) this.style.setProperty("--te-font-size", fontSize);
 
-    if (!this.hasAttribute("readonly")) {
-      this._staticDom.addEventListener("click", (e) => {
-        this._promote(e);
-      }, { once: true });
-    }
+    this._promoteOnPress(this._staticDom);
+  }
+
+  // _promoteOnPress makes a press of the primary button on the static view
+  // create the editor and hand it the press. The editor then follows the
+  // gesture: a click places the cursor and a drag selects.
+  private _promoteOnPress(staticDom: HTMLElement) {
+    if (this.hasAttribute("readonly")) return;
+    staticDom.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); // Keep the browser from selecting in the static view.
+      this._promote(e);
+    });
   }
 
   attributeChangedCallback(name: string, _oldVal: string | null, newVal: string | null) {
@@ -295,11 +349,7 @@ class TokiEditorElement extends HTMLElement {
     } else if (this._staticDom) {
       const dark = getResolvedDarkTheme(this);
       const newDom = renderStatic(val, dark);
-      if (!this.hasAttribute("readonly")) {
-        newDom.addEventListener("click", () => {
-          this._promote();
-        }, { once: true });
-      }
+      this._promoteOnPress(newDom);
       this._staticDom.replaceWith(newDom);
       this._staticDom = newDom;
     }
@@ -326,7 +376,7 @@ class TokiEditorElement extends HTMLElement {
     this.setAttribute("value", v || "");
   }
 
-  _promote(clickEvent?: MouseEvent) {
+  _promote(press?: MouseEvent) {
     if (this._view) { this._view.focus(); return; }
 
     const text = this.getAttribute("value") || "";
@@ -337,7 +387,8 @@ class TokiEditorElement extends HTMLElement {
       icuMode,
       lineNumbers(),
       drawSelection(),
-      highlightSpecialChars({ addSpecialChars: /[\u00a0]/g }),
+      highlightSpecialChars(),
+      highlightNbsp,
       this._themeComp.of(dark ? darkTheme : lightTheme),
       EditorView.lineWrapping,
       history(),
@@ -379,14 +430,15 @@ class TokiEditorElement extends HTMLElement {
       this._staticDom = null;
     }
 
-    if (clickEvent) {
-      const pos = this._view.posAtCoords({
-        x: clickEvent.clientX,
-        y: clickEvent.clientY,
-      });
-      if (pos != null) {
-        this._view.dispatch({ selection: { anchor: pos } });
-      }
+    if (press) {
+      // Replay the press on the editor's content, which focuses the editor
+      // and tracks the rest of the gesture on the document. The copy keeps
+      // the coordinates, modifier keys and click count.
+      const content = this._view.contentDOM;
+      const at = this._shadow.elementFromPoint(press.clientX, press.clientY);
+      const target = at && content.contains(at) ? at : content;
+      target.dispatchEvent(new MouseEvent("mousedown", press));
+      return;
     }
     this._view.focus();
   }
