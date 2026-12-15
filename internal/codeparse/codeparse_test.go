@@ -1,9 +1,6 @@
 package codeparse_test
 
 import (
-	"go/ast"
-	"go/token"
-	"go/types"
 	"os"
 	"path/filepath"
 	"testing"
@@ -43,23 +40,26 @@ func TestCollectARBFilesClosesFiles(t *testing.T) {
 	require.Equal(t, before, openFiles())
 }
 
-func TestFileParserDropsWriters(t *testing.T) {
-	const src = `package tokibundle
-
-var catalog_de = map[string]func() int{
-	"msg": func() int { return "not an int" },
-}
-`
+func TestStubOverlay(t *testing.T) {
 	dir := t.TempDir()
-	bundleDir := filepath.Join(dir, "tokibundle")
-	check := func(filename string) error {
-		fset := token.NewFileSet()
-		f, err := codeparse.FileParser(bundleDir)(fset, filename, []byte(src))
-		require.NoError(t, err)
-		_, err = new(types.Config).Check("tokibundle", fset, []*ast.File{f}, nil)
-		return err
+	for name, content := range map[string]string{
+		"catalog_de_gen.go": "// Code generated.\n// Header.\n\npackage bundle\n\n" +
+			"var catalog_de = 1 + \"not an int\"\n",
+		"catalog_pt_br_gen.go": "package bundle\n",
+		"catalog_xx_gen.go":    "// No package clause.\n",
+		"bundle_gen.go":        "package bundle\n",
+		"catalog_de.arb":       "{}",
+	} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644))
 	}
-	require.NoError(t, check(filepath.Join(bundleDir, "catalog_de_gen.go")))
-	require.Error(t, check(filepath.Join(bundleDir, "bundle_gen.go")))
-	require.Error(t, check(filepath.Join(dir, "catalog_de_gen.go")))
+	stub := func(catalog string) []byte {
+		return []byte("package bundle\n\n" +
+			"import tokiruntime \"github.com/romshark/toki/runtime\"\n\n" +
+			"var " + catalog + " tokiruntime.Catalog\n")
+	}
+	require.Equal(t, map[string][]byte{
+		filepath.Join(dir, "catalog_de_gen.go"):    stub("catalog_de"),
+		filepath.Join(dir, "catalog_pt_br_gen.go"): stub("catalog_pt_br"),
+	}, codeparse.StubOverlay(dir))
+	require.Nil(t, codeparse.StubOverlay(filepath.Join(dir, "missing")))
 }

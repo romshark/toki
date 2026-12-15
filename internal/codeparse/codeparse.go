@@ -1,13 +1,13 @@
 package codeparse
 
 import (
+	"bufio"
 	"bytes"
 	"errors"
 	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/format"
-	"go/parser"
 	"go/token"
 	"go/types"
 	"iter"
@@ -31,7 +31,6 @@ import (
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	tik "github.com/romshark/tik/tik-go"
-	"golang.org/x/tools/go/ast/astutil"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -195,10 +194,10 @@ func (p *Parser) Parse(
 			packages.NeedCompiledGoFiles |
 			packages.NeedName |
 			packages.NeedModule,
-		Fset:      fset,
-		ParseFile: fileParser(bundleDir),
-		Tests:     true,
-		Env:       env,
+		Fset:    fset,
+		Overlay: stubOverlay(bundleDir),
+		Tests:   true,
+		Env:     env,
 	}
 	pkgs, err := packages.Load(conf, pathPattern+"/...")
 	for _, pkg := range pkgs {
@@ -258,31 +257,51 @@ func (p *Parser) Parse(
 	return scan, nil
 }
 
-// fileParser returns the parser of Go files for [packages.Load].
-// It replaces the message writers in the catalog files of bundleDir with nil:
-// type-checking them takes most of the time for large bundles,
-// and Toki reads only constants of the bundle.
-func fileParser(
-	bundleDir string,
-) func(*token.FileSet, string, []byte) (*ast.File, error) {
-	return func(fset *token.FileSet, filename string, src []byte) (*ast.File, error) {
-		const mode = parser.AllErrors | parser.ParseComments // As packages.Load does.
-		f, err := parser.ParseFile(fset, filename, src, mode)
-		name := filepath.Base(filename)
-		if f == nil || filepath.Dir(filename) != bundleDir ||
-			!strings.HasPrefix(name, "catalog_") || !strings.HasSuffix(name, "_gen.go") {
-			return f, err
-		}
-		// The writers are the values of the Messages map, which takes nil.
-		astutil.Apply(f, func(c *astutil.Cursor) bool {
-			if _, ok := c.Node().(*ast.FuncLit); ok {
-				c.Replace(ast.NewIdent("nil"))
-				return false
-			}
-			return true
-		}, nil)
-		return f, err
+// stubOverlay returns the overlay for [packages.Load] that replaces each catalog
+// file of bundleDir with a stub declaring only its catalog, which is all that
+// bundle_gen.go refers to. Toki reads only constants of the bundle, and parsing
+// and compiling the message writers takes most of the time for large bundles.
+func stubOverlay(bundleDir string) map[string][]byte {
+	entries, err := os.ReadDir(bundleDir)
+	if err != nil {
+		return nil // No bundle yet.
 	}
+	overlay := map[string][]byte{}
+	for _, e := range entries {
+		catalog, ok := strings.CutSuffix(e.Name(), "_gen.go")
+		if !ok || !strings.HasPrefix(catalog, "catalog_") {
+			continue
+		}
+		path := filepath.Join(bundleDir, e.Name())
+		pkg, err := packageName(path)
+		if err != nil {
+			continue // Leave the file to go list, which reports its errors.
+		}
+		overlay[path] = fmt.Appendf(nil,
+			"package %s\n\nimport tokiruntime %q\n\nvar %s tokiruntime.Catalog\n",
+			pkg, "github.com/romshark/toki/runtime", catalog)
+	}
+	return overlay
+}
+
+// packageName returns the name in the package clause of the Go file at path
+// without reading the rest of the file.
+func packageName(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+	s := bufio.NewScanner(f)
+	for s.Scan() {
+		if name, ok := strings.CutPrefix(s.Text(), "package "); ok {
+			return strings.TrimSpace(name), nil
+		}
+	}
+	if err := s.Err(); err != nil {
+		return "", err
+	}
+	return "", errors.New("no package clause")
 }
 
 // packageErrors returns the errors of pkg. It drops the compiler output

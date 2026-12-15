@@ -1,3 +1,3 @@
 package codeparse
 
-var FileParser = fileParser
+var StubOverlay = stubOverlay

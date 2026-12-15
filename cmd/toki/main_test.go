@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -1455,7 +1456,9 @@ func TestGenerateWritesOnlyChanges(t *testing.T) {
 	path := filepath.Join(bundle, "catalog_en_gen.go")
 	generated, err := os.ReadFile(path)
 	require.NoError(t, err)
-	edited := append([]byte("// Edited.\n"), generated...)
+	// The scan compiles stubs in place of the catalog files,
+	// which keeps an edit that doesn't compile from failing it.
+	edited := append(slices.Clip(generated), "var _ int = \"not an int\"\n"...)
 	require.NoError(t, os.WriteFile(path, edited, 0o644))
 	require.Equal(t, []string{"catalog_en_gen.go"}, generateChanged())
 	restored, err := os.ReadFile(path)
