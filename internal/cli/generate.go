@@ -221,8 +221,10 @@ func (g *Generate) Run(
 
 	// Check for new messages and repair corrupt native messages.
 	defaultLocale := scan.DefaultLocale
+	texts := make([]codeparse.Text, 0, scan.TextIndexByID.Len())
 	for id, index := range scan.TextIndexByID.SeqRead() {
 		text := scan.Texts.At(index)
+		texts = append(texts, text)
 		if _, ok := nativeARB.Messages[id]; !ok {
 			// Text not in native catalog. Add it.
 			result.NewTexts = append(result.NewTexts, text)
@@ -254,46 +256,12 @@ func (g *Generate) Run(
 				nativeARB.Messages[id] = newMsg
 			}
 		}
-
-		// Add the message where it's missing. Elsewhere, update its description,
-		// as the comments may have changed, and its placeholders.
-		for catalog := range scan.Catalogs.SeqRead() {
-			if msg, ok := catalog.ARB.Messages[id]; ok {
-				changed := codeparse.SetPlaceholders(&msg, text.TIK)
-				if description := text.Description(); msg.Description != description {
-					msg.Description, changed = description, true
-				}
-				// Translated by hand since it became outdated.
-				if msg.ICUMessage != "" && codeparse.ClearPrevious(&msg) {
-					changed = true
-				}
-				if changed {
-					catalog.ARB.Messages[id] = msg
-				}
-				continue
-			}
-			if catalog.ARB.Locale == scan.DefaultLocale {
-				continue
-			}
-			// Message missing in this catalog.
-			newMsg, err := g.newARBMsg(defaultLocale, text)
-			if err != nil {
-				result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
-				return result
-			}
-			catalog.ARB.Messages[newMsg.ID] = arb.Message{
-				// Omit the ICU message since we can't take the message
-				// generated from the TIK.
-				ID:               newMsg.ID,
-				Description:      newMsg.Description,
-				Comment:          newMsg.Comment,
-				Type:             newMsg.Type,
-				Context:          newMsg.Context,
-				Placeholders:     newMsg.Placeholders,
-				CustomAttributes: newMsg.CustomAttributes,
-			}
-		}
 	}
+	catalogs := slices.Collect(scan.Catalogs.SeqRead())
+	_ = sync.Each(len(catalogs), func(i int) error {
+		syncCatalog(catalogs[i], texts, defaultLocale)
+		return nil
+	})
 
 	replaced := make(map[string]bool) // IDs that changed TIKs replace.
 	for _, c := range keepChangedTranslations(scan, nativeARB, result.NewTexts) {
@@ -389,9 +357,11 @@ func (g *Generate) Run(
 	}
 
 	// Synchronization added and removed messages since parsing counted them.
-	for catalog := range scan.Catalogs.SeqRead() {
-		catalog.CountIncomplete()
-	}
+	catalogs = slices.Collect(scan.Catalogs.SeqRead())
+	_ = sync.Each(len(catalogs), func(i int) error {
+		catalogs[i].CountIncomplete()
+		return nil
+	})
 
 	if !conf.QuietMode && conf.VerboseMode {
 		// Report incomplete messages in verbose mode.
@@ -420,29 +390,84 @@ func (g *Generate) Run(
 	return result
 }
 
+// syncCatalog adds the messages of texts that catalog lacks, blank unless
+// it's the catalog of defaultLocale. In the others, it updates the description,
+// as the comments may have changed, and the placeholders.
+func syncCatalog(
+	catalog *codeparse.Catalog, texts []codeparse.Text, defaultLocale locale.Tag,
+) {
+	for _, text := range texts {
+		id := text.IDHash
+		if msg, ok := catalog.ARB.Messages[id]; ok {
+			changed := codeparse.SetPlaceholders(&msg, text.TIK)
+			if description := text.Description(); msg.Description != description {
+				msg.Description, changed = description, true
+			}
+			// Translated by hand since it became outdated.
+			if msg.ICUMessage != "" && codeparse.ClearPrevious(&msg) {
+				changed = true
+			}
+			if changed {
+				catalog.ARB.Messages[id] = msg
+			}
+			continue
+		}
+		if catalog.ARB.Locale == defaultLocale {
+			continue
+		}
+		catalog.ARB.Messages[id] = arb.Message{
+			ID:           id,
+			Description:  text.Description(),
+			Type:         arb.MessageTypeText,
+			Context:      text.Context(),
+			Placeholders: codeparse.Placeholders(text.TIK),
+		}
+	}
+}
+
 // logInvalidMessages logs the errors of the invalid messages of scan
 // in the language of tr and reports whether there were any.
+// It checks the catalogs in parallel.
 func logInvalidMessages(
 	tr toki.Reader, scan *codeparse.Scan, translator *tik.ICUTranslator,
 ) (bool, error) {
-	found := false
-	for t := range scan.Texts.SeqRead() {
+	texts := slices.Collect(scan.Texts.SeqRead())
+	sigs := make([]icu.Signature, len(texts))
+	for i, t := range texts {
 		sig, err := icu.TIKSignature(translator, t.TIK)
 		if err != nil {
 			return false, err
 		}
-		for c := range scan.Catalogs.SeqRead() {
-			msg := c.ARB.Messages[t.IDHash]
+		sigs[i] = sig
+	}
+
+	catalogs := slices.Collect(scan.Catalogs.SeqRead())
+	// errs[c][i] holds the errors of the message of texts[i] in catalogs[c].
+	errs := make([][][]error, len(catalogs))
+	_ = sync.Each(len(catalogs), func(c int) error {
+		errs[c] = make([][]error, len(texts))
+		for i, t := range texts {
+			msg := catalogs[c].ARB.Messages[t.IDHash]
 			if msg.ICUMessage == "" {
 				continue
 			}
-			for _, err := range messageErrors(c.ARB.Locale, msg, sig) {
-				if o, ok := err.(*OptionError); ok && o.Invalid == "" {
-					continue // Incomplete, not invalid.
-				}
+			errs[c][i] = slices.DeleteFunc(
+				messageErrors(catalogs[c].ARB.Locale, msg, sigs[i]),
+				func(err error) bool {
+					o, ok := err.(*OptionError)
+					return ok && o.Invalid == "" // Incomplete, not invalid.
+				})
+		}
+		return nil
+	})
+
+	found := false
+	for i, t := range texts {
+		for c, catalog := range catalogs {
+			for _, err := range errs[c][i] {
 				found = true
 				log.Error(errorText(tr, err), nil,
-					slog.String("locale", c.ARB.Locale.String()),
+					slog.String("locale", catalog.ARB.Locale.String()),
 					slog.String("id", t.IDHash))
 			}
 		}
