@@ -237,6 +237,7 @@ const (
 	msg4709b18128b120f3 = `Native locale`
 	msg47463dd161059ba9 = `Usage: toki {text} [flags]`
 	msg47b6749375b0a12d = `Close search`
+	msg4818086363d19a68 = `prints the summary of the TIKs and catalogs in toki lint, which toki generate always prints`
 	msg4874f214657f527e = `Contrast`
 	msg4907ef145d92562  = `missing option {text}`
 	msg49302ee4a0e443c  = `TIK navigation`

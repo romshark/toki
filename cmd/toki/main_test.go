@@ -1449,6 +1449,48 @@ func TestLintNewTIK(t *testing.T) {
 	require.Zero(t, exitCode)
 }
 
+// TestLintStat makes sure toki lint prints nothing when it finds no errors,
+// and the summary with -stat or when -require-complete fails.
+func TestLintStat(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"main.go": `
+			package main
+			import "fmt"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
+			func main() { fmt.Println(toki.Default().String("{# files}", 2)) }
+		`,
+	})
+	initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+	lint := func(t *testing.T, args ...string) (string, error) {
+		t.Helper()
+		var stderr bytes.Buffer
+		var r cli.Result
+		runInDir(t, dir, func() {
+			r, _ = cli.Run(append([]string{"toki", "lint"}, args...),
+				append(osEnv(), "NO_COLOR=1"), english, nil, &stderr, io.Discard, TimeNow)
+			r.Print(english, io.Discard)
+		})
+		return stderr.String(), r.Err
+	}
+
+	stderr, err := lint(t)
+	require.NoError(t, err)
+	require.Empty(t, stderr)
+
+	stderr, err = lint(t, "-stat")
+	require.NoError(t, err)
+	require.Contains(t, stderr, "[INFO] finished\n")
+	require.Contains(t, stderr, "catalog_en.arb: [completeness=0.00%]\n")
+
+	// English lacks the "one" option of the plural.
+	stderr, err = lint(t, "-require-complete")
+	require.ErrorIs(t, err, cli.ErrBundleIncomplete)
+	require.Contains(t, stderr, "catalog_en.arb: [completeness=0.00%]\n")
+}
+
 // TestGenerateWritesOnlyChanges makes sure toki generate writes only the files
 // that change, including generated files changed by hand.
 func TestGenerateWritesOnlyChanges(t *testing.T) {

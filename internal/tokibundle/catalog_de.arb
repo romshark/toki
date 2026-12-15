@@ -544,6 +544,11 @@
 	"@msg47b6749375b0a12d": {
 		"type": "text"
 	},
+	"msg4818086363d19a68": "gibt in toki lint die Zusammenfassung der TIKs und Kataloge aus, die toki generate immer ausgibt",
+	"@msg4818086363d19a68": {
+		"description": "The usage of a flag. Keep toki lint and toki generate, commands.",
+		"type": "text"
+	},
 	"msg4874f214657f527e": "Kontrast",
 	"@msg4874f214657f527e": {
 		"type": "text"

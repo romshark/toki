@@ -840,6 +840,9 @@ var catalog_en = tokiruntime.Catalog{
 		msg47b6749375b0a12d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Close search")
 		},
+		msg4818086363d19a68: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "prints the summary of the TIKs and catalogs in toki lint, which toki generate always prints")
+		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Contrast")
 		},

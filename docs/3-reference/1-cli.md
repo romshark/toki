@@ -19,7 +19,7 @@ toki <command> [flags]
 
 ## generate and lint
 
-`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files.
+`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files and logs only errors and warnings.
 
 | Flag | What it does |
 | --- | --- |
@@ -29,6 +29,7 @@ toki <command> [flags]
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 | `-require-complete` | Fails if a catalog has blank messages or messages that lack plural or select options. |
 | `-ai-skills` | Writes the [skills for AI coding agents](../2-guide/3-ai-agents.md). Default: `true`. Turn it off with `-ai-skills=false`. `lint` ignores it. |
+| `-stat` | Makes `lint` log the summary that `generate` ends with: the number of TIKs and the completeness of each catalog. `lint` also logs it when `-require-complete` fails. `generate` ignores it. |
 | `-json` | Prints the result as JSON to stdout, and the logs as JSON to stderr. The result takes one line unless stdout is a terminal. |
 | `-q` | Logs only errors. |
 | `-v` | Logs more details, among them the options that each message lacks. |

@@ -49,6 +49,7 @@ func (g *Generate) Run(
 	stderr, stdout io.Writer, now time.Time,
 ) (result Result) {
 	result.Start = now
+	result.Lint = lintOnly
 	flags := newFlagSet(osArgs[1])
 	conf, err := config.ParseCLIArgsGenerate(tr, flags, osArgs[2:])
 	if err != nil {
@@ -70,7 +71,7 @@ func (g *Generate) Run(
 
 	if lintOnly {
 		// Log message of toki lint, which checks without writing files.
-		log.Info(tr.String("linting mode"))
+		log.Verbose(tr.String("linting mode"))
 	}
 
 	// The bundle package lives in the module, not the working directory.

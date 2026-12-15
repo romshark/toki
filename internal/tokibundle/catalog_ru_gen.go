@@ -928,6 +928,9 @@ var catalog_ru = tokiruntime.Catalog{
 		msg47b6749375b0a12d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Закрыть поиск")
 		},
+		msg4818086363d19a68: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "выводит в toki lint сводку по TIK и каталогам, которую toki generate выводит всегда")
+		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Контраст")
 		},

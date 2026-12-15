@@ -22,6 +22,7 @@ type ConfigGenerate struct {
 	ModPath         string
 	TrimPath        bool
 	JSON            bool
+	Stat            bool // Whether toki lint prints the summary, which generate always prints.
 	QuietMode       bool
 	VerboseMode     bool
 	BundlePkgPath   string
@@ -92,6 +93,10 @@ func ParseCLIArgsGenerate(
 		"enable source code path trimming"))
 	// The usage of a flag.
 	cli.BoolVar(&c.JSON, "json", false, tr.String("enables JSON output"))
+	// The usage of a flag. Keep toki lint and toki generate, commands.
+	cli.BoolVar(&c.Stat, "stat", false, tr.String(
+		"prints the summary of the TIKs and catalogs in toki lint, "+
+			"which toki generate always prints"))
 	// The usage of a flag.
 	cli.BoolVar(&c.QuietMode, "q", false, tr.String("disable all console logging"))
 	// The usage of a flag.
