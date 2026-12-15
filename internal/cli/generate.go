@@ -12,7 +12,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -35,7 +34,6 @@ import (
 	"github.com/romshark/icumsg"
 	"github.com/romshark/tik/tik-go"
 	"golang.org/x/mod/modfile"
-	"golang.org/x/sync/errgroup"
 )
 
 // Generate implements both the `toki generate` and the `toki lint` commands.
@@ -484,26 +482,27 @@ func deleteAllTokiGeneratedFiles(dir string) error {
 }
 
 // writeARBFiles writes the .arb files of catalogs that differ from the files
-// they were read from.
+// they were read from. It encodes them in parallel.
 func writeARBFiles(bundlePkgPath string, catalogs *sync.Slice[*codeparse.Catalog]) error {
-	var buf bytes.Buffer
-	for catalog := range catalogs.SeqRead() {
+	all := slices.Collect(catalogs.SeqRead())
+	return sync.Each(len(all), func(i int) error {
+		catalog := all[i]
 		locale := catalog.ARB.Locale
 		setARBMetadata(catalog.ARB)
-		buf.Reset()
+		var buf bytes.Buffer
 		if err := arb.Encode(&buf, catalog.ARB, "\t"); err != nil {
 			return fmt.Errorf("encoding .arb catalog (%q): %w", locale.String(), err)
 		}
 		if xxhash.Sum64(buf.Bytes()) == catalog.ARBChecksum {
-			continue
+			return nil
 		}
 		name := gengo.FileNameWithLocale(locale, "catalog", ".arb")
 		err := os.WriteFile(filepath.Join(bundlePkgPath, name), buf.Bytes(), 0o644)
 		if err != nil {
 			return fmt.Errorf("writing .arb catalog (%q): %w", locale.String(), err)
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // writeMissingARBFilesAndUpdateCatalogs writes a catalog for each locale of
@@ -849,39 +848,30 @@ func renderGoBundle(
 	pkgName := filepath.Base(bundlePkgPath)
 	catalogs := slices.Collect(scan.Catalogs.SeqRead())
 	files := make([]goFile, 1+len(catalogs))
-
-	var g errgroup.Group
-	g.SetLimit(runtime.GOMAXPROCS(0))
-	// render formats what write writes into files[i], with a writer of its own
-	// since a writer holds the state of one file.
-	render := func(i int, name string, write func(w *gengo.Writer, buf io.Writer)) {
-		g.Go(func() error {
-			files[i].path = filepath.Join(bundlePkgPath, name)
-			var buf bytes.Buffer
-			write(gengo.NewWriter(Version, scan), &buf)
-			if !rewrite && isUpToDate(files[i].path, buf.Bytes()) {
-				return nil
-			}
-			formatted, err := format.Source(buf.Bytes())
-			if err != nil {
-				return fmt.Errorf("formatting %s: %w", name, err)
-			}
-			files[i].content = appendChecksum(formatted, buf.Bytes())
+	err := sync.Each(len(files), func(i int) error {
+		// A writer holds the state of one file.
+		w := gengo.NewWriter(Version, scan)
+		var buf bytes.Buffer
+		name := MainBundleFileGo
+		if i == 0 {
+			w.WritePackageBundle(&buf, pkgName, headTxtLines)
+		} else {
+			locale := catalogs[i-1].ARB.Locale
+			name = gengo.FileNameWithLocale(locale, "catalog", "_gen.go")
+			w.WritePackageCatalog(&buf, locale, pkgName, headTxtLines)
+		}
+		files[i].path = filepath.Join(bundlePkgPath, name)
+		if !rewrite && isUpToDate(files[i].path, buf.Bytes()) {
 			return nil
-		})
-	}
-
-	render(0, MainBundleFileGo, func(w *gengo.Writer, buf io.Writer) {
-		w.WritePackageBundle(buf, pkgName, headTxtLines)
+		}
+		formatted, err := format.Source(buf.Bytes())
+		if err != nil {
+			return fmt.Errorf("formatting %s: %w", name, err)
+		}
+		files[i].content = appendChecksum(formatted, buf.Bytes())
+		return nil
 	})
-	for i, catalog := range catalogs {
-		locale := catalog.ARB.Locale
-		name := gengo.FileNameWithLocale(locale, "catalog", "_gen.go")
-		render(1+i, name, func(w *gengo.Writer, buf io.Writer) {
-			w.WritePackageCatalog(buf, locale, pkgName, headTxtLines)
-		})
-	}
-	if err := g.Wait(); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	return files, nil

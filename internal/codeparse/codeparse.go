@@ -64,7 +64,6 @@ type Statistics struct {
 type Parser struct {
 	hasher        *xxhash.Digest
 	tikParser     *tik.Parser
-	arbDecoder    *arb.Decoder
 	icuDecoder    *icumsg.Tokenizer
 	icuTranslator *tik.ICUTranslator
 }
@@ -84,7 +83,6 @@ func NewParser(
 	return &Parser{
 		hasher:        hasher,
 		tikParser:     tikParser,
-		arbDecoder:    arb.NewDecoder(),
 		icuDecoder:    new(icumsg.Tokenizer),
 		icuTranslator: translatorICU,
 	}
@@ -346,8 +344,12 @@ func ICUSelectOptions(argName string) (
 	return nil, 0, 0
 }
 
+// CollectARBFiles adds the catalogs of the .arb files in bundlePkgDir to scan
+// in the order of their names. It reads them in parallel.
 func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
-	return forFileInDir(bundlePkgDir, func(fileName string) error {
+	var names []string
+	var tags []locale.Tag
+	err := forFileInDir(bundlePkgDir, func(fileName string) error {
 		if filepath.Ext(fileName) != ".arb" {
 			return nil
 		}
@@ -364,39 +366,58 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 		log.Verbose("translation file detected",
 			slog.String("locale", tag.String()),
 			slog.String("file", fileName))
-
-		path := filepath.Join(bundlePkgDir, fileName)
-		content, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-
-		arbFile, err := p.arbDecoder.Decode(bytes.NewReader(content))
-		if err != nil {
-			return fmt.Errorf("parsing .arb file: %w", err)
-		}
-
-		if arbFile.Locale != tag {
-			return fmt.Errorf("locale in ARB file (%s) differs from file name (%s): %s",
-				arbFile.Locale.String(), tag.String(), fileName)
-		}
-
-		absPath, err := filepath.Abs(path)
-		if err != nil {
-			return fmt.Errorf("determining absolute file path: %w", err)
-		}
-
-		catalog := &Catalog{
-			ARB:         arbFile,
-			ARBFilePath: absPath,
-			ARBChecksum: xxhash.Sum64(content),
-		}
-
-		catalog.CountIncomplete()
-		scan.Catalogs.Append(catalog)
-
+		names, tags = append(names, fileName), append(tags, tag)
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+
+	catalogs := make([]*Catalog, len(names))
+	err = sync.Each(len(names), func(i int) (err error) {
+		catalogs[i], err = readCatalog(filepath.Join(bundlePkgDir, names[i]), tags[i])
+		return err
+	})
+	// Without the catalogs from the first that failed on, as reading in order would.
+	for _, c := range catalogs {
+		if c == nil {
+			break
+		}
+		scan.Catalogs.Append(c)
+	}
+	return err
+}
+
+// readCatalog reads the catalog of locale tag from the .arb file at path.
+func readCatalog(path string, tag locale.Tag) (*Catalog, error) {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+
+	// A decoder keeps state between calls.
+	arbFile, err := arb.NewDecoder().Decode(bytes.NewReader(content))
+	if err != nil {
+		return nil, fmt.Errorf("parsing .arb file: %w", err)
+	}
+
+	if arbFile.Locale != tag {
+		return nil, fmt.Errorf("locale in ARB file (%s) differs from file name (%s): %s",
+			arbFile.Locale.String(), tag.String(), filepath.Base(path))
+	}
+
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		return nil, fmt.Errorf("determining absolute file path: %w", err)
+	}
+
+	catalog := &Catalog{
+		ARB:         arbFile,
+		ARBFilePath: absPath,
+		ARBChecksum: xxhash.Sum64(content),
+	}
+	catalog.CountIncomplete()
+	return catalog, nil
 }
 
 // CountIncomplete sets MessagesIncomplete to the number of messages in c
