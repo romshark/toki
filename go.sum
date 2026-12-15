@@ -42,8 +42,8 @@ github.com/prometheus/common v0.74.0 h1:6iYW8MsYvmEnXFD9zLGgF0qmReaRhs3OMONu1c/n
 github.com/prometheus/common v0.74.0/go.mod h1:i/02C+FCst5B1etKgWesNrD49n+onplJCqUCtUKkOeA=
 github.com/prometheus/procfs v0.23.0 h1:ad+S6FTkzwaMgacKLM5h6bNKExS+DMH0YiUwXItH/o4=
 github.com/prometheus/procfs v0.23.0/go.mod h1:3AVXO0FqLafyYFU/V/IQRZlC8Rgqz8Dm/x6pKLK+RIk=
-github.com/romshark/cldr v0.3.0 h1:BWnUq0ZL5AyTo/YRT4lSjx/ryyNQTSWKR6nVXWMhI0k=
-github.com/romshark/cldr v0.3.0/go.mod h1:VS4Qz0cBl1XGxyz55GAbDVppUCgPlcO9SpgVDllkSmI=
+github.com/romshark/cldr v0.4.0 h1:X2hNuUW3WapNhfaUhCFbwGt3gh/aEw/yWCkabVok/LQ=
+github.com/romshark/cldr v0.4.0/go.mod h1:VS4Qz0cBl1XGxyz55GAbDVppUCgPlcO9SpgVDllkSmI=
 github.com/romshark/datapages v0.11.9 h1:fsAb6PKAvQ0SlVPXQMoQQLh/wlBwWqcyTvyybYxPDVY=
 github.com/romshark/datapages v0.11.9/go.mod h1:iQ67+omqTEagJa6x0qQlyvL2l0K99yXlJLFAW5QUCOY=
 github.com/romshark/icumsg v0.7.0 h1:WnUhgk5Vij27E6QYIDLeW3OAlexRlAa2xUKqEfqia3s=
