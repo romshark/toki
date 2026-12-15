@@ -39,6 +39,7 @@ func TestErrorTextEnglish(t *testing.T) {
 		fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
 			&FlagConflictError{Flags: [2]string{"format", "json"}}),
 		ErrGenerateBundleFirst,
+		ErrNoModule,
 		&NoCatalogError{Locale: "pt-BR"},
 		&NoDomainError{Domain: "toki.cli"},
 		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, &ChoiceFlagError{

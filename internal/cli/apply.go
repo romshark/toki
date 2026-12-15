@@ -71,9 +71,7 @@ func (*Apply) Run(
 	fs := newFlagSet("apply")
 	// The usage of a flag.
 	jsonOut := fs.Bool("json", false, tr.String("enables JSON output"))
-	// The usage of a flag.
-	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
-		"path to generated Go bundle package"))
+	bundlePkg := config.BundlePkgFlag(tr, fs)
 	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 1); err != nil {
 		return Result{Err: err}
 	}
@@ -87,9 +85,9 @@ func (*Apply) Run(
 		result.Err = fmt.Errorf("%w: %w", ErrReadingMessages, err)
 		return result
 	}
-	modDir, err := filepath.Abs(".")
+	modDir, err := findModule(".")
 	if err != nil {
-		result.Err = fmt.Errorf("resolving working directory: %w", err)
+		result.Err = err
 		return result
 	}
 	scan, _, err := scanBundle(tr, env, modDir, *bundlePkg)

@@ -412,6 +412,9 @@ var catalog_en = tokiruntime.Catalog{
 		msg28884feb2e3175e7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "repair complete")
 		},
+		msg28dedbfd9c3dba65: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "path to generated Go bundle package relative to the module")
+		},
 		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = writeNumber(w, decimal_en.WithFractionDigits(0, 0), args[0])
@@ -459,17 +462,11 @@ var catalog_en = tokiruntime.Catalog{
 		msg2a20de037ed9cd34: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "bundle contains incomplete catalogs")
 		},
-		msg2a2380645e21c4a1: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "path to generated Go bundle package")
-		},
 		msg2c4193b15bcd9fa0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Source Occurrences")
 		},
 		msg2c7186ff30202569: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "1. First I need to delete the entire project")
-		},
-		msg2c9b3ac2d5d01bca: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "lists only the messages of the TIKs called in these comma-separated files and directories, relative to the module")
 		},
 		msg2d426ada71c6745d: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -967,6 +964,9 @@ var catalog_en = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg500a558f970dfafd: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "go.mod not found in the current directory or any parent directory")
+		},
 		msg506954b2288eb0cd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Reset All Filters")
 		},
@@ -1213,9 +1213,6 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msg645b08afb94a99d1: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "This message lacks plural or select options that this locale needs, or uses an option it doesn't allow. The notes below the editor list what to add or fix.")
-		},
-		msg649dbf93cd4235ff: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "path to Go module")
 		},
 		msg64fe6a77240aeaed: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "removed TIK: its translations are deleted")
@@ -2467,9 +2464,6 @@ var catalog_en = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msgcea3732db6a63477: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "path to generated Go bundle package relative to module path (-m)")
-		},
 		msgcff0852036afc540: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Project Directory")
 		},
@@ -2773,6 +2767,9 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msgf208c0c0c20613a0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "new TIK")
+		},
+		msgf2602cb63e879884: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "lists only the messages of the TIKs called in these comma-separated files and directories")
 		},
 		msgf3e3d93582ee0171: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

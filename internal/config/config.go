@@ -16,10 +16,17 @@ import (
 // DefaultBundlePkgPath is the bundle package path that the flag -b defaults to.
 const DefaultBundlePkgPath = "tokibundle"
 
+// BundlePkgFlag defines the flag -b, the path of the bundle package relative to
+// the module, on fs and describes it in the language of tr.
+func BundlePkgFlag(tr toki.Reader, fs *flag.FlagSet) *string {
+	// The usage of a flag.
+	return fs.String("b", DefaultBundlePkgPath, tr.String(
+		"path to generated Go bundle package relative to the module"))
+}
+
 type ConfigGenerate struct {
 	Locale          locale.Tag
 	Translations    []locale.Tag
-	ModPath         string
 	TrimPath        bool
 	JSON            bool
 	Stat            bool // Whether toki lint prints the summary.
@@ -87,8 +94,6 @@ func ParseCLIArgsGenerate(
 		"(multiple are accepted and duplicates are ignored). "+
 		"Creates new catalogs for locales for which no catalogs exist yet."))
 	// The usage of a flag.
-	cli.StringVar(&c.ModPath, "m", ".", tr.String("path to Go module"))
-	// The usage of a flag.
 	cli.BoolVar(&c.TrimPath, "trimpath", true, tr.String(
 		"enable source code path trimming"))
 	// The usage of a flag.
@@ -101,9 +106,7 @@ func ParseCLIArgsGenerate(
 	cli.BoolVar(&c.QuietMode, "q", false, tr.String("logs only errors"))
 	// The usage of a flag.
 	cli.BoolVar(&c.VerboseMode, "v", false, tr.String("enables verbose console logging"))
-	// The usage of a flag. Keep -m, the flag of the module path.
-	cli.StringVar(&c.BundlePkgPath, "b", DefaultBundlePkgPath, tr.String(
-		"path to generated Go bundle package relative to module path (-m)"))
+	bundlePkg := BundlePkgFlag(tr, cli)
 	// The usage of a flag.
 	cli.BoolVar(&c.RequireComplete, "require-complete", false, tr.String(
 		"fails the command if any active catalog has a completeness < 1.0 (under 100%)"))
@@ -115,6 +118,7 @@ func ParseCLIArgsGenerate(
 	if err := cli.Parse(args); err != nil {
 		return nil, fmt.Errorf("parsing: %w", err)
 	}
+	c.BundlePkgPath = *bundlePkg
 
 	if defaultLocale != "" {
 		var err error

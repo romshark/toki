@@ -358,7 +358,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	// The usage of a flag.
 	pathFlag := fs.String("path", "", tr.String(
 		"lists only the messages of the TIKs called in these comma-separated "+
-			"files and directories, relative to the module"))
+			"files and directories"))
 	// The usage of a flag. IDs look like msgbe2fefc496f64dfb.
 	idFlag := fs.String("id", "", tr.String(
 		"lists only the messages with these comma-separated IDs"))
@@ -403,9 +403,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		"enables JSON output, which groups the messages by TIK, with only these "+
 			"comma-separated fields after =: {text}",
 		strings.Join(listJSONFields(), ", ")))
-	// The usage of a flag.
-	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
-		"path to generated Go bundle package"))
+	bundlePkg := config.BundlePkgFlag(tr, fs)
 	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
 		return Result{Err: err}
 	}
@@ -433,16 +431,8 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	log.SetWriter(stderr, env, jsonOut.enabled)
 	tr = logReader(tr, jsonOut.enabled)
 
-	modDir, err := filepath.Abs(".")
-	if err != nil {
-		result.Err = fmt.Errorf("resolving working directory: %w", err)
-		return result
-	}
 	opts, err := parseListOptions(*localeFlag, *domainFlag, *statusFlag, *sortFlag,
 		*matchFlag)
-	if err == nil {
-		opts.paths, err = parsePaths(modDir, *pathFlag)
-	}
 	if err != nil {
 		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 		return result
@@ -468,6 +458,16 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 		return result
 	}
 	byDomain := summaryBy != nil
+
+	modDir, err := findModule(".")
+	if err != nil {
+		result.Err = err
+		return result
+	}
+	if opts.paths, err = parsePaths(modDir, *pathFlag); err != nil {
+		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
+		return result
+	}
 
 	scan, native, err := scanBundle(tr, env, modDir, *bundlePkg)
 	if err != nil {

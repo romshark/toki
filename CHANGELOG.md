@@ -62,6 +62,7 @@ Releases up to v0.8.5 have their notes on
 #### All commands
 
 - Move the command to `github.com/romshark/toki/cmd/toki`, which makes `github.com/romshark/toki` the package that reads the texts. Install it with `go install github.com/romshark/toki/cmd/toki@latest`, or run it with `go run github.com/romshark/toki/cmd/toki@latest`.
+- Run in any directory of the module: toki finds it by the nearest `go.mod` up from the current directory, and `-b` is relative to it. A `//go:generate toki generate` directive works in any package.
 
 #### `toki generate` and `toki lint`
 
@@ -111,6 +112,7 @@ Run `toki generate` to apply these.
 #### `toki generate` and `toki lint`
 
 - Remove the support for several bundle packages in 1 module. Every TIK of the module goes into the bundle package that `-b` names. Merge the bundle packages of a module into 1.
+- Remove `-m`. Run toki in the module instead, as `cd path/to/module && toki generate`.
 
 #### Generated bundle
 
@@ -133,7 +135,6 @@ Run `toki generate` to apply these.
 
 - Fail `toki lint` on a new or changed TIK that `toki generate` hasn't added to the bundle yet. It passed, and the bundle panicked on the TIK at runtime.
 - Reject a message that adds or leaves out an argument of its TIK, or changes its type or style, and log its locale and ID. The bundle panicked on such a message, as on `{var5}` in a message of a TIK with one placeholder, or rendered it wrong.
-- Generate the module `-m` points to. Loading its packages failed with "directory prefix ... does not contain main module", and the bundle package was created in the working directory.
 - Find the bundle package on Windows instead of emptying its catalogs, and stop taking other packages whose path ends in the bundle's name for it.
 - Reject a TIK used in multiple domains instead of writing a bundle that doesn't compile and breaks every later run.
 - Judge `-require-complete` and the completeness report by the catalogs after adding new TIKs and removing deleted ones. A removed incomplete message kept failing the check, and a new blank one passed it.

@@ -17,7 +17,7 @@ A catalog is a JSON file in the ARB format. It holds each message as an ICU mess
 
 ## Run toki
 
-Run toki in the module root:
+Run toki anywhere in the module:
 
 ```sh
 toki generate -b internal/tokibundle # updates the catalogs and regenerates the bundle

@@ -193,14 +193,13 @@ const (
 	msg27042f1b9c05b608 = `applied {# messages}`
 	msg282a383c5176ecf6 = `argument {text}="{text}": {text}`
 	msg28884feb2e3175e7 = `repair complete`
+	msg28dedbfd9c3dba65 = `path to generated Go bundle package relative to the module`
 	msg292bf14d38f198da = `{integer} of {# messages}`
 	msg2967dc4e528a4d06 = `[summary column] Complete`
 	msg297174539da165cf = `empty message`
 	msg2a20de037ed9cd34 = `bundle contains incomplete catalogs`
-	msg2a2380645e21c4a1 = `path to generated Go bundle package`
 	msg2c4193b15bcd9fa0 = `Source Occurrences`
 	msg2c7186ff30202569 = `1. First I need to delete the entire project`
-	msg2c9b3ac2d5d01bca = `lists only the messages of the TIKs called in these comma-separated files and directories, relative to the module`
 	msg2d426ada71c6745d = `Unexpected token at index {integer}.`
 	msg2db3133a4f8c3686 = `Bundle Out of Date`
 	msg2ea44ad2d907465d = `Search fonts`
@@ -253,6 +252,7 @@ const (
 	msg4f8ea5343f3e9117 = `Expected a closing brace at index {integer}.`
 	msg4fcee5ca9678e971 = `Overview`
 	msg5003fd56a8b020d7 = `Bundle file {text} not found. Run toki generate first.`
+	msg500a558f970dfafd = `go.mod not found in the current directory or any parent directory`
 	msg506954b2288eb0cd = `Reset All Filters`
 	msg507468ed0f8cfc12 = `lists only the messages whose source or translation matches this regular expression`
 	msg50bd6bb7747f5287 = `[TIKs] Changed`
@@ -282,7 +282,6 @@ const (
 	msg62960d3b0767fd00 = `no catalog for locale "{text}"`
 	msg64031fb4721596f5 = `Unclosed quote at index {integer}.`
 	msg645b08afb94a99d1 = `This message lacks plural or select options that this locale needs, or uses an option it doesn't allow. The notes below the editor list what to add or fix.`
-	msg649dbf93cd4235ff = `path to Go module`
 	msg64fe6a77240aeaed = `removed TIK: its translations are deleted`
 	msg6510096c731f223d = `TIKs with missing translations`
 	msg674a7c81308e4e73 = `This isn't a valid ICU message. The error below the editor shows where parsing failed.`
@@ -433,7 +432,6 @@ const (
 	msgcdd6c5a4ba1ba7b8 = `leaves out this many messages, with -json TIKs, at the start of the list`
 	msgce3e71939c48e386 = `[message] Incomplete`
 	msgcea1fb7dbe8884d4 = `invalid ICU message at index {integer}: {text}`
-	msgcea3732db6a63477 = `path to generated Go bundle package relative to module path (-m)`
 	msgcff0852036afc540 = `Project Directory`
 	msgd1bdc13770abd0   = `Previous page`
 	msgd1f1ff30c43621ef = `[summary column] Domain`
@@ -476,6 +474,7 @@ const (
 	msgefdb0ff861d03e61 = `wrote AI agent skill`
 	msgf1c253a7372d809e = `System Default`
 	msgf208c0c0c20613a0 = `new TIK`
+	msgf2602cb63e879884 = `lists only the messages of the TIKs called in these comma-separated files and directories`
 	msgf3e3d93582ee0171 = `{text}–{text} of {text}`
 	msgf485a47ef771b266 = `Go to Dashboard`
 	msgf4a57c5c895c9ebc = `This locale has no translation for this message yet. Until it has one, the bundle falls back to the default locale's message.`

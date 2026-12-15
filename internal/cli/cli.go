@@ -5,6 +5,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"runtime"
 	"runtime/debug"
 	"slices"
@@ -35,6 +37,8 @@ var (
 	ErrInvalidMessages  = errors.New("catalogs contain invalid messages")
 	ErrBundleOutdated   = errors.New("bundle is out of date: run `toki generate`")
 	ErrReadingMessages  = errors.New("reading the messages")
+	ErrNoModule         = errors.New(
+		"go.mod not found in the current directory or any parent directory")
 )
 
 var (
@@ -166,6 +170,26 @@ func isHelp(arg string) bool {
 		return true
 	}
 	return false
+}
+
+// findModule returns the directory of the module that holds dir:
+// the nearest one up from dir with a go.mod file.
+func findModule(dir string) (string, error) {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return "", fmt.Errorf("resolving directory: %w", err)
+	}
+	for {
+		fi, err := os.Stat(filepath.Join(dir, "go.mod"))
+		if err == nil && !fi.IsDir() {
+			return dir, nil
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", ErrNoModule
+		}
+		dir = parent
+	}
 }
 
 // printUsage prints the usage of toki to w in the language of tr.

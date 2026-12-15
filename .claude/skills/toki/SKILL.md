@@ -24,7 +24,7 @@ To translate the catalogs, read the `toki-translate` skill.
 
 ## Run toki
 
-Run toki in the module root:
+Run toki anywhere in the module:
 
 ```sh
 toki generate -b internal/tokibundle # updates the catalogs and regenerates the bundle

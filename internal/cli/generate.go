@@ -47,15 +47,23 @@ type Generate struct {
 func (g *Generate) Run(
 	osArgs, env []string, tr toki.Reader, lintOnly bool,
 	stderr, stdout io.Writer, now time.Time,
-) (result Result) {
-	result.Start = now
-	result.Lint = lintOnly
+) Result {
 	flags := newFlagSet(osArgs[1])
 	conf, err := config.ParseCLIArgsGenerate(tr, flags, osArgs[2:])
 	if err := flagError(tr, flags, stdout, err, 0); err != nil {
-		result.Err = err
-		return result
+		return Result{Err: err}
 	}
+	return g.run(conf, ".", env, tr, lintOnly, stderr, now)
+}
+
+// run runs toki generate, or toki lint if lintOnly, with conf
+// on the module that holds dir. It logs in the language of tr.
+func (g *Generate) run(
+	conf *config.ConfigGenerate, dir string, env []string, tr toki.Reader,
+	lintOnly bool, stderr io.Writer, now time.Time,
+) (result Result) {
+	result.Start = now
+	result.Lint = lintOnly
 	result.Config = conf
 	result.JSON = conf.JSON
 
@@ -74,8 +82,12 @@ func (g *Generate) Run(
 		log.Verbose(tr.String("linting mode"))
 	}
 
-	// The bundle package lives in the module, not the working directory.
-	bundleDir := filepath.Join(conf.ModPath, conf.BundlePkgPath)
+	modDir, err := findModule(dir)
+	if err != nil {
+		result.Err = err
+		return result
+	}
+	bundleDir := filepath.Join(modDir, conf.BundlePkgPath)
 
 	if !lintOnly {
 		// Create bundle package directory if it doesn't exist yet.
@@ -95,7 +107,7 @@ func (g *Generate) Run(
 
 	if !lintOnly {
 		// Generate a .tokidomain.yml file at the module root if one doesn't exist.
-		if err := generateTokiDomainFile(conf.ModPath); err != nil {
+		if err := generateTokiDomainFile(modDir); err != nil {
 			result.Err = fmt.Errorf("generating %s: %w",
 				codeparse.DomainFileName, err)
 			return result
@@ -116,7 +128,7 @@ func (g *Generate) Run(
 				result.Err = err
 				return result
 			}
-			if err := importBundle(tr, env, conf); err != nil {
+			if err := importBundle(tr, env, modDir, conf.BundlePkgPath); err != nil {
 				result.Err = fmt.Errorf("importing the bundle package: %w", err)
 				return result
 			}
@@ -133,7 +145,7 @@ func (g *Generate) Run(
 
 	// Parse source code and bundle.
 	result.Scan, result.Err = parser.Parse(
-		env, conf.ModPath, ".", conf.BundlePkgPath, conf.TrimPath,
+		env, modDir, ".", conf.BundlePkgPath, conf.TrimPath,
 	)
 	if result.Err != nil {
 		result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, result.Err)
@@ -348,7 +360,8 @@ func (g *Generate) Run(
 		}
 
 		if conf.AISkills {
-			if err := writeAgentSkills(tr, conf, scan.DefaultLocale); err != nil {
+			err := writeAgentSkills(tr, modDir, conf.BundlePkgPath, scan.DefaultLocale)
+			if err != nil {
 				result.Err = fmt.Errorf("writing AI agent skills: %w", err)
 				return result
 			}
@@ -654,21 +667,22 @@ func readModulePath(modDir string) (string, error) {
 	return mf.Module.Mod.Path, nil
 }
 
-// writeAgentSkills writes the skills for AI coding agents into the module
-// and logs the files it changed in the language of tr.
+// writeAgentSkills writes the skills for AI coding agents into the module in modDir,
+// with the bundle package bundlePkg, and logs the files it changed
+// in the language of tr.
 func writeAgentSkills(
-	tr toki.Reader, conf *config.ConfigGenerate, defaultLocale locale.Tag,
+	tr toki.Reader, modDir, bundlePkg string, defaultLocale locale.Tag,
 ) error {
-	modulePath, err := readModulePath(conf.ModPath)
+	modulePath, err := readModulePath(modDir)
 	if err != nil {
 		return err
 	}
-	bundleDir := path.Clean(filepath.ToSlash(conf.BundlePkgPath))
+	bundleDir := path.Clean(filepath.ToSlash(bundlePkg))
 	var flags string
 	if bundleDir != config.DefaultBundlePkgPath {
 		flags = " -b " + bundleDir
 	}
-	written, err := agentskills.Write(conf.ModPath, agentskills.Project{
+	written, err := agentskills.Write(modDir, agentskills.Project{
 		BundleDir:        bundleDir,
 		BundleImportPath: path.Join(modulePath, bundleDir),
 		DefaultLocale:    defaultLocale.String(),
@@ -683,18 +697,14 @@ func writeAgentSkills(
 	return err
 }
 
-// importBundle adds the bundle import to the main packages,
-// logging each changed file in the language of tr.
-func importBundle(tr toki.Reader, env []string, conf *config.ConfigGenerate) error {
-	modDir, err := filepath.Abs(conf.ModPath)
-	if err != nil {
-		return err
-	}
+// importBundle adds the import of the bundle package bundlePkg to the main packages
+// of the module in modDir, logging each changed file in the language of tr.
+func importBundle(tr toki.Reader, env []string, modDir, bundlePkg string) error {
 	modulePath, err := readModulePath(modDir)
 	if err != nil {
 		return err
 	}
-	bundlePath := path.Join(modulePath, filepath.ToSlash(conf.BundlePkgPath))
+	bundlePath := path.Join(modulePath, filepath.ToSlash(bundlePkg))
 	changed, err := addBundleImport(env, modDir, bundlePath)
 	for _, f := range changed {
 		if rel, err := filepath.Rel(modDir, f); err == nil {
@@ -756,11 +766,11 @@ func RegenerateBundle(env []string, modDir, bundlePkgPath string) error {
 	}
 	// The editor can't know whether the project runs `toki generate`
 	// with -ai-skills=false, which is why it leaves the skills alone.
-	osArgs := []string{
-		"toki", "generate", "-m", modDir, "-b", bundlePkgPath, "-q", "-ai-skills=false",
+	conf := &config.ConfigGenerate{
+		BundlePkgPath: bundlePkgPath, TrimPath: true, QuietMode: true,
 	}
 	// The run writes nothing: its error goes to the editor.
-	r := g.Run(osArgs, env, toki.Default(), false, io.Discard, io.Discard, time.Now())
+	r := g.run(conf, modDir, env, toki.Default(), false, io.Discard, time.Now())
 	return r.Err
 }
 

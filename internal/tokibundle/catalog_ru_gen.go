@@ -456,6 +456,9 @@ var catalog_ru = tokiruntime.Catalog{
 		msg28884feb2e3175e7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "восстановление завершено")
 		},
+		msg28dedbfd9c3dba65: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "путь к сгенерированному Go-пакету бандла относительно модуля")
+		},
 		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = writeNumber(w, decimal_ru.WithFractionDigits(0, 0), args[0])
@@ -525,17 +528,11 @@ var catalog_ru = tokiruntime.Catalog{
 		msg2a20de037ed9cd34: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "бандл содержит неполные каталоги")
 		},
-		msg2a2380645e21c4a1: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "путь к сгенерированному Go-пакету бандла")
-		},
 		msg2c4193b15bcd9fa0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Вхождения в исходном коде")
 		},
 		msg2c7186ff30202569: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "1. Сначала мне нужно удалить весь проект")
-		},
-		msg2c9b3ac2d5d01bca: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "показывает только сообщения TIK, вызываемых в этих файлах и каталогах через запятую (пути относительно модуля)")
 		},
 		msg2d426ada71c6745d: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1077,6 +1074,9 @@ var catalog_ru = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg500a558f970dfafd: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "go.mod не найден ни в текущем каталоге, ни в родительских")
+		},
 		msg506954b2288eb0cd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Сбросить все фильтры")
 		},
@@ -1345,9 +1345,6 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msg645b08afb94a99d1: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "В этом сообщении не хватает вариантов plural или select, которые нужны этой локали, или есть вариант, который она не допускает. Примечания под редактором показывают, что добавить или исправить.")
-		},
-		msg649dbf93cd4235ff: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "путь к Go-модулю")
 		},
 		msg64fe6a77240aeaed: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "удалённый TIK: его переводы удаляются")
@@ -2731,9 +2728,6 @@ var catalog_ru = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msgcea3732db6a63477: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "путь к сгенерированному Go-пакету бандла относительно пути модуля (-m)")
-		},
 		msgcff0852036afc540: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Папка проекта")
 		},
@@ -3081,6 +3075,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msgf208c0c0c20613a0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "новый TIK")
+		},
+		msgf2602cb63e879884: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "показывает только сообщения TIK, вызываемых в этих файлах и каталогах через запятую")
 		},
 		msgf3e3d93582ee0171: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

@@ -412,6 +412,9 @@ var catalog_de = tokiruntime.Catalog{
 		msg28884feb2e3175e7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Reparatur abgeschlossen")
 		},
+		msg28dedbfd9c3dba65: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Pfad zum generierten Go-Bundle-Paket relativ zum Modul")
+		},
 		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
@@ -459,17 +462,11 @@ var catalog_de = tokiruntime.Catalog{
 		msg2a20de037ed9cd34: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Bundle enthält unvollständige Kataloge")
 		},
-		msg2a2380645e21c4a1: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Pfad zum generierten Go-Bundle-Paket")
-		},
 		msg2c4193b15bcd9fa0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vorkommen im Quellcode")
 		},
 		msg2c7186ff30202569: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "1. Zuerst muss ich das gesamte Projekt löschen")
-		},
-		msg2c9b3ac2d5d01bca: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "listet nur die Nachrichten der TIKs auf, die in diesen kommagetrennten Dateien und Verzeichnissen aufgerufen werden, relativ zum Modul")
 		},
 		msg2d426ada71c6745d: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -977,6 +974,9 @@ var catalog_de = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg500a558f970dfafd: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "go.mod wurde weder im aktuellen Verzeichnis noch in einem übergeordneten Verzeichnis gefunden")
+		},
 		msg506954b2288eb0cd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Alle Filter zurücksetzen")
 		},
@@ -1223,9 +1223,6 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg645b08afb94a99d1: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Dieser Nachricht fehlen Plural- oder Select-Optionen, die diese Locale benötigt, oder sie verwendet eine Option, die die Locale nicht erlaubt. Die Hinweise unter dem Editor zeigen, was Sie ergänzen oder korrigieren müssen.")
-		},
-		msg649dbf93cd4235ff: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Pfad zum Go-Modul")
 		},
 		msg64fe6a77240aeaed: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "entfernter TIK: seine Übersetzungen werden gelöscht")
@@ -2492,9 +2489,6 @@ var catalog_de = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msgcea3732db6a63477: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Pfad zum generierten Go-Bundle-Paket relativ zum Modulpfad (-m)")
-		},
 		msgcff0852036afc540: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Projektverzeichnis")
 		},
@@ -2798,6 +2792,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msgf208c0c0c20613a0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "neuer TIK")
+		},
+		msgf2602cb63e879884: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "listet nur die Nachrichten der TIKs auf, die in diesen kommagetrennten Dateien und Verzeichnissen aufgerufen werden")
 		},
 		msgf3e3d93582ee0171: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

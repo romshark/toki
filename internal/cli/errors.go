@@ -275,6 +275,10 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.Is(err, ErrGenerateBundleFirst):
 		// Keep toki generate, a command.
 		return tr.String("first generate a bundle using `toki generate`")
+	case errors.Is(err, ErrNoModule):
+		// Error of toki outside a Go module. Keep go.mod, the name of a file.
+		return tr.String(
+			"go.mod not found in the current directory or any parent directory")
 	case errors.As(err, &choiceFlag):
 		// The placeholders are a flag, as status, its value, the item of the value
 		// that the flag doesn't accept and the items it accepts, as "blank,

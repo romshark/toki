@@ -192,6 +192,22 @@ func TestCLIArgsErr(t *testing.T) {
 	}
 }
 
+func TestNoModule(t *testing.T) {
+	dir := t.TempDir()
+	commands := []string{"generate", "lint", "list", "apply", "edit", "repair"}
+	for _, command := range commands {
+		t.Run(command, func(t *testing.T) {
+			stdin := strings.NewReader(`{"msg0": {"de": "Hallo"}}`)
+			runInDir(t, dir, func() {
+				res, exitCode := cli.Run([]string{"toki", command},
+					osEnv(), english, stdin, io.Discard, io.Discard, TimeNow)
+				require.ErrorIs(t, res.Err, cli.ErrNoModule)
+				require.Equal(t, 1, exitCode)
+			})
+		})
+	}
+}
+
 func TestGenerateAndRun(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, "tstmod")
@@ -1737,9 +1753,9 @@ func TestGeneratePlaceholders(t *testing.T) {
 	require.Equal(t, want, placeholders("de"))
 }
 
-// TestGenerateModPath makes sure -m generates a module
-// outside the module of the working directory.
-func TestGenerateModPath(t *testing.T) {
+// TestGenerateSubdir makes sure toki generate in a subdirectory
+// of a module generates the module, as in a //go:generate directive.
+func TestGenerateSubdir(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, ModName)
 	writeFiles(t, dir, map[string]string{
@@ -1754,24 +1770,23 @@ func TestGenerateModPath(t *testing.T) {
 				fmt.Println(r.String("hello"))
 			}
 		`,
+		"sub/sub.go": "package sub",
 	})
-	other := t.TempDir()
-	testmod.Init(t, other, "othermod")
+	sub := filepath.Join(dir, "sub")
 
 	var result cli.Result
-	runInDir(t, other, func() {
+	runInDir(t, sub, func() {
 		var exitCode int
-		result, exitCode = cli.Run(
-			[]string{"toki", "generate", "-l=en", "-m=" + dir},
-			osEnv(), english, nil, io.Discard, io.Discard, TimeNow,
-		)
+		result, exitCode = cli.Run([]string{"toki", "generate", "-l=en"},
+			osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
 	})
 	require.Equal(t, 1, result.Scan.Texts.Len())
 	// -trimpath trims the module directory.
 	require.Equal(t, "/main.go", result.Scan.Texts.At(0).Position.Filename)
-	require.NoDirExists(t, filepath.Join(other, "tokibundle"))
+	require.FileExists(t, filepath.Join(dir, ".tokidomain.yml"))
+	require.NoDirExists(t, filepath.Join(sub, "tokibundle"))
 
 	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
@@ -1847,25 +1862,23 @@ func TestGenerateAISkills(t *testing.T) {
 		".agents/skills/toki/SKILL.md",
 		".agents/skills/toki-translate/SKILL.md",
 	}
-	// run runs the commands in another directory than the module,
-	// which -m points them to.
+	// run runs the commands in a subdirectory of the module.
 	run := func(t *testing.T, commands ...[]string) (dir string) {
 		t.Helper()
 		dir = t.TempDir()
 		testmod.Init(t, dir, ModName)
-		other := t.TempDir()
-		runInDir(t, other, func() {
+		sub := filepath.Join(dir, "sub")
+		require.NoError(t, os.Mkdir(sub, 0o755))
+		runInDir(t, sub, func() {
 			for _, c := range commands {
-				args := append([]string{"toki"}, c...)
-				args = append(args, "-m="+dir)
-				result, exitCode := cli.Run(args, osEnv(), english, nil,
-					io.Discard, io.Discard, TimeNow)
+				result, exitCode := cli.Run(append([]string{"toki"}, c...),
+					osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
 				require.NoError(t, result.Err)
 				require.Zero(t, exitCode)
 			}
 		})
-		require.NoDirExists(t, filepath.Join(other, ".claude"))
-		require.NoDirExists(t, filepath.Join(other, ".agents"))
+		require.NoDirExists(t, filepath.Join(sub, ".claude"))
+		require.NoDirExists(t, filepath.Join(sub, ".agents"))
 		return dir
 	}
 

@@ -26,18 +26,16 @@ func (e *Repair) Run(
 	osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer,
 ) error {
 	fs := newFlagSet("repair")
-	// The usage of a flag.
-	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
-		"path to generated Go bundle package"))
+	bundlePkg := config.BundlePkgFlag(tr, fs)
 	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
 		return err
 	}
 
 	log.SetWriter(stderr, env, false)
 
-	modDir, err := filepath.Abs(".")
+	modDir, err := findModule(".")
 	if err != nil {
-		return fmt.Errorf("resolving working directory: %w", err)
+		return err
 	}
 
 	n, err := RepairBundle(env, modDir, *bundlePkg)

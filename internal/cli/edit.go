@@ -6,7 +6,6 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"path/filepath"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor"
@@ -34,18 +33,16 @@ func (e *Edit) Run(
 	// The usage of a flag.
 	server := fs.String("server", "", tr.String(
 		"run as plain HTTP server on this address instead of the native desktop app"))
-	// The usage of a flag.
-	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
-		"path to generated Go bundle package"))
+	bundlePkg := config.BundlePkgFlag(tr, fs)
 	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
 		return err
 	}
 
 	log.SetWriter(stderr, env, false)
 
-	dir, err := filepath.Abs(".")
+	dir, err := findModule(".")
 	if err != nil {
-		return fmt.Errorf("resolving working directory: %w", err)
+		return err
 	}
 
 	a, s, err := editor.Setup(dir, *bundlePkg, Version, env,

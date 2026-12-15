@@ -355,6 +355,11 @@ func TestListFilters(t *testing.T) {
 		require.Equal(t, 8, total)
 		total, _ = list(t, "-path", filepath.Join(dir, "admin"))
 		require.Equal(t, 2, total, "an absolute path")
+
+		// In a subdirectory, -path is relative to it.
+		stdout, _ := runListStderr(t, filepath.Join(dir, "admin"),
+			"-path", ".", "-format", "{locale} {source}")
+		require.Equal(t, "de Users\nru Users\n", stdout)
 	})
 	t.Run("id", func(t *testing.T) {
 		total, messages := list(t, "-id", "msg137ae28933f39130", "-status", "")
@@ -894,14 +899,14 @@ func Subtitle(r toki.Reader) string { return r.String("New") }
 		require.Equal(t, 1, exitCode)
 	})
 	t.Run("no path", func(t *testing.T) {
-		_, r, exitCode := runList(t, t.TempDir(), "-path", "nope")
+		_, r, exitCode := runList(t, listModule(t), "-path", "nope")
 		var value *cli.FlagValueError
 		require.ErrorAs(t, r.Err, &value)
 		require.ErrorIs(t, r.Err, fs.ErrNotExist)
 		require.Equal(t, 2, exitCode)
 	})
 	t.Run("path outside the module", func(t *testing.T) {
-		_, r, exitCode := runList(t, t.TempDir(), "-path", "..")
+		_, r, exitCode := runList(t, listModule(t), "-path", "..")
 		require.Equal(t, 2, exitCode)
 		var outside *cli.OutsideModuleError
 		require.ErrorAs(t, r.Err, &outside)

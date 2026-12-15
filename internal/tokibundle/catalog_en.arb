@@ -238,6 +238,11 @@
 		"description": "Log message of toki repair, followed by the number of repaired messages.",
 		"type": "text"
 	},
+	"msg28dedbfd9c3dba65": "path to generated Go bundle package relative to the module",
+	"@msg28dedbfd9c3dba65": {
+		"description": "The usage of a flag.",
+		"type": "text"
+	},
 	"msg292bf14d38f198da": "{var0, number, integer} of {var1, plural, one {# message} other {# messages}}",
 	"@msg292bf14d38f198da": {
 		"description": "The last line of toki list when it lists complete messages too and -offset or -limit leave out messages, as \"50 of 312 messages\".",
@@ -270,22 +275,12 @@
 	"@msg2a20de037ed9cd34": {
 		"type": "text"
 	},
-	"msg2a2380645e21c4a1": "path to generated Go bundle package",
-	"@msg2a2380645e21c4a1": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msg2c4193b15bcd9fa0": "Source Occurrences",
 	"@msg2c4193b15bcd9fa0": {
 		"type": "text"
 	},
 	"msg2c7186ff30202569": "1. First I need to delete the entire project",
 	"@msg2c7186ff30202569": {
-		"type": "text"
-	},
-	"msg2c9b3ac2d5d01bca": "lists only the messages of the TIKs called in these comma-separated files and directories, relative to the module",
-	"@msg2c9b3ac2d5d01bca": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg2d426ada71c6745d": "Unexpected token at index {var0, number, integer}.",
@@ -646,6 +641,11 @@
 		},
 		"type": "text"
 	},
+	"msg500a558f970dfafd": "go.mod not found in the current directory or any parent directory",
+	"@msg500a558f970dfafd": {
+		"description": "Error of toki outside a Go module. Keep go.mod, the name of a file.",
+		"type": "text"
+	},
 	"msg506954b2288eb0cd": "Reset All Filters",
 	"@msg506954b2288eb0cd": {
 		"type": "text"
@@ -843,11 +843,6 @@
 	},
 	"msg645b08afb94a99d1": "This message lacks plural or select options that this locale needs, or uses an option it doesn''t allow. The notes below the editor list what to add or fix.",
 	"@msg645b08afb94a99d1": {
-		"type": "text"
-	},
-	"msg649dbf93cd4235ff": "path to Go module",
-	"@msg649dbf93cd4235ff": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg64fe6a77240aeaed": "removed TIK: its translations are deleted",
@@ -1810,11 +1805,6 @@
 		},
 		"type": "text"
 	},
-	"msgcea3732db6a63477": "path to generated Go bundle package relative to module path (-m)",
-	"@msgcea3732db6a63477": {
-		"description": "The usage of a flag. Keep -m, the flag of the module path.",
-		"type": "text"
-	},
 	"msgcff0852036afc540": "Project Directory",
 	"@msgcff0852036afc540": {
 		"type": "text"
@@ -2051,6 +2041,11 @@
 	"msgf208c0c0c20613a0": "new TIK",
 	"@msgf208c0c0c20613a0": {
 		"description": "Verbose log message about a TIK that is new in the source code.",
+		"type": "text"
+	},
+	"msgf2602cb63e879884": "lists only the messages of the TIKs called in these comma-separated files and directories",
+	"@msgf2602cb63e879884": {
+		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgf3e3d93582ee0171": "{var0}–{var1} of {var2}",

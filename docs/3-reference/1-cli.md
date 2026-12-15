@@ -17,6 +17,8 @@ toki <command> [flags]
 
 `toki help` lists the commands. `toki help <command>` and `toki <command> -h` print the usage of a command.
 
+Run toki anywhere in a Go module. It finds the module by the nearest `go.mod` in the current directory or above it, and `-b`, the path to the bundle package, is relative to the module. A `//go:generate toki generate` directive works in any package.
+
 ## generate and lint
 
 `toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files and logs only errors and warnings. It fails with "bundle is out of date" when the catalogs lack a new or changed TIK, on which the bundle would panic.
@@ -25,7 +27,6 @@ toki <command> [flags]
 | --- | --- |
 | `-l locale` | The default locale of the texts in the source code, in non-und BCP 47. Required when the bundle doesn't exist yet. Once it exists, it must match the default locale of the bundle. |
 | `-t locale` | A translation locale in non-und BCP 47. Creates a catalog for the locale if none exists. Repeat it for more locales. `lint` ignores it. |
-| `-m path` | The path to the Go module. Default: `.`. |
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 | `-require-complete` | Fails if a catalog has blank messages or messages that lack plural or select options. |
 | `-ai-skills` | Writes the [skills for AI coding agents](../2-guide/3-ai-agents.md). Default: `true`. Turn it off with `-ai-skills=false`. `lint` ignores it. |
@@ -77,13 +78,13 @@ locale: "de"
 
 ## list
 
-`toki list` lists the messages that still need translating: the blank ones, the [outdated](#changed-tiks) ones, the invalid ones and those that lack plural or select options. An invalid message adds or leaves out an argument of its TIK, has a plural or select option that isn't allowed or has a syntax error, which makes `toki generate` fail. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it in the root of the module, after `toki generate` has added the TIKs to the catalogs.
+`toki list` lists the messages that still need translating: the blank ones, the [outdated](#changed-tiks) ones, the invalid ones and those that lack plural or select options. An invalid message adds or leaves out an argument of its TIK, has a plural or select option that isn't allowed or has a syntax error, which makes `toki generate` fail. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it after `toki generate` has added the TIKs to the catalogs.
 
 | Flag | What it does |
 | --- | --- |
 | `-locale locales` | Lists only these comma-separated locales, as `de,fr`. |
 | `-domain names` | Lists only these comma-separated domains, by full name, as `toki.cli` for the domain `cli` in `toki`. `toki.*` adds the subdomains of `toki`. |
-| `-path paths` | Lists only the TIKs called in these comma-separated files and directories inside the module, relative to it or absolute. |
+| `-path paths` | Lists only the TIKs called in these comma-separated files and directories of the module, relative to the current directory or absolute. |
 | `-id ids` | Lists only the messages with these comma-separated IDs. |
 | `-status statuses` | Lists only these comma-separated statuses: `blank`, `outdated`, `invalid`, `incomplete` or `complete`. Default: `blank,outdated,invalid,incomplete`. |
 | `-match regexp` | Lists only the messages whose source or translation matches the [regular expression](https://pkg.go.dev/regexp/syntax). |
@@ -93,7 +94,7 @@ locale: "de"
 | `-format format` | Prints each message in this format. See [Format](#format). |
 | `-summary` | Prints the counts of each locale instead, with `-summary=domain` of each domain and locale. See [Summary](#summary). |
 | `-json` | Prints JSON that groups the messages by TIK, with `-json=fields` only these comma-separated fields. See [JSON](#json). |
-| `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
+| `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 
 Each message gets a line with its status, locale, ID and first position, then its text, its errors and the options it lacks, indented:
 
@@ -268,7 +269,7 @@ toki list -json=id,source -locale ru -limit 2
 
 ## apply
 
-`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. Run it in the root of the module, after `toki generate`.
+`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. Run it after `toki generate`.
 
 ```sh
 toki apply <<'EOF'
@@ -291,7 +292,7 @@ toki list -json -status outdated -locale de -match connect -limit 0 | toki apply
 | Flag | What it does |
 | --- | --- |
 | `-json` | Prints the result as JSON. |
-| `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
+| `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 
 It rejects a message that:
 
@@ -334,14 +335,14 @@ applied 1 message
 
 ## edit
 
-`toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog, validates ICU messages while you type, writes the edits to the catalogs and regenerates the bundle. Run it in the root of the module, after `toki generate` created the bundle.
+`toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog, validates ICU messages while you type, writes the edits to the catalogs and regenerates the bundle. Run it after `toki generate` created the bundle.
 
 Under an [outdated](#changed-tiks) message, the editor shows the source message and the translation of the old TIK. **Use Previous Translation** makes that translation the message, which the next bundle build writes to the catalog.
 
 | Flag | What it does |
 | --- | --- |
 | `-server addr` | Serves the editor over HTTP on `addr` instead of opening the desktop app. |
-| `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
+| `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 
 The desktop app needs a toki built with cgo, which `go install` and `go run` use where a C compiler is available. Builds without cgo, such as the release binaries for Linux and Windows, need `-server`.
 
@@ -353,11 +354,11 @@ The desktop app needs a toki built with cgo, which `go install` and `go run` use
 
 ## repair
 
-`toki repair` rewrites the native-locale messages that disagree with their TIK from the TIK and regenerates the bundle. It doesn't add missing messages, which is what `toki generate` does. Run it in the root of the module.
+`toki repair` rewrites the native-locale messages that disagree with their TIK from the TIK and regenerates the bundle. It doesn't add missing messages, which is what `toki generate` does.
 
 | Flag | What it does |
 | --- | --- |
-| `-b path` | The path to the bundle package relative to the current folder. Default: `tokibundle`. |
+| `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 
 ## version
 

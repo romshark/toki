@@ -238,6 +238,11 @@
 		"description": "Log message of toki repair, followed by the number of repaired messages.",
 		"type": "text"
 	},
+	"msg28dedbfd9c3dba65": "Pfad zum generierten Go-Bundle-Paket relativ zum Modul",
+	"@msg28dedbfd9c3dba65": {
+		"description": "The usage of a flag.",
+		"type": "text"
+	},
 	"msg292bf14d38f198da": "{var0, number, integer} von {var1, plural, one {# Nachricht} other {# Nachrichten}}",
 	"@msg292bf14d38f198da": {
 		"description": "The last line of toki list when it lists complete messages too and -offset or -limit leave out messages, as \"50 of 312 messages\".",
@@ -270,22 +275,12 @@
 	"@msg2a20de037ed9cd34": {
 		"type": "text"
 	},
-	"msg2a2380645e21c4a1": "Pfad zum generierten Go-Bundle-Paket",
-	"@msg2a2380645e21c4a1": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msg2c4193b15bcd9fa0": "Vorkommen im Quellcode",
 	"@msg2c4193b15bcd9fa0": {
 		"type": "text"
 	},
 	"msg2c7186ff30202569": "1. Zuerst muss ich das gesamte Projekt löschen",
 	"@msg2c7186ff30202569": {
-		"type": "text"
-	},
-	"msg2c9b3ac2d5d01bca": "listet nur die Nachrichten der TIKs auf, die in diesen kommagetrennten Dateien und Verzeichnissen aufgerufen werden, relativ zum Modul",
-	"@msg2c9b3ac2d5d01bca": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg2d426ada71c6745d": "Unerwartetes Token an Index {var0, number, integer}.",
@@ -646,6 +641,11 @@
 		},
 		"type": "text"
 	},
+	"msg500a558f970dfafd": "go.mod wurde weder im aktuellen Verzeichnis noch in einem übergeordneten Verzeichnis gefunden",
+	"@msg500a558f970dfafd": {
+		"description": "Error of toki outside a Go module. Keep go.mod, the name of a file.",
+		"type": "text"
+	},
 	"msg506954b2288eb0cd": "Alle Filter zurücksetzen",
 	"@msg506954b2288eb0cd": {
 		"type": "text"
@@ -843,11 +843,6 @@
 	},
 	"msg645b08afb94a99d1": "Dieser Nachricht fehlen Plural- oder Select-Optionen, die diese Locale benötigt, oder sie verwendet eine Option, die die Locale nicht erlaubt. Die Hinweise unter dem Editor zeigen, was Sie ergänzen oder korrigieren müssen.",
 	"@msg645b08afb94a99d1": {
-		"type": "text"
-	},
-	"msg649dbf93cd4235ff": "Pfad zum Go-Modul",
-	"@msg649dbf93cd4235ff": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg64fe6a77240aeaed": "entfernter TIK: seine Übersetzungen werden gelöscht",
@@ -1810,11 +1805,6 @@
 		},
 		"type": "text"
 	},
-	"msgcea3732db6a63477": "Pfad zum generierten Go-Bundle-Paket relativ zum Modulpfad (-m)",
-	"@msgcea3732db6a63477": {
-		"description": "The usage of a flag. Keep -m, the flag of the module path.",
-		"type": "text"
-	},
 	"msgcff0852036afc540": "Projektverzeichnis",
 	"@msgcff0852036afc540": {
 		"type": "text"
@@ -2051,6 +2041,11 @@
 	"msgf208c0c0c20613a0": "neuer TIK",
 	"@msgf208c0c0c20613a0": {
 		"description": "Verbose log message about a TIK that is new in the source code.",
+		"type": "text"
+	},
+	"msgf2602cb63e879884": "listet nur die Nachrichten der TIKs auf, die in diesen kommagetrennten Dateien und Verzeichnissen aufgerufen werden",
+	"@msgf2602cb63e879884": {
+		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgf3e3d93582ee0171": "{var0}–{var1} von {var2}",
