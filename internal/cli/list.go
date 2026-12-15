@@ -406,7 +406,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	// The usage of a flag.
 	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
 		"path to generated Go bundle package"))
-	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:])); err != nil {
+	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
 		return Result{Err: err}
 	}
 	// The flags given, except booleans set to false, as -summary=false.

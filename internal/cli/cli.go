@@ -115,7 +115,7 @@ func Run(
 		// The usage of a flag of toki version.
 		full := fs.Bool("full", false, tr.String(
 			"also print the build information with the module dependencies"))
-		if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:])); err != nil {
+		if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
 			return exit(Result{Err: err})
 		}
 		printVersion(stdout, *full)
@@ -199,16 +199,22 @@ func newFlagSet(command string) *flag.FlagSet {
 }
 
 // flagError returns the error of the command fs parses arguments for given err,
-// the error of parsing them. On a help request it prints the usage of the command
-// to stdout in the language of tr and returns [flag.ErrHelp].
-// It wraps any other error in [ErrInvalidCLIArgs].
-func flagError(tr toki.Reader, fs *flag.FlagSet, stdout io.Writer, err error) error {
+// the error of parsing them, and maxArgs, the number of arguments it takes
+// after its flags. On a help request it prints the usage of the command to stdout
+// in the language of tr and returns [flag.ErrHelp]. It wraps any other error
+// in [ErrInvalidCLIArgs], as an [UnexpectedArgError] for an argument beyond maxArgs.
+// Parsing stops at the first argument, which would leave the flags after it unseen.
+func flagError(
+	tr toki.Reader, fs *flag.FlagSet, stdout io.Writer, err error, maxArgs int,
+) error {
 	switch {
-	case err == nil:
-		return nil
 	case errors.Is(err, flag.ErrHelp):
 		printCommandUsage(tr, stdout, fs)
 		return flag.ErrHelp
+	case err == nil && fs.NArg() > maxArgs:
+		err = &UnexpectedArgError{Arg: fs.Arg(maxArgs)}
+	case err == nil:
+		return nil
 	}
 	return fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 }

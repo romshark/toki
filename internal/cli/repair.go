@@ -29,7 +29,7 @@ func (e *Repair) Run(
 	// The usage of a flag.
 	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
 		"path to generated Go bundle package"))
-	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:])); err != nil {
+	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
 		return err
 	}
 

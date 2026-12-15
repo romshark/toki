@@ -74,12 +74,8 @@ func (*Apply) Run(
 	// The usage of a flag.
 	bundlePkg := fs.String("b", config.DefaultBundlePkgPath, tr.String(
 		"path to generated Go bundle package"))
-	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:])); err != nil {
+	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 1); err != nil {
 		return Result{Err: err}
-	}
-	if fs.NArg() > 1 {
-		return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
-			&UnexpectedArgError{Arg: fs.Arg(1)})}
 	}
 
 	result := Result{JSON: *jsonOut}

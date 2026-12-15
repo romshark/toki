@@ -165,11 +165,19 @@ func TestCLIArgsErr(t *testing.T) {
 		{[]string{"help", "unknown"}, cli.ErrUnknownCommand},
 		{[]string{"generate", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"lint", "-unknown"}, cli.ErrInvalidCLIArgs},
+		{[]string{"list", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"edit", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"repair", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"apply", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"apply", "a.json", "b.json"}, cli.ErrInvalidCLIArgs},
 		{[]string{"version", "-unknown"}, cli.ErrInvalidCLIArgs},
+		// An argument stops the parsing of flags, which would ignore those after it.
+		{[]string{"generate", "./..."}, cli.ErrInvalidCLIArgs},
+		{[]string{"lint", "./...", "-require-complete"}, cli.ErrInvalidCLIArgs},
+		{[]string{"list", "-summary", "domain"}, cli.ErrInvalidCLIArgs},
+		{[]string{"edit", "x"}, cli.ErrInvalidCLIArgs},
+		{[]string{"repair", "x"}, cli.ErrInvalidCLIArgs},
+		{[]string{"version", "x"}, cli.ErrInvalidCLIArgs},
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
@@ -2376,7 +2384,7 @@ func TestGenerateErrSource(t *testing.T) {
 					`,
 				},
 			},
-			args: []string{"lint", "-l=en"},
+			args: []string{"-l=en"},
 			expectSrcErrs: []SourceError{
 				{
 					"main.go:9:28",
@@ -2423,7 +2431,7 @@ func TestGenerateErrSource(t *testing.T) {
 					`,
 				},
 			},
-			args: []string{"lint", "-l=en"},
+			args: []string{"-l=en"},
 			expectSrcErrs: []SourceError{
 				{
 					"main.go:7:8",
@@ -2538,8 +2546,8 @@ func TestGenerateErrSource(t *testing.T) {
 // and Toki bundle initialization.
 func BenchmarkOKGenerate(b *testing.B) {
 	s := Setup{InitGoMod: true, InitBundle: true}
-	tmp, res, exitCode := s.generate(b, TimeNow, "generate", "-l=en")
-	require.Zero(b, exitCode)
+	tmp, _, res := s.generate(b, TimeNow, "-l=en")
+	require.Zero(b, res.ExitCode)
 	require.NoError(b, res.Err)
 
 	require.NoError(b, os.Chdir(tmp))

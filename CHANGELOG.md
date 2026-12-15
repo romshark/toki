@@ -126,6 +126,7 @@ Run `toki generate` to apply these.
 
 #### All commands
 
+- Fail on an argument that the command doesn't take, as `./...`, instead of ignoring it and every flag after it. `toki lint ./... -require-complete` passed without checking the catalogs.
 - Color the log messages when stderr is a terminal or `FORCE_COLOR` is set. They followed stdout and ignored `FORCE_COLOR`: `toki generate 2>log.txt` wrote color codes into the file.
 
 #### `toki generate` and `toki lint`

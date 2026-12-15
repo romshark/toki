@@ -52,8 +52,8 @@ func (g *Generate) Run(
 	result.Lint = lintOnly
 	flags := newFlagSet(osArgs[1])
 	conf, err := config.ParseCLIArgsGenerate(tr, flags, osArgs[2:])
-	if err != nil {
-		result.Err = flagError(tr, flags, stdout, err)
+	if err := flagError(tr, flags, stdout, err, 0); err != nil {
+		result.Err = err
 		return result
 	}
 	result.Config = conf
