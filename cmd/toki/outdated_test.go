@@ -95,6 +95,7 @@ func TestGenerateOutdated(t *testing.T) {
 	})
 	setMessages(t, dir, "ru", map[string]string{enSaved: "Сохранено"})
 	run := func(loc string) string {
+		requireGofmt(t, dir)
 		cmd := exec.Command("go", "run", ".", loc)
 		cmd.Dir, cmd.Env = dir, osEnv()
 		out, err := cmd.CombinedOutput()

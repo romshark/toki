@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"go/format"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -13,9 +12,9 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/romshark/toki"
 	editorapp "github.com/romshark/toki/editor/app"
@@ -858,10 +857,9 @@ func generateGoBundle(
 	return writeGoFiles(bundlePkgPath, files)
 }
 
-// renderGoBundle generates and formats the Go bundle and catalog files
-// of scan without touching the existing ones. Unless rewrite is set,
+// renderGoBundle generates the Go bundle and catalog files of scan
+// without touching the existing ones. Unless rewrite is set,
 // it leaves out the content of the files that are up to date.
-// It renders the files in parallel since formatting takes most of the time.
 func renderGoBundle(
 	bundlePkgPath string, scan *codeparse.Scan, headTxtLines []string, rewrite bool,
 ) ([]goFile, error) {
@@ -881,58 +879,16 @@ func renderGoBundle(
 			w.WritePackageCatalog(&buf, locale, pkgName, headTxtLines)
 		}
 		files[i].path = filepath.Join(bundlePkgPath, name)
-		if !rewrite && isUpToDate(files[i].path, buf.Bytes()) {
-			return nil
+		if !rewrite {
+			if file, err := os.ReadFile(files[i].path); err == nil &&
+				bytes.Equal(file, buf.Bytes()) {
+				return nil
+			}
 		}
-		formatted, err := format.Source(buf.Bytes())
-		if err != nil {
-			return fmt.Errorf("formatting %s: %w", name, err)
-		}
-		files[i].content = appendChecksum(formatted, buf.Bytes())
+		files[i].content = buf.Bytes()
 		return nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	return files, nil
-}
-
-// checksumPrefix starts the last line of a generated Go file. Its checksum covers
-// the unformatted code and the rest of the file, which are up to date if it matches.
-const checksumPrefix = "\n// Checksum: "
-
-// checksum returns the checksum of a Go file with content formatted from unformatted.
-func checksum(unformatted, content []byte) uint64 {
-	h := xxhash.New()
-	_, _ = h.Write(unformatted)
-	_, _ = h.Write(content)
-	return h.Sum64()
-}
-
-// appendChecksum appends the checksum line to formatted, formatted from unformatted.
-func appendChecksum(formatted, unformatted []byte) []byte {
-	sum := checksum(unformatted, formatted)
-	return fmt.Appendf(formatted, "%s%016x\n", checksumPrefix, sum)
-}
-
-// isUpToDate reports whether the Go file at path was formatted from unformatted
-// and is unchanged since.
-func isUpToDate(path string, unformatted []byte) bool {
-	file, err := os.ReadFile(path)
-	if err != nil {
-		return false
-	}
-	lineLen := len(checksumPrefix) + 16 + len("\n")
-	if len(file) < lineLen {
-		return false
-	}
-	content, line := file[:len(file)-lineLen], file[len(file)-lineLen:]
-	hex, ok := bytes.CutPrefix(line, []byte(checksumPrefix))
-	if !ok {
-		return false
-	}
-	sum, err := strconv.ParseUint(string(hex[:16]), 16, 64)
-	return err == nil && sum == checksum(unformatted, content)
+	return files, err
 }
 
 // writeGoFiles writes the files that aren't up to date into the bundle package
@@ -978,7 +934,14 @@ func readOrCreateHeadTxt(
 	} else if err != nil {
 		return nil, fmt.Errorf("reading head.txt: %w", err)
 	} else if len(fc) > 0 {
-		return strings.Split(string(fc), "\n"), nil
+		lines := strings.Split(strings.TrimSuffix(string(fc), "\n"), "\n")
+		for i, l := range lines {
+			// Go doesn't allow these in comments.
+			if !utf8.ValidString(l) || strings.ContainsAny(l, "\x00\uFEFF") {
+				return nil, fmt.Errorf("head.txt line %d: invalid character", i+1)
+			}
+		}
+		return lines, nil
 	}
 	return nil, nil
 }

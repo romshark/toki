@@ -1,13 +1,65 @@
 package gengo
 
 import (
+	"bytes"
+	"go/format"
 	"strings"
 	"testing"
 
+	"github.com/romshark/toki/internal/arb"
+	"github.com/romshark/toki/internal/codeparse"
+
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
+	tik "github.com/romshark/tik/tik-go"
 	"github.com/stretchr/testify/require"
 )
+
+// TestWriteGofmt makes sure the writers write gofmt-formatted code.
+// Its alignment depends on the lengths of the IDs and on the messages that span lines.
+func TestWriteGofmt(t *testing.T) {
+	f := func(t *testing.T, msgs map[string][2]string) { // ID: TIK, ICU message.
+		t.Helper()
+		en := locale.MustParse("en")
+		scan := codeparse.NewScan(en, "v1.0.0")
+		catalog := &arb.File{Locale: en, Messages: map[string]arb.Message{}}
+		var tokenizer icumsg.Tokenizer
+		for id, m := range msgs {
+			scan.TextIndexByID.Set(id, scan.Texts.Append(codeparse.Text{
+				IDHash: id, TIK: tik.TIK{Raw: m[0]},
+			}))
+			tokens, err := tokenizer.Tokenize(en, nil, m[1])
+			require.NoError(t, err)
+			catalog.Messages[id] = arb.Message{
+				ID: id, ICUMessage: m[1], ICUMessageTokens: tokens,
+			}
+		}
+		scan.Catalogs.Append(&codeparse.Catalog{ARB: catalog})
+
+		for _, write := range []func(w *Writer, b *bytes.Buffer){
+			func(w *Writer, b *bytes.Buffer) { w.WritePackageBundle(b, "pkg", nil) },
+			func(w *Writer, b *bytes.Buffer) { w.WritePackageCatalog(b, en, "pkg", nil) },
+		} {
+			var b bytes.Buffer
+			write(NewWriter("v1.0.0", scan), &b)
+			formatted, err := format.Source(b.Bytes())
+			require.NoError(t, err, b.String())
+			require.Equal(t, string(formatted), b.String())
+		}
+	}
+
+	f(t, nil)
+	f(t, map[string][2]string{"msg1": {"a", ""}})
+	f(t, map[string][2]string{
+		"msg1":       {"a", ""},
+		"msg12345":   {"b", ""},
+		"msg12":      {"multi\nline", "Hi"},
+		"msg123":     {"c", ""},
+		"msg1234567": {"d", "{var0, plural, =0 {none} one {# file} other {# files}}"},
+		"msg2":       {"e\nf", "{var0_gender, select, female {{var0}} other {x}}"},
+		"msg3":       {"g", ""},
+	})
+}
 
 func TestUnescapeICULiteral(t *testing.T) {
 	f := func(t *testing.T, raw, expect string) {

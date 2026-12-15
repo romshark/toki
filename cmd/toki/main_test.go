@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"go/format"
 	"io"
 	"io/fs"
 	"os"
@@ -19,6 +20,7 @@ import (
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
+	"github.com/romshark/toki/internal/gengo"
 	"github.com/romshark/toki/internal/testmod"
 	"github.com/romshark/toki/internal/uilang"
 
@@ -260,6 +262,7 @@ func TestGenerateAndRun(t *testing.T) {
 		require.Zero(t, exitCode)
 	})
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -358,6 +361,7 @@ func TestGenerateAndRunFallback(t *testing.T) {
 		require.Zero(t, exitCode)
 	})
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -413,6 +417,7 @@ func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 		require.Zero(t, exitCode)
 	})
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -427,8 +432,7 @@ func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 	require.Equal(t, expect, actual)
 }
 
-// TestGenerateAndRunBacktick makes sure TIKs containing backticks
-// generate valid Go.
+// TestGenerateAndRunBacktick makes sure TIKs containing backticks generate valid Go.
 func TestGenerateAndRunBacktick(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, "tstmod")
@@ -447,6 +451,7 @@ func TestGenerateAndRunBacktick(t *testing.T) {
 	})
 	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -477,6 +482,47 @@ func TestGenerateMultiLineTIK(t *testing.T) {
 	bundle, err := os.ReadFile(filepath.Join(dir, "tokibundle", "bundle_gen.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(bundle), "= `first line\nsecond line`\n")
+	requireGofmt(t, dir)
+}
+
+// TestGenerateHeadTxt makes sure the lines of head.txt start the generated files
+// as gofmt-formatted comments, and that lines Go doesn't allow in comments fail.
+func TestGenerateHeadTxt(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, "tstmod")
+	writeFiles(t, dir, map[string]string{
+		"main.go": `
+			package main
+			import "fmt"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
+			import "github.com/romshark/cldr/locale"
+			func main() {
+				r, _ := toki.Match(locale.MustParse("en"))
+				fmt.Println(r.String("hello"))
+			}
+		`,
+	})
+	head := filepath.Join(dir, "tokibundle", "head.txt")
+	require.NoError(t, os.MkdirAll(filepath.Dir(head), 0o755))
+	headTxt := "Copyright  \r\n\r\nLicense\t\n"
+	require.NoError(t, os.WriteFile(head, []byte(headTxt), 0o644))
+	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+
+	requireGofmt(t, dir)
+	start := gengo.Header + "\n// Copyright\n//\n// License\n\npackage tokibundle\n"
+	for _, name := range []string{"bundle_gen.go", "catalog_en_gen.go"} {
+		src, err := os.ReadFile(filepath.Join(dir, "tokibundle", name))
+		require.NoError(t, err)
+		require.True(t, strings.HasPrefix(string(src), start), "%s:\n%s", name, src)
+	}
+
+	require.NoError(t, os.WriteFile(head, []byte("Copyright\n\x00"), 0o644))
+	runInDir(t, dir, func() {
+		res, _ := cli.Run([]string{"toki", "generate"},
+			osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
+		require.EqualError(t, res.Err, "head.txt line 2: invalid character")
+	})
 }
 
 // TestGenerateAndRunSelectOrdinal makes sure selectordinal messages
@@ -509,6 +555,7 @@ func TestGenerateAndRunSelectOrdinal(t *testing.T) {
 			"few {You finished #rd!} other {You finished #th!}}")
 	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -586,6 +633,7 @@ func TestGenerateAndRunSelectOnName(t *testing.T) {
 			setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_de.arb"), tt.icu)
 			generate()
 
+			requireGofmt(t, dir)
 			cmd := exec.Command("go", "run", ".")
 			cmd.Dir = dir
 			out, err := cmd.CombinedOutput()
@@ -657,6 +705,7 @@ func TestGenerateAndRunApostrophes(t *testing.T) {
 	))
 	generate()
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -701,6 +750,7 @@ func TestGenerateAndRunPluralExactAndOffset(t *testing.T) {
 			"one {You and # other liked this} other {You and # others liked this}}")
 	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -744,6 +794,7 @@ func TestGenerateAndRunPluralFraction(t *testing.T) {
 		"{var0, plural, one {# file} other {# files}}")
 	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -790,6 +841,7 @@ func TestGenerateAndRunNestedInPlural(t *testing.T) {
 			"other {their}} # files, '#'1}}")
 	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -832,6 +884,7 @@ func TestGenerateAndRunNumberLocale(t *testing.T) {
 		"{var0, number} für {var1, plural, one {# Datei} other {# Dateien}}")
 	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -898,6 +951,7 @@ func TestApplyChangesAndBuild(t *testing.T) {
 
 	require.NoError(t, build("Hallo {var0}!"))
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -969,6 +1023,7 @@ func TestGenerateCrossCompile(t *testing.T) {
 func requireCompiles(tb testing.TB, dir, goos, goarch string) {
 	tb.Helper()
 
+	requireGofmt(tb, dir)
 	cmd := exec.Command("go", "build", "-o", os.DevNull, ".")
 	cmd.Dir, cmd.Env = dir, osEnv()
 	if goos != "" {
@@ -1613,6 +1668,7 @@ func TestGenerateModPath(t *testing.T) {
 	require.Equal(t, "/main.go", result.Scan.Texts.At(0).Position.Filename)
 	require.NoDirExists(t, filepath.Join(other, "tokibundle"))
 
+	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -1857,11 +1913,34 @@ func TestGenerateImportsBundle(t *testing.T) {
 func requireRunOutput(tb testing.TB, dir, pkg, expect string) {
 	tb.Helper()
 
+	requireGofmt(tb, dir)
 	cmd := exec.Command("go", "run", pkg)
 	cmd.Dir, cmd.Env = dir, osEnv()
 	out, err := cmd.CombinedOutput()
 	require.NoError(tb, err, "go run %s; output: %s", pkg, out)
 	require.Equal(tb, expect, strings.TrimSpace(string(out)))
+}
+
+// requireGofmt requires the Go files generated in dir to be gofmt-formatted.
+// toki generate writes them without running gofmt.
+func requireGofmt(tb testing.TB, dir string) {
+	tb.Helper()
+
+	var checked int
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !strings.HasSuffix(path, "_gen.go") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		require.NoError(tb, err)
+		formatted, err := format.Source(src)
+		require.NoError(tb, err, path)
+		require.Equal(tb, string(formatted), string(src), path)
+		checked++
+		return nil
+	})
+	require.NoError(tb, err)
+	require.NotZero(tb, checked, "no generated Go files in %s", dir)
 }
 
 type SourceError struct {

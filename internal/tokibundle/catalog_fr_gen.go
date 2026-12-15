@@ -3108,5 +3108,3 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 	},
 }
-
-// Checksum: 99efa9d23e2ac9fa

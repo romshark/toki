@@ -187,6 +187,7 @@ func TestApply(t *testing.T) {
 
 	// toki apply regenerated the bundle.
 	run := func(loc string) string {
+		requireGofmt(t, dir)
 		cmd := exec.Command("go", "run", ".", loc)
 		cmd.Dir = dir
 		out, err := cmd.CombinedOutput()

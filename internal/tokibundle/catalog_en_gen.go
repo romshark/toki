@@ -2964,5 +2964,3 @@ var catalog_en = tokiruntime.Catalog{
 		},
 	},
 }
-
-// Checksum: 53157571bc9a0b02

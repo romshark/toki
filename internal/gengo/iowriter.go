@@ -13,31 +13,36 @@ func (w *Writer) writeFunc(id, icuMsg string, tokens []icumsg.Token) {
 	w.t = tokens
 	w.i = 0
 
-	if icuMsg == "" {
-		w.printf("%s: nil,\n", id)
-		return
-	}
-
-	w.printf("%s: func(w io.Writer, args ...any) (written int, err error) {\n", id)
+	w.line("%s: func(w io.Writer, args ...any) (written int, err error) {", id)
+	w.depth++
 	endIndex := len(w.t)
 	if s := w.literalConcat(endIndex); s != "" {
-		w.printf("return wrs(w, %q)\n", unescapeICULiteral(s))
+		w.line("return wrs(w, %q)", unescapeICULiteral(s))
 	} else if endIndex == 0 {
 		// No tokens but non-empty message. Write raw ICU as literal.
-		w.printf("return wrs(w, %q)\n", icuMsg)
+		w.line("return wrs(w, %q)", icuMsg)
 	} else {
-		w.println("var n int;")
+		w.line("var n int")
 		w.writeExpr(endIndex)
-		w.println("return written, nil;")
+		w.line("return written, nil")
 	}
-	w.println("},")
+	w.depth--
+	w.line("},")
+}
+
+// writeCount writes the check of err and the count of n after a write.
+func (w *Writer) writeCount() {
+	w.line("if err != nil {")
+	w.line("\treturn written, err")
+	w.line("}")
+	w.line("written += n")
 }
 
 func (w *Writer) writeExpr(endIndex int) {
 	if s := w.literalConcat(endIndex); s != "" {
-		w.println("_ = args")
-		w.printf("n, err = wrs(w, %q);\n", unescapeICULiteral(s))
-		w.println("if err != nil {return written, err}; written += n;")
+		w.line("_ = args")
+		w.line("n, err = wrs(w, %q)", unescapeICULiteral(s))
+		w.writeCount()
 		return
 	}
 
@@ -45,8 +50,8 @@ func (w *Writer) writeExpr(endIndex int) {
 		t := w.t[w.i]
 		switch t.Type {
 		case icumsg.TokenTypeLiteral:
-			w.printf("n, err = wrs(w, %q)\n", unescapeICULiteral(t.String(w.m, w.t)))
-			w.println("if err != nil {return written, err}; written += n;")
+			w.line("n, err = wrs(w, %q)", unescapeICULiteral(t.String(w.m, w.t)))
+			w.writeCount()
 			w.i++ // Advance.
 		case icumsg.TokenTypeSimpleArg:
 			w.writeSimpleArg()
@@ -74,8 +79,11 @@ func (w *Writer) writeSimpleArg() {
 	}
 	if w.i+2 >= len(w.t) || !isTokenArgType(w.t[w.i+2].Type) {
 		// No argument type.
-		w.printf("{s, _ := sv(args[%d]); n, err = wrs(w, s)};\n", arg.Index)
-		w.println("if err != nil {return written, err}; written += n;")
+		w.line("{")
+		w.line("\ts, _ := sv(args[%d])", arg.Index)
+		w.line("\tn, err = wrs(w, s)")
+		w.line("}")
+		w.writeCount()
 		w.i += 2
 		return
 	}
@@ -87,29 +95,31 @@ func (w *Writer) writeSimpleArg() {
 			case icumsg.TokenTypeArgStyleSkeleton:
 				switch s := w.t[w.i+3].String(w.m, w.t); s {
 				case "::currency/auto":
-					w.println("{")
-					w.printf("c := args[%d].(toki.Currency);\n", arg.Index)
-					w.printf("s, _ := number.Currency(%s, c.Type).Format(c.Amount);\n",
+					w.line("{")
+					w.depth++
+					w.line("c := args[%d].(toki.Currency)", arg.Index)
+					w.line("s, _ := number.Currency(%s, c.Type).Format(c.Amount)",
 						w.localeVar())
-					w.println("n, err = wrs(w, s);")
-					w.println("if err != nil {return written, err}; written += n;")
-					w.println("}")
+					w.line("n, err = wrs(w, s)")
+					w.writeCount()
+					w.depth--
+					w.line("}")
 				default:
 					panic(fmt.Errorf("unsupported number skeleton: %q", s))
 				}
 			case icumsg.TokenTypeArgStyleInteger:
 				// ICU writes the number rounded to an integer.
-				w.printf("n, err = writeNumber(w, %s.WithFractionDigits(0, 0), "+
-					"args[%d]);\n", w.decimalVar(), arg.Index)
-				w.println("if err != nil {return written, err}; written += n;")
+				w.line("n, err = writeNumber(w, %s.WithFractionDigits(0, 0), args[%d])",
+					w.decimalVar(), arg.Index)
+				w.writeCount()
 			default:
 				panic(fmt.Errorf("unsupported number style: %q", tp.String()))
 			}
 			w.i += 4
 			return
 		}
-		w.printf("n, err = writeNumber(w, %s, args[%d]);\n", w.decimalVar(), arg.Index)
-		w.println("if err != nil {return written, err}; written += n;")
+		w.line("n, err = writeNumber(w, %s, args[%d])", w.decimalVar(), arg.Index)
+		w.writeCount()
 		w.i += 3
 		return
 	case icumsg.TokenTypeArgTypeDate:
@@ -124,8 +134,8 @@ func (w *Writer) writeSimpleArg() {
 	if !isTokenArgStyle(tokStyle.Type) {
 		// Argument type only.
 		w.i += 3
-		w.printf("n, err = wrs(w, args[%d].(string));\n", arg.Index)
-		w.println("if err != nil {return written, err}; written += n;")
+		w.line("n, err = wrs(w, args[%d].(string))", arg.Index)
+		w.writeCount()
 		return
 	}
 	// This should never happen
@@ -151,9 +161,9 @@ func (w *Writer) writeArgDateTime(argIndex int, format string) {
 		// This should never happen because this switch is exhaustive.
 		panic(tokStyle.Type.String())
 	}
-	w.printf("n, err = wrs(w, datetime.%s(%s, datetime.%s)."+
-		"Format(args[%d].(time.Time)));", format, w.localeVar(), length, argIndex)
-	w.println("if err != nil {return written, err}; written += n;")
+	w.line("n, err = wrs(w, datetime.%s(%s, datetime.%s).Format(args[%d].(time.Time)))",
+		format, w.localeVar(), length, argIndex)
+	w.writeCount()
 }
 
 func (w *Writer) writePlural(ordinal bool) {
@@ -201,10 +211,10 @@ func (w *Writer) writePlural(ordinal bool) {
 				continue
 			}
 			if !hasExact {
-				w.println("switch {")
+				w.line("switch {")
 				hasExact = true
 			}
-			w.printf("case pluralExact(args[%d], %s):\n",
+			w.line("case pluralExact(args[%d], %s):",
 				argIndex.Index, strconv.FormatFloat(v, 'g', -1, 64))
 			w.i = i
 			w.writePluralOption(number)
@@ -224,51 +234,44 @@ func (w *Writer) writePlural(ordinal bool) {
 	}
 
 	if hasExact {
-		w.println("default:")
+		w.line("default:")
+		w.depth++
 	}
-	w.printf("switch pluralCategory(%s, %s, %s) {\n", rule, w.decimalVar(), number)
-	if iZero != 0 {
-		w.println("case plural.Zero:")
-		w.i = iZero
-		w.writePluralOption(number)
+	w.line("switch pluralCategory(%s, %s, %s) {", rule, w.decimalVar(), number)
+	for _, c := range []struct {
+		index int
+		label string
+	}{
+		{iZero, "case plural.Zero:"},
+		{iOne, "case plural.One:"},
+		{iTwo, "case plural.Two:"},
+		{iFew, "case plural.Few:"},
+		{iMany, "case plural.Many:"},
+		{iOther, "default:"},
+	} {
+		if c.index != 0 {
+			w.line("%s", c.label)
+			w.i = c.index
+			w.writePluralOption(number)
+		}
 	}
-	if iOne != 0 {
-		w.println("case plural.One:")
-		w.i = iOne
-		w.writePluralOption(number)
-	}
-	if iTwo != 0 {
-		w.println("case plural.Two:")
-		w.i = iTwo
-		w.writePluralOption(number)
-	}
-	if iFew != 0 {
-		w.println("case plural.Few:")
-		w.i = iFew
-		w.writePluralOption(number)
-	}
-	if iMany != 0 {
-		w.println("case plural.Many:")
-		w.i = iMany
-		w.writePluralOption(number)
-	}
-	if iOther != 0 {
-		w.println("default:")
-		w.i = iOther
-		w.writePluralOption(number)
-	}
-	w.println("};")
+	w.line("}")
 	if hasExact {
-		w.println("};")
+		w.depth--
+		w.line("}")
 	}
 	w.i = t.IndexEnd + 1 // Skip the whole block.
 }
 
-// writePluralOption writes a plural option, whose # writes number,
+// writePluralOption writes the body of a plural case, whose # writes number,
 // the Go expression of the argument minus the offset.
 func (w *Writer) writePluralOption(number string) {
 	indexEnd := w.t[w.i].IndexEnd
-	defer func() { w.i = indexEnd + 1 }()
+	w.depth++
+	defer func() {
+		w.depth--
+		w.i = indexEnd + 1
+	}()
 	w.i++
 	for w.i < indexEnd {
 		t := w.t[w.i]
@@ -276,12 +279,11 @@ func (w *Writer) writePluralOption(number string) {
 		case icumsg.TokenTypeLiteral:
 			for s, numberSign := range iterLiteralParts(t.String(w.m, w.t), true) {
 				if numberSign {
-					w.printf("n, err = writeNumber(w, %s, %s);\n", w.decimalVar(), number)
-					w.println("if err != nil {return written, err}; written += n;")
-					continue
+					w.line("n, err = writeNumber(w, %s, %s)", w.decimalVar(), number)
+				} else {
+					w.line("n, err = wrs(w, %q)", s)
 				}
-				w.printf("n, err = wrs(w, %q);\n", s)
-				w.println("if err != nil {return written, err}; written += n;")
+				w.writeCount()
 			}
 			w.i++
 		case icumsg.TokenTypeSimpleArg:
@@ -309,28 +311,25 @@ func (w *Writer) writeSelect() {
 	// sv takes both a string and a String, the argument of a {name}.
 	// A varN_gender select switches on the gender of argument N.
 	if argIndex.Gender {
-		w.printf("switch _, g := sv(args[%d]); g {\n", argIndex.Index)
+		w.line("switch _, g := sv(args[%d]); g {", argIndex.Index)
 	} else {
-		w.printf("switch v, _ := sv(args[%d]); v {\n", argIndex.Index)
+		w.line("switch v, _ := sv(args[%d]); v {", argIndex.Index)
 	}
 	for i := range icumsg.Options(w.t, w.i) {
 		if w.t[i].Type == icumsg.TokenTypeOptionOther {
-			// Default case.
-			w.println("default:")
+			w.line("default:")
 			w.i = i + 1
-			w.writeExpr(w.t[i].IndexEnd)
-			continue
-		}
-		// Named case.
-		optionValStr := w.t[i+1].String(w.m, w.t)
-		if argIndex.Gender {
-			w.printf("case %s:\n", genderConst(optionValStr))
+		} else if argIndex.Gender {
+			w.line("case %s:", genderConst(w.t[i+1].String(w.m, w.t)))
+			w.i = i + 2
 		} else {
-			w.printf("case %q:\n", optionValStr)
+			w.line("case %q:", w.t[i+1].String(w.m, w.t))
+			w.i = i + 2
 		}
-		w.i = i + 2
+		w.depth++
 		w.writeExpr(w.t[i].IndexEnd)
+		w.depth--
 	}
-	w.println("};")
+	w.line("}")
 	w.i = t.IndexEnd + 1 // Skip the whole block.
 }

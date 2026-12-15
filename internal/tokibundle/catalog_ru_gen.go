@@ -3272,5 +3272,3 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 	},
 }
-
-// Checksum: 2028c3e15bcc4481
