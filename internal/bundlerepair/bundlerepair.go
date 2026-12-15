@@ -8,8 +8,6 @@
 package bundlerepair
 
 import (
-	"fmt"
-
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	tik "github.com/romshark/tik/tik-go"
@@ -79,47 +77,6 @@ func newARBMessage(
 	text codeparse.Text, icuMsg string,
 	locale locale.Tag, icuTokenizer *icumsg.Tokenizer,
 ) arb.Message {
-	placeholders := make(map[string]arb.Placeholder)
-	for i, ph := range text.TIK.Placeholders() {
-		var pl arb.Placeholder
-		name := fmt.Sprintf("var%d", i)
-		switch ph.Type {
-		case tik.TokenTypeText:
-			pl.Description = "arbitrary string"
-			pl.Type = arb.PlaceholderString
-		case tik.TokenTypeTextWithGender:
-			pl.Description = "arbitrary string with gender information"
-			pl.Type = arb.PlaceholderString
-		case tik.TokenTypeCardinalPluralStart:
-			pl.Description = "cardinal plural"
-			pl.Type = arb.PlaceholderNum
-			pl.Example = "2"
-		case tik.TokenTypeOrdinalPlural:
-			pl.Description = "ordinal plural"
-			pl.Type = arb.PlaceholderNum
-			pl.Example = "4"
-		case tik.TokenTypeDateFull,
-			tik.TokenTypeDateLong,
-			tik.TokenTypeDateMedium,
-			tik.TokenTypeDateShort:
-			pl.Description = "date"
-			pl.IsCustomDateFormat = true
-			pl.Type = arb.PlaceholderDateTime
-		case tik.TokenTypeTimeFull,
-			tik.TokenTypeTimeLong,
-			tik.TokenTypeTimeMedium,
-			tik.TokenTypeTimeShort:
-			pl.Description = "time"
-			pl.IsCustomDateFormat = true
-			pl.Type = arb.PlaceholderDateTime
-		case tik.TokenTypeCurrency:
-			pl.Description = "currency with amount"
-			pl.Type = arb.PlaceholderNum
-			pl.Example = "USD(4.00)"
-		}
-		placeholders[name] = pl
-	}
-
 	var icuTokens []icumsg.Token
 	tokens, err := icuTokenizer.Tokenize(locale, nil, icuMsg)
 	if err == nil {
@@ -133,6 +90,6 @@ func newARBMessage(
 		Description:      text.Description(),
 		Type:             arb.MessageTypeText,
 		Context:          text.Context(),
-		Placeholders:     placeholders,
+		Placeholders:     codeparse.Placeholders(text.TIK),
 	}
 }

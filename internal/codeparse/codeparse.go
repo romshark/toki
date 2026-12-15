@@ -11,6 +11,7 @@ import (
 	"go/types"
 	"iter"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -435,6 +436,71 @@ func PlaceholdersMismatch(tk tik.TIK, msg arb.Message) bool {
 		n++
 	}
 	return len(msg.Placeholders) != n
+}
+
+// Placeholders returns the placeholder metadata of the messages of tk.
+func Placeholders(tk tik.TIK) map[string]arb.Placeholder {
+	placeholders := make(map[string]arb.Placeholder)
+	for i, placeholder := range tk.Placeholders() {
+		var pl arb.Placeholder
+		switch placeholder.Type {
+		case tik.TokenTypeText:
+			pl.Description = "arbitrary string"
+			pl.Type = arb.PlaceholderString
+		case tik.TokenTypeTextWithGender:
+			pl.Description = "arbitrary string with gender information"
+			pl.Type = arb.PlaceholderString
+		case tik.TokenTypeInteger:
+			pl.Description = "integer"
+			pl.Type = arb.PlaceholderInt
+			pl.Example = "42"
+		case tik.TokenTypeNumber:
+			pl.Description = "number"
+			pl.Type = arb.PlaceholderNum
+			pl.Example = "3.14"
+		case tik.TokenTypeCardinalPluralStart:
+			pl.Description = "cardinal plural"
+			pl.Type = arb.PlaceholderNum
+			pl.Example = "2"
+		case tik.TokenTypeOrdinalPlural:
+			pl.Description = "ordinal plural"
+			pl.Type = arb.PlaceholderNum
+			pl.Example = "4"
+		case tik.TokenTypeDateFull,
+			tik.TokenTypeDateLong,
+			tik.TokenTypeDateMedium,
+			tik.TokenTypeDateShort:
+			pl.Description = "date"
+			pl.IsCustomDateFormat = true
+			pl.Type = arb.PlaceholderDateTime
+		case tik.TokenTypeTimeFull,
+			tik.TokenTypeTimeLong,
+			tik.TokenTypeTimeMedium,
+			tik.TokenTypeTimeShort:
+			pl.Description = "time"
+			pl.IsCustomDateFormat = true
+			pl.Type = arb.PlaceholderDateTime
+		case tik.TokenTypeCurrency:
+			pl.Description = "currency with amount"
+			pl.Type = arb.PlaceholderNum
+			pl.Example = "USD(4.00)"
+		}
+		placeholders[fmt.Sprintf("var%d", i)] = pl
+	}
+	return placeholders
+}
+
+// SetPlaceholders sets the placeholder metadata of msg to that of tk
+// and reports whether it changed.
+func SetPlaceholders(msg *arb.Message, tk tik.TIK) bool {
+	placeholders := Placeholders(tk)
+	if maps.EqualFunc(msg.Placeholders, placeholders, func(a, b arb.Placeholder) bool {
+		return reflect.DeepEqual(a, b)
+	}) {
+		return false
+	}
+	msg.Placeholders = placeholders
+	return true
 }
 
 // collectTexts adds the TIKs of pkgs to scan and returns the files using TIKs.

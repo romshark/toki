@@ -40,7 +40,11 @@
 	"@msg149e6fc0c1d2acac": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -75,7 +79,11 @@
 	"@msg1862e1c85df4011b": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -113,7 +121,11 @@
 	"@msg1d6d22048f1dfbc3": {
 		"description": "The share of the complete messages of a locale in the summary of toki list, as 25%. It never rounds up to 100%.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -230,7 +242,11 @@
 	"@msg292bf14d38f198da": {
 		"description": "The last line of toki list when it lists complete messages too and -offset or -limit leave out messages, as \"50 of 312 messages\".",
 		"placeholders": {
-			"var0": {},
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
 			"var1": {
 				"type": "num",
 				"description": "cardinal plural",
@@ -276,7 +292,11 @@
 	"@msg2d426ada71c6745d": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -433,7 +453,11 @@
 	"@msg416a0609cfda5871": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -441,7 +465,11 @@
 	"@msg41afbf08af4fc448": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -590,7 +618,11 @@
 	"@msg4f8ea5343f3e9117": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -675,7 +707,11 @@
 	"@msg55465a52686313c": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -764,7 +800,11 @@
 	"@msg6169a384d0b21f0": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -788,7 +828,11 @@
 	"@msg64031fb4721596f5": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -899,7 +943,11 @@
 	"msg73d56c8f4903f515": "{var0, number, integer} of {var1, plural, one {# TIK} other {# TIKs}}",
 	"@msg73d56c8f4903f515": {
 		"placeholders": {
-			"var0": {},
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
 			"var1": {
 				"type": "num",
 				"description": "cardinal plural",
@@ -975,7 +1023,11 @@
 	"@msg7b6855346d3b6594": {
 		"description": "The last line of toki list when -offset or -limit leave out messages, as \"50 of 312 messages to translate\".",
 		"placeholders": {
-			"var0": {},
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
 			"var1": {
 				"type": "num",
 				"description": "cardinal plural",
@@ -1132,7 +1184,11 @@
 	"@msg8f632e75cd449be": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -1288,7 +1344,11 @@
 	"@msga56a1911a8fe9375": {
 		"description": "ICU syntax error. Keep \"other\", the name of an ICU option. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -1461,7 +1521,11 @@
 	"@msgb8b97743a6cc6e40": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -1474,7 +1538,11 @@
 	"@msgb94ff2aaccd9ec93": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -1492,7 +1560,11 @@
 	"@msgbb462eb6f42239ee": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
 		"placeholders": {
-			"var0": {}
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
 		},
 		"type": "text"
 	},
@@ -1704,7 +1776,11 @@
 	"@msgcea1fb7dbe8884d4": {
 		"description": "Why a message is invalid. The placeholders are a byte offset and the error in English, as \"unexpected token\".",
 		"placeholders": {
-			"var0": {},
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
 			"var1": {
 				"type": "String",
 				"description": "arbitrary string"
@@ -1995,7 +2071,11 @@
 	"@msgf53a53c1b5e8d054": {
 		"description": "ICU syntax error that the editor has no text for. The first placeholder is the byte index of the error, the second the error in English.",
 		"placeholders": {
-			"var0": {},
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
 			"var1": {
 				"type": "String",
 				"description": "arbitrary string"

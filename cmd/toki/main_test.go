@@ -1432,6 +1432,84 @@ func TestGenerateDescriptions(t *testing.T) {
 	}
 }
 
+// TestGeneratePlaceholders makes sure every catalog describes
+// the placeholders of its messages.
+func TestGeneratePlaceholders(t *testing.T) {
+	const mainHeader = `
+		package main
+		import "fmt"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
+		func main() {
+			r := toki.Default()
+	`
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	generate := func(args ...string) {
+		t.Helper()
+		runInDir(t, dir, func() {
+			r, exitCode := cli.Run(append([]string{"toki", "generate"}, args...),
+				osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
+			require.NoError(t, r.Err)
+			require.Zero(t, exitCode)
+		})
+	}
+	path := func(loc string) string {
+		return filepath.Join(dir, "tokibundle", "catalog_"+loc+".arb")
+	}
+	catalog := func(loc string) *arb.File {
+		t.Helper()
+		f, err := os.Open(path(loc))
+		require.NoError(t, err)
+		defer func() { _ = f.Close() }()
+		c, err := arb.NewDecoder().Decode(f)
+		require.NoError(t, err)
+		return c
+	}
+	// placeholders maps the en messages to their placeholders in the catalog of loc.
+	placeholders := func(loc string) map[string]map[string]arb.Placeholder {
+		t.Helper()
+		en, c := catalog("en"), catalog(loc)
+		p := make(map[string]map[string]arb.Placeholder)
+		for id, msg := range en.Messages {
+			p[msg.ICUMessage] = c.Messages[id].Placeholders
+		}
+		return p
+	}
+
+	writeFiles(t, dir, map[string]string{"main.go": mainHeader + `
+			fmt.Println(r.String("{integer} files", 3))
+		}`})
+	generate("-l=en", "-t=de")
+
+	// Drop the placeholders of de, which older versions of toki left out.
+	de := catalog("de")
+	for id, msg := range de.Messages {
+		msg.Placeholders = nil
+		de.Messages[id] = msg
+	}
+	var buf bytes.Buffer
+	require.NoError(t, arb.Encode(&buf, de, "\t"))
+	require.NoError(t, os.WriteFile(path("de"), buf.Bytes(), 0o644))
+
+	writeFiles(t, dir, map[string]string{"main.go": mainHeader + `
+			fmt.Println(r.String("{integer} files", 3))
+			fmt.Println(r.String("{number} {text}", 2.5, "kg"))
+		}`})
+	generate()
+	want := map[string]map[string]arb.Placeholder{
+		"{var0, number, integer} files": {
+			"var0": {Type: arb.PlaceholderInt, Description: "integer", Example: "42"},
+		},
+		"{var0, number} {var1}": {
+			"var0": {Type: arb.PlaceholderNum, Description: "number", Example: "3.14"},
+			"var1": {Type: arb.PlaceholderString, Description: "arbitrary string"},
+		},
+	}
+	require.Equal(t, want, placeholders("en"))
+	require.Equal(t, want, placeholders("de"))
+}
+
 // TestGenerateModPath makes sure -m generates a module
 // outside the module of the working directory.
 func TestGenerateModPath(t *testing.T) {

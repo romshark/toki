@@ -23,6 +23,12 @@
 	"msg14706593a11fbcab": "-offset {var0} listet die nächsten Nachrichten auf",
 	"@msg14706593a11fbcab": {
 		"description": "Follows the total of toki list when more messages follow. Keep -offset, a flag. The placeholder is its value, as 50.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg147c4e5b7a5e7c5f": "Nicht übersetzt",
@@ -33,6 +39,13 @@
 	"msg149e6fc0c1d2acac": "Komma erwartet an Index {var0, number, integer}.",
 	"@msg149e6fc0c1d2acac": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg14d59dda038fd18b": "Dezente Rahmen und Texte",
@@ -53,11 +66,25 @@
 	},
 	"msg185940bdf7df50a5": "Im Katalog der Quell-Locale fehlen noch Einträge für {var0, plural, one {# TIK} other {# TIKs}} aus dem Quellcode.",
 	"@msg185940bdf7df50a5": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg1862e1c85df4011b": "Doppelpunkt erwartet an Index {var0, number, integer}.",
 	"@msg1862e1c85df4011b": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg1979cff996e72e6d": "Das Bundle kann erst erstellt werden, wenn Sie diese Änderung korrigieren oder zurücksetzen.",
@@ -67,6 +94,12 @@
 	"msg19973e3ad7e457d1": "keine Nachricht „{var0}“",
 	"@msg19973e3ad7e457d1": {
 		"description": "Why toki apply rejects a message, or toki list -id fails. The placeholder is an ID, as msgbe2fefc496f64dfb.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg1b0e9c9d7cf5f880": "Prüfmodus",
@@ -76,16 +109,43 @@
 	},
 	"msg1b2ec9bba2cafae0": "3. Nur ein Scherz! Ich habe versucht, Ihre Nachrichten zu übersetzen, aber heraus kam immer nur {var0}. Gern geschehen.",
 	"@msg1b2ec9bba2cafae0": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg1d6d22048f1dfbc3": "{var0, number, integer} %",
 	"@msg1d6d22048f1dfbc3": {
 		"description": "The share of the complete messages of a locale in the summary of toki list, as 25%. It never rounds up to 100%.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg1e94eb7cfa2c00d7": "Parameter -l („{var0}“) muss entweder DefaultLocale („{var1}“) im Paket „{var2}“ entsprechen oder ganz weggelassen werden",
 	"@msg1e94eb7cfa2c00d7": {
 		"description": "Keep -l, a flag, and DefaultLocale, a Go constant. The placeholders are the locale of the flag, the default locale of the bundle and the path of the bundle package.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var2": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg20457981691d7945": "Nicht übersetzt",
@@ -113,11 +173,23 @@
 	"msg22789c2c0596bec3": "unbekannter Befehl „{var0}“, führen Sie „toki help“ aus, um die Befehle aufzulisten",
 	"@msg22789c2c0596bec3": {
 		"description": "The placeholder is the command that toki doesn't have. Keep toki help, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg22af15226dd02e91": "unbekanntes Argument {var0}, die Nachricht hat keine Argumente",
 	"@msg22af15226dd02e91": {
 		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholder is an argument that its TIK doesn't give, as {var5}.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg2434f9e9afdcb63f": "Schließen der .arb-Katalogdatei",
@@ -133,11 +205,32 @@
 	"msg27042f1b9c05b608": "{var0, plural, one {# Nachricht} other {# Nachrichten}} übernommen",
 	"@msg27042f1b9c05b608": {
 		"description": "Last line of toki apply: the number of messages that passed its checks.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg282a383c5176ecf6": "Argument {var0}=„{var1}“: {var2}",
 	"@msg282a383c5176ecf6": {
 		"description": "The placeholders are a flag, as match, its value and why the value doesn't work in English, as an error of parsing a regular expression.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var2": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg28884feb2e3175e7": "Reparatur abgeschlossen",
@@ -148,6 +241,18 @@
 	"msg292bf14d38f198da": "{var0, number, integer} von {var1, plural, one {# Nachricht} other {# Nachrichten}}",
 	"@msg292bf14d38f198da": {
 		"description": "The last line of toki list when it lists complete messages too and -offset or -limit leave out messages, as \"50 of 312 messages\".",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
+			"var1": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg2967dc4e528a4d06": "Vollständig",
@@ -186,6 +291,13 @@
 	"msg2d426ada71c6745d": "Unerwartetes Token an Index {var0, number, integer}.",
 	"@msg2d426ada71c6745d": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg2db3133a4f8c3686": "Bundle veraltet",
@@ -199,6 +311,12 @@
 	"msg3179624e932fbf07": "Der Nachricht fehlt das Argument {var0} des TIK.",
 	"@msg3179624e932fbf07": {
 		"description": "Note under an ICU message editor. The placeholder is an ICU argument of the TIK that the message leaves out, as {var0}.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg3188438f52d94a13": "Reparatur fehlgeschlagen:",
@@ -218,6 +336,21 @@
 	"msg352292ce24926a0c": "Dem Argument {var0} {var1, plural, one {fehlt # Option} other {fehlen # Optionen}}: {var2}.",
 	"@msg352292ce24926a0c": {
 		"description": "Note under an ICU message editor. The first placeholder is the name of an ICU argument, the last lists the names of the plural or select options it lacks, as \"one, few\".",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			},
+			"var2": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg3678d724f6eb1d0c": "Seitenleiste ein-/ausblenden",
@@ -259,6 +392,12 @@
 	"msg3cd32ca235f7b3c2": "{var0} ms",
 	"@msg3cd32ca235f7b3c2": {
 		"description": "A duration in milliseconds, as 250 ms.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg3cf48f2badbce817": "gibt statt der Nachrichten die Anzahl der leeren, veralteten, ungültigen, unvollständigen und vollständigen Nachrichten jeder Locale aus, mit =domain jeder Domäne und Locale",
@@ -278,6 +417,12 @@
 	"msg3efd8553c2f912d9": "Der TIK hat keine Argumente. Entfernen Sie {var0}.",
 	"@msg3efd8553c2f912d9": {
 		"description": "Note under an ICU message editor. The placeholder is an ICU argument of the message, as {var5}.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg3f2f70ad832b8318": "listet nur die Nachrichten der Kataloge dieser kommagetrennten BCP-47-Locales auf",
@@ -288,16 +433,44 @@
 	"msg402c25c43688abbb": "Argument {var0}=„{var1}“: muss eine gültige BCP-47-Locale außer „und“ sein: {var2}",
 	"@msg402c25c43688abbb": {
 		"description": "The placeholders are a flag, as l, its value and the error of parsing it in English. Keep BCP 47 and \"und\", the undetermined locale.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var2": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg416a0609cfda5871": "Ungültige Argumentnummer an Index {var0, number, integer}.",
 	"@msg416a0609cfda5871": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg41afbf08af4fc448": "Ungültige Option an Index {var0, number, integer}.",
 	"@msg41afbf08af4fc448": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg425cb813b1635b14": "Vorwärts",
@@ -319,11 +492,27 @@
 	"msg43edf3630343a5d6": "fehlende Optionen {var0}",
 	"@msg43edf3630343a5d6": {
 		"description": "The line of toki list under a message that lacks plural or select options. The placeholder lists the options in quotes, as \"few\", \"many\", which stay as they are.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg44109bb11033c08": "Argument {var0}: fehlende Option {var1}",
 	"@msg44109bb11033c08": {
 		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0, and the option its language needs in quotes, as \"one\".",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg45d50bfd2c3eaf5e": "vollständig",
@@ -343,6 +532,12 @@
 	"msg47463dd161059ba9": "Verwendung: toki {var0} [flags]",
 	"@msg47463dd161059ba9": {
 		"description": "The usage line of a command. The placeholder is the command, as generate. Keep [flags], which stands for its flags.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg47b6749375b0a12d": "Suche schließen",
@@ -356,6 +551,12 @@
 	"msg4907ef145d92562": "fehlende Option {var0}",
 	"@msg4907ef145d92562": {
 		"description": "The line of toki list under a message that lacks a plural or select option. The placeholder is the option in quotes, as \"one\", which stays as it is.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg49302ee4a0e443c": "TIK-Navigation",
@@ -379,6 +580,13 @@
 	},
 	"msg4ae96107fb345768": "{var0, plural, one {# ungespeicherte Änderung ist} other {# ungespeicherte Änderungen sind}} bereit zum Erstellen.",
 	"@msg4ae96107fb345768": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg4b0cc1621f891e62": "Ungültig",
@@ -409,6 +617,13 @@
 	"msg4f8ea5343f3e9117": "Schließende geschweifte Klammer erwartet an Index {var0, number, integer}.",
 	"@msg4f8ea5343f3e9117": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg4fcee5ca9678e971": "Übersicht",
@@ -418,6 +633,12 @@
 	"msg5003fd56a8b020d7": "Bundle-Datei {var0} nicht gefunden. Führen Sie zuerst toki generate aus.",
 	"@msg5003fd56a8b020d7": {
 		"description": "The placeholder is the path of a file. Keep toki generate, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg506954b2288eb0cd": "Alle Filter zurücksetzen",
@@ -452,6 +673,16 @@
 	"msg52676939bb47c0c": "Prüfen der Bundle-Datei {var0} fehlgeschlagen: {var1}",
 	"@msg52676939bb47c0c": {
 		"description": "The first placeholder is the path of a file, the second an error in English.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg527b32738838fca3": "Führen Sie „toki help \u003ccommand\u003e“ aus, um die Verwendung eines Befehls zu sehen.",
@@ -475,11 +706,25 @@
 	"msg55465a52686313c": "Öffnende geschweifte Klammer erwartet an Index {var0, number, integer}.",
 	"@msg55465a52686313c": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# Nachricht} other {# Nachrichten}}",
 	"@msg59c6af848dac10a8": {
 		"description": "The last line of toki list when it lists complete messages too.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg5ac34725eb5156e4": "Quellcode und Kataloge prüfen, ohne Dateien zu schreiben",
@@ -523,6 +768,16 @@
 	"msg5fabaf8f616ed774": "Argument {var0}: fehlende Optionen {var1}",
 	"@msg5fabaf8f616ed774": {
 		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0, and the options its language needs in quotes, as \"few\", \"many\".",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg60805665e157ae14": "Texte aus dem Quellcode extrahieren und das Lokalisierungs-Bundle generieren",
@@ -533,11 +788,24 @@
 	"msg611bf0dab2e6777c": "Verwendung: toki {var0}",
 	"@msg611bf0dab2e6777c": {
 		"description": "The usage line of a command without flags. The placeholder is the command, as version.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg6169a384d0b21f0": "Unerwartetes Ende der Nachricht an Index {var0, number, integer}.",
 	"@msg6169a384d0b21f0": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg61a4f678f95390e7": "generieren Sie zuerst ein Bundle mit `toki generate`",
@@ -548,11 +816,24 @@
 	"msg62960d3b0767fd00": "kein Katalog für die Locale „{var0}“",
 	"@msg62960d3b0767fd00": {
 		"description": "The placeholder is a locale, as pt-BR.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg64031fb4721596f5": "Nicht geschlossenes Anführungszeichen an Index {var0, number, integer}.",
 	"@msg64031fb4721596f5": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg645b08afb94a99d1": "Dieser Nachricht fehlen Plural- oder Select-Optionen, die diese Locale benötigt, oder sie verwendet eine Option, die die Locale nicht erlaubt. Die Hinweise unter dem Editor zeigen, was Sie ergänzen oder korrigieren müssen.",
@@ -614,6 +895,12 @@
 	"msg6bf4762b10c772a2": "unerwartetes Argument „{var0}“",
 	"@msg6bf4762b10c772a2": {
 		"description": "The placeholder is a command line argument that the command doesn't take.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg6c000ea0e2788512": "Animiert",
@@ -655,6 +942,18 @@
 	},
 	"msg73d56c8f4903f515": "{var0, number, integer} von {var1, plural, one {# TIK} other {# TIKs}}",
 	"@msg73d56c8f4903f515": {
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
+			"var1": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg74152f7263fa5cc3": "listet höchstens so viele Nachrichten auf, mit -json TIKs, 0 für alle",
@@ -677,6 +976,13 @@
 	},
 	"msg776b39a06145f9b3": "Wenn Sie ein neues Projekt öffnen, {var0, plural, one {wird # ungespeicherte Änderung} other {werden # ungespeicherte Änderungen}} unwiderruflich verworfen.",
 	"@msg776b39a06145f9b3": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg7a1ce9b99505faa": "wartet auf Verbindungen",
@@ -705,11 +1011,29 @@
 	"msg7b3056e471cd2e56": "aktiviert die JSON-Ausgabe, die die Nachrichten nach TIK gruppiert, nach = nur mit diesen kommagetrennten Feldern: {var0}",
 	"@msg7b3056e471cd2e56": {
 		"description": "The usage of a flag, as -json or -json=id,source. The placeholder, as \"id, source\", stays as it is. Keep =.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg7b6855346d3b6594": "{var0, number, integer} von {var1, plural, one {# Nachricht} other {# Nachrichten}} zu übersetzen",
 	"@msg7b6855346d3b6594": {
 		"description": "The last line of toki list when -offset or -limit leave out messages, as \"50 of 312 messages to translate\".",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
+			"var1": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg80d0eec76cc2ce49": "TIKs mit ICU-Fehlern",
@@ -763,6 +1087,12 @@
 	},
 	"msg88b978125da2bd55": "Klicken Sie auf „Bundle neu generieren“ oder führen Sie {var0} aus, um das Bundle zu aktualisieren.",
 	"@msg88b978125da2bd55": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg88dc0aaf82cd21dc": "Unvollständig",
@@ -802,11 +1132,27 @@
 	"msg8a5d24f0273a4920": "Quellnachricht geändert: {var0} → {var1}",
 	"@msg8a5d24f0273a4920": {
 		"description": "Line of toki list under an outdated message: its source message before and after the TIK changed, quoted as they are.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg8b618a33f8cd0f03": "fehlendes Argument {var0}",
 	"@msg8b618a33f8cd0f03": {
 		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholder is the argument it leaves out, as {var0}.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg8c275afa52a9b3c2": "Sehr klein",
@@ -837,6 +1183,13 @@
 	"msg8f632e75cd449be": "Die Locale unterstützt diese Pluralregel an Index {var0, number, integer} nicht.",
 	"@msg8f632e75cd449be": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msg90b43847a6ed184d": "Seitennavigation",
@@ -846,6 +1199,12 @@
 	"msg9120d3c9c3e9e7f7": "Argument path=„{var0}“: außerhalb des Moduls",
 	"@msg9120d3c9c3e9e7f7": {
 		"description": "The placeholder is a file or directory, as ../app. Keep path, a flag.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg91ca24610763fd5b": "Quellcode",
@@ -885,6 +1244,16 @@
 	"msg9b01ee519c455631": "Verwendung: toki {var0} [flags] {var1}",
 	"@msg9b01ee519c455631": {
 		"description": "Usage line of a command with arguments, as \"Usage: toki apply [flags] [file]\". Keep [flags].",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg9b5a56836abcc9c1": "Fehlende Übersetzung",
@@ -936,11 +1305,23 @@
 	"msga2c7f39334800ae4": "Analyse der Quellen: {var0}",
 	"@msga2c7f39334800ae4": {
 		"description": "The placeholder is the error of the analysis in English.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msga2d542ebb22c7296": "ungültige Argumente: {var0}",
 	"@msga2d542ebb22c7296": {
 		"description": "The placeholder is the error of the arguments, in English unless it's one of the errors this domain translates.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msga3930c6e225f127d": "neuer Katalog wird generiert",
@@ -951,11 +1332,24 @@
 	"msga4a5052981991492": "Seite {var0}",
 	"@msga4a5052981991492": {
 		"description": "The component puts the number of the page in place of {n}.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msga56a1911a8fe9375": "Die Pflichtoption other fehlt an Index {var0, number, integer}.",
 	"@msga56a1911a8fe9375": {
 		"description": "ICU syntax error. Keep \"other\", the name of an ICU option. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msga60682798ecd5230": "Ordner auswählen",
@@ -979,6 +1373,12 @@
 	"msga88b94e536223ac8": "keine Domäne „{var0}“",
 	"@msga88b94e536223ac8": {
 		"description": "The placeholder is the name of a domain, as toki.cli.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msga8e10e6ca62ebf70": "ICU-Nachrichten",
@@ -988,11 +1388,31 @@
 	"msgaa030d099aebeca6": "Argument {var0}=„{var1}“: muss eine gültige BCP-47-Locale außer „und“ sein: ist „und“",
 	"@msgaa030d099aebeca6": {
 		"description": "The placeholders are a flag, as l, and its value. Keep BCP 47 and \"und\", the undetermined locale.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgaa103072fa935ece": "die Optionen -{var0} und -{var1} schließen sich gegenseitig aus",
 	"@msgaa103072fa935ece": {
 		"description": "The placeholders are the names of 2 flags, as format and json.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgaa910bb8d288edf": "Die Standard-Locale braucht für jeden TIK eine Nachricht: Andere Locales greifen auf sie zurück, und das Bundle löst eine Panic aus, wenn sie fehlt.",
@@ -1015,10 +1435,23 @@
 	},
 	"msgae3779b43fb4d9a5": "Sie haben {var0, plural, one {# ungespeicherte Änderung} other {# ungespeicherte Änderungen}}. Erstellen Sie das Bundle, um die .arb-Dateien zu aktualisieren und den Go-Code neu zu generieren.",
 	"@msgae3779b43fb4d9a5": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgae9a4a462ab8e304": "2. Führe {var0} aus",
 	"@msgae9a4a462ab8e304": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgaea322ed423ecc80": "Domänen",
@@ -1058,6 +1491,12 @@
 	"msgb666cc5c311077e1": "Laden der ungespeicherten Änderungen fehlgeschlagen: {var0}",
 	"@msgb666cc5c311077e1": {
 		"description": "The placeholder is an error in English.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgb68e325f69b747b": "Vorherige Übersetzung verwenden",
@@ -1081,6 +1520,13 @@
 	"msgb8b97743a6cc6e40": "Ungültiger Offset an Index {var0, number, integer}.",
 	"@msgb8b97743a6cc6e40": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msgb93d9c05702acdad": "bitte geben Sie mit dem Parameter -l eine gültige BCP-47-Locale außer „und“ für die Standardsprache Ihres Quellcodes an",
@@ -1091,6 +1537,13 @@
 	"msgb94ff2aaccd9ec93": "Doppelte Option an Index {var0, number, integer}.",
 	"@msgb94ff2aaccd9ec93": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msgbaa76fbd98cc212d": "Vorherige Seite",
@@ -1106,25 +1559,60 @@
 	"msgbb462eb6f42239ee": "Zu tiefe Verschachtelung an Index {var0, number, integer}.",
 	"@msgbb462eb6f42239ee": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msgbbb0e35829860e35": "gibt jede Nachricht stattdessen in diesem Format aus, das aus Text und den Feldern {var0} besteht; :q nach dem Namen setzt ein Feld in Anführungszeichen, etwa {var1}",
 	"@msgbbb0e35829860e35": {
 		"description": "The usage of a flag. The placeholders, as \"{status}, {locale}\" and \"{text:q}\", stay as they are. Keep :q.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgbc2385db03256648": "Analyse des Quellcodes fehlgeschlagen: {var0}",
 	"@msgbc2385db03256648": {
 		"description": "The placeholder is an error in English.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgbd6bd031bcc07840": "Fehlgeschlagen nach {var0}",
 	"@msgbd6bd031bcc07840": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgbe543c713e80306c": "(Standard: {var0})",
 	"@msgbe543c713e80306c": {
 		"description": "Follows the usage of a flag. The placeholder is its default value, as \"tokibundle\" or true.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgbe7f91eff1923209": "Fortschritt",
@@ -1136,6 +1624,12 @@
 	"msgbf24470d768d992d": "Systemstandard ({var0})",
 	"@msgbf24470d768d992d": {
 		"description": "The option of the language picker that follows the language of the browser, or of the terminal in the desktop app. The placeholder names that language in itself, as Deutsch, as the other options do.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgc005958c84933ddf": "Änderung löschen",
@@ -1153,15 +1647,34 @@
 	"msgc185a48c8ce2e032": "Lesen der Nachrichten: {var0}",
 	"@msgc185a48c8ce2e032": {
 		"description": "Error of toki apply. The placeholder is the reason, as a JSON syntax error, which may be in English.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgc22c576ae5e7b6a5": "{var0, plural, one {# Nachricht} other {# Nachrichten}} zu übersetzen",
 	"@msgc22c576ae5e7b6a5": {
 		"description": "The last line of toki list.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgc2e75bb8be6a83f9": "Führen Sie {var0} aus oder klicken Sie auf die Schaltfläche unten, um das Bundle zu reparieren.",
 	"@msgc2e75bb8be6a83f9": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgc532d14ae2c5335a": "Standard",
@@ -1206,11 +1719,31 @@
 	"msgca0e6598c942aad8": "Argument {var0}: ungültige Option {var1}",
 	"@msgca0e6598c942aad8": {
 		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0_gender, and the option in quotes, as \"neutral\".",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgcb0e2c69e8330747": "unbekanntes Argument {var0}, verwenden Sie {var1}",
 	"@msgcb0e2c69e8330747": {
 		"description": "Why toki apply rejects a translation, and toki lint a message. The placeholders are an argument that its TIK doesn't give, as {var5}, and those to use, as {var0}, {var1}.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgcb8fceb65291a344": "Veraltet",
@@ -1221,6 +1754,12 @@
 	"msgcce935f040e8287f": "{var0} s",
 	"@msgcce935f040e8287f": {
 		"description": "A duration in seconds, as 1.5 s.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgcdd6c5a4ba1ba7b8": "lässt so viele Nachrichten, mit -json TIKs, am Anfang der Liste aus",
@@ -1236,6 +1775,17 @@
 	"msgcea1fb7dbe8884d4": "ungültige ICU-Nachricht bei Index {var0, number, integer}: {var1}",
 	"@msgcea1fb7dbe8884d4": {
 		"description": "Why a message is invalid. The placeholders are a byte offset and the error in English, as \"unexpected token\".",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgcea3732db6a63477": "Pfad zum generierten Go-Bundle-Paket relativ zum Modulpfad (-m)",
@@ -1285,6 +1835,12 @@
 	},
 	"msgd8143d93376b81da": "Abgeschlossen in {var0}",
 	"@msgd8143d93376b81da": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgd822f4e33c09fce9": "veraltet",
@@ -1294,6 +1850,13 @@
 	},
 	"msgd8a1edc072b8e5ee": "{var0, plural, one {# Nachricht der Quell-Locale weicht} other {# Nachrichten der Quell-Locale weichen}} vom Quellcode ab (gesperrte ICU oder abweichende Platzhalter).",
 	"@msgd8a1edc072b8e5ee": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgd8b9c1ce5482baa": "Verzeichnis",
@@ -1311,6 +1874,16 @@
 	"msgdcc594cd388f93e7": "Der TIK hat kein Argument {var0}. Verwenden Sie {var1}.",
 	"@msgdcc594cd388f93e7": {
 		"description": "Note under an ICU message editor. The first placeholder is an ICU argument of the message, as {var5}, the second lists those the message may use, as \"{var0}, {var1, number}\".",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgdd2635266015180": "Alle",
@@ -1363,6 +1936,12 @@
 	"msge562a94b1a7700c0": "Liest Übersetzungen als JSON aus file oder sonst aus stdin: ein Objekt, das jeder Nachrichten-ID ein Objekt mit ihren Nachrichten nach Locale zuordnet, wie {var0}, oder das JSON, das toki list -json ausgibt. Schreibt die, die seine Prüfungen bestehen, in die Kataloge, generiert das Bundle neu und listet die übrigen mit den Gründen auf.",
 	"@msge562a94b1a7700c0": {
 		"description": "Usage of toki apply. Keep file, its argument, and toki list -json. The placeholder is a JSON example.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msge8c3d20b7c25b14d": "Geändert",
@@ -1386,6 +1965,13 @@
 	"msgec0630d73ad8125a": "{var0, plural, one {# Nachricht} other {# Nachrichten}} abgelehnt",
 	"@msgec0630d73ad8125a": {
 		"description": "Error of toki apply. It wrote the other messages.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgec18bac997dac33f": "Die .arb-Dateien werden geschrieben und der Go-Code wird generiert…",
@@ -1399,6 +1985,24 @@
 	"msged327f99c68bf337": "Argument {var0}=„{var1}“: „{var2}“ ist keiner der Werte {var3}",
 	"@msged327f99c68bf337": {
 		"description": "The placeholders are a flag, as status, its value, the item of the value that the flag doesn't accept and the items it accepts, as \"blank, incomplete, complete\", which stay as they are.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var2": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var3": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgedc9dc8d0db1a26": "Dadurch werden Ihre Änderungen verworfen und die ursprüngliche ICU-Nachricht wiederhergestellt.",
@@ -1434,6 +2038,20 @@
 	},
 	"msgf3e3d93582ee0171": "{var0}–{var1} von {var2}",
 	"@msgf3e3d93582ee0171": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var2": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgf40bb5f684bcb4e8": "deaktiviert die gesamte Konsolenausgabe",
@@ -1452,6 +2070,17 @@
 	"msgf53a53c1b5e8d054": "Fehler an Index {var0, number, integer}: {var1}",
 	"@msgf53a53c1b5e8d054": {
 		"description": "ICU syntax error that the editor has no text for. The first placeholder is the byte index of the error, the second the error in English.",
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgf6c1bdee7c4a02f1": "Erstellen erfolgreich",
@@ -1475,6 +2104,13 @@
 	"msgf8e36be5c372bf1a": "Bundle enthält beschädigte Nachrichten der Quell-Locale — führen Sie `toki repair` aus ({var0, plural, one {# beschädigter Eintrag} other {# beschädigte Einträge}})",
 	"@msgf8e36be5c372bf1a": {
 		"description": "Keep toki repair, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgf9de86316817f08": "Die TIKs im Quellcode sind in dieser Locale geschrieben. Andere Locales greifen auf ihre Nachrichten zurück, wo ihnen eine Übersetzung fehlt.",
@@ -1494,6 +2130,16 @@
 	"msgfbdbc333f54f8353": "Hallo, {var0}!\nDie Seite „{var1}“, die Sie aufgerufen haben, existiert nicht.\nMöchten Sie zurück oder zum Dashboard?",
 	"@msgfbdbc333f54f8353": {
 		"description": "The page for a URL that doesn't exist shows this text as if it were an ICU message. The placeholders show {name} and {text} as they are, as placeholders that nothing fills. Keep the line breaks.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgfbeb7c0885db1e6c": "Sie haben diese Nachricht bearbeitet, und die Änderung ist noch nicht im Bundle.",
@@ -1508,6 +2154,16 @@
 	"msgfd3cd464ae4055da": "Das Argument {var0} hat die ungültige Select-Option {var1}.",
 	"@msgfd3cd464ae4055da": {
 		"description": "Note under an ICU message editor. The first placeholder is the name of an ICU argument, the second the name of a select option.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msgfe0d41bfee6caad7": "Zurück",
@@ -1522,6 +2178,12 @@
 	"msgffbbb73ebe399cfb": "Befüllen der Indexdatenbank fehlgeschlagen: {var0}",
 	"@msgffbbb73ebe399cfb": {
 		"description": "The placeholder is an error in English. The index database is where the editor caches the scan of the project.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	}
 }

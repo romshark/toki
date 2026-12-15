@@ -138,6 +138,7 @@ Run `toki generate` to apply these.
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
 - Name an invalid select option in the report of `-v`, as "neutral". It showed the option with its message.
 - Log the locale and ID of a message with a syntax error or a plural or select option that isn't allowed, as `few` in German. It stopped every command with an error that didn't name the message.
+- Write the placeholder metadata of a message to every catalog, with a type for `{integer}` and `{number}`. Translated catalogs left it out for messages added after their creation, which editors such as ARB Editor for VS Code flag as undefined placeholders.
 
 #### Generated bundle
 

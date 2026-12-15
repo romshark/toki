@@ -254,11 +254,11 @@ func (g *Generate) Run(
 			}
 		}
 
-		// Add the message where it's missing. Elsewhere, update its description:
-		// the comments may have changed.
+		// Add the message where it's missing. Elsewhere, update its description,
+		// as the comments may have changed, and its placeholders.
 		for catalog := range scan.Catalogs.SeqRead() {
 			if msg, ok := catalog.ARB.Messages[id]; ok {
-				changed := false
+				changed := codeparse.SetPlaceholders(&msg, text.TIK)
 				if description := text.Description(); msg.Description != description {
 					msg.Description, changed = description, true
 				}
@@ -288,6 +288,7 @@ func (g *Generate) Run(
 				Comment:          newMsg.Comment,
 				Type:             newMsg.Type,
 				Context:          newMsg.Context,
+				Placeholders:     newMsg.Placeholders,
 				CustomAttributes: newMsg.CustomAttributes,
 			}
 		}
@@ -944,47 +945,6 @@ func (g *Generate) newARBMsg(
 
 	msg.ID = codeparse.HashMessage(g.hasher, text.Domain, text.TIK.Raw)
 
-	placeholders := make(map[string]arb.Placeholder)
-	for i, placeholder := range text.TIK.Placeholders() {
-		var pl arb.Placeholder
-		name := fmt.Sprintf("var%d", i)
-		switch placeholder.Type {
-		case tik.TokenTypeText:
-			pl.Description = "arbitrary string"
-			pl.Type = arb.PlaceholderString
-		case tik.TokenTypeTextWithGender:
-			pl.Description = "arbitrary string with gender information"
-			pl.Type = arb.PlaceholderString
-		case tik.TokenTypeCardinalPluralStart:
-			pl.Description = "cardinal plural"
-			pl.Type = arb.PlaceholderNum
-			pl.Example = "2"
-		case tik.TokenTypeOrdinalPlural:
-			pl.Description = "ordinal plural"
-			pl.Type = arb.PlaceholderNum
-			pl.Example = "4"
-		case tik.TokenTypeDateFull,
-			tik.TokenTypeDateLong,
-			tik.TokenTypeDateMedium,
-			tik.TokenTypeDateShort:
-			pl.Description = "date"
-			pl.IsCustomDateFormat = true
-			pl.Type = arb.PlaceholderDateTime
-		case tik.TokenTypeTimeFull,
-			tik.TokenTypeTimeLong,
-			tik.TokenTypeTimeMedium,
-			tik.TokenTypeTimeShort:
-			pl.Description = "time"
-			pl.IsCustomDateFormat = true
-			pl.Type = arb.PlaceholderDateTime
-		case tik.TokenTypeCurrency:
-			pl.Description = "currency with amount"
-			pl.Type = arb.PlaceholderNum
-			pl.Example = "USD(4.00)"
-		}
-		placeholders[name] = pl
-	}
-
 	icuTokens, err := g.icuTokenizer.Tokenize(locale, nil, icuMsg)
 	if err != nil {
 		return arb.Message{ID: msg.ID}, err
@@ -997,6 +957,6 @@ func (g *Generate) newARBMsg(
 		Description:      text.Description(),
 		Type:             arb.MessageTypeText,
 		Context:          text.Context(),
-		Placeholders:     placeholders,
+		Placeholders:     codeparse.Placeholders(text.TIK),
 	}, nil
 }
