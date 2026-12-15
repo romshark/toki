@@ -68,6 +68,7 @@ Releases up to v0.8.5 have their notes on
 - Find the TIKs passed to `String` and `Write` of `toki.Reader` instead of the `Reader` of the bundle package.
 - Scan the module faster, as do `toki repair` and `toki edit`.
 - Take about 80% less time on large bundles, as do `toki repair` and `toki edit`.
+- Write only the files that change. Each generated Go file ends in a checksum that tells whether it's up to date.
 - Fail with "bundle contains corrupt native-locale messages — run `toki repair`" when a native-locale message disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
 - Fill an empty native-locale message from its TIK instead of keeping it empty.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.

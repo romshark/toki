@@ -118,8 +118,15 @@ func (w *Writer) WritePackageBundle(
 	w.println("// init registers the catalogs when a program imports this package.")
 	w.println("func init() {")
 	w.println("tokiruntime.Register(locale.MustParse(DefaultLocale),")
+	var suffixes []string
 	for c := range w.scan.Catalogs.SeqRead() {
-		w.printf("%s,\n", TypePrefixCatalog+localeToCatalogSuffix(c.ARB.Locale))
+		suffixes = append(suffixes, localeToCatalogSuffix(c.ARB.Locale))
+	}
+	// In the order of the catalog files, which a scan reads,
+	// whether or not this run created some of them.
+	slices.Sort(suffixes)
+	for _, s := range suffixes {
+		w.printf("%s,\n", TypePrefixCatalog+s)
 	}
 	w.println(")}")
 

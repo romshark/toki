@@ -327,9 +327,6 @@ var catalog_en = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msg2434f9e9afdcb63f: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "closing catalog .arb file")
-		},
 		msg249f3d1e1f2e4770: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "List the messages of the catalogs, by default those to translate")
 		},
@@ -2967,3 +2964,5 @@ var catalog_en = tokiruntime.Catalog{
 		},
 	},
 }
+
+// Checksum: 53157571bc9a0b02

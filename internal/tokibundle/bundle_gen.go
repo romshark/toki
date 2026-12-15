@@ -187,7 +187,6 @@ const (
 	msg2135dd122d53583  = `The source code contains errors.`
 	msg22789c2c0596bec3 = `unknown command "{text}", run 'toki help' for a list of commands`
 	msg22af15226dd02e91 = `unknown argument {text}, the message takes none`
-	msg2434f9e9afdcb63f = `closing catalog .arb file`
 	msg249f3d1e1f2e4770 = `List the messages of the catalogs, by default those to translate`
 	msg27042f1b9c05b608 = `applied {# messages}`
 	msg282a383c5176ecf6 = `argument {text}="{text}": {text}`
@@ -496,3 +495,5 @@ Want to go back, or to the dashboard?`
 	msgfe9b203c79e07f0d = `[TIKs] TIKs`
 	msgffbbb73ebe399cfb = `Populating the index database failed: {text}`
 )
+
+// Checksum: 7f248542d6aaf566

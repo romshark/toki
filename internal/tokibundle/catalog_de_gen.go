@@ -327,9 +327,6 @@ var catalog_de = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msg2434f9e9afdcb63f: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Schließen der .arb-Katalogdatei")
-		},
 		msg249f3d1e1f2e4770: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Die Nachrichten der Kataloge auflisten, standardmäßig die zu übersetzenden")
 		},
@@ -2992,3 +2989,5 @@ var catalog_de = tokiruntime.Catalog{
 		},
 	},
 }
+
+// Checksum: 2d7c022e8f1fe7cb

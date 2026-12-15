@@ -139,6 +139,8 @@ type Catalog struct {
 	CatalogStatistics
 	ARB         *arb.File
 	ARBFilePath string
+	// ARBChecksum is the xxhash of the ARB file as read, 0 if it wasn't read.
+	ARBChecksum uint64
 }
 
 func NewScan(defaultLocale locale.Tag, tokiVersion string) *Scan {
@@ -364,13 +366,12 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 			slog.String("file", fileName))
 
 		path := filepath.Join(bundlePkgDir, fileName)
-		f, err := os.OpenFile(path, os.O_RDONLY, 0o644)
+		content, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		defer func() { _ = f.Close() }()
 
-		arbFile, err := p.arbDecoder.Decode(f)
+		arbFile, err := p.arbDecoder.Decode(bytes.NewReader(content))
 		if err != nil {
 			return fmt.Errorf("parsing .arb file: %w", err)
 		}
@@ -385,7 +386,11 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 			return fmt.Errorf("determining absolute file path: %w", err)
 		}
 
-		catalog := &Catalog{ARB: arbFile, ARBFilePath: absPath}
+		catalog := &Catalog{
+			ARB:         arbFile,
+			ARBFilePath: absPath,
+			ARBChecksum: xxhash.Sum64(content),
+		}
 
 		catalog.CountIncomplete()
 		scan.Catalogs.Append(catalog)

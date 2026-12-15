@@ -16,6 +16,8 @@
 
 `<locale>` is the locale in lowercase, with `_` in place of `-`, as `catalog_pt_br.arb` for `pt-BR`.
 
+`toki generate` writes only the files that change. Each generated `.go` file ends in a checksum that tells it whether the file is up to date.
+
 ## Editing translations
 
 You may edit every message in the catalogs of other locales than the default one.

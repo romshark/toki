@@ -192,11 +192,6 @@
 		},
 		"type": "text"
 	},
-	"msg2434f9e9afdcb63f": "закрытие файла каталога .arb",
-	"@msg2434f9e9afdcb63f": {
-		"description": "Log message about an error of the file system.",
-		"type": "text"
-	},
 	"msg249f3d1e1f2e4770": "Показать сообщения каталогов, по умолчанию — требующие перевода",
 	"@msg249f3d1e1f2e4770": {
 		"description": "The synopsis of toki list in the list of commands.",

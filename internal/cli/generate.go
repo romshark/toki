@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -346,7 +347,7 @@ func (g *Generate) Run(
 
 	// (Re-)Generate .arb files.
 	if !lintOnly {
-		if err := writeARBFiles(tr, bundleDir, scan.Catalogs); err != nil {
+		if err := writeARBFiles(bundleDir, scan.Catalogs); err != nil {
 			result.Err = err
 			return result
 		}
@@ -361,13 +362,14 @@ func (g *Generate) Run(
 
 		// Generate the Go bundle before clearing the old one
 		// to keep it if generation fails.
-		files, err := renderGoBundle(bundleDir, scan, headTxt)
+		versionChanged := scan.TokiVersion == "" || scan.TokiVersion != Version
+		files, err := renderGoBundle(bundleDir, scan, headTxt, versionChanged)
 		if err != nil {
 			result.Err = err
 			return result
 		}
 
-		if scan.TokiVersion == "" || scan.TokiVersion != Version {
+		if versionChanged {
 			// Clear generated files on version mismatch.
 			if err := deleteAllTokiGeneratedFiles(bundleDir); err != nil {
 				result.Err = fmt.Errorf("removing sources of existing bundle: %w", err)
@@ -481,36 +483,24 @@ func deleteAllTokiGeneratedFiles(dir string) error {
 	})
 }
 
-// writeARBFiles writes the .arb files of catalogs, logging in the language of tr.
-func writeARBFiles(
-	tr toki.Reader, bundlePkgPath string, catalogs *sync.Slice[*codeparse.Catalog],
-) error {
+// writeARBFiles writes the .arb files of catalogs that differ from the files
+// they were read from.
+func writeARBFiles(bundlePkgPath string, catalogs *sync.Slice[*codeparse.Catalog]) error {
+	var buf bytes.Buffer
 	for catalog := range catalogs.SeqRead() {
 		locale := catalog.ARB.Locale
+		setARBMetadata(catalog.ARB)
+		buf.Reset()
+		if err := arb.Encode(&buf, catalog.ARB, "\t"); err != nil {
+			return fmt.Errorf("encoding .arb catalog (%q): %w", locale.String(), err)
+		}
+		if xxhash.Sum64(buf.Bytes()) == catalog.ARBChecksum {
+			continue
+		}
 		name := gengo.FileNameWithLocale(locale, "catalog", ".arb")
-		filePath := filepath.Join(bundlePkgPath, name)
-
-		err := func() error {
-			f, err := os.OpenFile(filePath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
-			if err != nil {
-				return fmt.Errorf("opening .arb catalog (%q): %w",
-					locale.String(), err)
-			}
-			defer func() {
-				if err := f.Close(); err != nil {
-					// Log message about an error of the file system.
-					log.Error(tr.String("closing catalog .arb file"), err)
-				}
-			}()
-			setARBMetadata(catalog.ARB)
-			if err := arb.Encode(f, catalog.ARB, "\t"); err != nil {
-				return fmt.Errorf("encoding .arb catalog (%q): %w",
-					locale.String(), err)
-			}
-			return nil
-		}()
+		err := os.WriteFile(filepath.Join(bundlePkgPath, name), buf.Bytes(), 0o644)
 		if err != nil {
-			return err
+			return fmt.Errorf("writing .arb catalog (%q): %w", locale.String(), err)
 		}
 	}
 	return nil
@@ -836,13 +826,13 @@ func ApplyChangesAndBuild(
 // goFile is a generated Go file.
 type goFile struct {
 	path    string
-	content []byte
+	content []byte // nil if the file is up to date.
 }
 
 func generateGoBundle(
 	bundlePkgPath string, scan *codeparse.Scan, headTxtLines []string,
 ) error {
-	files, err := renderGoBundle(bundlePkgPath, scan, headTxtLines)
+	files, err := renderGoBundle(bundlePkgPath, scan, headTxtLines, false)
 	if err != nil {
 		return err
 	}
@@ -850,10 +840,11 @@ func generateGoBundle(
 }
 
 // renderGoBundle generates and formats the Go bundle and catalog files
-// of scan without touching the existing ones.
+// of scan without touching the existing ones. Unless rewrite is set,
+// it leaves out the content of the files that are up to date.
 // It renders the files in parallel since formatting takes most of the time.
 func renderGoBundle(
-	bundlePkgPath string, scan *codeparse.Scan, headTxtLines []string,
+	bundlePkgPath string, scan *codeparse.Scan, headTxtLines []string, rewrite bool,
 ) ([]goFile, error) {
 	pkgName := filepath.Base(bundlePkgPath)
 	catalogs := slices.Collect(scan.Catalogs.SeqRead())
@@ -865,16 +856,17 @@ func renderGoBundle(
 	// since a writer holds the state of one file.
 	render := func(i int, name string, write func(w *gengo.Writer, buf io.Writer)) {
 		g.Go(func() error {
+			files[i].path = filepath.Join(bundlePkgPath, name)
 			var buf bytes.Buffer
 			write(gengo.NewWriter(Version, scan), &buf)
+			if !rewrite && isUpToDate(files[i].path, buf.Bytes()) {
+				return nil
+			}
 			formatted, err := format.Source(buf.Bytes())
 			if err != nil {
 				return fmt.Errorf("formatting %s: %w", name, err)
 			}
-			files[i] = goFile{
-				path:    filepath.Join(bundlePkgPath, name),
-				content: formatted,
-			}
+			files[i].content = appendChecksum(formatted, buf.Bytes())
 			return nil
 		})
 	}
@@ -895,12 +887,54 @@ func renderGoBundle(
 	return files, nil
 }
 
-// writeGoFiles writes files into the bundle package directory, creating it if needed.
+// checksumPrefix starts the last line of a generated Go file. Its checksum covers
+// the unformatted code and the rest of the file, which are up to date if it matches.
+const checksumPrefix = "\n// Checksum: "
+
+// checksum returns the checksum of a Go file with content formatted from unformatted.
+func checksum(unformatted, content []byte) uint64 {
+	h := xxhash.New()
+	_, _ = h.Write(unformatted)
+	_, _ = h.Write(content)
+	return h.Sum64()
+}
+
+// appendChecksum appends the checksum line to formatted, formatted from unformatted.
+func appendChecksum(formatted, unformatted []byte) []byte {
+	sum := checksum(unformatted, formatted)
+	return fmt.Appendf(formatted, "%s%016x\n", checksumPrefix, sum)
+}
+
+// isUpToDate reports whether the Go file at path was formatted from unformatted
+// and is unchanged since.
+func isUpToDate(path string, unformatted []byte) bool {
+	file, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	lineLen := len(checksumPrefix) + 16 + len("\n")
+	if len(file) < lineLen {
+		return false
+	}
+	content, line := file[:len(file)-lineLen], file[len(file)-lineLen:]
+	hex, ok := bytes.CutPrefix(line, []byte(checksumPrefix))
+	if !ok {
+		return false
+	}
+	sum, err := strconv.ParseUint(string(hex[:16]), 16, 64)
+	return err == nil && sum == checksum(unformatted, content)
+}
+
+// writeGoFiles writes the files that aren't up to date into the bundle package
+// directory, creating it if needed.
 func writeGoFiles(bundlePkgPath string, files []goFile) error {
 	if err := os.MkdirAll(bundlePkgPath, 0o755); err != nil {
 		return err
 	}
 	for _, f := range files {
+		if f.content == nil {
+			continue
+		}
 		if err := os.WriteFile(f.path, f.content, 0o644); err != nil {
 			return fmt.Errorf("writing generated code: %w", err)
 		}

@@ -1341,6 +1341,73 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 	})
 }
 
+// TestGenerateWritesOnlyChanges makes sure toki generate writes only the files
+// that change, including generated files changed by hand.
+func TestGenerateWritesOnlyChanges(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"main.go": `
+			package main
+			import "fmt"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
+			import "github.com/romshark/cldr/locale"
+			func main() {
+				r, _ := toki.Match(locale.MustParse("en"))
+				fmt.Println(r.String("first"))
+			}`,
+	})
+	generate := func(args ...string) {
+		t.Helper()
+		runInDir(t, dir, func() {
+			res, _ := cli.Run(
+				append([]string{"toki", "generate"}, args...),
+				osEnv(), english, nil, io.Discard, io.Discard, TimeNow,
+			)
+			require.NoError(t, res.Err)
+		})
+	}
+	generate("-l=en", "-t=de")
+
+	bundle := filepath.Join(dir, "tokibundle")
+	past := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+	// generateChanged runs toki generate on files modified in the past
+	// and returns the names of those it writes.
+	generateChanged := func() (written []string) {
+		t.Helper()
+		entries, err := os.ReadDir(bundle)
+		require.NoError(t, err)
+		for _, e := range entries {
+			require.NoError(t, os.Chtimes(filepath.Join(bundle, e.Name()), past, past))
+		}
+		generate()
+		for _, e := range entries {
+			info, err := os.Stat(filepath.Join(bundle, e.Name()))
+			require.NoError(t, err)
+			if !info.ModTime().Equal(past) {
+				written = append(written, e.Name())
+			}
+		}
+		return written
+	}
+
+	require.Empty(t, generateChanged())
+
+	setOnlyMessage(t, filepath.Join(bundle, "catalog_de.arb"), "erste")
+	require.Equal(t, []string{"catalog_de_gen.go"}, generateChanged())
+
+	path := filepath.Join(bundle, "catalog_en_gen.go")
+	generated, err := os.ReadFile(path)
+	require.NoError(t, err)
+	edited := append([]byte("// Edited.\n"), generated...)
+	require.NoError(t, os.WriteFile(path, edited, 0o644))
+	require.Equal(t, []string{"catalog_en_gen.go"}, generateChanged())
+	restored, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, string(generated), string(restored))
+}
+
 // TestGenerateDescriptions makes sure the comments above the calls with a TIK
 // become its description in every catalog, and that it follows their changes.
 func TestGenerateDescriptions(t *testing.T) {

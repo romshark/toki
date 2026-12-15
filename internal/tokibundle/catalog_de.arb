@@ -192,11 +192,6 @@
 		},
 		"type": "text"
 	},
-	"msg2434f9e9afdcb63f": "Schließen der .arb-Katalogdatei",
-	"@msg2434f9e9afdcb63f": {
-		"description": "Log message about an error of the file system.",
-		"type": "text"
-	},
 	"msg249f3d1e1f2e4770": "Die Nachrichten der Kataloge auflisten, standardmäßig die zu übersetzenden",
 	"@msg249f3d1e1f2e4770": {
 		"description": "The synopsis of toki list in the list of commands.",
