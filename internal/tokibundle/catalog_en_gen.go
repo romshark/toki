@@ -412,9 +412,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg28884feb2e3175e7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "repair complete")
 		},
-		msg289c5cc3a537dd3d: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "catalogs contain messages with wrong arguments")
-		},
 		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = writeNumber(w, decimal_en.WithFractionDigits(0, 0), args[0])
@@ -2021,6 +2018,9 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msgb70a169708dd45a7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "create new bundle package")
+		},
+		msgb728917a150cc32e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "catalogs contain invalid messages")
 		},
 		msgb85423fbc0a4908e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Browse for folder…")

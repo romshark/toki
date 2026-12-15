@@ -209,8 +209,8 @@ func TestGenerateOutdated(t *testing.T) {
 	require.Empty(t, de.Messages[hello].CustomAttributes)
 }
 
-// TestGenerateRemoved makes sure toki lint and toki generate report the TIKs
-// gone from the source code with the locales whose translations go with them.
+// TestGenerateRemoved makes sure toki lint and toki generate report removed TIKs
+// and the translations they take along.
 func TestGenerateRemoved(t *testing.T) {
 	dir, ids := applyModule(t)
 	setMessages(t, dir, "de", map[string]string{
@@ -218,7 +218,7 @@ func TestGenerateRemoved(t *testing.T) {
 		enSaved: "Gespeichert",
 	})
 	setMessages(t, dir, "ru", map[string]string{enSaved: "Сохранено"})
-	// Hello changes, Saved goes and Quit comes, which is nothing like Saved.
+	// Saved goes, and Quit is too unlike it to keep its translations.
 	writeFiles(t, dir, map[string]string{
 		"main.go": outdatedMain("Hello, {name}!", "Quit"),
 	})

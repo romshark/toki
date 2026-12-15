@@ -19,19 +19,17 @@ type Result struct {
 	Start    time.Time
 	Scan     *codeparse.Scan
 	NewTexts []codeparse.Text
-	Removed  []RemovedTIK // The TIKs removed from the source, sorted by ID.
+	Removed  []RemovedTIK // Sorted by ID.
 	// ChangedTIKs counts the new TIKs that keep the translations of removed ones.
 	ChangedTIKs int
 	Err         error
 }
 
-// RemovedTIK is a TIK gone from the source code, whose messages
-// toki generate deletes.
+// RemovedTIK is a TIK gone from the source code.
 type RemovedTIK struct {
 	ID     string `json:"id"`
 	Source string `json:"source"` // The message of the default locale.
-	// Locales holds the sorted catalogs whose translations go with the messages.
-	// It's empty for a TIK whose changed TIK keeps them as outdated.
+	// Locales that lose a translation, empty when a changed TIK keeps them.
 	Locales []string `json:"locales,omitempty"`
 }
 

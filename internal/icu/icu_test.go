@@ -196,7 +196,7 @@ func TestAnalysisReport(t *testing.T) {
 	// Invalid - Gender.
 	f(t, "en",
 		"{var0_gender, select, male {he} female {she} neutral {they} other {they}}",
-		[]string{`Argument "var0_gender": invalid select option "neutral"`})
+		[]string{`Argument "var0_gender": invalid option "neutral"`})
 
 	// Multiple incomplete arguments.
 	f(t, "uk",
@@ -253,6 +253,52 @@ func TestAnalysisReport(t *testing.T) {
 			`Argument "var1" is missing options [few]`,
 			`Argument "var0_gender" is missing options [male,female]`,
 		})
+}
+
+func TestTokenize(t *testing.T) {
+	de := locale.MustParse("de")
+	for _, tt := range []struct {
+		name, input string
+		expect      []icu.Problem
+	}{
+		{
+			"cardinal",
+			"{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}} kopiert.",
+			[]icu.Problem{{Arg: "var0", Invalid: "few"}},
+		},
+		{
+			"ordinal",
+			"{var0, selectordinal, one {#.} two {#.} other {#.}}",
+			[]icu.Problem{{Arg: "var0", Invalid: "one"}, {Arg: "var0", Invalid: "two"}},
+		},
+		{
+			"nested",
+			"{var1_gender, select, other {{var0, plural, " +
+				"many {# Dateien} one {# Datei} other {# Dateien}}}}",
+			[]icu.Problem{
+				{Arg: "var0", Invalid: "many"},
+				{Arg: "var1_gender", Missing: []string{"male", "female"}},
+			},
+		},
+		{
+			"allowed",
+			"{var0, plural, =0 {keine Datei} one {# Datei} other {# Dateien}}",
+			nil,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var tokenizer icumsg.Tokenizer
+			tokens, err := icu.Tokenize(&tokenizer, de, nil, tt.input)
+			require.NoError(t, err)
+			require.Equal(t, tt.expect,
+				icu.Analyze(de, tt.input, tokens, codeparse.ICUSelectOptions))
+		})
+	}
+
+	// Syntax errors still fail.
+	var tokenizer icumsg.Tokenizer
+	_, err := icu.Tokenize(&tokenizer, de, nil, "{var0, plural, few {x} other {y}")
+	require.ErrorIs(t, err, icumsg.ErrUnexpectedEOF)
 }
 
 func TestArgs(t *testing.T) {

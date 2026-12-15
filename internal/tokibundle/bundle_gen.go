@@ -192,7 +192,6 @@ const (
 	msg27042f1b9c05b608 = `applied {# messages}`
 	msg282a383c5176ecf6 = `argument {text}="{text}": {text}`
 	msg28884feb2e3175e7 = `repair complete`
-	msg289c5cc3a537dd3d = `catalogs contain messages with wrong arguments`
 	msg292bf14d38f198da = `{integer} of {# messages}`
 	msg2967dc4e528a4d06 = `[summary column] Complete`
 	msg297174539da165cf = `empty message`
@@ -394,6 +393,7 @@ const (
 	msgb666cc5c311077e1 = `Loading the unsaved changes failed: {text}`
 	msgb68e325f69b747b  = `Use Previous Translation`
 	msgb70a169708dd45a7 = `create new bundle package`
+	msgb728917a150cc32e = `catalogs contain invalid messages`
 	msgb85423fbc0a4908e = `Browse for folder…`
 	msgb8b97743a6cc6e40 = `Invalid offset at index {integer}.`
 	msgb93d9c05702acdad = `please provide a valid non-und BCP 47 locale for the default language of your original code base using the 'l' parameter`

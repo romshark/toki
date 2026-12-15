@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -11,11 +12,13 @@ import (
 	"time"
 
 	"github.com/romshark/datapages"
+	"github.com/romshark/icumsg"
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/editor/app/template"
 	"github.com/romshark/toki/editor/indexdb"
 	tokisqinn "github.com/romshark/toki/editor/sqinn"
+	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/icu"
 	"github.com/romshark/toki/internal/testmod"
@@ -149,6 +152,67 @@ func TestArgProblems(t *testing.T) {
 	require.NoError(t, a.SetMessage(id, "de", "Erste"))
 	require.False(t, a.Changed()[0].Invalid())
 	require.True(t, a.CanApplyChanges())
+}
+
+// TestBrokenCatalogMessages makes sure the editor opens catalogs with options
+// that aren't allowed and flags those messages.
+func TestBrokenCatalogMessages(t *testing.T) {
+	p := newProject(t, "first")
+	require.NoError(t, os.WriteFile(filepath.Join(p.dir, "main.go"), []byte(`package main
+		import "fmt"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
+		import "github.com/romshark/cldr/locale"
+		func main() {
+			r, _ := toki.Match(locale.MustParse("en"))
+			fmt.Println(r.String("{# files}", 3))
+			fmt.Println(r.String("Hello {name}!", toki.String{Value: "Ada"}))
+		}
+	`), 0o644))
+	p.toki("", "generate")
+	p.setMessages("de", map[string]string{
+		"{var0, plural, other {# files}}": "{var0, plural, " +
+			"one {# Datei} few {# Dateien} other {# Dateien}}",
+		"Hello {var0}!": "{var0_gender, select, female {Hallo {var0}!} " +
+			"male {Hallo {var0}!} neutral {Hallo!} other {Hallo!}}",
+	})
+
+	a := p.start()
+	files := findMessage(t, findTIK(t, a, "{# files}"), "de")
+	require.NotNil(t, files.Error)
+	require.ErrorIs(t, files.Error.Err, icumsg.ErrUnsupportedPluralRule)
+	require.True(t, files.Invalid())
+	hello := findMessage(t, findTIK(t, a, "Hello {name}!"), "de")
+	require.Nil(t, hello.Error)
+	require.Equal(t,
+		[]icu.Problem{{Arg: "var0_gender", Invalid: "neutral"}}, hello.Problems)
+}
+
+// setMessages writes messages, keyed by their en message, into the catalog of loc.
+func (p *project) setMessages(loc string, messages map[string]string) {
+	p.t.Helper()
+	read := func(loc string) *arb.File {
+		f, err := os.Open(filepath.Join(p.dir, "tokibundle", "catalog_"+loc+".arb"))
+		require.NoError(p.t, err)
+		defer func() { _ = f.Close() }()
+		catalog, err := arb.NewDecoder().Decode(f)
+		require.NoError(p.t, err)
+		return catalog
+	}
+	en, catalog := read("en"), read(loc)
+	for id, msg := range en.Messages {
+		if value, ok := messages[msg.ICUMessage]; ok {
+			delete(messages, msg.ICUMessage)
+			m := catalog.Messages[id]
+			m.ICUMessage, m.ICUMessageTokens = value, nil
+			catalog.Messages[id] = m
+		}
+	}
+	require.Empty(p.t, messages, "messages not in catalog_en.arb")
+	var buf bytes.Buffer
+	require.NoError(p.t, arb.Encode(&buf, catalog, "\t"))
+	require.NoError(p.t, os.WriteFile(
+		filepath.Join(p.dir, "tokibundle", "catalog_"+loc+".arb"), buf.Bytes(), 0o644))
 }
 
 // TestSearchIndexFollowsEdits makes sure search matches the current messages.

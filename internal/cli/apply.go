@@ -37,7 +37,7 @@ type applyReport struct {
 	Rejected []rejectedMessage `json:"rejected"`
 }
 
-// translation is a message of the input of toki apply.
+// translation is a message to apply.
 type translation struct {
 	Locale  string `json:"locale"`
 	ID      string `json:"id"`
@@ -55,7 +55,6 @@ type errorList []error
 
 func (l errorList) MarshalJSON() ([]byte, error) { return json.Marshal(l.texts()) }
 
-// texts returns the English texts of the errors.
 func (l errorList) texts() []string {
 	texts := make([]string, len(l))
 	for i, err := range l {
@@ -122,8 +121,7 @@ func (*Apply) Run(
 }
 
 // readMessages decodes the translations in the file name, or in stdin if name is "",
-// sorted by ID and locale. The input maps IDs to objects that map locales
-// to messages, or is the [tikList] of toki list -json.
+// sorted by ID and locale. The input maps IDs to messages by locale, or is a [tikList].
 func readMessages(stdin io.Reader, name string) ([]translation, error) {
 	r := stdin
 	if name != "" {
@@ -164,7 +162,7 @@ func readMessages(stdin io.Reader, name string) ([]translation, error) {
 	if len(messages) == 0 {
 		return nil, ErrNoMessages
 	}
-	// Stable: a TIK that the list holds twice keeps its order.
+	// Stable for a TIK listed twice.
 	slices.SortStableFunc(messages, func(a, b translation) int {
 		return cmp.Or(strings.Compare(a.ID, b.ID), strings.Compare(a.Locale, b.Locale))
 	})
@@ -250,7 +248,7 @@ func checkMessage(
 		tikutil.ProducesCompleteICU(loc, text.TIK) {
 		return nil, []error{ErrDeterminedMessage}
 	}
-	tokens, err := tokenizer.Tokenize(loc, nil, m.Message)
+	tokens, err := icu.Tokenize(tokenizer, loc, nil, m.Message)
 	if err != nil {
 		return nil, []error{&ICUSyntaxError{Index: tokenizer.Pos(), Err: err}}
 	}
@@ -261,9 +259,8 @@ func checkMessage(
 	return tokens, messageErrors(loc, m.Message, tokens, sig)
 }
 
-// messageErrors returns the [ArgError]s of the message raw with tokens against sig,
-// the signature of its TIK, and the [OptionError]s of its plural and select
-// arguments in loc.
+// messageErrors returns the [ArgError]s and [OptionError]s of the message raw
+// in loc, whose TIK has signature sig.
 func messageErrors(
 	loc locale.Tag, raw string, tokens []icumsg.Token, sig icu.Signature,
 ) []error {

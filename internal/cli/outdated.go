@@ -72,8 +72,8 @@ func keepChangedTranslations(
 	return changed
 }
 
-// translatedLocales returns the sorted locales of the catalogs other than native
-// with a translation or a previous one for message id, nil for none.
+// translatedLocales returns the sorted locales, besides native's, that translate
+// message id, if only as outdated. It returns nil for none.
 func translatedLocales(scan *codeparse.Scan, native *arb.File, id string) []string {
 	var locales []string
 	for c := range scan.Catalogs.SeqRead() {

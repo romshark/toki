@@ -1,11 +1,13 @@
 package icu
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/romshark/cldr/locale"
+	"github.com/romshark/cldr/plural"
 	"github.com/romshark/icumsg"
 	tik "github.com/romshark/tik/tik-go"
 )
@@ -23,21 +25,37 @@ func ParseLocale(s string) (locale.Tag, error) {
 	return t, nil
 }
 
+// Welsh has every plural category, cardinal and ordinal.
+var everyPluralCategory = locale.MustParse("cy")
+
+// Tokenize is [icumsg.Tokenizer.Tokenize], but accepts plural options
+// that locale doesn't have, for [Analyze] to report.
+func Tokenize(
+	t *icumsg.Tokenizer, locale locale.Tag, buffer []icumsg.Token, s string,
+) ([]icumsg.Token, error) {
+	tokens, err := t.Tokenize(locale, buffer, s)
+	if errors.Is(err, icumsg.ErrUnsupportedPluralRule) {
+		// The locale only decides which options pass.
+		return t.Tokenize(everyPluralCategory, buffer, s)
+	}
+	return tokens, err
+}
+
 // Problem is a plural or select argument of an ICU message that lacks options
-// its locale needs, or that has a select option that isn't allowed.
+// its locale needs, or that has an option that isn't allowed.
 type Problem struct {
 	// Arg is the name of the argument.
 	Arg string
 	// Missing lists the options the argument lacks. It's empty when Invalid is set.
 	Missing []string
-	// Invalid is the select option that isn't allowed.
+	// Invalid is an option that the argument or the locale doesn't allow.
 	Invalid string
 }
 
 // String describes p in English.
 func (p Problem) String() string {
 	if p.Invalid != "" {
-		return fmt.Sprintf("Argument %q: invalid select option %q", p.Arg, p.Invalid)
+		return fmt.Sprintf("Argument %q: invalid option %q", p.Arg, p.Invalid)
 	}
 	return fmt.Sprintf("Argument %q is missing options [%s]",
 		p.Arg, strings.Join(p.Missing, ","))
@@ -49,12 +67,35 @@ func Analyze(
 	locale locale.Tag, raw string, tokens []icumsg.Token,
 	selectOptions icumsg.SelectOptions,
 ) (problems []Problem) {
+	cardinal, ordinal := plural.LocaleCategories(locale)
+	for i, t := range tokens {
+		rules := cardinal
+		switch t.Type {
+		case icumsg.TokenTypePlural:
+		case icumsg.TokenTypeSelectOrdinal:
+			rules = ordinal
+		default:
+			continue
+		}
+		for o := range icumsg.Options(tokens, i) {
+			if name, ok := pluralOptionName(tokens[o].Type, rules); !ok {
+				problems = append(problems, Problem{
+					Arg: tokens[i+1].String(raw, tokens), Invalid: name,
+				})
+			}
+		}
+	}
 	for err := range icumsg.Errors(locale, raw, tokens, selectOptions) {
 		switch err := err.(type) {
 		case icumsg.ErrorPluralMissingOption:
+			// An extra option, reported above, fails this check too.
+			missing := slices.Collect(err.MissingOptions())
+			if missing == nil {
+				continue
+			}
 			problems = append(problems, Problem{
 				Arg:     tokens[err.TokenIndex+1].String(raw, tokens),
-				Missing: slices.Collect(err.MissingOptions()),
+				Missing: missing,
 			})
 		case icumsg.ErrorSelectMissingOption:
 			problems = append(problems, Problem{
@@ -70,6 +111,23 @@ func Analyze(
 		}
 	}
 	return problems
+}
+
+// pluralOptionName returns the name of option type t and whether rules allow it.
+func pluralOptionName(t icumsg.TokenType, rules plural.Categories) (string, bool) {
+	switch t {
+	case icumsg.TokenTypeOptionZero:
+		return "zero", rules.Zero
+	case icumsg.TokenTypeOptionOne:
+		return "one", rules.One
+	case icumsg.TokenTypeOptionTwo:
+		return "two", rules.Two
+	case icumsg.TokenTypeOptionFew:
+		return "few", rules.Few
+	case icumsg.TokenTypeOptionMany:
+		return "many", rules.Many
+	}
+	return "", true
 }
 
 // Arg is an argument of an ICU message with the type and style the message

@@ -110,8 +110,7 @@ func (e *UnexpectedArgError) Error() string {
 	return fmt.Sprintf("unexpected argument %q", e.Arg)
 }
 
-// ErrNoMessages is the error of an input of toki apply without messages,
-// as an empty object.
+// ErrNoMessages is the error of an input of toki apply without messages.
 var ErrNoMessages = errors.New("the input has no messages")
 
 // Why toki apply rejects a message, besides [NoCatalogError]
@@ -123,8 +122,7 @@ var (
 		"the TIK fully determines this message, change the TIK in the source code")
 )
 
-// NoMessageError is the error of an ID that no TIK of the module has,
-// in the input of toki apply or in a flag -id.
+// NoMessageError is the error of an ID that no TIK of the module has.
 type NoMessageError struct{ ID string }
 
 func (e *NoMessageError) Error() string { return fmt.Sprintf("no message %q", e.ID) }
@@ -280,9 +278,9 @@ func errorText(tr toki.Reader, err error) string {
 		return tr.String("source code contains errors")
 	case errors.Is(err, ErrBundleIncomplete):
 		return tr.String("bundle contains incomplete catalogs")
-	case errors.Is(err, ErrArgMismatch):
+	case errors.Is(err, ErrInvalidMessages):
 		// Error of toki generate and toki lint after the log listed the messages.
-		return tr.String("catalogs contain messages with wrong arguments")
+		return tr.String("catalogs contain invalid messages")
 	case errors.Is(err, ErrBundleOutdated):
 		// Keep toki generate, a command.
 		return tr.String("bundle is out of date — run `toki generate`")
@@ -324,7 +322,7 @@ func errorText(tr toki.Reader, err error) string {
 		// The placeholder is a command line argument that the command doesn't take.
 		return tr.String("unexpected argument \"{text}\"", unexpectedArg.Arg)
 	case errors.Is(err, ErrNoMessages):
-		// Error of toki apply when its JSON input holds no translations.
+		// Error of toki apply.
 		return tr.String("the input has no messages")
 	case errors.Is(err, ErrEmptyMessage):
 		// Why toki apply rejects a message.
@@ -338,8 +336,8 @@ func errorText(tr toki.Reader, err error) string {
 		return tr.String("the TIK fully determines this message, " +
 			"change the TIK in the source code")
 	case errors.As(err, &noMessage):
-		// Why toki apply rejects a message, and the error of an ID of toki list -id
-		// that no TIK has. The placeholder is the ID, as msgbe2fefc496f64dfb.
+		// Why toki apply rejects a message, or toki list -id fails.
+		// The placeholder is an ID, as msgbe2fefc496f64dfb.
 		return tr.String("no message \"{text}\"", noMessage.ID)
 	case errors.As(err, &icuSyntax):
 		// Why toki apply rejects a message. The placeholders are a byte offset

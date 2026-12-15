@@ -94,8 +94,7 @@ func runApply(
 	return out.String(), errOut.String(), result, exitCode
 }
 
-// applyInput returns the input of toki apply for messages, each as locale, ID
-// and message: an object that maps the IDs to objects that map locales to messages.
+// applyInput returns the toki apply input for messages, each as locale, ID and message.
 func applyInput(tb testing.TB, messages ...[3]string) string {
 	tb.Helper()
 	in := make(map[string]map[string]string)
@@ -110,8 +109,7 @@ func applyInput(tb testing.TB, messages ...[3]string) string {
 	return string(b)
 }
 
-// listInput returns the input of toki apply for messages as the JSON of toki list
-// -json, with a TIK for each message, which may repeat a TIK.
+// listInput is applyInput as toki list -json prints it, with a TIK per message.
 func listInput(tb testing.TB, messages ...[3]string) string {
 	tb.Helper()
 	type message struct {
@@ -135,7 +133,6 @@ func listInput(tb testing.TB, messages ...[3]string) string {
 func TestApply(t *testing.T) {
 	dir, ids := applyModule(t)
 
-	// The input maps the IDs that toki list -json prints to the translations.
 	stdout, r, exitCode := runList(t, dir, "-json=id,source", "-locale", "de")
 	require.NoError(t, r.Err)
 	require.Zero(t, exitCode)
@@ -235,9 +232,7 @@ func TestApplyRejects(t *testing.T) {
 				"{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}}" +
 					" kopiert.",
 			}},
-			[]string{
-				"invalid ICU message at index 29: plural rule unsupported for locale",
-			},
+			[]string{`argument var0: invalid option "few"`},
 		},
 		{
 			"no arguments",
@@ -310,7 +305,7 @@ func TestApplyRejects(t *testing.T) {
 		})
 	}
 
-	// The JSON of toki list holds a TIK twice.
+	// A TIK listed twice.
 	stdout, _, r, exitCode := runApply(t, dir, listInput(t,
 		[3]string{"ru", hello, "Привет, {var0}!"},
 		[3]string{"ru", hello, "Здравствуйте, {var0}!"},
@@ -396,12 +391,18 @@ func greet(r toki.Reader) string { return r.String("Bye") }
 	ss.RequireUnchanged(t, dir)
 }
 
-// toki lint and toki generate reject the arguments that toki apply rejects.
-func TestLintArgs(t *testing.T) {
-	dir, _ := applyModule(t)
+// toki lint and toki generate reject what toki apply rejects.
+func TestLintInvalid(t *testing.T) {
+	dir, ids := applyModule(t)
 	setMessages(t, dir, "de", map[string]string{
 		enHello: "Hallo {var1}!",
+		enFiles: "{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}}" +
+			" kopiert.",
 		enSaved: "Gespeichert",
+	})
+	setMessages(t, dir, "ru", map[string]string{
+		enHello: "{var0_gender, select, female {Привет, {var0}!} " +
+			"male {Привет, {var0}!} neutral {Привет!} other {Привет, {var0}!}}",
 	})
 	for _, command := range []string{"lint", "generate"} {
 		t.Run(command, func(t *testing.T) {
@@ -411,7 +412,7 @@ func TestLintArgs(t *testing.T) {
 				result, exitCode := cli.Run([]string{"toki", command},
 					append(osEnv(), "NO_COLOR=1"), english, nil,
 					&stderr, io.Discard, TimeNow)
-				require.ErrorIs(t, result.Err, cli.ErrArgMismatch)
+				require.ErrorIs(t, result.Err, cli.ErrInvalidMessages)
 				require.Equal(t, 1, exitCode)
 			})
 			ss.RequireUnchanged(t, dir)
@@ -419,6 +420,12 @@ func TestLintArgs(t *testing.T) {
 				"unknown argument {var1}, use {var0}, {var0, select, ...}, "+
 					"{var0_gender, select, ...}")
 			require.Contains(t, stderr.String(), "missing argument {var0}")
+			require.Contains(t, stderr.String(), fmt.Sprintf(
+				"[ERROR] argument var0: invalid option \"few\"\nid: %q\nlocale: \"de\"\n",
+				ids[enFiles]))
+			require.Contains(t, stderr.String(), fmt.Sprintf(
+				"[ERROR] argument var0_gender: invalid option \"neutral\"\n"+
+					"id: %q\nlocale: \"ru\"\n", ids[enHello]))
 		})
 	}
 }

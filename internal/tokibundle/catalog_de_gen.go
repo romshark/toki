@@ -412,9 +412,6 @@ var catalog_de = tokiruntime.Catalog{
 		msg28884feb2e3175e7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Reparatur abgeschlossen")
 		},
-		msg289c5cc3a537dd3d: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Kataloge enthalten Nachrichten mit falschen Argumenten")
-		},
 		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = writeNumber(w, decimal_de.WithFractionDigits(0, 0), args[0])
@@ -2046,6 +2043,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msgb70a169708dd45a7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "neues Bundle-Paket wird erstellt")
+		},
+		msgb728917a150cc32e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Kataloge enthalten ungültige Nachrichten")
 		},
 		msgb85423fbc0a4908e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Ordner auswählen…")

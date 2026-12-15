@@ -223,13 +223,11 @@ func TestListJSONFields(t *testing.T) {
 	}
 }
 
-// TestListJSONTIKs makes sure that -json lists the TIKs in the order of their first
-// message, that -offset and -limit count TIKs, and that domains describes only
-// the domains of the TIKs listed.
+// TestListJSONTIKs makes sure -json orders TIKs by their first message,
+// pages by TIK and describes only the listed domains.
 func TestListJSONTIKs(t *testing.T) {
 	dir := listModule(t)
-	// list returns the total and the IDs of the TIKs of toki list -json with args,
-	// each with the locales of its messages, and the domains it describes.
+	// list returns the total, the TIK IDs with their locales, and the domains.
 	list := func(t *testing.T, args ...string) (total int, tiks, domains []string) {
 		t.Helper()
 		stdout, r, exitCode := runList(t, dir, append(args, "-json=id,domain,status")...)
@@ -279,8 +277,7 @@ func TestListJSONTIKs(t *testing.T) {
 	}, tiks)
 }
 
-// runListStderr runs toki list with args in dir, which must succeed,
-// and returns what it wrote to stdout and stderr.
+// runListStderr is runList that must succeed and also returns stderr.
 func runListStderr(tb testing.TB, dir string, args ...string) (stdout, stderr string) {
 	tb.Helper()
 	var out, errOut bytes.Buffer
@@ -294,14 +291,13 @@ func runListStderr(tb testing.TB, dir string, args ...string) (stdout, stderr st
 	return out.String(), errOut.String()
 }
 
-// listCount matches the number of messages in the footer of toki list,
+// listCount matches the total in the footer of toki list,
 // as 8 in "2 of 8 messages to translate".
 var listCount = regexp.MustCompile(`(\d+) messages?\b`)
 
 func TestListFilters(t *testing.T) {
 	dir := listModule(t)
-	// list returns the total of toki list with args
-	// and the locale and the source of each message it lists.
+	// list returns the total and the locale and source of each message.
 	list := func(t *testing.T, args ...string) (total int, messages []string) {
 		t.Helper()
 		stdout, stderr := runListStderr(t, dir,
@@ -493,9 +489,8 @@ INCOMPLETE en msgac94a9aad2b4b43 main.go:15:33:
 	}
 }
 
-// TestListInvalid makes sure toki list reports the messages with arguments that
-// their TIK doesn't give, or without one that it does, which toki generate
-// fails on and toki apply replaces.
+// TestListInvalid makes sure toki list lists messages with wrong arguments,
+// which toki apply then replaces.
 func TestListInvalid(t *testing.T) {
 	dir, ids := applyModule(t)
 	hello, files := ids[enHello], ids[enFiles]
@@ -560,6 +555,44 @@ Total       3         0        2           0         1       16%
 		[3]string{"ru", files, "{var0, plural, one {# файл скопирован} " +
 			"few {# файла скопировано} many {# файлов скопировано} " +
 			"other {# файла скопировано}}."},
+	))
+	require.NoError(t, r.Err)
+	stdout, _, _ = runList(t, dir, "-status", "invalid")
+	require.Equal(t, "0 messages to translate\n", stdout)
+}
+
+// TestListInvalidOptions makes sure toki list lists messages with options
+// that aren't allowed, which toki apply then replaces.
+func TestListInvalidOptions(t *testing.T) {
+	dir, ids := applyModule(t)
+	hello, files := ids[enHello], ids[enFiles]
+	const (
+		deFiles = "{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}}" +
+			" kopiert."
+		ruHello = "{var0_gender, select, female {Привет, {var0}!} " +
+			"male {Привет, {var0}!} neutral {Привет!} other {Привет, {var0}!}}"
+	)
+	setMessages(t, dir, "de", map[string]string{enFiles: deFiles})
+	setMessages(t, dir, "ru", map[string]string{enHello: ruHello})
+
+	stdout, r, exitCode := runList(t, dir, "-status", "invalid")
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.Equal(t, fmt.Sprintf(`INVALID de %s main.go:16:14:
+  %q
+  argument var0: invalid option "few"
+INVALID ru %s main.go:15:14:
+  %q
+  argument var0_gender: invalid option "neutral"
+2 messages to translate
+`, files, deFiles, hello, ruHello), stdout)
+
+	_, _, r, _ = runApply(t, dir, applyInput(t,
+		[3]string{
+			"de", files, "{var0, plural, one {# Datei} other {# Dateien}} kopiert.",
+		},
+		[3]string{"ru", hello, "{var0_gender, select, female {Привет, {var0}!} " +
+			"male {Привет, {var0}!} other {Привет, {var0}!}}"},
 	))
 	require.NoError(t, r.Err)
 	stdout, _, _ = runList(t, dir, "-status", "invalid")

@@ -456,9 +456,6 @@ var catalog_ru = tokiruntime.Catalog{
 		msg28884feb2e3175e7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "восстановление завершено")
 		},
-		msg289c5cc3a537dd3d: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "каталоги содержат сообщения с неверными аргументами")
-		},
 		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = writeNumber(w, decimal_ru.WithFractionDigits(0, 0), args[0])
@@ -2241,6 +2238,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msgb70a169708dd45a7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "создание нового пакета бандла")
+		},
+		msgb728917a150cc32e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "каталоги содержат некорректные сообщения")
 		},
 		msgb85423fbc0a4908e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Выбрать папку…")

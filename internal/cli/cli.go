@@ -32,7 +32,7 @@ var (
 			"original code base using the 'l' parameter",
 	)
 	ErrBundleIncomplete = errors.New("bundle contains incomplete catalogs")
-	ErrArgMismatch      = errors.New("catalogs contain messages with wrong arguments")
+	ErrInvalidMessages  = errors.New("catalogs contain invalid messages")
 	ErrBundleOutdated   = errors.New("bundle is out of date — run `toki generate`")
 	ErrReadingMessages  = errors.New("reading the messages")
 )

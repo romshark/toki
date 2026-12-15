@@ -63,17 +63,20 @@ source: "Saved"
 
 With `-json`, `removed` in the result lists every removed TIK with its `id`, its `source` and these `locales`. `toki lint` reports the same without deleting anything: run it before `toki generate` to see which translations a change deletes.
 
-Both fail when a message adds or leaves out an argument of its TIK, or changes its type or style, with the exceptions that [`toki apply`](#apply) lists. The bundle would render such a message wrong or panic. They log the locale and ID of each such message and the argument, and [`toki list -status invalid`](#list) lists them:
+Both fail when a message adds or leaves out an argument of its TIK, or changes its type or style, with the exceptions that [`toki apply`](#apply) lists. The bundle would render such a message wrong or panic. Both also fail when a message has a plural option that its locale doesn't have, as `few` in German, or a select option that its argument doesn't allow, as `neutral` for the gender of a name, which the bundle would never choose. They log the locale and ID of each such message with the error, and [`toki list -status invalid`](#list) lists them:
 
 ```
 [ERROR] unknown argument {var1}, use {var0}
 id: "msg3a78acaba52ae449"
 locale: "de"
+[ERROR] argument var0: invalid option "few"
+id: "msgbe2fefc496f64dfb"
+locale: "de"
 ```
 
 ## list
 
-`toki list` lists the messages that still need translating: the blank ones, the [outdated](#changed-tiks) ones, the invalid ones and those that lack plural or select options. An invalid message adds or leaves out an argument of its TIK, which makes `toki generate` fail. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it in the root of the module, after `toki generate` has added the TIKs to the catalogs.
+`toki list` lists the messages that still need translating: the blank ones, the [outdated](#changed-tiks) ones, the invalid ones and those that lack plural or select options. An invalid message adds or leaves out an argument of its TIK, or has a plural or select option that isn't allowed, which makes `toki generate` fail. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it in the root of the module, after `toki generate` has added the TIKs to the catalogs.
 
 | Flag | What it does |
 | --- | --- |

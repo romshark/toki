@@ -156,13 +156,13 @@ func (g *Generate) Run(
 	}
 
 	// A message with arguments that its TIK doesn't give renders wrong or panics.
-	mismatch, err := logArgErrors(tr, scan, g.tikICUTranslator)
+	invalid, err := logInvalidMessages(tr, scan, g.tikICUTranslator)
 	if err != nil {
 		result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
 		return result
 	}
-	if mismatch {
-		result.Err = ErrArgMismatch
+	if invalid {
+		result.Err = ErrInvalidMessages
 		return result
 	}
 
@@ -293,7 +293,7 @@ func (g *Generate) Run(
 		}
 	}
 
-	replaced := make(map[string]bool) // IDs of the TIKs that changed TIKs replace.
+	replaced := make(map[string]bool) // IDs that changed TIKs replace.
 	for _, c := range keepChangedTranslations(scan, nativeARB, result.NewTexts) {
 		// Log message. A changed TIK gets new messages, which keep
 		// the translations of the old TIK as outdated until confirmed.
@@ -306,7 +306,7 @@ func (g *Generate) Run(
 		replaced[c.previousID] = true
 	}
 
-	// Delete unused messages, those of TIKs gone from the source code.
+	// Delete unused messages.
 	var unused []string
 	for id := range nativeARB.Messages {
 		if _, ok := scan.TextIndexByID.Get(id); !ok {
@@ -321,8 +321,8 @@ func (g *Generate) Run(
 			removed.Locales = translatedLocales(scan, nativeARB, id)
 		}
 		if removed.Locales != nil {
-			// Log message about a TIK that the source code no longer uses
-			// and that no changed TIK replaces. Its translations go with it.
+			// Log message about a TIK removed from the source code
+			// that no changed TIK replaces.
 			log.Warn(tr.String("removed TIK: its translations are deleted"),
 				slog.String("id", id),
 				slog.String("source", msg.ICUMessage),
@@ -417,9 +417,9 @@ func (g *Generate) Run(
 	return result
 }
 
-// logArgErrors logs the [ArgError]s of the messages of scan in the language of tr
-// and reports whether there were any.
-func logArgErrors(
+// logInvalidMessages logs the errors of the invalid messages of scan
+// in the language of tr and reports whether there were any.
+func logInvalidMessages(
 	tr toki.Reader, scan *codeparse.Scan, translator *tik.ICUTranslator,
 ) (bool, error) {
 	found := false
@@ -433,9 +433,14 @@ func logArgErrors(
 			if msg.ICUMessage == "" {
 				continue
 			}
-			for _, p := range sig.Check(icu.Args(msg.ICUMessage, msg.ICUMessageTokens)) {
+			for _, err := range messageErrors(
+				c.ARB.Locale, msg.ICUMessage, msg.ICUMessageTokens, sig,
+			) {
+				if o, ok := err.(*OptionError); ok && o.Invalid == "" {
+					continue // Incomplete, not invalid.
+				}
 				found = true
-				log.Error(errorText(tr, &ArgError{p}), nil,
+				log.Error(errorText(tr, err), nil,
 					slog.String("locale", c.ARB.Locale.String()),
 					slog.String("id", t.IDHash))
 			}

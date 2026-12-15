@@ -38,7 +38,6 @@ const (
 )
 
 var (
-	ErrUnsupportedSelectOption    = errors.New("unsupported select option")
 	ErrCantUnpackCompositeLiteral = errors.New("can't unpack composite literal")
 	ErrTIKCollision               = errors.New("TIK collision")
 	ErrTIKInMultipleDomains       = errors.New("TIK used in multiple domains")
@@ -117,7 +116,7 @@ type SourceError struct {
 
 type CatalogStatistics struct {
 	// MessagesIncomplete counts messages that are blank or miss required
-	// plural/select options (see [IsMsgIncomplete]).
+	// plural/select options (see [Catalog.CountIncomplete]).
 	MessagesIncomplete atomic.Int64
 	// MessagesMissing counts native-locale messages that are present as TIKs
 	// in source code but absent from the ARB. An out-of-date bundle — fixed
@@ -356,68 +355,37 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 
 		catalog := &Catalog{ARB: arbFile, ARBFilePath: absPath}
 
-		for _, msg := range arbFile.Messages {
-			incomplete := IsMsgIncomplete(scan, arbFile.Locale, fileName, &msg)
-			if incomplete {
-				catalog.MessagesIncomplete.Add(1)
-			}
-		}
-
+		catalog.CountIncomplete()
 		scan.Catalogs.Append(catalog)
 
 		return nil
 	})
 }
 
-// IsMsgIncomplete reports whether msg is blank or misses required plural or
-// select options. Select options msg mustn't use become source errors in scan.
-func IsMsgIncomplete(
-	scan *Scan, locale locale.Tag, fileName string, msg *arb.Message,
-) bool {
-	return isMsgIncomplete(locale, msg,
-		func(indexArgument, indexOption int) error {
-			name := msg.ICUMessageTokens[indexArgument+1].String(
-				msg.ICUMessage, msg.ICUMessageTokens,
-			)
-			scan.SourceErrors.Append(SourceError{
-				Err: fmt.Errorf("%w: %q", ErrUnsupportedSelectOption, name),
-				Position: token.Position{
-					Filename: fileName,
-				},
-			})
-			return nil
-		})
-}
-
 // CountIncomplete sets MessagesIncomplete to the number of messages in c
-// that [IsMsgIncomplete] reports. Unlike IsMsgIncomplete, it doesn't report
-// rejected select options, which parsing already did.
+// that are blank or lack plural or select options.
 func (c *Catalog) CountIncomplete() {
 	var n int64
 	for _, msg := range c.ARB.Messages {
-		if isMsgIncomplete(c.ARB.Locale, &msg,
-			func(indexArgument, indexOption int) error { return nil }) {
+		if isMsgIncomplete(c.ARB.Locale, &msg) {
 			n++
 		}
 	}
 	c.MessagesIncomplete.Store(n)
 }
 
-func isMsgIncomplete(
-	locale locale.Tag, msg *arb.Message,
-	onRejected func(indexArgument, indexOption int) error,
-) bool {
+func isMsgIncomplete(locale locale.Tag, msg *arb.Message) bool {
 	if msg.ICUMessage == "" {
 		return true // The bundle treats empty messages as missing translations.
 	}
-	incomplete := false
-	_, _ = icumsg.Analyze(
-		locale, msg.ICUMessage, msg.ICUMessageTokens,
-		ICUSelectOptions,
-		func(index int) error { incomplete = true; return nil },
-		onRejected,
-	)
-	return incomplete
+	for _, p := range icu.Analyze(
+		locale, msg.ICUMessage, msg.ICUMessageTokens, ICUSelectOptions,
+	) {
+		if p.Missing != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // classifyNativeMessages counts native-locale messages that are either

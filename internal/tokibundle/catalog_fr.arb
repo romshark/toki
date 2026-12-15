@@ -66,7 +66,7 @@
 	},
 	"msg19973e3ad7e457d1": "aucun message « {var0} »",
 	"@msg19973e3ad7e457d1": {
-		"description": "Why toki apply rejects a message, and the error of an ID of toki list -id that no TIK has. The placeholder is the ID, as msgbe2fefc496f64dfb.",
+		"description": "Why toki apply rejects a message, or toki list -id fails. The placeholder is an ID, as msgbe2fefc496f64dfb.",
 		"type": "text"
 	},
 	"msg1b0e9c9d7cf5f880": "mode vérification",
@@ -143,11 +143,6 @@
 	"msg28884feb2e3175e7": "réparation terminée",
 	"@msg28884feb2e3175e7": {
 		"description": "Log message of toki repair, followed by the number of repaired messages.",
-		"type": "text"
-	},
-	"msg289c5cc3a537dd3d": "des catalogues contiennent des messages aux arguments incorrects",
-	"@msg289c5cc3a537dd3d": {
-		"description": "Error of toki generate and toki lint after the log listed the messages.",
 		"type": "text"
 	},
 	"msg292bf14d38f198da": "{var0, number, integer} sur {var1, plural, one {# message} many {# de messages} other {# messages}}",
@@ -232,7 +227,7 @@
 	"msg36d5c9cb5ea58a81": "Invalides",
 	"@msg36d5c9cb5ea58a81": {
 		"context": "[summary column]",
-		"description": "Column heading in the summary of toki list: messages with arguments that their TIK doesn't give, or without one that it does.",
+		"description": "Column heading in the summary of toki list: messages with wrong arguments or options.",
 		"type": "text"
 	},
 	"msg36edd9c34f20d754": "Tant que vous n’utilisez pas cette traduction ou ne traduisez pas à nouveau le message, le bundle utilise le message de la locale par défaut.",
@@ -369,7 +364,7 @@
 	},
 	"msg493de1d530e25e37": "l’entrée ne contient aucun message",
 	"@msg493de1d530e25e37": {
-		"description": "Error of toki apply when its JSON input holds no translations.",
+		"description": "Error of toki apply.",
 		"type": "text"
 	},
 	"msg4a6a833acc1ecd24": "Non enregistrées",
@@ -571,7 +566,7 @@
 	},
 	"msg64fe6a77240aeaed": "TIK supprimé : ses traductions sont supprimées",
 	"@msg64fe6a77240aeaed": {
-		"description": "Log message about a TIK that the source code no longer uses and that no changed TIK replaces. Its translations go with it.",
+		"description": "Log message about a TIK removed from the source code that no changed TIK replaces.",
 		"type": "text"
 	},
 	"msg6510096c731f223d": "TIK avec des traductions manquantes",
@@ -589,7 +584,7 @@
 	},
 	"msg684e16b58ff078a8": "invalide",
 	"@msg684e16b58ff078a8": {
-		"description": "The status of a message with arguments that its TIK doesn't give, or without one that it does, in toki list, which writes it in capitals.",
+		"description": "The status of a message with wrong arguments or options in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msg69ecef84ecc0d505": "Tout masquer",
@@ -1074,6 +1069,11 @@
 		"description": "Verbose log message.",
 		"type": "text"
 	},
+	"msgb728917a150cc32e": "des catalogues contiennent des messages invalides",
+	"@msgb728917a150cc32e": {
+		"description": "Error of toki generate and toki lint after the log listed the messages.",
+		"type": "text"
+	},
 	"msgb85423fbc0a4908e": "Choisir un dossier…",
 	"@msgb85423fbc0a4908e": {
 		"type": "text"
@@ -1157,7 +1157,7 @@
 	},
 	"msgc22c576ae5e7b6a5": "{var0, plural, one {# message} many {# de messages} other {# messages}} à traduire",
 	"@msgc22c576ae5e7b6a5": {
-		"description": "The last line of toki list, which counts the messages that are blank, outdated, invalid or incomplete.",
+		"description": "The last line of toki list.",
 		"type": "text"
 	},
 	"msgc2e75bb8be6a83f9": "Exécutez {var0} ou cliquez sur le bouton ci-dessous pour réparer le bundle.",
@@ -1415,7 +1415,7 @@
 	},
 	"msgefb7f4e12051c7fa": "liste uniquement les messages de ces ID, séparés par des virgules",
 	"@msgefb7f4e12051c7fa": {
-		"description": "The usage of a flag. The IDs are those of toki list, as msgbe2fefc496f64dfb.",
+		"description": "The usage of a flag. IDs look like msgbe2fefc496f64dfb.",
 		"type": "text"
 	},
 	"msgefdb0ff861d03e61": "skill d’agent IA écrit",

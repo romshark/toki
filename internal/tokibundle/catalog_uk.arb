@@ -66,7 +66,7 @@
 	},
 	"msg19973e3ad7e457d1": "немає повідомлення «{var0}»",
 	"@msg19973e3ad7e457d1": {
-		"description": "Why toki apply rejects a message, and the error of an ID of toki list -id that no TIK has. The placeholder is the ID, as msgbe2fefc496f64dfb.",
+		"description": "Why toki apply rejects a message, or toki list -id fails. The placeholder is an ID, as msgbe2fefc496f64dfb.",
 		"type": "text"
 	},
 	"msg1b0e9c9d7cf5f880": "режим перевірки",
@@ -143,11 +143,6 @@
 	"msg28884feb2e3175e7": "відновлення завершено",
 	"@msg28884feb2e3175e7": {
 		"description": "Log message of toki repair, followed by the number of repaired messages.",
-		"type": "text"
-	},
-	"msg289c5cc3a537dd3d": "каталоги містять повідомлення з неправильними аргументами",
-	"@msg289c5cc3a537dd3d": {
-		"description": "Error of toki generate and toki lint after the log listed the messages.",
 		"type": "text"
 	},
 	"msg292bf14d38f198da": "{var0, number, integer} з {var1, plural, one {# повідомлення} few {# повідомлень} many {# повідомлень} other {# повідомлення}}",
@@ -232,7 +227,7 @@
 	"msg36d5c9cb5ea58a81": "Некоректні",
 	"@msg36d5c9cb5ea58a81": {
 		"context": "[summary column]",
-		"description": "Column heading in the summary of toki list: messages with arguments that their TIK doesn't give, or without one that it does.",
+		"description": "Column heading in the summary of toki list: messages with wrong arguments or options.",
 		"type": "text"
 	},
 	"msg36edd9c34f20d754": "Доки ви не використаєте цей переклад або не перекладете повідомлення заново, бандл використовує повідомлення локалі за замовчуванням.",
@@ -369,7 +364,7 @@
 	},
 	"msg493de1d530e25e37": "у вхідних даних немає повідомлень",
 	"@msg493de1d530e25e37": {
-		"description": "Error of toki apply when its JSON input holds no translations.",
+		"description": "Error of toki apply.",
 		"type": "text"
 	},
 	"msg4a6a833acc1ecd24": "Не збережено",
@@ -571,7 +566,7 @@
 	},
 	"msg64fe6a77240aeaed": "видалений TIK: його переклади видаляються",
 	"@msg64fe6a77240aeaed": {
-		"description": "Log message about a TIK that the source code no longer uses and that no changed TIK replaces. Its translations go with it.",
+		"description": "Log message about a TIK removed from the source code that no changed TIK replaces.",
 		"type": "text"
 	},
 	"msg6510096c731f223d": "TIK з відсутніми перекладами",
@@ -589,7 +584,7 @@
 	},
 	"msg684e16b58ff078a8": "некоректне",
 	"@msg684e16b58ff078a8": {
-		"description": "The status of a message with arguments that its TIK doesn't give, or without one that it does, in toki list, which writes it in capitals.",
+		"description": "The status of a message with wrong arguments or options in toki list, which writes it in capitals.",
 		"type": "text"
 	},
 	"msg69ecef84ecc0d505": "Сховати всі",
@@ -1074,6 +1069,11 @@
 		"description": "Verbose log message.",
 		"type": "text"
 	},
+	"msgb728917a150cc32e": "каталоги містять некоректні повідомлення",
+	"@msgb728917a150cc32e": {
+		"description": "Error of toki generate and toki lint after the log listed the messages.",
+		"type": "text"
+	},
 	"msgb85423fbc0a4908e": "Вибрати теку…",
 	"@msgb85423fbc0a4908e": {
 		"type": "text"
@@ -1157,7 +1157,7 @@
 	},
 	"msgc22c576ae5e7b6a5": "{var0, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}} для перекладу",
 	"@msgc22c576ae5e7b6a5": {
-		"description": "The last line of toki list, which counts the messages that are blank, outdated, invalid or incomplete.",
+		"description": "The last line of toki list.",
 		"type": "text"
 	},
 	"msgc2e75bb8be6a83f9": "Виконайте {var0} або натисніть кнопку нижче, щоб відновити бандл.",
@@ -1415,7 +1415,7 @@
 	},
 	"msgefb7f4e12051c7fa": "показує лише повідомлення з цими ID через кому",
 	"@msgefb7f4e12051c7fa": {
-		"description": "The usage of a flag. The IDs are those of toki list, as msgbe2fefc496f64dfb.",
+		"description": "The usage of a flag. IDs look like msgbe2fefc496f64dfb.",
 		"type": "text"
 	},
 	"msgefdb0ff861d03e61": "записано навичку ШІ-агента",

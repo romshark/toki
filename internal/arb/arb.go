@@ -231,7 +231,7 @@ func (d *Decoder) Decode(r io.Reader) (*File, error) {
 		}
 
 		d.buffer = d.buffer[:0] // Reuse buffer.
-		d.buffer, err = d.tokenizer.Tokenize(file.Locale, d.buffer, msgText)
+		d.buffer, err = icu.Tokenize(&d.tokenizer, file.Locale, d.buffer, msgText)
 		if err != nil {
 			return nil, fmt.Errorf("%w: at index %d: %w",
 				ErrInvalidICUMessage, d.tokenizer.Pos(), err)

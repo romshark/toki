@@ -290,6 +290,17 @@ func TestDecodeErr(t *testing.T) {
 		MustReadFile(t, "testdata/err_invalid_last_modified.arb"))
 }
 
+func TestDecodePluralOptionOfAnotherLocale(t *testing.T) {
+	t.Parallel()
+	const msg = "{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}}"
+	f, err := arb.NewDecoder().Decode(strings.NewReader(
+		`{"@@locale": "de", "msg": "` + msg + `"}`))
+	require.NoError(t, err)
+	tokens := f.Messages["msg"].ICUMessageTokens
+	require.NotEmpty(t, tokens)
+	require.Equal(t, msg, tokens[0].String(msg, tokens))
+}
+
 func MustReadFile(tb testing.TB, fileName string) string {
 	tb.Helper()
 	c, err := os.ReadFile(fileName)

@@ -43,7 +43,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki list`
 
-- Add `toki list`, which lists the messages left to translate with the positions of their TIKs, as text, JSON grouped by TIK or a summary per locale. It also lists the messages with arguments that their TIK doesn't give, or without one that it does, on which `toki generate` fails.
+- Add `toki list`, which lists the messages left to translate with the positions of their TIKs, as text, JSON grouped by TIK or a summary per locale. It also lists the invalid messages on which `toki generate` fails.
 
 #### `toki apply`
 
@@ -137,6 +137,7 @@ Run `toki generate` to apply these.
 - Report errors that stop the source scan in the `-json` output instead of panicking.
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
 - Name an invalid select option in the report of `-v`, as "neutral". It showed the option with its message.
+- Log the locale and ID of a message with a plural or select option that isn't allowed, as `few` in German. It stopped every command with an error that didn't name the message.
 
 #### Generated bundle
 

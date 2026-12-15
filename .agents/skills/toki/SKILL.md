@@ -152,7 +152,7 @@ Adding, renaming or removing a domain file, or moving a TIK into another domain,
 | `TIK: arg X doesn't match any TIK placeholder` | Remove the argument, or add its placeholder to the TIK. |
 | `TIK: can't unpack composite literal` | Pass the arguments one by one. |
 | `TIK used in multiple domains` | Give one of the TIKs a context. |
-| `unknown argument ...`, `missing argument ...` with a locale and an ID | A message in a catalog doesn't match the arguments of its TIK. `toki list -b internal/tokibundle -status invalid` lists such messages. Correct them as the `toki-translate` skill describes. |
+| `unknown argument ...`, `missing argument ...`, `argument ...: invalid option ...` with a locale and an ID | A message in a catalog doesn't match the arguments of its TIK, or has a plural or select option that isn't allowed. `toki list -b internal/tokibundle -status invalid` lists such messages. Correct them as the `toki-translate` skill describes. |
 | `TIK collision` | 2 TIKs have the same hash. Give one of them a context. |
 | `package main uses TIKs but doesn't import the bundle package` | Add `import _ "github.com/romshark/toki/internal/tokibundle"` to the main package. |
 | `bundle contains corrupt native-locale messages` | Undo the edit of `catalog_en.arb`, or run `toki repair -b internal/tokibundle`, which rewrites such messages from their TIKs. |
