@@ -102,44 +102,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg17646266d813b447: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "The TIK of this message changed. The translation of its old TIK, below the editor, may no longer fit.")
 		},
-		msg185940bdf7df50a5: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "The source code declares ")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			switch pluralCategory(cardinal_en, decimal_en, args[0]) {
-			case plural.One:
-				n, err = writeNumber(w, decimal_en, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " TIK that has")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			default:
-				n, err = writeNumber(w, decimal_en, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " TIKs that have")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			}
-			n, err = wrs(w, " no entry in the native-locale catalog yet.")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
-		},
 		msg1862e1c85df4011b: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Expected a colon at index ")
@@ -518,6 +480,44 @@ var catalog_en = tokiruntime.Catalog{
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Search fonts")
 		},
+		msg30b3dd647feb8d96: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "bundle contains corrupt messages of the default locale: run `toki repair` (")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_en, decimal_en, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_en, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " message")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_en, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " messages")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, ")")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg3179624e932fbf07: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "The message lacks the argument ")
@@ -830,9 +830,6 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msg46c348538fd08a05: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "source errors")
-		},
-		msg4709b18128b120f3: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Native locale")
 		},
 		msg47463dd161059ba9: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1272,9 +1269,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg6c2c8442427f2791: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Completeness")
 		},
-		msg6f26008b4129abf5: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Rewrite native-locale messages that disagree with their TIK")
-		},
 		msg70089d99139dc154: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "No unsaved changes to build.")
 		},
@@ -1467,6 +1461,44 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msg8595536f4dad28a9: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Regenerate failed:")
+		},
+		msg85a39090f9a5c2e4: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "The source code declares ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_en, decimal_en, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_en, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " TIK that has")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_en, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " TIKs that have")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, " no entry in the catalog of the default locale yet.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg8636124724d79890: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Unsaved change")
@@ -1662,44 +1694,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg9a780a14b9999845: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Previous source message")
 		},
-		msg9aaea662c680da0b: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "bundle contains corrupt native-locale messages: run `toki repair` (")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			switch pluralCategory(cardinal_en, decimal_en, args[0]) {
-			case plural.One:
-				n, err = writeNumber(w, decimal_en, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " corrupt native-locale entry")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			default:
-				n, err = writeNumber(w, decimal_en, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " corrupt native-locale entries")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			}
-			n, err = wrs(w, ")")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
-		},
 		msg9ade02415f167e94: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Reset")
 		},
@@ -1738,6 +1732,9 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msg9c65c2f437b40e16: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "created the bundle package")
+		},
+		msg9d24bfde18d27f5e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Rewrite the messages of the default locale that disagree with their TIK")
 		},
 		msg9dd67af80726c6af: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Open new window")
@@ -2508,39 +2505,6 @@ var catalog_en = tokiruntime.Catalog{
 		msgd822f4e33c09fce9: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "outdated")
 		},
-		msgd8a1edc072b8e5ee: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			switch pluralCategory(cardinal_en, decimal_en, args[0]) {
-			case plural.One:
-				n, err = writeNumber(w, decimal_en, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " native-locale message disagrees")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			default:
-				n, err = writeNumber(w, decimal_en, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " native-locale messages disagree")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			}
-			n, err = wrs(w, " with the source code (locked ICU or placeholder mismatch).")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
-		},
 		msgd8b9c1ce5482baa: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Directory")
 		},
@@ -2859,6 +2823,39 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msgf9de86316817f08: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "The TIKs in the source code are written in this locale. Other locales fall back to its messages wherever they have no translation.")
+		},
+		msgfa99207c79619562: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			switch pluralCategory(cardinal_en, decimal_en, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_en, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " message of the default locale disagrees")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_en, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " messages of the default locale disagree")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, " with the source code (locked ICU or placeholder mismatch).")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msgfb472db9466db27c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Big")

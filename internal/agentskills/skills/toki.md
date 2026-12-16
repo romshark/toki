@@ -149,4 +149,4 @@ Adding, renaming or removing a domain file, or moving a TIK into another domain,
 | `TIK collision` | 2 TIKs have the same hash. Give one of them a context. |
 | `package main uses TIKs but doesn't import the bundle package` | Add `import _ "{{.BundleImportPath}}"` to the main package. |
 | `bundle is out of date` | `toki lint` found a new or changed TIK that the catalogs lack. Run `toki generate{{.Flags}}`. |
-| `bundle contains corrupt native-locale messages` | Undo the edit of `{{.NativeCatalog}}`, or run `toki repair{{.Flags}}`, which rewrites such messages from their TIKs. |
+| `bundle contains corrupt messages of the default locale` | Undo the edit of `{{.NativeCatalog}}`, or run `toki repair{{.Flags}}`, which rewrites such messages from their TIKs. |

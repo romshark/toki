@@ -69,17 +69,6 @@
 	"@msg17646266d813b447": {
 		"type": "text"
 	},
-	"msg185940bdf7df50a5": "У каталозі вихідної локалі ще немає записів для {var0, plural, one {# TIK} few {# TIK} many {# TIK} other {# TIK}} з вихідного коду.",
-	"@msg185940bdf7df50a5": {
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
-		"type": "text"
-	},
 	"msg1862e1c85df4011b": "Очікувалася двокрапка в позиції {var0, number, integer}.",
 	"@msg1862e1c85df4011b": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
@@ -319,6 +308,18 @@
 	"@msg2ea44ad2d907465d": {
 		"type": "text"
 	},
+	"msg30b3dd647feb8d96": "бандл містить пошкоджені повідомлення локалі за замовчуванням: виконайте `toki repair` ({var0, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}})",
+	"@msg30b3dd647feb8d96": {
+		"description": "Keep toki repair, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
 	"msg3179624e932fbf07": "У повідомленні бракує аргументу {var0} з TIK.",
 	"@msg3179624e932fbf07": {
 		"description": "Note under an ICU message editor. The placeholder is an ICU argument of the TIK that the message leaves out, as {var0}.",
@@ -529,10 +530,6 @@
 	"msg46c348538fd08a05": "помилки у вихідному коді",
 	"@msg46c348538fd08a05": {
 		"description": "Log message that heads the list of the errors in the source code.",
-		"type": "text"
-	},
-	"msg4709b18128b120f3": "Вихідна локаль",
-	"@msg4709b18128b120f3": {
 		"type": "text"
 	},
 	"msg47463dd161059ba9": "Використання: toki {var0} [flags]",
@@ -911,11 +908,6 @@
 	"@msg6c2c8442427f2791": {
 		"type": "text"
 	},
-	"msg6f26008b4129abf5": "Переписати повідомлення вихідної локалі, що розходяться зі своїм TIK",
-	"@msg6f26008b4129abf5": {
-		"description": "The synopsis of toki repair in the list of commands.",
-		"type": "text"
-	},
 	"msg70089d99139dc154": "Немає незбережених змін для збирання.",
 	"@msg70089d99139dc154": {
 		"type": "text"
@@ -1055,6 +1047,17 @@
 	},
 	"msg8595536f4dad28a9": "Не вдалося перегенерувати:",
 	"@msg8595536f4dad28a9": {
+		"type": "text"
+	},
+	"msg85a39090f9a5c2e4": "У каталозі локалі за замовчуванням ще немає записів для {var0, plural, one {# TIK} few {# TIK} many {# TIK} other {# TIK}} з вихідного коду.",
+	"@msg85a39090f9a5c2e4": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg8636124724d79890": "Незбережена зміна",
@@ -1242,18 +1245,6 @@
 	"@msg9a780a14b9999845": {
 		"type": "text"
 	},
-	"msg9aaea662c680da0b": "бандл містить пошкоджені повідомлення вихідної локалі: виконайте `toki repair` ({var0, plural, one {# пошкоджений запис} few {# пошкоджені записи} many {# пошкоджених записів} other {# пошкодженого запису}})",
-	"@msg9aaea662c680da0b": {
-		"description": "Keep toki repair, a command.",
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
-		"type": "text"
-	},
 	"msg9ade02415f167e94": "Скинути",
 	"@msg9ade02415f167e94": {
 		"type": "text"
@@ -1280,6 +1271,11 @@
 	"msg9c65c2f437b40e16": "створено пакет бандла",
 	"@msg9c65c2f437b40e16": {
 		"description": "Log message of toki init about the bundle package it created.",
+		"type": "text"
+	},
+	"msg9d24bfde18d27f5e": "Переписати повідомлення локалі за замовчуванням, що розходяться зі своїм TIK",
+	"@msg9d24bfde18d27f5e": {
+		"description": "The synopsis of toki repair in the list of commands.",
 		"type": "text"
 	},
 	"msg9dd67af80726c6af": "Відкрити нове вікно",
@@ -1855,17 +1851,6 @@
 		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
 		"type": "text"
 	},
-	"msgd8a1edc072b8e5ee": "{var0, plural, one {# повідомлення вихідної локалі не збігається} few {# повідомлення вихідної локалі не збігаються} many {# повідомлень вихідної локалі не збігаються} other {# повідомлення вихідної локалі не збігаються}} з вихідним кодом (заблокований ICU або розбіжність плейсхолдерів).",
-	"@msgd8a1edc072b8e5ee": {
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
-		"type": "text"
-	},
 	"msgd8b9c1ce5482baa": "Тека",
 	"@msgd8b9c1ce5482baa": {
 		"type": "text"
@@ -2115,6 +2100,17 @@
 	},
 	"msgf9de86316817f08": "TIK у вихідному коді написані в цій локалі. Інші локалі використовують її повідомлення там, де в них немає перекладу.",
 	"@msgf9de86316817f08": {
+		"type": "text"
+	},
+	"msgfa99207c79619562": "{var0, plural, one {# повідомлення локалі за замовчуванням не збігається} few {# повідомлення локалі за замовчуванням не збігаються} many {# повідомлень локалі за замовчуванням не збігаються} other {# повідомлення локалі за замовчуванням не збігаються}} з вихідним кодом (заблокований ICU або розбіжність плейсхолдерів).",
+	"@msgfa99207c79619562": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgfb472db9466db27c": "Великий",

@@ -103,7 +103,7 @@ func commands(tr toki.Reader) []command {
 		{name: "edit", synopsis: tr.String("Open the translation editor")},
 		// The synopsis of toki repair in the list of commands.
 		{name: "repair", synopsis: tr.String(
-			"Rewrite native-locale messages that disagree with their TIK")},
+			"Rewrite the messages of the default locale that disagree with their TIK")},
 		// The synopsis of toki version in the list of commands.
 		{name: "version", synopsis: tr.String("Print version information")},
 		// The synopsis of toki help in the list of commands.

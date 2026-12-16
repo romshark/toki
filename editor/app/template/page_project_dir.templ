@@ -125,7 +125,7 @@ templ PageProjectDir(
 								}
 								@neo.AlertDescription() {
 									<p>
-										{ tr.String("{# native-locale messages disagree} with the source code "+
+										{ tr.String("{# messages of the default locale disagree} with the source code "+
 											"(locked ICU or placeholder mismatch).", numCorrupt) }
 										@withCode(tr.String("Run {text} or click the button below "+
 											"to repair the bundle.", codeMark), "toki repair", "")
@@ -149,7 +149,7 @@ templ PageProjectDir(
 								@neo.AlertDescription() {
 									<p>
 										{ tr.String("The source code declares {# TIKs that have} " +
-											"no entry in the native-locale catalog yet.", numMissing) }
+											"no entry in the catalog of the default locale yet.", numMissing) }
 										@withCode(tr.String("Click Regenerate Bundle or run {text} "+
 											"to update the bundle.", codeMark), "toki generate", "")
 									</p>

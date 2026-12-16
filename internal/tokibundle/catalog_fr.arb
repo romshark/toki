@@ -69,17 +69,6 @@
 	"@msg17646266d813b447": {
 		"type": "text"
 	},
-	"msg185940bdf7df50a5": "Le catalogue de la locale source n’a encore aucune entrée pour {var0, plural, one {# TIK déclaré} many {# de TIK déclarés} other {# TIK déclarés}} dans le code source.",
-	"@msg185940bdf7df50a5": {
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
-		"type": "text"
-	},
 	"msg1862e1c85df4011b": "Deux-points attendus à l’index {var0, number, integer}.",
 	"@msg1862e1c85df4011b": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
@@ -319,6 +308,18 @@
 	"@msg2ea44ad2d907465d": {
 		"type": "text"
 	},
+	"msg30b3dd647feb8d96": "le bundle contient des messages corrompus de la locale par défaut : exécutez `toki repair` ({var0, plural, one {# message} many {# de messages} other {# messages}})",
+	"@msg30b3dd647feb8d96": {
+		"description": "Keep toki repair, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
 	"msg3179624e932fbf07": "Il manque au message l’argument {var0} du TIK.",
 	"@msg3179624e932fbf07": {
 		"description": "Note under an ICU message editor. The placeholder is an ICU argument of the TIK that the message leaves out, as {var0}.",
@@ -529,10 +530,6 @@
 	"msg46c348538fd08a05": "erreurs dans le code source",
 	"@msg46c348538fd08a05": {
 		"description": "Log message that heads the list of the errors in the source code.",
-		"type": "text"
-	},
-	"msg4709b18128b120f3": "Locale source",
-	"@msg4709b18128b120f3": {
 		"type": "text"
 	},
 	"msg47463dd161059ba9": "Utilisation : toki {var0} [flags]",
@@ -911,11 +908,6 @@
 	"@msg6c2c8442427f2791": {
 		"type": "text"
 	},
-	"msg6f26008b4129abf5": "Réécrire les messages de la locale source qui ne correspondent pas à leur TIK",
-	"@msg6f26008b4129abf5": {
-		"description": "The synopsis of toki repair in the list of commands.",
-		"type": "text"
-	},
 	"msg70089d99139dc154": "Aucune modification non enregistrée à générer.",
 	"@msg70089d99139dc154": {
 		"type": "text"
@@ -1055,6 +1047,17 @@
 	},
 	"msg8595536f4dad28a9": "Échec de la régénération :",
 	"@msg8595536f4dad28a9": {
+		"type": "text"
+	},
+	"msg85a39090f9a5c2e4": "Le catalogue de la locale par défaut n’a encore aucune entrée pour {var0, plural, one {# TIK déclaré} many {# de TIK déclarés} other {# TIK déclarés}} dans le code source.",
+	"@msg85a39090f9a5c2e4": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg8636124724d79890": "Modification non enregistrée",
@@ -1242,18 +1245,6 @@
 	"@msg9a780a14b9999845": {
 		"type": "text"
 	},
-	"msg9aaea662c680da0b": "le bundle contient des messages corrompus de la locale source : exécutez `toki repair` ({var0, plural, one {# entrée corrompue} many {# d’entrées corrompues} other {# entrées corrompues}})",
-	"@msg9aaea662c680da0b": {
-		"description": "Keep toki repair, a command.",
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
-		"type": "text"
-	},
 	"msg9ade02415f167e94": "Réinitialiser",
 	"@msg9ade02415f167e94": {
 		"type": "text"
@@ -1280,6 +1271,11 @@
 	"msg9c65c2f437b40e16": "paquet de bundle créé",
 	"@msg9c65c2f437b40e16": {
 		"description": "Log message of toki init about the bundle package it created.",
+		"type": "text"
+	},
+	"msg9d24bfde18d27f5e": "Réécrire les messages de la locale par défaut qui ne correspondent pas à leur TIK",
+	"@msg9d24bfde18d27f5e": {
+		"description": "The synopsis of toki repair in the list of commands.",
 		"type": "text"
 	},
 	"msg9dd67af80726c6af": "Ouvrir une nouvelle fenêtre",
@@ -1855,17 +1851,6 @@
 		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
 		"type": "text"
 	},
-	"msgd8a1edc072b8e5ee": "{var0, plural, one {# message de la locale source ne correspond} many {# de messages de la locale source ne correspondent} other {# messages de la locale source ne correspondent}} pas au code source (ICU verrouillé ou espaces réservés différents).",
-	"@msgd8a1edc072b8e5ee": {
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
-		"type": "text"
-	},
 	"msgd8b9c1ce5482baa": "Répertoire",
 	"@msgd8b9c1ce5482baa": {
 		"type": "text"
@@ -2115,6 +2100,17 @@
 	},
 	"msgf9de86316817f08": "Les TIK du code source sont écrits dans cette locale. Les autres locales se rabattent sur ses messages là où elles n’ont pas de traduction.",
 	"@msgf9de86316817f08": {
+		"type": "text"
+	},
+	"msgfa99207c79619562": "{var0, plural, one {# message de la locale par défaut ne correspond} many {# de messages de la locale par défaut ne correspondent} other {# messages de la locale par défaut ne correspondent}} pas au code source (ICU verrouillé ou espaces réservés différents).",
+	"@msgfa99207c79619562": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgfb472db9466db27c": "Grande",

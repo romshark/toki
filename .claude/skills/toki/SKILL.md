@@ -156,4 +156,4 @@ Adding, renaming or removing a domain file, or moving a TIK into another domain,
 | `TIK collision` | 2 TIKs have the same hash. Give one of them a context. |
 | `package main uses TIKs but doesn't import the bundle package` | Add `import _ "github.com/romshark/toki/internal/tokibundle"` to the main package. |
 | `bundle is out of date` | `toki lint` found a new or changed TIK that the catalogs lack. Run `toki generate -b internal/tokibundle`. |
-| `bundle contains corrupt native-locale messages` | Undo the edit of `catalog_en.arb`, or run `toki repair -b internal/tokibundle`, which rewrites such messages from their TIKs. |
+| `bundle contains corrupt messages of the default locale` | Undo the edit of `catalog_en.arb`, or run `toki repair -b internal/tokibundle`, which rewrites such messages from their TIKs. |

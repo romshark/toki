@@ -102,66 +102,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg17646266d813b447: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK цього повідомлення змінився. Переклад його старого TIK під редактором може більше не підходити.")
 		},
-		msg185940bdf7df50a5: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "У каталозі вихідної локалі ще немає записів для ")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
-			case plural.One:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " TIK")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			case plural.Few:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " TIK")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			case plural.Many:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " TIK")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			default:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " TIK")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			}
-			n, err = wrs(w, " з вихідного коду.")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
-		},
 		msg1862e1c85df4011b: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Очікувалася двокрапка в позиції ")
@@ -584,6 +524,66 @@ var catalog_uk = tokiruntime.Catalog{
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Пошук шрифтів")
 		},
+		msg30b3dd647feb8d96: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "бандл містить пошкоджені повідомлення локалі за замовчуванням: виконайте `toki repair` (")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлень")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, ")")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg3179624e932fbf07: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "У повідомленні бракує аргументу ")
@@ -918,9 +918,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg46c348538fd08a05: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "помилки у вихідному коді")
-		},
-		msg4709b18128b120f3: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Вихідна локаль")
 		},
 		msg47463dd161059ba9: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1404,9 +1401,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg6c2c8442427f2791: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Повнота")
 		},
-		msg6f26008b4129abf5: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Переписати повідомлення вихідної локалі, що розходяться зі своїм TIK")
-		},
 		msg70089d99139dc154: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Немає незбережених змін для збирання.")
 		},
@@ -1666,6 +1660,66 @@ var catalog_uk = tokiruntime.Catalog{
 		msg8595536f4dad28a9: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Не вдалося перегенерувати:")
 		},
+		msg85a39090f9a5c2e4: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "У каталозі локалі за замовчуванням ще немає записів для ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " TIK")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " TIK")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " TIK")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " TIK")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, " з вихідного коду.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg8636124724d79890: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Незбережена зміна")
 		},
@@ -1860,66 +1914,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg9a780a14b9999845: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Попереднє вихідне повідомлення")
 		},
-		msg9aaea662c680da0b: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "бандл містить пошкоджені повідомлення вихідної локалі: виконайте `toki repair` (")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
-			case plural.One:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " пошкоджений запис")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			case plural.Few:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " пошкоджені записи")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			case plural.Many:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " пошкоджених записів")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			default:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " пошкодженого запису")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			}
-			n, err = wrs(w, ")")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
-		},
 		msg9ade02415f167e94: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Скинути")
 		},
@@ -1958,6 +1952,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg9c65c2f437b40e16: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "створено пакет бандла")
+		},
+		msg9d24bfde18d27f5e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Переписати повідомлення локалі за замовчуванням, що розходяться зі своїм TIK")
 		},
 		msg9dd67af80726c6af: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Відкрити нове вікно")
@@ -2772,61 +2769,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msgd822f4e33c09fce9: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "застаріле")
 		},
-		msgd8a1edc072b8e5ee: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
-			case plural.One:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " повідомлення вихідної локалі не збігається")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			case plural.Few:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " повідомлення вихідної локалі не збігаються")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			case plural.Many:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " повідомлень вихідної локалі не збігаються")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			default:
-				n, err = writeNumber(w, decimal_uk, args[0])
-				if err != nil {
-					return written, err
-				}
-				written += n
-				n, err = wrs(w, " повідомлення вихідної локалі не збігаються")
-				if err != nil {
-					return written, err
-				}
-				written += n
-			}
-			n, err = wrs(w, " з вихідним кодом (заблокований ICU або розбіжність плейсхолдерів).")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
-		},
 		msgd8b9c1ce5482baa: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Тека")
 		},
@@ -3167,6 +3109,61 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgf9de86316817f08: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK у вихідному коді написані в цій локалі. Інші локалі використовують її повідомлення там, де в них немає перекладу.")
+		},
+		msgfa99207c79619562: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення локалі за замовчуванням не збігається")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення локалі за замовчуванням не збігаються")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлень локалі за замовчуванням не збігаються")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " повідомлення локалі за замовчуванням не збігаються")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, " з вихідним кодом (заблокований ICU або розбіжність плейсхолдерів).")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msgfb472db9466db27c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Великий")

@@ -22,12 +22,12 @@ func (e *UnknownCommandError) Error() string {
 
 func (*UnknownCommandError) Is(target error) bool { return target == ErrUnknownCommand }
 
-// BundleCorruptError is the error of a bundle with native-locale messages
+// BundleCorruptError is the error of a bundle with messages of the default locale
 // that disagree with their TIK. It is [ErrBundleCorrupt].
 type BundleCorruptError struct{ Corrupt int64 }
 
 func (e *BundleCorruptError) Error() string {
-	return fmt.Sprintf("%v (%d corrupt native-locale entries)",
+	return fmt.Sprintf("%v (%d messages)",
 		ErrBundleCorrupt, e.Corrupt)
 }
 
@@ -236,8 +236,8 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.As(err, &bundleCorrupt):
 		// Keep toki repair, a command.
 		return tr.String(
-			"bundle contains corrupt native-locale messages: run `toki repair` "+
-				"({# corrupt native-locale entries})", bundleCorrupt.Corrupt)
+			"bundle contains corrupt messages of the default locale: "+
+				"run `toki repair` ({# messages})", bundleCorrupt.Corrupt)
 	case errors.As(err, &localeMismatch):
 		// Keep -l, a flag, and DefaultLocale, a Go constant. The placeholders
 		// are the locale of the flag, the default locale of the bundle and the

@@ -174,7 +174,6 @@ const (
 	msg152537f908bccfab = `Preview`
 	msg174ae5f53bcbbdfc = `Messages`
 	msg17646266d813b447 = `The TIK of this message changed. The translation of its old TIK, below the editor, may no longer fit.`
-	msg185940bdf7df50a5 = `The source code declares {# TIKs that have} no entry in the native-locale catalog yet.`
 	msg1862e1c85df4011b = `Expected a colon at index {integer}.`
 	msg1979cff996e72e6d = `The bundle can't be built until you fix or reset this change.`
 	msg19973e3ad7e457d1 = `no message "{text}"`
@@ -205,6 +204,7 @@ const (
 	msg2d426ada71c6745d = `Unexpected token at index {integer}.`
 	msg2db3133a4f8c3686 = `Bundle Out of Date`
 	msg2ea44ad2d907465d = `Search fonts`
+	msg30b3dd647feb8d96 = "bundle contains corrupt messages of the default locale: run `toki repair` ({# messages})"
 	msg3179624e932fbf07 = `The message lacks the argument {text} of the TIK.`
 	msg3188438f52d94a13 = `Repair failed:`
 	msg3346a5c478403ee0 = `lists only the messages of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains`
@@ -234,7 +234,6 @@ const (
 	msg44109bb11033c08  = `argument {text}: missing option {text}`
 	msg45d50bfd2c3eaf5e = `complete`
 	msg46c348538fd08a05 = `source errors`
-	msg4709b18128b120f3 = `Native locale`
 	msg47463dd161059ba9 = `Usage: toki {text} [flags]`
 	msg47b6749375b0a12d = `Close search`
 	msg4874f214657f527e = `Contrast`
@@ -295,7 +294,6 @@ const (
 	msg6c000ea0e2788512 = `[motion] Animated`
 	msg6c0e8f51f7f708f  = `/path/to/your/project`
 	msg6c2c8442427f2791 = `Completeness`
-	msg6f26008b4129abf5 = `Rewrite native-locale messages that disagree with their TIK`
 	msg70089d99139dc154 = `No unsaved changes to build.`
 	msg73129e1feb194faa = `Toki is an i18n framework for Go.`
 	msg734796f4f659ec16 = `Usage:`
@@ -319,6 +317,7 @@ const (
 	msg83905e030d72610a = `Corrupted Bundle`
 	msg84d0ed7f6d8f6d88 = `[summary column] Outdated`
 	msg8595536f4dad28a9 = `Regenerate failed:`
+	msg85a39090f9a5c2e4 = `The source code declares {# TIKs that have} no entry in the catalog of the default locale yet.`
 	msg8636124724d79890 = `Unsaved change`
 	msg86bb6f4f6d3420fb = `No project folder selected.`
 	msg877a886417d92e1c = `catalog exists`
@@ -352,11 +351,11 @@ const (
 	msg97e4766ffe432da0 = `Cancel`
 	msg996193f83bf9e69d = `Invalid ICU message`
 	msg9a780a14b9999845 = `Previous source message`
-	msg9aaea662c680da0b = "bundle contains corrupt native-locale messages: run `toki repair` ({# corrupt native-locale entries})"
 	msg9ade02415f167e94 = `Reset`
 	msg9b01ee519c455631 = `Usage: toki {text} [flags] {text}`
 	msg9b5a56836abcc9c1 = `Missing Translation`
 	msg9c65c2f437b40e16 = `created the bundle package`
+	msg9d24bfde18d27f5e = `Rewrite the messages of the default locale that disagree with their TIK`
 	msg9dd67af80726c6af = `Open new window`
 	msg9ed97b2e55babc00 = `Fix all invalid ICU messages before building.`
 	msg9eeb5ae31ed4170d = `The quick brown fox jumps over the lazy dog`
@@ -442,7 +441,6 @@ const (
 	msgd7268c12096d4deb = `No TIKs found for this filter.`
 	msgd8143d93376b81da = `Completed in {text}`
 	msgd822f4e33c09fce9 = `outdated`
-	msgd8a1edc072b8e5ee = `{# native-locale messages disagree} with the source code (locked ICU or placeholder mismatch).`
 	msgd8b9c1ce5482baa  = `Directory`
 	msgd92c6e7bb9ca6efa = `Regenerate Bundle`
 	msgdb17cbf25369678b = `Theme`
@@ -485,6 +483,7 @@ const (
 	msgf78987793eec38c  = `[motion] System`
 	msgf87a3efab662f70  = `lists only the messages with these comma-separated statuses: blank, outdated, invalid, incomplete, complete`
 	msgf9de86316817f08  = `The TIKs in the source code are written in this locale. Other locales fall back to its messages wherever they have no translation.`
+	msgfa99207c79619562 = `{# messages of the default locale disagree} with the source code (locked ICU or placeholder mismatch).`
 	msgfb472db9466db27c = `[font size] Big`
 	msgfbc5612a31ad3a2e = `changed TIK: its translations are outdated`
 	msgfbdbc333f54f8353 = `Hello, {text}!

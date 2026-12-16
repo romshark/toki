@@ -13,7 +13,7 @@ toki <command> [flags]
 | [`list`](#list) | Lists the messages of the catalogs, by default those to translate. |
 | [`apply`](#apply) | Checks translations and writes them into the catalogs. |
 | [`edit`](#edit) | Opens the translation editor. |
-| [`repair`](#repair) | Rewrites native-locale messages that disagree with their TIK. |
+| [`repair`](#repair) | Rewrites the messages of the default locale that disagree with their TIK. |
 | [`version`](#version) | Prints version information. |
 | `help` | Prints the usage of a command. |
 
@@ -380,7 +380,7 @@ The desktop app needs a toki built with cgo, which `go install` and `go run` use
 
 ## repair
 
-`toki repair` rewrites the native-locale messages that disagree with their TIK from the TIK and regenerates the bundle. It doesn't add missing messages, which is what `toki generate` does.
+`toki repair` rewrites the messages of the default locale that disagree with their TIK from the TIK and regenerates the bundle. It doesn't add missing messages, which is what `toki generate` does.
 
 | Flag | What it does |
 | --- | --- |

@@ -46,7 +46,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki repair`
 
-- Add `toki repair`, which rewrites the native-locale messages that disagree with their TIK from the TIK and regenerates the bundle. `-b` sets the bundle package path.
+- Add `toki repair`, which rewrites the messages of the default locale that disagree with their TIK from the TIK and regenerates the bundle. `-b` sets the bundle package path.
 
 #### `toki list`
 
@@ -78,8 +78,8 @@ Releases up to v0.8.5 have their notes on
 - Take about 95% less time on large bundles, as do `toki repair` and `toki edit`.
 - Skip compiling the bundle package, which took 41 s of the first run after a change of the bundle with 10,000 TIKs in 12 locales. `toki repair` and `toki edit` skip it too.
 - Write only the files that change.
-- Fail with "bundle contains corrupt native-locale messages: run `toki repair`" when a native-locale message disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
-- Fill an empty native-locale message from its TIK instead of keeping it empty.
+- Fail with "bundle contains corrupt messages of the default locale: run `toki repair`" when a message of the default locale disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
+- Fill an empty message of the default locale from its TIK instead of keeping it empty.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr, on one line unless stdout is a terminal.
 - Rename `col` of the source errors in the `-json` result to `column`, which matches `{column}` of `toki list -format`. Drop `error` from the result: read the error from the JSON log on stderr, like with `toki list` and `toki apply`. An error that stops the scan prints no result.

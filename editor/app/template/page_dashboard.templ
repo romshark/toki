@@ -74,7 +74,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">
-										{ tr.String("Native locale") }
+										{ tr.String("Default locale") }
 										@neo.Tooltip(neo.TooltipOpts{
 											Text: neo.Set(tr.String(
 												"The language used in source code message declarations")),

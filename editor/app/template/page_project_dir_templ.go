@@ -470,7 +470,7 @@ func PageProjectDir(
 									return templ_7745c5c3_Err
 								}
 								var templ_7745c5c3_Var26 string
-								templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(tr.String("{# native-locale messages disagree} with the source code "+
+								templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(tr.String("{# messages of the default locale disagree} with the source code "+
 									"(locked ICU or placeholder mismatch).", numCorrupt))
 								if templ_7745c5c3_Err != nil {
 									return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_project_dir.templ`, Line: 129, Col: 63}
@@ -593,9 +593,9 @@ func PageProjectDir(
 								}
 								var templ_7745c5c3_Var33 string
 								templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(tr.String("The source code declares {# TIKs that have} "+
-									"no entry in the native-locale catalog yet.", numMissing))
+									"no entry in the catalog of the default locale yet.", numMissing))
 								if templ_7745c5c3_Err != nil {
-									return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_project_dir.templ`, Line: 152, Col: 68}
+									return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_project_dir.templ`, Line: 152, Col: 76}
 								}
 								_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
 								if templ_7745c5c3_Err != nil {

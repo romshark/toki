@@ -27,7 +27,7 @@ An [outdated](../3-reference/1-cli.md#changed-tiks) message is blank, with the t
 In the catalog of the default locale, the TIK determines most messages. You may edit only messages that the TIK leaves incomplete, as English plurals that need a `one` option besides `other`. Change any other message through its TIK in the source code. Keep the placeholder metadata of each message as Toki writes it.
 
 > [!WARNING]
-> `toki generate` and `toki lint` fail with "bundle contains corrupt native-locale messages" when a message in the catalog of the default locale disagrees with its TIK. `toki repair` rewrites such messages from their TIKs.
+> `toki generate` and `toki lint` fail with "bundle contains corrupt messages of the default locale" when a message in the catalog of the default locale disagrees with its TIK. `toki repair` rewrites such messages from their TIKs.
 
 ## Other files
 
