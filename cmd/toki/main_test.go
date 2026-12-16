@@ -299,6 +299,27 @@ func TestAdd(t *testing.T) {
 	require.Contains(t, stderr, "[INFO] catalog exists\nlocale: \"de\"", stderr)
 }
 
+// TestGenerateRemoveCatalog makes sure `toki generate` deletes the generated file
+// of a deleted catalog and keeps the other files.
+func TestGenerateRemoveCatalog(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de", "fr")
+	bundle := filepath.Join(dir, "tokibundle")
+	writeFiles(t, bundle, map[string]string{
+		"own.go":                "package tokibundle",
+		"sub/catalog_de_gen.go": gengo.Header + "\n\npackage sub",
+	})
+
+	require.NoError(t, os.Remove(filepath.Join(bundle, "catalog_de.arb")))
+	runOK(t, dir, "generate")
+	require.NoFileExists(t, filepath.Join(bundle, "catalog_de_gen.go"))
+	require.FileExists(t, filepath.Join(bundle, "catalog_fr_gen.go"))
+	require.FileExists(t, filepath.Join(bundle, "own.go"))
+	require.FileExists(t, filepath.Join(bundle, "sub", "catalog_de_gen.go"))
+}
+
 func TestGenerateAndRun(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, "tstmod")

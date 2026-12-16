@@ -151,6 +151,8 @@ Run `toki generate` to apply these.
 - Judge `-require-complete` and the completeness report by the catalogs after adding new TIKs and removing deleted ones. A removed incomplete message kept failing the check, and a new blank one passed it.
 - Stop panicking when the TIK removed from the source was the last one.
 - Keep the existing Go files of the bundle when generating them fails. A formatting error left an empty `bundle_gen.go`.
+- Delete the generated Go file of a catalog whose `.arb` file was deleted. It stayed in the bundle package.
+- Stop deleting generated files in the subfolders of the bundle package when the version of Toki changes.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Report errors that stop the source scan in the `-json` output instead of panicking.
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
