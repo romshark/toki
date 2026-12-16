@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/cespare/xxhash/v2"
+	"github.com/romshark/cldr/locale"
 	"github.com/romshark/icumsg"
 	"github.com/romshark/tik/tik-go"
 
@@ -69,6 +70,9 @@ func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath)
 	if err != nil {
 		return 0, fmt.Errorf("analyzing source: %w", err)
+	}
+	if scan.DefaultLocale == locale.Root {
+		return 0, ErrNoBundle
 	}
 
 	icuTokenizer := new(icumsg.Tokenizer)

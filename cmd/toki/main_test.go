@@ -186,7 +186,7 @@ func TestCLIArgsErr(t *testing.T) {
 		// An argument stops the parsing of flags, which would ignore those after it.
 		{[]string{"generate", "./..."}, cli.ErrInvalidCLIArgs},
 		{[]string{"lint", "./...", "-require-complete"}, cli.ErrInvalidCLIArgs},
-		{[]string{"list", "-summary", "domain"}, cli.ErrInvalidCLIArgs},
+		{[]string{"list", "-summary", "domain", "x"}, cli.ErrInvalidCLIArgs},
 		{[]string{"edit", "x"}, cli.ErrInvalidCLIArgs},
 		{[]string{"repair", "x"}, cli.ErrInvalidCLIArgs},
 		{[]string{"version", "x"}, cli.ErrInvalidCLIArgs},
@@ -203,6 +203,28 @@ func TestCLIArgsErr(t *testing.T) {
 			require.ErrorIs(t, res.Err, tt.expectErr)
 			require.Empty(t, stderr.String())
 			require.Empty(t, stdout.String())
+		})
+	}
+}
+
+// TestNoBundle makes sure the commands that need a bundle fail without one.
+func TestNoBundle(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"main.go": "package main\n\nfunc main() {}\n",
+	})
+	for _, command := range [][]string{
+		{"add", "de"}, {"generate"}, {"lint"}, {"list"}, {"apply"}, {"repair"},
+	} {
+		t.Run(command[0], func(t *testing.T) {
+			stdin := strings.NewReader(`{"msg0": {"de": "Hallo"}}`)
+			runInDir(t, dir, func() {
+				res, exitCode := cli.Run(append([]string{"toki"}, command...),
+					osEnv(), english, stdin, io.Discard, io.Discard, TimeNow)
+				require.ErrorIs(t, res.Err, cli.ErrNoBundle)
+				require.Equal(t, 1, exitCode)
+			})
 		})
 	}
 }
