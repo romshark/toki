@@ -5,13 +5,18 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io"
 	"io/fs"
 	"log/slog"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -35,7 +40,8 @@ import (
 	"golang.org/x/mod/modfile"
 )
 
-// Generate implements both the `toki generate` and the `toki lint` commands.
+// Generate implements the commands that bring the bundle in line with the source
+// code: `toki init`, `toki add`, `toki generate` and `toki lint`.
 type Generate struct {
 	hasher           *xxhash.Digest
 	icuTokenizer     *icumsg.Tokenizer
@@ -43,31 +49,135 @@ type Generate struct {
 	tikICUTranslator *tik.ICUTranslator
 }
 
+func newGenerate() *Generate {
+	return &Generate{
+		hasher:           xxhash.New(),
+		icuTokenizer:     new(icumsg.Tokenizer),
+		tikParser:        tik.NewParser(tik.DefaultConfig),
+		tikICUTranslator: tik.NewICUTranslator(tik.DefaultConfig),
+	}
+}
+
+// op is what a run of [Generate.run] does besides bringing the bundle
+// in line with the source code.
+type op struct {
+	lint   bool         // Check without writing any files, for toki lint.
+	create locale.Tag   // The default locale of the bundle to create, for toki init.
+	add    []locale.Tag // The locales of the catalogs to add, for toki add.
+}
+
 // generateFlagConflicts holds the pairs of flags of toki generate and toki lint
 // that exclude each other.
 var generateFlagConflicts = [][2]string{{"q", "v"}, {"q", "stat"}}
 
-// Run runs the command of osArgs, logging in the language of tr.
+// Run runs toki generate, or toki lint if lintOnly, with the arguments osArgs,
+// logging in the language of tr.
 func (g *Generate) Run(
 	osArgs, env []string, tr toki.Reader, lintOnly bool,
 	stderr, stdout io.Writer, now time.Time,
 ) Result {
 	flags := newFlagSet(osArgs[1])
-	conf, err := config.ParseCLIArgsGenerate(tr, flags, osArgs[2:], lintOnly)
+	conf, err := config.ParseCLIArgsGenerate(tr, flags, osArgs[2:])
 	if err := flagError(tr, flags, stdout, err, 0); err != nil {
 		return Result{Err: err}
 	}
 	if err := flagConflict(flags, generateFlagConflicts); err != nil {
 		return Result{Err: err}
 	}
-	return g.run(conf, ".", env, tr, lintOnly, stderr, now)
+	return g.run(conf, op{lint: lintOnly}, ".", env, tr, stderr, now)
 }
 
-// run runs toki generate, or toki lint if lintOnly, with conf
-// on the module that holds dir. It logs in the language of tr.
+// Init runs toki init with the arguments osArgs, logging in the language of tr.
+// It creates the bundle unless it exists, and writes the skills.
+func (g *Generate) Init(
+	osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer, now time.Time,
+) Result {
+	fs := newFlagSet("init")
+	// The usage of a flag. Keep BCP 47 and "und", the undetermined locale.
+	localeFlag := fs.String("l", "", tr.String(
+		"default locale of the original source code texts in non-und BCP 47"))
+	bundlePkg := config.BundlePkgFlag(tr, fs)
+	// The usage of a flag. Keep the paths .claude/skills and .agents/skills.
+	aiSkills := fs.Bool("ai-skills", true, tr.String(
+		"writes skills for AI coding agents to .claude/skills and .agents/skills "+
+			"in the module, replacing earlier versions"))
+	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
+		return Result{Err: err}
+	}
+	var flagLocale locale.Tag
+	if *localeFlag != "" {
+		var err error
+		if flagLocale, err = config.ParseLocaleFlag("l", *localeFlag); err != nil {
+			return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)}
+		}
+	}
+
+	log.SetWriter(stderr, env, false)
+	modDir, err := findModule(".")
+	if err != nil {
+		return Result{Err: err}
+	}
+	defaultLocale, err := readDefaultLocale(filepath.Join(modDir, *bundlePkg))
+	var r Result
+	switch {
+	case err != nil:
+		return Result{Err: err}
+	case defaultLocale == locale.Root && flagLocale == locale.Root:
+		return Result{Err: ErrMissingLocaleParam}
+	case defaultLocale == locale.Root:
+		defaultLocale = flagLocale
+		conf := &config.ConfigGenerate{BundlePkgPath: *bundlePkg}
+		r = g.run(conf, op{create: flagLocale}, modDir, env, tr, stderr, now)
+		if r.Err != nil {
+			return r
+		}
+	case flagLocale != locale.Root && flagLocale != defaultLocale:
+		return Result{Err: &LocaleMismatchError{
+			Flag:      flagLocale.String(),
+			Bundle:    defaultLocale.String(),
+			BundlePkg: *bundlePkg,
+		}}
+	}
+	if *aiSkills {
+		if err := writeAgentSkills(tr, modDir, *bundlePkg, defaultLocale); err != nil {
+			r.Err = fmt.Errorf("writing AI agent skills: %w", err)
+		}
+	}
+	return r
+}
+
+// Add runs toki add with the arguments osArgs, logging in the language of tr.
+func (g *Generate) Add(
+	osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer, now time.Time,
+) Result {
+	fs := newFlagSet("add")
+	bundlePkg := config.BundlePkgFlag(tr, fs)
+	err := fs.Parse(osArgs[2:])
+	if err := flagError(tr, fs, stdout, err, math.MaxInt); err != nil {
+		return Result{Err: err}
+	}
+	if fs.NArg() == 0 {
+		return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs, ErrNoLocales)}
+	}
+	var locales []locale.Tag
+	for _, arg := range fs.Args() {
+		l, err := config.ParseLocaleFlag("locale", arg)
+		if err != nil {
+			return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)}
+		}
+		if !slices.Contains(locales, l) {
+			locales = append(locales, l)
+		}
+	}
+	conf := &config.ConfigGenerate{BundlePkgPath: *bundlePkg}
+	return g.run(conf, op{add: locales}, ".", env, tr, stderr, now)
+}
+
+// run brings the bundle of the module that holds dir in line with its source code,
+// with conf and as o says. It logs in the language of tr.
 func (g *Generate) run(
-	conf *config.ConfigGenerate, dir string, env []string, tr toki.Reader,
-	lintOnly bool, stderr io.Writer, now time.Time,
+	conf *config.ConfigGenerate, o op, dir string, env []string, tr toki.Reader,
+	stderr io.Writer, now time.Time,
 ) (result Result) {
 	result.Start = now
 	result.Config = conf
@@ -83,7 +193,7 @@ func (g *Generate) run(
 		log.SetMode(log.ModeVerbose)
 	}
 
-	if lintOnly {
+	if o.lint {
 		// Log message of toki lint, which checks without writing files.
 		log.Verbose(tr.String("linting mode"))
 	}
@@ -95,56 +205,25 @@ func (g *Generate) run(
 	}
 	bundleDir := filepath.Join(modDir, conf.BundlePkgPath)
 
-	if !lintOnly {
-		// Create bundle package directory if it doesn't exist yet.
-		if err := prepareBundlePackageDir(tr, bundleDir); err != nil {
+	if o.create != locale.Root {
+		// Create the bundle and import it in the main packages before loading them.
+		err := createBundle(tr, env, modDir, conf.BundlePkgPath, o.create)
+		if err != nil {
 			result.Err = err
 			return result
 		}
-	}
-
-	// Read/create head.txt.
-	createIfNotExist := !lintOnly
-	headTxt, err := readOrCreateHeadTxt(tr, bundleDir, createIfNotExist)
-	if err != nil {
-		result.Err = err
+	} else if _, err := os.Stat(filepath.Join(bundleDir, MainBundleFileGo)); err != nil {
+		result.Err = ErrNoBundle
+		if !errors.Is(err, os.ErrNotExist) {
+			result.Err = fmt.Errorf("checking the bundle: %w", err)
+		}
 		return result
 	}
 
-	if !lintOnly {
-		// Generate a .tokidomain.yml file at the module root if one doesn't exist.
-		if err := generateTokiDomainFile(modDir); err != nil {
-			result.Err = fmt.Errorf("generating %s: %w",
-				codeparse.DomainFileName, err)
-			return result
-		}
-
-		mainBundleFile := filepath.Join(bundleDir, MainBundleFileGo)
-		if _, err := os.Stat(mainBundleFile); errors.Is(err, os.ErrNotExist) {
-			// Require the locale parameter in this case.
-			if conf.Locale == locale.Root {
-				result.Err = ErrMissingLocaleParam
-				return result
-			}
-
-			scan := codeparse.NewScan(conf.Locale, Version)
-			// Create the empty bundle and import it in the main packages
-			// before loading them.
-			if err := generateGoBundle(bundleDir, scan, headTxt); err != nil {
-				result.Err = err
-				return result
-			}
-			if err := importBundle(tr, env, modDir, conf.BundlePkgPath); err != nil {
-				result.Err = fmt.Errorf("importing the bundle package: %w", err)
-				return result
-			}
-		} else if err != nil {
-			result.Err = fmt.Errorf(
-				"checking main bundle file %q: %w",
-				mainBundleFile, err,
-			)
-			return result
-		}
+	headTxt, err := readHeadTxt(tr, bundleDir)
+	if err != nil {
+		result.Err = err
+		return result
 	}
 
 	parser := codeparse.NewParser(g.hasher, g.tikParser, g.tikICUTranslator)
@@ -184,26 +263,10 @@ func (g *Generate) run(
 		return result
 	}
 
-	if conf.Locale != locale.Root {
-		// Locale parameter provided.
-		if scan.DefaultLocale != locale.Root && conf.Locale != scan.DefaultLocale {
-			// The bundle package already existed
-			// but the locale parameter doesn't match its default locale.
-			result.Err = &LocaleMismatchError{
-				Flag:      conf.Locale.String(),
-				Bundle:    scan.DefaultLocale.String(),
-				BundlePkg: conf.BundlePkgPath,
-			}
-			return result
-		}
-		scan.DefaultLocale = conf.Locale
-	} else {
-		// Locale parameter not provided.
-		if scan.DefaultLocale == locale.Root {
-			// Bundle didn't exist yet so the locale parameter must be provided.
-			result.Err = ErrMissingLocaleParam
-			return result
-		}
+	if scan.DefaultLocale == locale.Root {
+		// The bundle package isn't one, as after a failed toki init.
+		result.Err = ErrNoBundle
+		return result
 	}
 
 	var nativeARB *arb.File
@@ -328,16 +391,14 @@ func (g *Generate) run(
 	}
 
 	// (Re-)Generate .arb files.
-	if !lintOnly {
+	if !o.lint {
 		if err := writeARBFiles(bundleDir, scan.Catalogs); err != nil {
 			result.Err = err
 			return result
 		}
 
-		if err := writeMissingARBFilesAndUpdateCatalogs(
-			tr, now, bundleDir, scan.DefaultLocale, conf.Translations,
-			nativeARB, scan.Catalogs,
-		); err != nil {
+		err := addCatalogs(tr, now, bundleDir, o.add, nativeARB, scan.Catalogs)
+		if err != nil {
 			result.Err = err
 			return result
 		}
@@ -363,14 +424,6 @@ func (g *Generate) run(
 			result.Err = err
 			return result
 		}
-
-		if conf.AISkills {
-			err := writeAgentSkills(tr, modDir, conf.BundlePkgPath, scan.DefaultLocale)
-			if err != nil {
-				result.Err = fmt.Errorf("writing AI agent skills: %w", err)
-				return result
-			}
-		}
 	}
 
 	// Synchronization added and removed messages since parsing counted them.
@@ -393,7 +446,7 @@ func (g *Generate) run(
 	}
 
 	// The bundle panics on a TIK missing from the catalog of the default locale.
-	if lintOnly && len(result.NewTexts) > 0 {
+	if o.lint && len(result.NewTexts) > 0 {
 		result.Err = ErrBundleOutdated
 		return result
 	}
@@ -549,75 +602,50 @@ func writeARBFiles(bundlePkgPath string, catalogs *sync.Slice[*codeparse.Catalog
 	})
 }
 
-// writeMissingARBFilesAndUpdateCatalogs writes a catalog for each locale of
-// translations that has none, logging in the language of tr.
-func writeMissingARBFilesAndUpdateCatalogs(
-	tr toki.Reader, now time.Time, bundlePkgPath string, defaultLocale locale.Tag,
-	translations []locale.Tag, nativeARB *arb.File,
-	catalogs *sync.Slice[*codeparse.Catalog],
+// addCatalogs writes a blank catalog for each of locales that has none in catalogs
+// and adds it to them. It logs in the language of tr.
+func addCatalogs(
+	tr toki.Reader, now time.Time, bundleDir string, locales []locale.Tag,
+	nativeARB *arb.File, catalogs *sync.Slice[*codeparse.Catalog],
 ) error {
-	missing := make(map[locale.Tag]struct{}, len(translations))
-	for _, t := range translations {
-		missing[t] = struct{}{}
-	}
-	delete(missing, defaultLocale) // Ignore the default locale, it's the native catalog.
-
-	for catalog := range catalogs.SeqRead() {
-		// Ignore locales of already existing catalogs.
-		delete(missing, catalog.ARB.Locale)
-	}
-	for locale := range missing {
-		// Log message about the catalog of a locale that toki generate creates.
-		log.Info(tr.String("generate new catalog"),
-			slog.String("locale", locale.String()))
-
-		name := gengo.FileNameWithLocale(locale, "catalog", ".arb")
-		filePath := filepath.Join(bundlePkgPath, name)
-		filePath, err := filepath.Abs(filePath)
-		if err != nil {
-			panic(err)
+	for _, l := range locales {
+		if hasCatalog(catalogs, l) {
+			// Log message of toki add about a locale that has a catalog,
+			// which it skips.
+			log.Info(tr.String("catalog exists"), slog.String("locale", l.String()))
+			continue
 		}
-
-		err = func() error {
-			f, err := os.OpenFile(filePath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
-			if err != nil {
-				return fmt.Errorf("opening new .arb catalog (%q): %w",
-					locale.String(), err)
-			}
-			defer func() {
-				if err := f.Close(); err != nil {
-					// Log message about an error of the file system.
-					log.Error(tr.String("closing new catalog .arb file"), err)
-				}
-			}()
-
-			newFile := nativeARB.Copy(func(m *arb.Message) {
-				// Reset the message, don't copy from native.
-				m.ICUMessage = ""
-				m.ICUMessageTokens = nil
-				m.ICUMessageError = nil
-			})
-			newFile.Locale = locale
-			newFile.LastModified = now
-			setARBMetadata(newFile)
-			if err := arb.Encode(f, newFile, "\t"); err != nil {
-				return fmt.Errorf("encoding new .arb catalog (%q): %w",
-					locale.String(), err)
-			}
-
-			// Add a new catalog.
-			catalogs.Append(&codeparse.Catalog{
-				ARB:         newFile,
-				ARBFilePath: filePath,
-			})
-
-			return nil
-		}()
-		if err != nil {
-			return err
+		newFile := nativeARB.Copy(func(m *arb.Message) {
+			m.ICUMessage = ""
+			m.ICUMessageTokens = nil
+			m.ICUMessageError = nil
+		})
+		newFile.Locale = l
+		newFile.LastModified = now
+		setARBMetadata(newFile)
+		var buf bytes.Buffer
+		if err := arb.Encode(&buf, newFile, "\t"); err != nil {
+			return fmt.Errorf("encoding new .arb catalog (%q): %w", l.String(), err)
 		}
+		path := filepath.Join(bundleDir, gengo.FileNameWithLocale(l, "catalog", ".arb"))
+		if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
+			return fmt.Errorf("writing new .arb catalog (%q): %w", l.String(), err)
+		}
+		catalogs.Append(&codeparse.Catalog{ARB: newFile, ARBFilePath: path})
+		// Log message of toki add about the catalog of a locale that it created.
+		log.Info(tr.String("added catalog"), slog.String("locale", l.String()))
 	}
 	return nil
+}
+
+// hasCatalog reports whether catalogs holds the catalog of l.
+func hasCatalog(catalogs *sync.Slice[*codeparse.Catalog], l locale.Tag) bool {
+	for c := range catalogs.SeqRead() {
+		if c.ARB.Locale == l {
+			return true
+		}
+	}
+	return false
 }
 
 func setARBMetadata(f *arb.File) {
@@ -722,18 +750,74 @@ func importBundle(tr toki.Reader, env []string, modDir, bundlePkg string) error 
 	return err
 }
 
-// prepareBundlePackageDir creates the directory of the bundle package,
-// logging in the language of tr.
-func prepareBundlePackageDir(tr toki.Reader, bundlePkgPath string) error {
-	if _, err := os.Stat(bundlePkgPath); errors.Is(err, os.ErrNotExist) {
-		// Verbose log message.
-		log.Verbose(tr.String("create new bundle package"),
-			slog.String("path", bundlePkgPath))
+// createBundle creates the bundle package bundlePkg of the module in modDir with
+// the default locale defaultLocale: its directory, head.txt and empty Go code.
+// It also creates the domain file of the module unless it exists and imports
+// the bundle package in the main packages. It logs in the language of tr.
+func createBundle(
+	tr toki.Reader, env []string, modDir, bundlePkg string, defaultLocale locale.Tag,
+) error {
+	bundleDir := filepath.Join(modDir, bundlePkg)
+	if err := os.MkdirAll(bundleDir, 0o755); err != nil {
+		return fmt.Errorf("creating the bundle package directory: %w", err)
 	}
-	if err := os.MkdirAll(bundlePkgPath, 0o755); err != nil {
-		return fmt.Errorf("mkdir: bundle package path: %w", err)
+	headTxt := filepath.Join(bundleDir, "head.txt")
+	if _, err := os.Stat(headTxt); errors.Is(err, os.ErrNotExist) {
+		if err := os.WriteFile(headTxt, nil, 0o644); err != nil {
+			return fmt.Errorf("creating head.txt: %w", err)
+		}
+	}
+	if err := generateTokiDomainFile(modDir); err != nil {
+		return fmt.Errorf("generating %s: %w", codeparse.DomainFileName, err)
+	}
+	scan := codeparse.NewScan(defaultLocale, Version)
+	if err := generateGoBundle(bundleDir, scan, nil); err != nil {
+		return err
+	}
+	// Log message of toki init about the bundle package it created.
+	log.Info(tr.String("created the bundle package"),
+		slog.String("path", filepath.ToSlash(bundlePkg)))
+	if err := importBundle(tr, env, modDir, bundlePkg); err != nil {
+		return fmt.Errorf("importing the bundle package: %w", err)
 	}
 	return nil
+}
+
+// readDefaultLocale returns the default locale of the bundle package in bundleDir,
+// or [locale.Root] if there's none.
+func readDefaultLocale(bundleDir string) (locale.Tag, error) {
+	f, err := parser.ParseFile(token.NewFileSet(),
+		filepath.Join(bundleDir, MainBundleFileGo), nil, parser.SkipObjectResolution)
+	if errors.Is(err, os.ErrNotExist) {
+		return locale.Root, nil
+	} else if err != nil {
+		return locale.Root, fmt.Errorf("reading the bundle: %w", err)
+	}
+	for _, d := range f.Decls {
+		g, ok := d.(*ast.GenDecl)
+		if !ok || g.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range g.Specs {
+			v := spec.(*ast.ValueSpec)
+			for i, name := range v.Names {
+				if name.Name != "DefaultLocale" || i >= len(v.Values) {
+					continue
+				}
+				lit, ok := v.Values[i].(*ast.BasicLit)
+				if !ok || lit.Kind != token.STRING {
+					break
+				}
+				value, err := strconv.Unquote(lit.Value)
+				if err != nil {
+					break
+				}
+				return icu.ParseLocale(value)
+			}
+		}
+	}
+	return locale.Root, fmt.Errorf("reading the bundle: no DefaultLocale in %s",
+		MainBundleFileGo)
 }
 
 // CleanGenerated deletes stale generated Go files and creates a minimal
@@ -763,19 +847,12 @@ func CleanGenerated(bundlePkgPath string, defaultLocale locale.Tag) error {
 // modDir is the absolute path to the Go module root.
 // bundlePkgPath is the bundle package path relative to modDir.
 func RegenerateBundle(env []string, modDir, bundlePkgPath string) error {
-	g := &Generate{
-		hasher:           xxhash.New(),
-		icuTokenizer:     new(icumsg.Tokenizer),
-		tikParser:        tik.NewParser(tik.DefaultConfig),
-		tikICUTranslator: tik.NewICUTranslator(tik.DefaultConfig),
-	}
-	// The editor can't know whether the project runs `toki generate`
-	// with -ai-skills=false, which is why it leaves the skills alone.
 	conf := &config.ConfigGenerate{
 		BundlePkgPath: bundlePkgPath, QuietMode: true,
 	}
 	// The run writes nothing: its error goes to the editor.
-	r := g.run(conf, modDir, env, toki.Default(), false, io.Discard, time.Now())
+	r := newGenerate().run(conf, op{}, modDir, env, toki.Default(),
+		io.Discard, time.Now())
 	return r.Err
 }
 
@@ -930,42 +1007,28 @@ func writeGoFiles(bundlePkgPath string, files []goFile) error {
 	return nil
 }
 
-// readOrCreateHeadTxt reads the head.txt file if it exists, otherwise creates it.
-// It logs in the language of tr.
-func readOrCreateHeadTxt(
-	tr toki.Reader, bundleDir string, createIfNotExist bool,
-) ([]string, error) {
-	headFilePath := filepath.Join(bundleDir, "head.txt")
-	if fc, err := os.ReadFile(headFilePath); errors.Is(err, os.ErrNotExist) {
-		if !createIfNotExist {
-			// Log message. Keep head.txt, the name of a file.
-			log.Warn(tr.String("head.txt not found"))
-			return nil, nil
-		}
-
+// readHeadTxt reads the lines of the head.txt file in bundleDir,
+// logging in the language of tr if there's none.
+func readHeadTxt(tr toki.Reader, bundleDir string) ([]string, error) {
+	fc, err := os.ReadFile(filepath.Join(bundleDir, "head.txt"))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
 		// Log message. Keep head.txt, the name of a file.
-		log.Warn(tr.String("head.txt not found, creating a new one"))
-		f, err := os.Create(headFilePath)
-		if err != nil {
-			return nil, fmt.Errorf("creating head.txt file: %w", err)
-		}
-		if err := f.Close(); err != nil {
-			// Log message about an error of the file system.
-			log.Error(tr.String("closing head.txt file"), err)
-		}
-	} else if err != nil {
+		log.Warn(tr.String("head.txt not found"))
+		return nil, nil
+	case err != nil:
 		return nil, fmt.Errorf("reading head.txt: %w", err)
-	} else if len(fc) > 0 {
-		lines := strings.Split(strings.TrimSuffix(string(fc), "\n"), "\n")
-		for i, l := range lines {
-			// Go doesn't allow these in comments.
-			if !utf8.ValidString(l) || strings.ContainsAny(l, "\x00\uFEFF") {
-				return nil, fmt.Errorf("head.txt line %d: invalid character", i+1)
-			}
-		}
-		return lines, nil
+	case len(fc) == 0:
+		return nil, nil
 	}
-	return nil, nil
+	lines := strings.Split(strings.TrimSuffix(string(fc), "\n"), "\n")
+	for i, l := range lines {
+		// Go doesn't allow these in comments.
+		if !utf8.ValidString(l) || strings.ContainsAny(l, "\x00\uFEFF") {
+			return nil, fmt.Errorf("head.txt line %d: invalid character", i+1)
+		}
+	}
+	return lines, nil
 }
 
 func completeness(catalog *codeparse.Catalog) float64 {

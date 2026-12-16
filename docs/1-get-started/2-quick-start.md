@@ -34,12 +34,12 @@ func main() {
 }
 ```
 
-## Generate a bundle
+## Create a bundle
 
-Generate a new Toki bundle package with the default language `en` (English):
+Create the Toki bundle package with the default language `en` (English):
 
 ```sh
-go run github.com/romshark/toki/cmd/toki@latest generate -l en && go mod tidy
+go run github.com/romshark/toki/cmd/toki@latest init -l en && go mod tidy
 ```
 
 This creates the bundle package `tokibundle/`, the [domain](../2-guide/1-domains.md) file `.tokidomain.yml` and the [skills for AI coding agents](../2-guide/3-ai-agents.md) in `.claude/skills/` and `.agents/skills/`. It also adds the import of the bundle package to `main.go`.
@@ -48,7 +48,7 @@ This creates the bundle package `tokibundle/`, the [domain](../2-guide/1-domains
 
 Adjust the messages in your source code to TIKs. Use the [TIK cheatsheet](https://romshark.github.io/tik/cheatsheet/) for help and guidance. Package `github.com/romshark/toki` reads the localized texts.
 
-The bundle package is `tokibundle` in the root of the module, imported here as `tokiexample/tokibundle`. Importing it makes its catalogs available to package `toki`. The main package imports it for this side effect alone, as `toki generate` set up, and other packages use only package `toki`. `toki generate` and `toki lint` report a main package that uses TIKs without importing the bundle package.
+The bundle package is `tokibundle` in the root of the module, imported here as `tokiexample/tokibundle`. Importing it makes its catalogs available to package `toki`. The main package imports it for this side effect alone, as `toki init` set up, and other packages use only package `toki`. `toki generate` and `toki lint` report a main package that uses TIKs without importing the bundle package.
 
 ```go title="main.go"
 package main

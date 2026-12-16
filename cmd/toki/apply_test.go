@@ -46,13 +46,8 @@ func main() {
 }
 `,
 	})
-	runInDir(tb, dir, func() {
-		r, exitCode := cli.Run([]string{
-			"toki", "generate", "-l=en", "-t=de", "-t=ru",
-		}, osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
-		require.NoError(tb, r.Err)
-		require.Zero(tb, exitCode)
-	})
+	runOK(tb, dir, "init", "-l=en")
+	runOK(tb, dir, "add", "de", "ru")
 	en := readCatalog(tb, dir, "en")
 	ids = make(map[string]string, len(en.Messages))
 	for id, msg := range en.Messages {

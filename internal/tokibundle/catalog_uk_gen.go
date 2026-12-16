@@ -37,6 +37,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg131ab78dfaf7f346: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Повідомлення ICU")
 		},
+		msg131b19384b3225c0: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Створити бандл локалізації")
+		},
 		msg13adacf834b5648a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "вихідний код містить помилки")
 		},
@@ -525,6 +528,28 @@ var catalog_uk = tokiruntime.Catalog{
 		msg297174539da165cf: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "порожнє повідомлення")
 		},
+		msg2a199977f08f637f: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Файл бандла ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " не знайдено. Спочатку виконайте toki init.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg2a20de037ed9cd34: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "бандл містить неповні каталоги")
 		},
@@ -693,9 +718,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg3a23936b20e21661: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Навігація редактора")
-		},
-		msg3a67cca6614073a0: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "локаль перекладу в BCP 47, крім und (можна вказати кілька, повтори ігноруються). Створює нові каталоги для локалей, які їх ще не мають.")
 		},
 		msg3b87fd603b6c3c3d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Тека проєкту")
@@ -1049,28 +1071,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg4fcee5ca9678e971: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Огляд")
 		},
-		msg5003fd56a8b020d7: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "Файл бандла ")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			{
-				s, _ := sv(args[0])
-				n, err = wrs(w, s)
-			}
-			if err != nil {
-				return written, err
-			}
-			written += n
-			n, err = wrs(w, " не знайдено. Спершу виконайте toki generate.")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
-		},
 		msg500a558f970dfafd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "go.mod не знайдено ні в поточному каталозі, ні в батьківських")
 		},
@@ -1085,9 +1085,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg50eb55593ab533b5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK повністю визначає це повідомлення, змініть TIK у вихідному коді")
-		},
-		msg519db0c532769d72: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "закриття файлу head.txt")
 		},
 		msg52084bebd5eaf26e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Готові")
@@ -1296,9 +1293,6 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msg61a4f678f95390e7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "спочатку згенеруйте бандл за допомогою `toki generate`")
-		},
 		msg62960d3b0767fd00: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "немає каталогу для локалі «")
@@ -1349,8 +1343,14 @@ var catalog_uk = tokiruntime.Catalog{
 		msg6510096c731f223d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK з відсутніми перекладами")
 		},
+		msg666c3104bab706e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Додати до бандла каталоги для локалей")
+		},
 		msg674a7c81308e4e73: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Це неприпустиме повідомлення ICU. Помилка під редактором показує, де не вдався розбір.")
+		},
+		msg676149e4ed25d164: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Створює пакет бандла з каталогом локалі за замовчуванням, заданої -l, якщо бандла ще немає. Під час кожного запуску записує навички для ШІ-агентів програмування в .claude/skills і .agents/skills, оновлюючи їх до цієї версії toki.")
 		},
 		msg684c5db7650c469: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Відкрити редактор перекладів")
@@ -1651,9 +1651,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg80d0eec76cc2ce49: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK з помилками ICU")
 		},
-		msg80dc77088178cce7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "head.txt не знайдено, створюється новий")
-		},
 		msg82b0e16358914b62: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Шрифт редактора")
 		},
@@ -1674,6 +1671,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg86bb6f4f6d3420fb: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Теку проєкту не вибрано.")
+		},
+		msg877a886417d92e1c: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "каталог уже існує")
 		},
 		msg87c737103e250af6: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Темна")
@@ -1836,6 +1836,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg91ca24610763fd5b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "вихідний код")
 		},
+		msg929e41b0a5d2b8c4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Створює порожній каталог для кожної локалі й заново генерує бандл. Пропускає локалі, які вже мають каталог.")
+		},
 		msg930a54fe7092702a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Тека проєкту Toki")
 		},
@@ -1953,6 +1956,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg9b5a56836abcc9c1: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Немає перекладу")
 		},
+		msg9c65c2f437b40e16: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "створено пакет бандла")
+		},
 		msg9dd67af80726c6af: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Відкрити нове вікно")
 		},
@@ -2020,9 +2026,6 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msga3930c6e225f127d: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "створення нового каталогу")
-		},
 		msga4a5052981991492: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Сторінка ")
@@ -2061,6 +2064,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msga60682798ecd5230: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Вибрати теку")
+		},
+		msga6ddc9ea19d644d2: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "додано каталог")
 		},
 		msga775843095619fd0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "head.txt не знайдено")
@@ -2279,6 +2285,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msgb27c54df7aa26928: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Чіткі рамки й текст")
 		},
+		msgb34f98155beb925a: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "локалі не вказано")
+		},
 		msgb666cc5c311077e1: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Не вдалося завантажити незбережені зміни: ")
@@ -2298,9 +2307,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgb68e325f69b747b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Використати попередній переклад")
-		},
-		msgb70a169708dd45a7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "створення нового пакета бандла")
 		},
 		msgb728917a150cc32e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "каталоги містять некоректні повідомлення")
@@ -2590,9 +2596,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgc532d14ae2c5335a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Звичайний")
-		},
-		msgc68b1ed9d9dbbbe: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "закриття нового файлу каталогу .arb")
 		},
 		msgc6f7bae11438b0ff: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "URL сервера")
@@ -2885,6 +2888,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msge32fa625a9f79a1e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Для великих кодових баз це може зайняти деякий час.")
+		},
+		msge36be05ed4915245: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "бандл не знайдено: виконайте `toki init -l <locale>`")
 		},
 		msge3c19b2a264843ad: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Відкриття…")

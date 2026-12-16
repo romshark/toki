@@ -16,11 +16,18 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki generate` and `toki lint`
 
-- Write skills for AI coding agents to `.claude/skills/` and `.agents/skills/` in the module: `toki` for writing TIKs and `toki-translate` for translating the catalogs. Toki owns these files and rewrites them whenever they differ from what it writes. `-ai-skills=false` turns this off.
 - Report a main package that uses TIKs, in its own files or through the packages it imports, without importing the bundle package: "package main uses TIKs but doesn't import the bundle package". Tests may leave it out.
-- Add the import of the bundle package to the file that declares `func main` in each main package when creating the bundle package.
 - Keep the translations of a changed TIK as outdated instead of deleting them, when the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain. The bundle falls back to the default locale for an outdated message until `toki apply` or `toki edit` confirms or replaces its translation. `toki list` lists it with the source message of the old TIK.
 - Warn about each removed TIK that takes translations along, with the locales that lose one: "removed TIK: its translations are deleted". `toki lint` previews them without deleting anything, and `-json` lists every removed TIK in `removed`.
+
+#### `toki init`
+
+- Add `toki init`, which creates the bundle package, the domain file and the import of the bundle package in each main package. It leaves an existing bundle as it is.
+- Write skills for AI coding agents to `.claude/skills/` and `.agents/skills/` in the module: `toki` for writing TIKs and `toki-translate` for translating the catalogs. Toki owns these files and rewrites them on every run whenever they differ from what it writes. Rerun `toki init` after upgrading Toki to update them. `-ai-skills=false` turns this off.
+
+#### `toki add`
+
+- Add `toki add`, which adds blank catalogs for locales to the bundle, as `toki add de fr`.
 
 #### `toki edit`
 
@@ -76,7 +83,7 @@ Releases up to v0.8.5 have their notes on
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr, on one line unless stdout is a terminal.
 - Log only problems and the changes that `toki generate` makes, without the summary it ended with. `-stat` prints the summary, as does a failing `-require-complete`. `toki list -summary` gives the completeness of each catalog.
-- Reject `-t` in `toki lint`, which ignored it, and `-q` together with `-v` or `-stat`.
+- Reject `-q` together with `-v` or `-stat`.
 - Give positions relative to the module, like `cmd/app/net.go:18:9`, in the logs and in `-json`. They started with a `/`, and those of source errors were absolute.
 - Print the usage for `-h` to stdout, headed by the name of the command and what it does instead of "Usage of toki:". Report an unknown flag in one line, without the usage.
 - Check plural options against the plural rules of CLDR 49 instead of CLDR 47. A message that lacks an option its locale now has counts as incomplete: the ordinal `few` in Afrikaans, the ordinals `one`, `two` and `few` in Bulgarian, the ordinal `one` in Spanish, the cardinal `many` in Galician and the cardinal `one` in Vietnamese. Plural messages in Chuvash, Interlingue, Konkani, Samogitian and Tajik, which allowed only `other`, now need the options of their plural rules.
@@ -114,6 +121,7 @@ Run `toki generate` to apply these.
 #### `toki generate` and `toki lint`
 
 - Remove the support for several bundle packages in 1 module. Every TIK of the module goes into the bundle package that `-b` names. Merge the bundle packages of a module into 1.
+- Remove `-l` and `-t`. Create the bundle with `toki init -l en` and add catalogs with `toki add de fr`. Without a bundle, both commands fail with "bundle not found".
 - Remove `-m`. Run toki in the module instead, as `cd path/to/module && toki generate`.
 - Remove `-trimpath`. Positions are always relative to the module.
 

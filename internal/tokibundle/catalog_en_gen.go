@@ -37,6 +37,9 @@ var catalog_en = tokiruntime.Catalog{
 		msg131ab78dfaf7f346: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "ICU Message")
 		},
+		msg131b19384b3225c0: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Create the localization bundle")
+		},
 		msg13adacf834b5648a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "source code contains errors")
 		},
@@ -459,6 +462,28 @@ var catalog_en = tokiruntime.Catalog{
 		msg297174539da165cf: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "empty message")
 		},
+		msg2a199977f08f637f: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Bundle file ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " not found. Run toki init first.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg2a20de037ed9cd34: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "bundle contains incomplete catalogs")
 		},
@@ -605,9 +630,6 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msg3a23936b20e21661: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Editor navigation")
-		},
-		msg3a67cca6614073a0: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "translation locale in non-und BCP 47 (multiple are accepted and duplicates are ignored). Creates new catalogs for locales for which no catalogs exist yet.")
 		},
 		msg3b87fd603b6c3c3d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Project Folder")
@@ -939,28 +961,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg4fcee5ca9678e971: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Overview")
 		},
-		msg5003fd56a8b020d7: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "Bundle file ")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			{
-				s, _ := sv(args[0])
-				n, err = wrs(w, s)
-			}
-			if err != nil {
-				return written, err
-			}
-			written += n
-			n, err = wrs(w, " not found. Run toki generate first.")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
-		},
 		msg500a558f970dfafd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "go.mod not found in the current directory or any parent directory")
 		},
@@ -975,9 +975,6 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msg50eb55593ab533b5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "the TIK fully determines this message, change the TIK in the source code")
-		},
-		msg519db0c532769d72: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "closing head.txt file")
 		},
 		msg52084bebd5eaf26e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Complete")
@@ -1164,9 +1161,6 @@ var catalog_en = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msg61a4f678f95390e7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "first generate a bundle using `toki generate`")
-		},
 		msg62960d3b0767fd00: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "no catalog for locale \"")
@@ -1217,8 +1211,14 @@ var catalog_en = tokiruntime.Catalog{
 		msg6510096c731f223d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIKs with missing translations")
 		},
+		msg666c3104bab706e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Add catalogs for locales to the bundle")
+		},
 		msg674a7c81308e4e73: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "This isn't a valid ICU message. The error below the editor shows where parsing failed.")
+		},
+		msg676149e4ed25d164: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Creates the bundle package with the catalog of the default locale that -l gives, unless the bundle exists. Writes the skills for AI coding agents to .claude/skills and .agents/skills on every run, which updates them to this version of toki.")
 		},
 		msg684c5db7650c469: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Open the translation editor")
@@ -1453,9 +1453,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg80d0eec76cc2ce49: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIKs with ICU errors")
 		},
-		msg80dc77088178cce7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "head.txt not found, creating a new one")
-		},
 		msg82b0e16358914b62: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Editor Font")
 		},
@@ -1476,6 +1473,9 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msg86bb6f4f6d3420fb: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "No project folder selected.")
+		},
+		msg877a886417d92e1c: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "catalog exists")
 		},
 		msg87c737103e250af6: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Dark")
@@ -1638,6 +1638,9 @@ var catalog_en = tokiruntime.Catalog{
 		msg91ca24610763fd5b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "source")
 		},
+		msg929e41b0a5d2b8c4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Creates a blank catalog for each locale and regenerates the bundle. Skips the locales that have a catalog.")
+		},
 		msg930a54fe7092702a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Toki Project Directory")
 		},
@@ -1733,6 +1736,9 @@ var catalog_en = tokiruntime.Catalog{
 		msg9b5a56836abcc9c1: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Missing Translation")
 		},
+		msg9c65c2f437b40e16: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "created the bundle package")
+		},
 		msg9dd67af80726c6af: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Open new window")
 		},
@@ -1800,9 +1806,6 @@ var catalog_en = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msga3930c6e225f127d: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "generate new catalog")
-		},
 		msga4a5052981991492: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Page ")
@@ -1841,6 +1844,9 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msga60682798ecd5230: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Browse for folder")
+		},
+		msga6ddc9ea19d644d2: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "added catalog")
 		},
 		msga775843095619fd0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "head.txt not found")
@@ -2037,6 +2043,9 @@ var catalog_en = tokiruntime.Catalog{
 		msgb27c54df7aa26928: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Bold borders and text")
 		},
+		msgb34f98155beb925a: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "no locales given")
+		},
 		msgb666cc5c311077e1: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Loading the unsaved changes failed: ")
@@ -2056,9 +2065,6 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msgb68e325f69b747b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Use Previous Translation")
-		},
-		msgb70a169708dd45a7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "create new bundle package")
 		},
 		msgb728917a150cc32e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "catalogs contain invalid messages")
@@ -2326,9 +2332,6 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msgc532d14ae2c5335a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Standard")
-		},
-		msgc68b1ed9d9dbbbe: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "closing new catalog .arb file")
 		},
 		msgc6f7bae11438b0ff: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Server URL")
@@ -2599,6 +2602,9 @@ var catalog_en = tokiruntime.Catalog{
 		},
 		msge32fa625a9f79a1e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "This may take a moment for large codebases.")
+		},
+		msge36be05ed4915245: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "bundle not found: run `toki init -l <locale>`")
 		},
 		msge3c19b2a264843ad: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Opening…")

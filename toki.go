@@ -164,7 +164,7 @@ func Match(locales ...locale.Tag) (Reader, locale.Confidence) {
 }
 
 // Default returns the reader for the default locale: the locale the TIKs are
-// written in, which `toki generate -l` sets when it creates the bundle.
+// written in, which `toki init -l` sets when it creates the bundle.
 func Default() Reader { return bundle().defaultReader }
 
 // Locales returns an iterator over all locales of the bundle.

@@ -383,12 +383,8 @@ func newProject(t *testing.T, tiks ...string) *project {
 	testmod.Init(t, p.dir, "tstmod")
 	p.writeMain(tiks...)
 	t.Chdir(p.dir)
-	res, exitCode := cli.Run(
-		[]string{"toki", "generate", "-l=en", "-t=de"},
-		env, toki.Default(), nil, io.Discard, io.Discard, time.Now(),
-	)
-	require.NoError(t, res.Err)
-	require.Zero(t, exitCode)
+	p.toki("", "init", "-l=en")
+	p.toki("", "add", "de")
 	return p
 }
 

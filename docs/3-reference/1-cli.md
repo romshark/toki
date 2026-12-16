@@ -6,6 +6,8 @@ toki <command> [flags]
 
 | Command | What it does |
 | --- | --- |
+| [`init`](#init) | Creates the localization bundle. |
+| [`add`](#add) | Adds catalogs for locales to the bundle. |
 | [`generate`](#generate-and-lint) | Extracts texts from the source code and generates the localization bundle. |
 | [`lint`](#generate-and-lint) | Checks the source code and the catalogs without writing any files. |
 | [`list`](#list) | Lists the messages of the catalogs, by default those to translate. |
@@ -19,25 +21,46 @@ toki <command> [flags]
 
 Run toki anywhere in a Go module. It finds the module by the nearest `go.mod` in the current directory or above it, and `-b`, the path to the bundle package, is relative to the module. A `//go:generate toki generate` directive works in any package. Positions in the output are relative to the module too, as `cmd/app/net.go:18:9`.
 
-## generate and lint
+## init
 
-`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files. It fails with "bundle is out of date" when the catalogs lack a new or changed TIK, on which the bundle would panic.
+```sh
+toki init -l en
+```
 
-Both log only problems and the changes that `toki generate` makes, such as a new catalog or a removed TIK. For the completeness of each catalog, run [`toki list -summary`](#summary).
+`toki init` creates the [bundle package](../2-guide/2-bundle-files.md) with the catalog of the default locale and the [domain](../2-guide/1-domains.md) file `.tokidomain.yml` in the module root, and adds the import of the bundle package to the main packages. When the bundle exists, it leaves it alone.
+
+It also writes the [skills for AI coding agents](../2-guide/3-ai-agents.md) to `.claude/skills/` and `.agents/skills/`, on every run. Rerun it after upgrading toki to update them.
 
 | Flag | What it does |
 | --- | --- |
-| `-l locale` | The default locale of the texts in the source code, in non-und BCP 47. Required when the bundle doesn't exist yet. Once it exists, it must match the default locale of the bundle. |
-| `-t locale` | A translation locale in non-und BCP 47. Creates a catalog for the locale if none exists. Repeat it for more locales. `generate` only. |
+| `-l locale` | The default locale of the texts in the source code, in non-und BCP 47. Required to create the bundle. Once it exists, it must match the default locale of the bundle. |
+| `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
+| `-ai-skills` | Writes the skills for AI coding agents. Default: `true`. Turn it off with `-ai-skills=false`. |
+
+## add
+
+```sh
+toki add de fr pt-BR
+```
+
+`toki add` creates a catalog for each locale, with every message blank, and regenerates the bundle. It skips the locales that have a catalog. `-b` sets the path to the bundle package.
+
+## generate and lint
+
+`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files. It fails with "bundle is out of date" when the catalogs lack a new or changed TIK, on which the bundle would panic. Both fail with "bundle not found" until [`toki init`](#init) has created the bundle.
+
+Both log only problems and the changes that `toki generate` makes, such as a changed or removed TIK. For the completeness of each catalog, run [`toki list -summary`](#summary).
+
+| Flag | What it does |
+| --- | --- |
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 | `-require-complete` | Fails if a catalog has blank messages or messages that lack plural or select options. |
-| `-ai-skills` | Writes the [skills for AI coding agents](../2-guide/3-ai-agents.md). Default: `true`. Turn it off with `-ai-skills=false`. `generate` only. |
 | `-stat` | Logs a summary at the end: the number of TIKs and the completeness of each catalog. Both commands also log it when `-require-complete` fails. |
 | `-json` | Prints the result as JSON to stdout, and the logs as JSON to stderr. The result takes one line unless stdout is a terminal. |
 | `-q` | Logs only errors. Not with `-v` or `-stat`. |
 | `-v` | Logs more details, among them the options that each message lacks. |
 
-Every TIK in the module goes into the bundle package that `-b` names. Each main package that uses TIKs, in its own files or through the packages it imports, must import the bundle package, whose import registers its catalogs. Tests may leave it out. When `toki generate` creates the bundle package, it adds the import to the file that declares `func main` in each main package.
+Every TIK in the module goes into the bundle package that `-b` names. Each main package that uses TIKs, in its own files or through the packages it imports, must import the bundle package, whose import registers its catalogs. Tests may leave it out. When [`toki init`](#init) creates the bundle package, it adds the import to the file that declares `func main` in each main package.
 
 Toki scans the packages that the current build configuration includes. TIKs in files that build constraints leave out, as a file with `//go:build windows` on macOS, stay unseen, and `toki generate` removes their messages. `GOOS`, `GOARCH` and `GOFLAGS=-tags=…` change what Toki scans.
 
@@ -336,7 +359,7 @@ applied 1 message
 
 ## edit
 
-`toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog, validates ICU messages while you type, writes the edits to the catalogs and regenerates the bundle. Run it after `toki generate` created the bundle.
+`toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog, validates ICU messages while you type, writes the edits to the catalogs and regenerates the bundle. Run it after [`toki init`](#init) created the bundle.
 
 Under an [outdated](#changed-tiks) message, the editor shows the source message and the translation of the old TIK. **Use Previous Translation** makes that translation the message, which the next bundle build writes to the catalog.
 

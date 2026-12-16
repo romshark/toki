@@ -262,8 +262,8 @@ func projectErrorText(tr toki.Reader, e ProjectError) string {
 	case ProjectErrorNoDir:
 		return tr.String("No project folder selected.")
 	case ProjectErrorBundleMissing:
-		// The placeholder is the path of a file. Keep toki generate, a command.
-		return tr.String("Bundle file {text} not found. Run toki generate first.", e.Path)
+		// The placeholder is the path of a file. Keep toki init, a command.
+		return tr.String("Bundle file {text} not found. Run toki init first.", e.Path)
 	case ProjectErrorBundleCheck:
 		// The first placeholder is the path of a file, the second an error in English.
 		return tr.String("Checking bundle file {text} failed: {text}", e.Path, e.Err)

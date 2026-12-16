@@ -146,23 +146,29 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Step 3: Bootstrap the bundle with toki generate (creates bundle_gen.go + ARBs).
-	// toki runs on the module of its working directory.
+	// Step 3: Bootstrap the bundle with toki init and toki add
+	// (creates bundle_gen.go + ARBs). toki runs on the module of its working directory.
 	toki := filepath.Join(os.TempDir(), "genexamplelarge-toki")
 	if err := run(repo, "go", "build", "-o", toki, "./cmd/toki"); err != nil {
 		fmt.Fprintf(os.Stderr, "building toki failed: %v\n", err)
 		os.Exit(1)
 	}
-	tokiArgs := []string{"generate", "-l", *defaultLoc, "-b", *bundlePkg}
+	bootstrap := [][]string{{"init", "-l", *defaultLoc, "-b", *bundlePkg}}
+	addArgs := []string{"add", "-b", *bundlePkg}
 	for _, loc := range locales {
 		if loc != *defaultLoc {
-			tokiArgs = append(tokiArgs, "-t", loc)
+			addArgs = append(addArgs, loc)
 		}
 	}
-	fmt.Println("Bootstrapping bundle with toki generate...")
-	if err := run(absOut, toki, tokiArgs...); err != nil {
-		fmt.Fprintf(os.Stderr, "toki generate (bootstrap) failed: %v\n", err)
-		os.Exit(1)
+	if len(addArgs) > 3 {
+		bootstrap = append(bootstrap, addArgs)
+	}
+	fmt.Println("Bootstrapping bundle with toki init and toki add...")
+	for _, args := range bootstrap {
+		if err := run(absOut, toki, args...); err != nil {
+			fmt.Fprintf(os.Stderr, "toki %s (bootstrap) failed: %v\n", args[0], err)
+			os.Exit(1)
+		}
 	}
 
 	// Step 4: Resolve deps now that the bundle exists.
@@ -182,7 +188,7 @@ func main() {
 
 	// Step 6: Run toki generate again to discover TIKs and update ARBs.
 	fmt.Println("Running toki generate...")
-	if err := run(absOut, toki, tokiArgs...); err != nil {
+	if err := run(absOut, toki, "generate", "-b", *bundlePkg); err != nil {
 		fmt.Fprintf(os.Stderr, "toki generate failed: %v\n", err)
 		os.Exit(1)
 	}

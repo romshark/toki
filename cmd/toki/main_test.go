@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"go/format"
@@ -76,7 +77,8 @@ func TestVersionFlag(t *testing.T) {
 
 func TestHelp(t *testing.T) {
 	commands := []string{
-		"generate", "lint", "list", "apply", "edit", "repair", "version", "help",
+		"init", "add", "generate", "lint", "list", "apply", "edit", "repair",
+		"version", "help",
 	}
 
 	t.Run("no command", func(t *testing.T) {
@@ -171,6 +173,16 @@ func TestCLIArgsErr(t *testing.T) {
 		{[]string{"apply", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"apply", "a.json", "b.json"}, cli.ErrInvalidCLIArgs},
 		{[]string{"version", "-unknown"}, cli.ErrInvalidCLIArgs},
+		{[]string{"init", "-unknown"}, cli.ErrInvalidCLIArgs},
+		{[]string{"add", "-unknown"}, cli.ErrInvalidCLIArgs},
+		{[]string{"add"}, cli.ErrNoLocales},
+		{[]string{"add", "de", "invalid"}, cli.ErrInvalidCLIArgs},
+		{[]string{"add", "und"}, cli.ErrInvalidCLIArgs},
+		{[]string{"init", "-l=invalid"}, cli.ErrInvalidCLIArgs},
+		{[]string{"init", "-l=und"}, cli.ErrInvalidCLIArgs},
+		// Only toki init creates the bundle, and only toki add adds catalogs.
+		{[]string{"generate", "-l=en"}, cli.ErrInvalidCLIArgs},
+		{[]string{"generate", "-ai-skills=false"}, cli.ErrInvalidCLIArgs},
 		// An argument stops the parsing of flags, which would ignore those after it.
 		{[]string{"generate", "./..."}, cli.ErrInvalidCLIArgs},
 		{[]string{"lint", "./...", "-require-complete"}, cli.ErrInvalidCLIArgs},
@@ -178,9 +190,7 @@ func TestCLIArgsErr(t *testing.T) {
 		{[]string{"edit", "x"}, cli.ErrInvalidCLIArgs},
 		{[]string{"repair", "x"}, cli.ErrInvalidCLIArgs},
 		{[]string{"version", "x"}, cli.ErrInvalidCLIArgs},
-		// toki lint writes no files.
-		{[]string{"lint", "-t", "de"}, cli.ErrInvalidCLIArgs},
-		{[]string{"lint", "-ai-skills=false"}, cli.ErrInvalidCLIArgs},
+		{[]string{"init", "x"}, cli.ErrInvalidCLIArgs},
 		{[]string{"generate", "-q", "-v"}, cli.ErrInvalidCLIArgs},
 		{[]string{"lint", "-q", "-stat"}, cli.ErrInvalidCLIArgs},
 	}
@@ -199,18 +209,94 @@ func TestCLIArgsErr(t *testing.T) {
 
 func TestNoModule(t *testing.T) {
 	dir := t.TempDir()
-	commands := []string{"generate", "lint", "list", "apply", "edit", "repair"}
+	commands := [][]string{
+		{"init", "-l=en"}, {"add", "de"}, {"generate"}, {"lint"}, {"list"}, {"apply"},
+		{"edit"}, {"repair"},
+	}
 	for _, command := range commands {
-		t.Run(command, func(t *testing.T) {
+		t.Run(command[0], func(t *testing.T) {
 			stdin := strings.NewReader(`{"msg0": {"de": "Hallo"}}`)
 			runInDir(t, dir, func() {
-				res, exitCode := cli.Run([]string{"toki", command},
+				res, exitCode := cli.Run(append([]string{"toki"}, command...),
 					osEnv(), english, stdin, io.Discard, io.Discard, TimeNow)
 				require.ErrorIs(t, res.Err, cli.ErrNoModule)
 				require.Equal(t, 1, exitCode)
 			})
 		})
 	}
+}
+
+// TestInit makes sure `toki init` requires -l to create the bundle and leaves an
+// existing one as it is.
+func TestInit(t *testing.T) {
+	run := func(t *testing.T, dir string, args ...string) (cli.Result, int) {
+		t.Helper()
+		var r cli.Result
+		var exitCode int
+		runInDir(t, dir, func() {
+			r, exitCode = cli.Run(append([]string{"toki", "init"}, args...),
+				osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
+		})
+		return r, exitCode
+	}
+
+	t.Run("no locale", func(t *testing.T) {
+		dir := t.TempDir()
+		testmod.Init(t, dir, ModName)
+		r, exitCode := run(t, dir)
+		require.ErrorIs(t, r.Err, cli.ErrMissingLocaleParam)
+		require.Equal(t, 1, exitCode)
+		require.NoDirExists(t, filepath.Join(dir, "tokibundle"))
+	})
+
+	t.Run("existing bundle", func(t *testing.T) {
+		dir := t.TempDir()
+		testmod.Init(t, dir, ModName)
+		writeFiles(t, dir, map[string]string{
+			"main.go": "package main\n\nfunc main() {}\n",
+		})
+		runOK(t, dir, "init", "-l=en")
+		ss := snapshotFiles(t, dir)
+		runOK(t, dir, "init")
+		runOK(t, dir, "init", "-l=en")
+		ss.RequireUnchanged(t, dir)
+
+		r, exitCode := run(t, dir, "-l=de")
+		var mismatch *cli.LocaleMismatchError
+		require.ErrorAs(t, r.Err, &mismatch)
+		require.Equal(t, 1, exitCode)
+		ss.RequireUnchanged(t, dir)
+	})
+}
+
+// TestAdd makes sure `toki add` adds the catalogs that don't exist,
+// and fails without a bundle.
+func TestAdd(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	run := func(t *testing.T, args ...string) (stderr string, r cli.Result) {
+		t.Helper()
+		var errOut bytes.Buffer
+		runInDir(t, dir, func() {
+			r, _ = cli.Run(append([]string{"toki", "add"}, args...),
+				append(osEnv(), "NO_COLOR=1"), english, nil, &errOut, io.Discard, TimeNow)
+		})
+		return errOut.String(), r
+	}
+
+	_, r := run(t, "de")
+	require.ErrorIs(t, r.Err, cli.ErrNoBundle)
+
+	runOK(t, dir, "init", "-l=en")
+	stderr, r := run(t, "de", "en", "de")
+	require.NoError(t, r.Err)
+	require.Equal(t, 1, strings.Count(stderr, "added catalog"), stderr)
+	require.Contains(t, stderr, "[INFO] catalog exists\nlocale: \"en\"", stderr)
+	require.FileExists(t, filepath.Join(dir, "tokibundle", "catalog_de.arb"))
+
+	stderr, r = run(t, "de")
+	require.NoError(t, r.Err)
+	require.Contains(t, stderr, "[INFO] catalog exists\nlocale: \"de\"", stderr)
 }
 
 func TestGenerateAndRun(t *testing.T) {
@@ -284,13 +370,7 @@ func TestGenerateAndRun(t *testing.T) {
 		`,
 	})
 
-	runInDir(t, dir, func() {
-		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english, nil,
-			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, result.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
 
 	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
@@ -375,13 +455,8 @@ func TestGenerateAndRunFallback(t *testing.T) {
 		}`,
 	})
 
-	runInDir(t, dir, func() {
-		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english, nil,
-			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, result.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de")
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate"}
@@ -431,13 +506,8 @@ func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 		`,
 	})
 
-	runInDir(t, dir, func() {
-		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english, nil,
-			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, result.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de")
 
 	runInDir(t, dir, func() {
 		args := []string{"toki", "generate"}
@@ -583,7 +653,7 @@ func TestGenerateAndRunSelectOrdinal(t *testing.T) {
 		"{var0, selectordinal, "+
 			"one {You finished #st!} two {You finished #nd!} "+
 			"few {You finished #rd!} other {You finished #th!}}")
-	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+	runOK(t, dir, "generate")
 
 	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
@@ -659,7 +729,8 @@ func TestGenerateAndRunSelectOnName(t *testing.T) {
 					require.Zero(t, exitCode)
 				})
 			}
-			generate("-l=en", "-t=de")
+			runOK(t, dir, "init", "-l=en")
+			runOK(t, dir, "add", "de")
 			setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_de.arb"), tt.icu)
 			generate()
 
@@ -697,16 +768,8 @@ func TestGenerateAndRunApostrophes(t *testing.T) {
 		`,
 	})
 
-	generate := func() {
-		runInDir(t, dir, func() {
-			args := []string{"toki", "generate", "-l=en"}
-			result, exitCode := cli.Run(args, osEnv(), english, nil,
-				io.Discard, io.Discard, TimeNow)
-			require.NoError(t, result.Err)
-			require.Zero(t, exitCode)
-		})
-	}
-	generate()
+	generate := func() { runOK(t, dir, "generate") }
+	runOK(t, dir, "init", "-l=en")
 
 	// Native messages the TIK fully determines are locked.
 	// Translate them in a German catalog derived from the native one.
@@ -778,7 +841,7 @@ func TestGenerateAndRunPluralExactAndOffset(t *testing.T) {
 		"{var0, plural, offset:1 "+
 			"=0 {Nobody liked this} =1 {You liked this} "+
 			"one {You and # other liked this} other {You and # others liked this}}")
-	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+	runOK(t, dir, "generate")
 
 	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
@@ -822,7 +885,7 @@ func TestGenerateAndRunPluralFraction(t *testing.T) {
 	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
 	setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_en.arb"),
 		"{var0, plural, one {# file} other {# files}}")
-	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+	runOK(t, dir, "generate")
 
 	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
@@ -869,7 +932,7 @@ func TestGenerateAndRunNestedInPlural(t *testing.T) {
 			"one {{var1_gender, select, male {his} female {her} other {their}} "+
 			"file} other {{var1_gender, select, male {his} female {her} "+
 			"other {their}} # files, '#'1}}")
-	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+	runOK(t, dir, "generate")
 
 	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
@@ -901,18 +964,13 @@ func TestGenerateAndRunNumberLocale(t *testing.T) {
 		`,
 	})
 
-	runInDir(t, dir, func() {
-		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english, nil,
-			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, result.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de")
 	setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_en.arb"),
 		"{var0, number} for {var1, plural, one {# file} other {# files}}")
 	setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_de.arb"),
 		"{var0, number} für {var1, plural, one {# Datei} other {# Dateien}}")
-	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
+	runOK(t, dir, "generate")
 
 	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
@@ -948,13 +1006,8 @@ func TestApplyChangesAndBuild(t *testing.T) {
 		`,
 	})
 
-	runInDir(t, dir, func() {
-		args := []string{"toki", "generate", "-l=en", "-t=de"}
-		result, exitCode := cli.Run(args, osEnv(), english, nil,
-			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, result.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de")
 
 	f, err := os.Open(filepath.Join(dir, "tokibundle", "catalog_de.arb"))
 	require.NoError(t, err)
@@ -1012,16 +1065,8 @@ func TestGenerateCrossCompile(t *testing.T) {
 		`,
 	})
 
-	generate := func() {
-		runInDir(t, dir, func() {
-			args := []string{"toki", "generate", "-l=en"}
-			result, exitCode := cli.Run(args, osEnv(), english, nil,
-				io.Discard, io.Discard, TimeNow)
-			require.NoError(t, result.Err)
-			require.Zero(t, exitCode)
-		})
-	}
-	generate()
+	generate := func() { runOK(t, dir, "generate") }
+	runOK(t, dir, "init", "-l=en")
 
 	// Give the plural an offset greater than the maximum uint on 32 bit targets.
 	// Offsets come from the catalogs which are edited by translators.
@@ -1066,16 +1111,15 @@ func requireCompiles(tb testing.TB, dir, goos, goarch string) {
 // TestGenerate tests success for `toki generate` and `toki lint`.
 func TestGenerate(t *testing.T) {
 	tests := []struct {
-		name         string
-		setup        Setup
-		args         []string
-		generateOnly bool              // args has flags that toki lint lacks.
-		expectFiles  map[string]string // expected files (path -> contents)
+		name        string
+		setup       Setup
+		args        []string
+		expectFiles map[string]string // expected files (path -> contents)
 	}{
 		{
 			name: "generate minimal bundle",
 			setup: Setup{
-				InitGoMod: true,
+				InitGoMod: true, InitBundle: true,
 				Files: map[string]string{
 					"main.go": `
 						package main
@@ -1084,7 +1128,6 @@ func TestGenerate(t *testing.T) {
 					`,
 				},
 			},
-			args: []string{"-l=en"},
 			expectFiles: map[string]string{
 				"tokibundle/head.txt": ``,
 				"tokibundle/catalog_en.arb": fmt.Sprintf(`{
@@ -1099,27 +1142,11 @@ func TestGenerate(t *testing.T) {
 			},
 		},
 		{
-			name: "omit locale parameter",
-			setup: Setup{
-				InitGoMod: true, InitBundle: true,
-			},
-			expectFiles: map[string]string{
-				"tokibundle/head.txt": ``,
-				"tokibundle/catalog_en.arb": fmt.Sprintf(`{
-					"@@locale": "en",
-					"@@last_modified": %q,
-					"@@x-generator": "github.com/romshark/toki",
-					"@@x-generator-version": %q
-				}`,
-					TimeNow.Format(time.RFC3339), cli.Version),
-			},
-		},
-		{
 			name: "provide bundle package path parameter",
 			setup: Setup{
-				InitGoMod: true,
+				InitGoMod: true, InitBundle: true, BundlePkg: "pkg/i18n/toki",
 			},
-			args: []string{"-l=en", "-b=pkg/i18n/toki"},
+			args: []string{"-b=pkg/i18n/toki"},
 			expectFiles: map[string]string{
 				"pkg/i18n/toki/head.txt": ``,
 				"pkg/i18n/toki/catalog_en.arb": fmt.Sprintf(`{
@@ -1132,16 +1159,12 @@ func TestGenerate(t *testing.T) {
 			},
 		},
 		{
-			name: "provide multiple translation parameters",
+			name: "add locales",
 			setup: Setup{
-				InitGoMod: true,
+				InitGoMod: true, InitBundle: true, BundlePkg: "pkg/i18n/toki",
+				Add: []string{"de", "en-US", "de"}, // Intentional duplicate.
 			},
-			args: []string{
-				"-l=en", "-b=pkg/i18n/toki",
-				"-t=de", "-t=en-US",
-				"-t=de", // Intentional duplicate.
-			},
-			generateOnly: true,
+			args: []string{"-b=pkg/i18n/toki"},
 			// TODO: make sure the .go files exist too.
 			expectFiles: map[string]string{
 				"pkg/i18n/toki/head.txt": ``,
@@ -1273,7 +1296,7 @@ func TestGenerate(t *testing.T) {
 		{
 			name: "same TIK at multiple call sites",
 			setup: Setup{
-				InitGoMod: true,
+				InitGoMod: true, InitBundle: true,
 				Files: map[string]string{
 					"main.go": `
 						package main
@@ -1289,12 +1312,11 @@ func TestGenerate(t *testing.T) {
 					`,
 				},
 			},
-			args: []string{"-l=en"},
 		},
 		{
 			name: "same TIK at multiple call sites with ignored spaces",
 			setup: Setup{
-				InitGoMod: true,
+				InitGoMod: true, InitBundle: true,
 				Files: map[string]string{
 					"main.go": `
 						package main
@@ -1310,7 +1332,6 @@ func TestGenerate(t *testing.T) {
 					`,
 				},
 			},
-			args: []string{"-l=en"},
 		},
 		{
 			name: "require completeness with empty messages of removed TIK",
@@ -1355,9 +1376,7 @@ func TestGenerate(t *testing.T) {
 				}
 				require.Zero(t, res.Scan.SourceErrors.Len())
 			}
-			if !tt.generateOnly {
-				check(t, resLint)
-			}
+			check(t, resLint)
 			check(t, resGenerate)
 			checkFiles(t, tmp, tt.expectFiles)
 			// TODO: make sure the program is compilable.
@@ -1396,7 +1415,8 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 		writeFiles(t, dir, map[string]string{
 			"main.go": mainHeader + `fmt.Println(r.String("first")) }`,
 		})
-		require.NoError(t, generate(t, dir, "-l=en", "-t=de"))
+		runOK(t, dir, "init", "-l=en")
+		runOK(t, dir, "add", "de")
 		setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_de.arb"), "erste")
 		require.NoError(t, generate(t, dir, "-require-complete"))
 
@@ -1415,7 +1435,8 @@ func TestGenerateRequireCompleteAfterSync(t *testing.T) {
 		writeFiles(t, dir, map[string]string{
 			"main.go": mainHeader + `fmt.Println(r.String("{# apples}", 2)) }`,
 		})
-		require.NoError(t, generate(t, dir, "-l=en", "-t=de"))
+		runOK(t, dir, "init", "-l=en")
+		runOK(t, dir, "add", "de")
 		setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_en.arb"),
 			"{var0, plural, one {# apple} other {# apples}}")
 		// German requires the "one" option too.
@@ -1556,7 +1577,8 @@ func TestGenerateWritesOnlyChanges(t *testing.T) {
 			require.NoError(t, res.Err)
 		})
 	}
-	generate("-l=en", "-t=de")
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de")
 
 	bundle := filepath.Join(dir, "tokibundle")
 	past := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -1646,7 +1668,8 @@ func TestGenerateDescriptions(t *testing.T) {
 			fmt.Println(r.String("Hello"))
 			fmt.Println(r.String("Bye"))
 		}`})
-	generate("-l=en", "-t=de")
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de")
 	want := map[string]string{"Hello": "Greeting on the start page.", "Bye": ""}
 	require.Equal(t, want, descriptions("en"))
 	require.Equal(t, want, descriptions("de"))
@@ -1737,7 +1760,8 @@ func TestGeneratePlaceholders(t *testing.T) {
 	writeFiles(t, dir, map[string]string{"main.go": mainHeader + `
 			fmt.Println(r.String("{integer} files", 3))
 		}`})
-	generate("-l=en", "-t=de")
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de")
 
 	// Drop the placeholders of de, which older versions of toki left out.
 	de := catalog("de")
@@ -1791,7 +1815,7 @@ func TestGenerateSubdir(t *testing.T) {
 	var result cli.Result
 	runInDir(t, sub, func() {
 		var exitCode int
-		result, exitCode = cli.Run([]string{"toki", "generate", "-l=en"},
+		result, exitCode = cli.Run([]string{"toki", "init", "-l=en"},
 			osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
 		require.NoError(t, result.Err)
 		require.Zero(t, exitCode)
@@ -1813,6 +1837,7 @@ func TestGenerateSubdir(t *testing.T) {
 func TestGenerateJSONPackageError(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, ModName)
+	runOK(t, dir, "init", "-l=en")
 	writeFiles(t, dir, map[string]string{
 		"main.go": `
 			package main
@@ -1824,7 +1849,7 @@ func TestGenerateJSONPackageError(t *testing.T) {
 	runInDir(t, dir, func() {
 		var exitCode int
 		result, exitCode = cli.Run(
-			[]string{"toki", "generate", "-l=en", "-json"},
+			[]string{"toki", "generate", "-json"},
 			osEnv(), english, nil, io.Discard, io.Discard, TimeNow,
 		)
 		require.NotZero(t, exitCode)
@@ -1845,6 +1870,7 @@ func TestGenerateJSONPackageError(t *testing.T) {
 func TestGenerateSourceErrorPosition(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, ModName)
+	runOK(t, dir, "init", "-l=en")
 	writeFiles(t, dir, map[string]string{
 		"cmd/app/main.go": `
 			package main
@@ -1865,10 +1891,10 @@ func TestGenerateSourceErrorPosition(t *testing.T) {
 		return out.String(), errOut.String()
 	}
 
-	_, stderr := run(t, "-l=en")
+	_, stderr := run(t)
 	require.Contains(t, stderr, `pos: "cmd/app/main.go:`)
 
-	stdout, _ := run(t, "-l=en", "-json")
+	stdout, _ := run(t, "-json")
 	var out cli.ResultJSON
 	require.NoError(t, json.Unmarshal([]byte(stdout), &out), stdout)
 	require.NotEmpty(t, out.SourceErrors)
@@ -1888,13 +1914,7 @@ func TestGenerateDomainFileNotOverwritten(t *testing.T) {
 		".tokidomain.yml": customDomain,
 	})
 
-	runInDir(t, dir, func() {
-		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english, nil,
-			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, result.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
 
 	// Verify .tokidomain.yml was not overwritten.
 	content, err := os.ReadFile(filepath.Join(dir, ".tokidomain.yml"))
@@ -1902,9 +1922,10 @@ func TestGenerateDomainFileNotOverwritten(t *testing.T) {
 	require.Equal(t, customDomain, string(content))
 }
 
-// TestGenerateAISkills makes sure `toki generate` writes the skills for AI coding
-// agents into the module unless run with -ai-skills=false, and `toki lint` doesn't.
-func TestGenerateAISkills(t *testing.T) {
+// TestInitAISkills makes sure `toki init` writes the skills for AI coding agents
+// into the module unless run with -ai-skills=false, also when the bundle exists,
+// and no other command writes them.
+func TestInitAISkills(t *testing.T) {
 	skills := []string{
 		".claude/skills/toki/SKILL.md",
 		".claude/skills/toki-translate/SKILL.md",
@@ -1931,8 +1952,8 @@ func TestGenerateAISkills(t *testing.T) {
 		return dir
 	}
 
-	t.Run("generate", func(t *testing.T) {
-		dir := run(t, []string{"generate", "-l=en", "-b=internal/i18n"})
+	t.Run("init", func(t *testing.T) {
+		dir := run(t, []string{"init", "-l=en", "-b=internal/i18n"})
 		for _, f := range skills {
 			content, err := os.ReadFile(filepath.Join(dir, f))
 			require.NoError(t, err)
@@ -1946,11 +1967,20 @@ func TestGenerateAISkills(t *testing.T) {
 
 	t.Run("opt out", func(t *testing.T) {
 		dir := run(t,
-			[]string{"generate", "-l=en", "-ai-skills=false"},
+			[]string{"init", "-l=en", "-ai-skills=false"},
+			[]string{"add", "de"},
+			[]string{"generate"},
 			[]string{"lint"},
 		)
 		require.NoDirExists(t, filepath.Join(dir, ".claude"))
 		require.NoDirExists(t, filepath.Join(dir, ".agents"))
+	})
+
+	t.Run("existing bundle", func(t *testing.T) {
+		dir := run(t, []string{"init", "-l=en", "-ai-skills=false"}, []string{"init"})
+		for _, f := range skills {
+			require.FileExists(t, filepath.Join(dir, f))
+		}
 	})
 }
 
@@ -1985,13 +2015,7 @@ func TestGenerateSameTextDifferentDomains(t *testing.T) {
 		`,
 	})
 
-	runInDir(t, dir, func() {
-		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english, nil,
-			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, result.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
 
 	requireRunOutput(t, dir, ".", "hello world hello world")
 }
@@ -2052,13 +2076,7 @@ func TestGenerateImportsBundle(t *testing.T) {
 			"func main() { fmt.Fprintln(os.Stdout, verbose) }\n",
 	})
 
-	runInDir(t, dir, func() {
-		args := []string{"toki", "generate", "-l=en"}
-		result, exitCode := cli.Run(args, osEnv(), english, nil,
-			io.Discard, io.Discard, TimeNow)
-		require.NoError(t, result.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
 
 	checkFiles(t, dir, map[string]string{
 		"main.go": "package main\n\nimport \"fmt\"\n\n" +
@@ -2121,7 +2139,6 @@ func TestGenerateErr(t *testing.T) {
 		name           string
 		setup          Setup
 		args           []string
-		generateOnly   bool // args has flags that toki lint lacks.
 		expectExitCode int
 		expectErr      require.ErrorAssertionFunc
 		validate       func(t *testing.T, tmp string)
@@ -2134,7 +2151,6 @@ func TestGenerateErr(t *testing.T) {
 					"tokibundle/catalog_en.arb": "{}",
 				},
 			},
-			args:           []string{"-l=en"},
 			expectExitCode: 1,
 			expectErr: func(tt require.TestingT, err error, i ...any) {
 				require.ErrorIs(tt, err, arb.ErrMissingRequiredLocale)
@@ -2143,7 +2159,7 @@ func TestGenerateErr(t *testing.T) {
 			},
 		},
 		{
-			name: "bundle_gen.go file is broken before init",
+			name: "bundle_gen.go file is broken",
 			setup: Setup{
 				InitGoMod: true,
 				FilesAfterInit: map[string]string{
@@ -2151,7 +2167,6 @@ func TestGenerateErr(t *testing.T) {
 					"tokibundle/" + cli.MainBundleFileGo: "this file is broken",
 				},
 			},
-			args:           []string{"-l=en"},
 			expectExitCode: 1,
 			expectErr: func(tt require.TestingT, err error, i ...any) {
 				require.ErrorIs(tt, err, cli.ErrAnalyzingSource)
@@ -2162,8 +2177,8 @@ func TestGenerateErr(t *testing.T) {
 		{
 			name: "main.go file broken",
 			setup: Setup{
-				InitGoMod: true,
-				Files: map[string]string{
+				InitGoMod: true, InitBundle: true,
+				FilesAfterInit: map[string]string{
 					// A closing " is missing before `, "something"`.
 					"main.go": `
 						package main
@@ -2178,7 +2193,6 @@ func TestGenerateErr(t *testing.T) {
 					`,
 				},
 			},
-			args:           []string{"-l=en"},
 			expectExitCode: 1,
 			expectErr: func(tt require.TestingT, err error, i ...any) {
 				require.ErrorIs(tt, err, cli.ErrAnalyzingSource)
@@ -2189,8 +2203,8 @@ func TestGenerateErr(t *testing.T) {
 		{
 			name: "type error reported once",
 			setup: Setup{
-				InitGoMod: true,
-				Files: map[string]string{
+				InitGoMod: true, InitBundle: true,
+				FilesAfterInit: map[string]string{
 					"main.go": `
 						package main
 						var x int = "text"
@@ -2198,7 +2212,6 @@ func TestGenerateErr(t *testing.T) {
 					`,
 				},
 			},
-			args:           []string{"-l=en"},
 			expectExitCode: 1,
 			expectErr: func(tt require.TestingT, err error, i ...any) {
 				require.ErrorIs(tt, err, cli.ErrAnalyzingSource)
@@ -2208,74 +2221,15 @@ func TestGenerateErr(t *testing.T) {
 			},
 		},
 		{
-			name: "missing locale parameter",
+			name: "no bundle",
 			setup: Setup{
 				InitGoMod: true,
 			},
 			expectExitCode: 1,
 			expectErr: func(tt require.TestingT, err error, i ...any) {
-				require.ErrorIs(tt, err, cli.ErrMissingLocaleParam)
-				require.Equal(t, "please provide a valid non-und BCP 47 locale for the "+
-					"default language of your original code base "+
-					"using the 'l' parameter", err.Error())
-			},
-		},
-		{
-			name: "invalid default locale parameter",
-			setup: Setup{
-				InitGoMod: true,
-			},
-			expectExitCode: 2,
-			args:           []string{"-l=invalid"},
-			expectErr: func(tt require.TestingT, err error, i ...any) {
-				require.ErrorIs(tt, err, cli.ErrInvalidCLIArgs)
-				require.Equal(t, `invalid arguments: argument l="invalid": `+
-					"must be a valid non-und BCP 47 locale: "+
-					`locale: validating "invalid": invalid language "invalid"`,
+				require.ErrorIs(tt, err, cli.ErrNoBundle)
+				require.Equal(t, "bundle not found: run `toki init -l <locale>`",
 					err.Error())
-			},
-		},
-		{
-			name: "default locale parameter is und",
-			setup: Setup{
-				InitGoMod: true,
-			},
-			expectExitCode: 2,
-			args:           []string{"-l=und"},
-			expectErr: func(tt require.TestingT, err error, i ...any) {
-				require.ErrorIs(tt, err, cli.ErrInvalidCLIArgs)
-				require.Equal(t, `invalid arguments: argument l="und": `+
-					"must be a valid non-und BCP 47 locale: is und", err.Error())
-			},
-		},
-		{
-			name: "invalid translation locale parameter",
-			setup: Setup{
-				InitGoMod: true,
-			},
-			expectExitCode: 2,
-			args:           []string{"-l=en", "-t=invalid"},
-			generateOnly:   true,
-			expectErr: func(tt require.TestingT, err error, i ...any) {
-				require.ErrorIs(tt, err, cli.ErrInvalidCLIArgs)
-				require.Equal(t, `invalid arguments: argument t="invalid": `+
-					"must be a valid non-und BCP 47 locale: "+
-					`locale: validating "invalid": invalid language "invalid"`,
-					err.Error())
-			},
-		},
-		{
-			name: "translation locale parameter is und",
-			setup: Setup{
-				InitGoMod: true,
-			},
-			expectExitCode: 2,
-			args:           []string{"-l=en", "-t=und"},
-			generateOnly:   true,
-			expectErr: func(tt require.TestingT, err error, i ...any) {
-				require.ErrorIs(tt, err, cli.ErrInvalidCLIArgs)
-				require.Equal(t, `invalid arguments: argument t="und": `+
-					"must be a valid non-und BCP 47 locale: is und", err.Error())
 			},
 		},
 		{
@@ -2309,7 +2263,6 @@ func TestGenerateErr(t *testing.T) {
 					`, cli.Version),
 				},
 			},
-			args:           []string{"-l=en"},
 			expectExitCode: 1,
 			expectErr: func(tt require.TestingT, err error, i ...any) {
 				require.ErrorIs(tt, err, cli.ErrAnalyzingSource)
@@ -2401,9 +2354,7 @@ func TestGenerateErr(t *testing.T) {
 				tt.expectErr(t, res.Err)
 				require.Equal(t, tt.expectExitCode, res.ExitCode)
 			}
-			if !tt.generateOnly {
-				check(t, resLint)
-			}
+			check(t, resLint)
 			check(t, resGenerate)
 			if tt.validate != nil {
 				tt.validate(t, tmp)
@@ -2451,7 +2402,6 @@ func TestGenerateErrSource(t *testing.T) {
 					`,
 				},
 			},
-			args: []string{"-l=en"},
 			expectSrcErrs: []SourceError{
 				{
 					"main.go:9:28",
@@ -2498,7 +2448,6 @@ func TestGenerateErrSource(t *testing.T) {
 					`,
 				},
 			},
-			args: []string{"-l=en"},
 			expectSrcErrs: []SourceError{
 				{
 					"main.go:7:8",
@@ -2613,13 +2562,13 @@ func TestGenerateErrSource(t *testing.T) {
 // and Toki bundle initialization.
 func BenchmarkOKGenerate(b *testing.B) {
 	s := Setup{InitGoMod: true, InitBundle: true}
-	tmp, _, res := s.generate(b, TimeNow, "-l=en")
+	tmp, _, res := s.generate(b, TimeNow)
 	require.Zero(b, res.ExitCode)
 	require.NoError(b, res.Err)
 
 	require.NoError(b, os.Chdir(tmp))
 
-	args := []string{"toki", "generate", "-l=en", "-q"}
+	args := []string{"toki", "generate", "-q"}
 	for b.Loop() {
 		res, exitCode := cli.Run(args, osEnv(), english, nil,
 			os.Stderr, os.Stdout, TimeNow)
@@ -2669,11 +2618,22 @@ func initBundle(
 	runInDir(tb, dir, func() {
 		var exitCode int
 		result, exitCode = cli.Run([]string{
-			"toki", "generate", "-l", locale.String(), "-b", bundlePkg,
+			"toki", "init", "-l", locale.String(), "-b", bundlePkg,
 		}, osEnv(), english, nil, stderr, stdout, TimeNow)
 		require.Zero(tb, exitCode)
 	})
 	return result
+}
+
+// runOK runs toki with args in dir and requires it to succeed.
+func runOK(tb testing.TB, dir string, args ...string) {
+	tb.Helper()
+	runInDir(tb, dir, func() {
+		r, exitCode := cli.Run(append([]string{"toki"}, args...),
+			osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
+		require.NoError(tb, r.Err)
+		require.Zero(tb, exitCode)
+	})
 }
 
 func writeFiles(tb testing.TB, dir string, files map[string]string) {
@@ -2710,7 +2670,9 @@ func setOnlyMessage(tb testing.TB, path, icuMessage string) {
 type Setup struct {
 	Stderr, Stdout io.Writer
 	InitGoMod      bool
-	InitBundle     bool
+	InitBundle     bool     // Whether to run toki init -l en after writing Files.
+	BundlePkg      string   // The bundle package of InitBundle, by default tokibundle.
+	Add            []string // The locales of the catalogs that toki add adds.
 	Files          map[string]string
 	FilesAfterInit map[string]string
 }
@@ -2741,7 +2703,11 @@ func (s Setup) generate(
 	}
 	writeFiles(tb, dir, s.Files)
 	if s.InitBundle {
-		_ = initBundle(tb, dir, locale.MustParse("en"), "tokibundle", stderr, stdout)
+		bundlePkg := cmp.Or(s.BundlePkg, "tokibundle")
+		_ = initBundle(tb, dir, locale.MustParse("en"), bundlePkg, stderr, stdout)
+		if len(s.Add) > 0 {
+			runOK(tb, dir, append([]string{"add", "-b", bundlePkg}, s.Add...)...)
+		}
 	}
 	writeFiles(tb, dir, s.FilesAfterInit)
 

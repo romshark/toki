@@ -11,6 +11,11 @@
 	"@msg131ab78dfaf7f346": {
 		"type": "text"
 	},
+	"msg131b19384b3225c0": "Créer le bundle de localisation",
+	"@msg131b19384b3225c0": {
+		"description": "The synopsis of toki init in the list of commands.",
+		"type": "text"
+	},
 	"msg13adacf834b5648a": "le code source contient des erreurs",
 	"@msg13adacf834b5648a": {
 		"type": "text"
@@ -271,6 +276,17 @@
 		"description": "Why toki apply rejects a message.",
 		"type": "text"
 	},
+	"msg2a199977f08f637f": "Fichier du bundle {var0} introuvable. Exécutez d’abord toki init.",
+	"@msg2a199977f08f637f": {
+		"description": "The placeholder is the path of a file. Keep toki init, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg2a20de037ed9cd34": "le bundle contient des catalogues incomplets",
 	"@msg2a20de037ed9cd34": {
 		"type": "text"
@@ -373,11 +389,6 @@
 	},
 	"msg3a23936b20e21661": "Navigation de l’éditeur",
 	"@msg3a23936b20e21661": {
-		"type": "text"
-	},
-	"msg3a67cca6614073a0": "locale de traduction en BCP 47 autre que und (plusieurs acceptées, doublons ignorés). Crée de nouveaux catalogues pour les locales qui n’en ont pas encore.",
-	"@msg3a67cca6614073a0": {
-		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
 		"type": "text"
 	},
 	"msg3b87fd603b6c3c3d": "Dossier du projet",
@@ -625,17 +636,6 @@
 	"@msg4fcee5ca9678e971": {
 		"type": "text"
 	},
-	"msg5003fd56a8b020d7": "Fichier du bundle {var0} introuvable. Exécutez d’abord toki generate.",
-	"@msg5003fd56a8b020d7": {
-		"description": "The placeholder is the path of a file. Keep toki generate, a command.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
-		"type": "text"
-	},
 	"msg500a558f970dfafd": "go.mod introuvable dans le répertoire courant et ses répertoires parents",
 	"@msg500a558f970dfafd": {
 		"description": "Error of toki outside a Go module. Keep go.mod, the name of a file.",
@@ -658,11 +658,6 @@
 	"msg50eb55593ab533b5": "le TIK détermine entièrement ce message, modifiez le TIK dans le code source",
 	"@msg50eb55593ab533b5": {
 		"description": "Why toki apply rejects a change to a message of the default locale, as one of a TIK without plurals.",
-		"type": "text"
-	},
-	"msg519db0c532769d72": "fermeture du fichier head.txt",
-	"@msg519db0c532769d72": {
-		"description": "Log message about an error of the file system.",
 		"type": "text"
 	},
 	"msg52084bebd5eaf26e": "Complets",
@@ -808,11 +803,6 @@
 		},
 		"type": "text"
 	},
-	"msg61a4f678f95390e7": "générez d’abord un bundle avec `toki generate`",
-	"@msg61a4f678f95390e7": {
-		"description": "Keep toki generate, a command.",
-		"type": "text"
-	},
 	"msg62960d3b0767fd00": "aucun catalogue pour la locale « {var0} »",
 	"@msg62960d3b0767fd00": {
 		"description": "The placeholder is a locale, as pt-BR.",
@@ -849,8 +839,18 @@
 	"@msg6510096c731f223d": {
 		"type": "text"
 	},
+	"msg666c3104bab706e": "Ajouter au bundle des catalogues pour des locales",
+	"@msg666c3104bab706e": {
+		"description": "The synopsis of toki add in the list of commands.",
+		"type": "text"
+	},
 	"msg674a7c81308e4e73": "Ce n’est pas un message ICU valide. L’erreur sous l’éditeur indique où l’analyse a échoué.",
 	"@msg674a7c81308e4e73": {
+		"type": "text"
+	},
+	"msg676149e4ed25d164": "Crée le paquet du bundle avec le catalogue de la locale par défaut que donne -l, sauf si le bundle existe déjà. Écrit à chaque exécution les skills pour les agents de code IA dans .claude/skills et .agents/skills, ce qui les met à jour pour cette version de toki.",
+	"@msg676149e4ed25d164": {
+		"description": "Usage of toki init. Keep -l, a flag, and .claude/skills and .agents/skills, the directories of the skills.",
 		"type": "text"
 	},
 	"msg684c5db7650c469": "Ouvrir l’éditeur de traductions",
@@ -1035,11 +1035,6 @@
 	"@msg80d0eec76cc2ce49": {
 		"type": "text"
 	},
-	"msg80dc77088178cce7": "head.txt introuvable, création d’un nouveau fichier",
-	"@msg80dc77088178cce7": {
-		"description": "Log message. Keep head.txt, the name of a file.",
-		"type": "text"
-	},
 	"msg82b0e16358914b62": "Police de l’éditeur",
 	"@msg82b0e16358914b62": {
 		"type": "text"
@@ -1068,6 +1063,11 @@
 	},
 	"msg86bb6f4f6d3420fb": "Aucun dossier de projet sélectionné.",
 	"@msg86bb6f4f6d3420fb": {
+		"type": "text"
+	},
+	"msg877a886417d92e1c": "le catalogue existe déjà",
+	"@msg877a886417d92e1c": {
+		"description": "Log message of toki add about a locale that has a catalog, which it skips.",
 		"type": "text"
 	},
 	"msg87c737103e250af6": "Sombre",
@@ -1207,6 +1207,11 @@
 		"description": "Log message of an error in the source code, which follows in English with its position.",
 		"type": "text"
 	},
+	"msg929e41b0a5d2b8c4": "Crée un catalogue vide pour chaque locale et régénère le bundle. Ignore les locales qui ont déjà un catalogue.",
+	"@msg929e41b0a5d2b8c4": {
+		"description": "Usage of toki add.",
+		"type": "text"
+	},
 	"msg930a54fe7092702a": "Répertoire du projet Toki",
 	"@msg930a54fe7092702a": {
 		"type": "text"
@@ -1270,6 +1275,11 @@
 	},
 	"msg9b5a56836abcc9c1": "Traduction manquante",
 	"@msg9b5a56836abcc9c1": {
+		"type": "text"
+	},
+	"msg9c65c2f437b40e16": "paquet de bundle créé",
+	"@msg9c65c2f437b40e16": {
+		"description": "Log message of toki init about the bundle package it created.",
 		"type": "text"
 	},
 	"msg9dd67af80726c6af": "Ouvrir une nouvelle fenêtre",
@@ -1341,11 +1351,6 @@
 		},
 		"type": "text"
 	},
-	"msga3930c6e225f127d": "génération d’un nouveau catalogue",
-	"@msga3930c6e225f127d": {
-		"description": "Log message about the catalog of a locale that toki generate creates.",
-		"type": "text"
-	},
 	"msga4a5052981991492": "Page {var0}",
 	"@msga4a5052981991492": {
 		"description": "The component puts the number of the page in place of {n}.",
@@ -1371,6 +1376,11 @@
 	},
 	"msga60682798ecd5230": "Choisir un dossier",
 	"@msga60682798ecd5230": {
+		"type": "text"
+	},
+	"msga6ddc9ea19d644d2": "catalogue ajouté",
+	"@msga6ddc9ea19d644d2": {
+		"description": "Log message of toki add about the catalog of a locale that it created.",
 		"type": "text"
 	},
 	"msga775843095619fd0": "head.txt introuvable",
@@ -1505,6 +1515,11 @@
 	"@msgb27c54df7aa26928": {
 		"type": "text"
 	},
+	"msgb34f98155beb925a": "aucune locale indiquée",
+	"@msgb34f98155beb925a": {
+		"description": "Error of toki add without the locales to add.",
+		"type": "text"
+	},
 	"msgb666cc5c311077e1": "Échec du chargement des modifications non enregistrées : {var0}",
 	"@msgb666cc5c311077e1": {
 		"description": "The placeholder is an error in English.",
@@ -1518,11 +1533,6 @@
 	},
 	"msgb68e325f69b747b": "Utiliser la traduction précédente",
 	"@msgb68e325f69b747b": {
-		"type": "text"
-	},
-	"msgb70a169708dd45a7": "création d’un nouveau paquet de bundle",
-	"@msgb70a169708dd45a7": {
-		"description": "Verbose log message.",
 		"type": "text"
 	},
 	"msgb728917a150cc32e": "des catalogues contiennent des messages invalides",
@@ -1697,11 +1707,6 @@
 	"msgc532d14ae2c5335a": "Standard",
 	"@msgc532d14ae2c5335a": {
 		"context": "[contrast]",
-		"type": "text"
-	},
-	"msgc68b1ed9d9dbbbe": "fermeture du nouveau fichier .arb du catalogue",
-	"@msgc68b1ed9d9dbbbe": {
-		"description": "Log message about an error of the file system.",
 		"type": "text"
 	},
 	"msgc6f7bae11438b0ff": "URL du serveur",
@@ -1913,6 +1918,11 @@
 	},
 	"msge32fa625a9f79a1e": "Cela peut prendre un moment pour les grandes bases de code.",
 	"@msge32fa625a9f79a1e": {
+		"type": "text"
+	},
+	"msge36be05ed4915245": "bundle introuvable : exécutez `toki init -l \u003clocale\u003e`",
+	"@msge36be05ed4915245": {
+		"description": "Keep toki init -l \u003clocale\u003e, a command.",
 		"type": "text"
 	},
 	"msge3c19b2a264843ad": "Ouverture…",

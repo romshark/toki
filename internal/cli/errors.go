@@ -272,9 +272,12 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.Is(err, ErrBundleOutdated):
 		// Keep toki generate, a command.
 		return tr.String("bundle is out of date: run `toki generate`")
-	case errors.Is(err, ErrGenerateBundleFirst):
-		// Keep toki generate, a command.
-		return tr.String("first generate a bundle using `toki generate`")
+	case errors.Is(err, ErrNoBundle):
+		// Keep toki init -l <locale>, a command.
+		return tr.String("bundle not found: run `toki init -l <locale>`")
+	case errors.Is(err, ErrNoLocales):
+		// Error of toki add without the locales to add.
+		return tr.String("no locales given")
 	case errors.Is(err, ErrNoModule):
 		// Error of toki outside a Go module. Keep go.mod, the name of a file.
 		return tr.String(

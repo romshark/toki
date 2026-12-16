@@ -57,13 +57,8 @@ import "github.com/romshark/toki"
 func Title(r toki.Reader) string { return r.String("[page title] Users") }
 `,
 	})
-	runInDir(tb, dir, func() {
-		r, exitCode := cli.Run([]string{
-			"toki", "generate", "-l=en", "-t=de", "-t=ru",
-		}, osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
-		require.NoError(tb, r.Err)
-		require.Zero(tb, exitCode)
-	})
+	runOK(tb, dir, "init", "-l=en")
+	runOK(tb, dir, "add", "de", "ru")
 	setMessages(tb, dir, "de", map[string]string{
 		"Hello": "Hallo",
 	})
@@ -622,12 +617,8 @@ func TestListDefaultLimit(t *testing.T) {
 	}
 	main.WriteString("}\n")
 	writeFiles(t, dir, map[string]string{"main.go": main.String()})
-	runInDir(t, dir, func() {
-		r, exitCode := cli.Run([]string{"toki", "generate", "-l=en", "-t=de"},
-			osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
-		require.NoError(t, r.Err)
-		require.Zero(t, exitCode)
-	})
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de")
 
 	stdout, r, _ := runList(t, dir)
 	require.NoError(t, r.Err)
@@ -826,7 +817,7 @@ func TestListErr(t *testing.T) {
 		dir := t.TempDir()
 		testmod.Init(t, dir, ModName)
 		_, r, exitCode := runList(t, dir)
-		require.ErrorIs(t, r.Err, cli.ErrGenerateBundleFirst)
+		require.ErrorIs(t, r.Err, cli.ErrNoBundle)
 		require.Equal(t, 1, exitCode)
 	})
 	t.Run("out of date", func(t *testing.T) {

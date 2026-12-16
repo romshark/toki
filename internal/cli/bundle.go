@@ -42,7 +42,7 @@ func scanBundle(
 // lacks a TIK of the source code.
 func checkBundle(scan *codeparse.Scan) (native *codeparse.Catalog, err error) {
 	if scan.DefaultLocale == locale.Root {
-		return nil, ErrGenerateBundleFirst
+		return nil, ErrNoBundle
 	}
 	var corrupt int64
 	for c := range scan.Catalogs.SeqRead() {

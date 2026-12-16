@@ -164,6 +164,7 @@ func init() {
 const (
 	msg106e93ad6776c89d = `Settings`
 	msg131ab78dfaf7f346 = `ICU Message`
+	msg131b19384b3225c0 = `Create the localization bundle`
 	msg13adacf834b5648a = `source code contains errors`
 	msg13d342b142ac79ae = `Flags:`
 	msg14706593a11fbcab = `-offset {text} lists the next messages`
@@ -197,6 +198,7 @@ const (
 	msg292bf14d38f198da = `{integer} of {# messages}`
 	msg2967dc4e528a4d06 = `[summary column] Complete`
 	msg297174539da165cf = `empty message`
+	msg2a199977f08f637f = `Bundle file {text} not found. Run toki init first.`
 	msg2a20de037ed9cd34 = `bundle contains incomplete catalogs`
 	msg2c4193b15bcd9fa0 = `Source Occurrences`
 	msg2c7186ff30202569 = `1. First I need to delete the entire project`
@@ -214,7 +216,6 @@ const (
 	msg38658ea1ee574ac5 = `Show All`
 	msg387f447f0cf50a46 = `writes skills for AI coding agents to .claude/skills and .agents/skills in the module, replacing earlier versions`
 	msg3a23936b20e21661 = `Editor navigation`
-	msg3a67cca6614073a0 = `translation locale in non-und BCP 47 (multiple are accepted and duplicates are ignored). Creates new catalogs for locales for which no catalogs exist yet.`
 	msg3b87fd603b6c3c3d = `Project Folder`
 	msg3cd32ca235f7b3c2 = `{text} ms`
 	msg3cf48f2badbce817 = `prints the numbers of blank, outdated, invalid, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale`
@@ -250,13 +251,11 @@ const (
 	msg4f048c5f50eb6b39 = `[summary column] Blank`
 	msg4f8ea5343f3e9117 = `Expected a closing brace at index {integer}.`
 	msg4fcee5ca9678e971 = `Overview`
-	msg5003fd56a8b020d7 = `Bundle file {text} not found. Run toki generate first.`
 	msg500a558f970dfafd = `go.mod not found in the current directory or any parent directory`
 	msg506954b2288eb0cd = `Reset All Filters`
 	msg507468ed0f8cfc12 = `lists only the messages whose source or translation matches this regular expression`
 	msg50bd6bb7747f5287 = `[TIKs] Changed`
 	msg50eb55593ab533b5 = `the TIK fully determines this message, change the TIK in the source code`
-	msg519db0c532769d72 = `closing head.txt file`
 	msg52084bebd5eaf26e = `[TIKs] Complete`
 	msg52676939bb47c0c  = `Checking bundle file {text} failed: {text}`
 	msg527b32738838fca3 = `Run 'toki help <command>' for the usage of a command.`
@@ -277,13 +276,14 @@ const (
 	msg60805665e157ae14 = `Extract texts from the source code and generate the localization bundle`
 	msg611bf0dab2e6777c = `Usage: toki {text}`
 	msg6169a384d0b21f0  = `Unexpected end of the message at index {integer}.`
-	msg61a4f678f95390e7 = "first generate a bundle using `toki generate`"
 	msg62960d3b0767fd00 = `no catalog for locale "{text}"`
 	msg64031fb4721596f5 = `Unclosed quote at index {integer}.`
 	msg645b08afb94a99d1 = `This message lacks plural or select options that this locale needs, or uses an option it doesn't allow. The notes below the editor list what to add or fix.`
 	msg64fe6a77240aeaed = `removed TIK: its translations are deleted`
 	msg6510096c731f223d = `TIKs with missing translations`
+	msg666c3104bab706e  = `Add catalogs for locales to the bundle`
 	msg674a7c81308e4e73 = `This isn't a valid ICU message. The error below the editor shows where parsing failed.`
+	msg676149e4ed25d164 = `Creates the bundle package with the catalog of the default locale that -l gives, unless the bundle exists. Writes the skills for AI coding agents to .claude/skills and .agents/skills on every run, which updates them to this version of toki.`
 	msg684c5db7650c469  = `Open the translation editor`
 	msg684e16b58ff078a8 = `invalid`
 	msg69ecef84ecc0d505 = `Hide All`
@@ -314,7 +314,6 @@ const (
 	msg7b6855346d3b6594 = `{integer} of {# messages} to translate`
 	msg7e2cc6100c69a119 = `logs only errors`
 	msg80d0eec76cc2ce49 = `TIKs with ICU errors`
-	msg80dc77088178cce7 = `head.txt not found, creating a new one`
 	msg82b0e16358914b62 = `Editor Font`
 	msg82e3d8b1db30490d = `Navigation`
 	msg83905e030d72610a = `Corrupted Bundle`
@@ -322,6 +321,7 @@ const (
 	msg8595536f4dad28a9 = `Regenerate failed:`
 	msg8636124724d79890 = `Unsaved change`
 	msg86bb6f4f6d3420fb = `No project folder selected.`
+	msg877a886417d92e1c = `catalog exists`
 	msg87c737103e250af6 = `[theme] Dark`
 	msg8890b149f2c9fd13 = `[TIKs] Incomplete`
 	msg88b978125da2bd55 = `Click Regenerate Bundle or run {text} to update the bundle.`
@@ -344,6 +344,7 @@ const (
 	msg90b43847a6ed184d = `Pagination`
 	msg9120d3c9c3e9e7f7 = `argument path="{text}": outside the module`
 	msg91ca24610763fd5b = `source`
+	msg929e41b0a5d2b8c4 = `Creates a blank catalog for each locale and regenerates the bundle. Skips the locales that have a catalog.`
 	msg930a54fe7092702a = `Toki Project Directory`
 	msg943b9be1d97d1050 = `Search…`
 	msg96b07b3aa8550333 = `[contrast] System`
@@ -355,6 +356,7 @@ const (
 	msg9ade02415f167e94 = `Reset`
 	msg9b01ee519c455631 = `Usage: toki {text} [flags] {text}`
 	msg9b5a56836abcc9c1 = `Missing Translation`
+	msg9c65c2f437b40e16 = `created the bundle package`
 	msg9dd67af80726c6af = `Open new window`
 	msg9ed97b2e55babc00 = `Fix all invalid ICU messages before building.`
 	msg9eeb5ae31ed4170d = `The quick brown fox jumps over the lazy dog`
@@ -368,10 +370,10 @@ const (
 	msga2b5d22f6626948c = `Toki generates this message from the TIK in full, which leaves nothing to translate for this locale.`
 	msga2c7f39334800ae4 = `analyzing sources: {text}`
 	msga2d542ebb22c7296 = `invalid arguments: {text}`
-	msga3930c6e225f127d = `generate new catalog`
 	msga4a5052981991492 = `Page {text}`
 	msga56a1911a8fe9375 = `Missing the mandatory option other at index {integer}.`
 	msga60682798ecd5230 = `Browse for folder`
+	msga6ddc9ea19d644d2 = `added catalog`
 	msga775843095619fd0 = `head.txt not found`
 	msga7b8e92b9c7b0ccf = `Original`
 	msga7f604baf053d9ae = `Select Project Folder`
@@ -393,9 +395,9 @@ const (
 	msgb211c288001b6d53 = `TIK domain scopes`
 	msgb2267d627659bfe5 = `Build Bundle`
 	msgb27c54df7aa26928 = `Bold borders and text`
+	msgb34f98155beb925a = `no locales given`
 	msgb666cc5c311077e1 = `Loading the unsaved changes failed: {text}`
 	msgb68e325f69b747b  = `Use Previous Translation`
-	msgb70a169708dd45a7 = `create new bundle package`
 	msgb728917a150cc32e = `catalogs contain invalid messages`
 	msgb85423fbc0a4908e = `Browse for folder…`
 	msgb8b97743a6cc6e40 = `Invalid offset at index {integer}.`
@@ -417,7 +419,6 @@ const (
 	msgc22c576ae5e7b6a5 = `{# messages} to translate`
 	msgc2e75bb8be6a83f9 = `Run {text} or click the button below to repair the bundle.`
 	msgc532d14ae2c5335a = `[contrast] Standard`
-	msgc68b1ed9d9dbbbe  = `closing new catalog .arb file`
 	msgc6f7bae11438b0ff = `Server URL`
 	msgc71ffb01a1ed0b55 = `Building Bundle`
 	msgc7a580e00ced50c7 = `Dark theme`
@@ -452,6 +453,7 @@ const (
 	msge30d90f457fce251 = `Search`
 	msge31fb7c87b690c2f = `Show hidden breadcrumbs`
 	msge32fa625a9f79a1e = `This may take a moment for large codebases.`
+	msge36be05ed4915245 = "bundle not found: run `toki init -l <locale>`"
 	msge3c19b2a264843ad = `Opening…`
 	msge45b9af068e65f9f = `No sizes found`
 	msge49e278b497dfb53 = `Next page`

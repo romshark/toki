@@ -5,7 +5,7 @@ Toki supports [TIK domains](https://github.com/romshark/tik/blob/main/SPECIFICAT
 > [!NOTE]
 > Only [`toki list -json`](../3-reference/1-cli.md#json) passes the description of a domain on to translators, in `domains`. It isn't in the `.arb` files, and `toki edit` doesn't show it.
 
-`toki generate` creates a `.tokidomain.yml` file at your module root whenever there is none, named after the last element of the module path: `myapp` for `github.com/me/myapp`. `toki lint` doesn't create it.
+`toki init` creates a `.tokidomain.yml` file at your module root unless there is one, named after the last element of the module path: `myapp` for `github.com/me/myapp`.
 
 A `.tokidomain.yml` file is a simple YAML file:
 

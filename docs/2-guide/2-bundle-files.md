@@ -11,7 +11,7 @@
   - A new message is added automatically: in the catalog of the default locale with the ICU message that Toki generates from the TIK, and blank in the other catalogs.
   - A message that the source code no longer uses is removed from every catalog.
 - `head.txt` is a text file defining the head comment to use in generated files.
-  - **Editable** 📝 If this file isn't found, `toki generate` creates an empty one. Use it for copyright notices and similar purposes.
+  - **Editable** 📝 `toki init` creates an empty one. Use it for copyright notices and similar purposes.
   - Write plain text: Toki starts each line with `// ` and adds it below the header of each generated `.go` file.
 
 `<locale>` is the locale in lowercase, with `_` in place of `-`, as `catalog_pt_br.arb` for `pt-BR`.

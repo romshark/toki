@@ -14,9 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cespare/xxhash/v2"
-	"github.com/romshark/icumsg"
-	"github.com/romshark/tik/tik-go"
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 
@@ -24,12 +21,13 @@ import (
 )
 
 var (
-	ErrGenerateBundleFirst = errors.New("first generate a bundle using `toki generate`")
-	ErrSourceErrors        = errors.New("source code contains errors")
-	ErrUnknownCommand      = errors.New("unknown command")
-	ErrAnalyzingSource     = errors.New("analyzing sources")
-	ErrInvalidCLIArgs      = errors.New("invalid arguments")
-	ErrMissingLocaleParam  = errors.New(
+	ErrNoBundle           = errors.New("bundle not found: run `toki init -l <locale>`")
+	ErrNoLocales          = errors.New("no locales given")
+	ErrSourceErrors       = errors.New("source code contains errors")
+	ErrUnknownCommand     = errors.New("unknown command")
+	ErrAnalyzingSource    = errors.New("analyzing sources")
+	ErrInvalidCLIArgs     = errors.New("invalid arguments")
+	ErrMissingLocaleParam = errors.New(
 		"please provide a valid non-und BCP 47 locale for the default language of your " +
 			"original code base using the 'l' parameter",
 	)
@@ -59,6 +57,26 @@ type command struct {
 // commands lists the commands for the usage text, described in the language of tr.
 func commands(tr toki.Reader) []command {
 	return []command{
+		{
+			name: "init",
+			// The synopsis of toki init in the list of commands.
+			synopsis: tr.String("Create the localization bundle"),
+			// Usage of toki init. Keep -l, a flag, and .claude/skills and
+			// .agents/skills, the directories of the skills.
+			details: tr.String("Creates the bundle package with the catalog of the " +
+				"default locale that -l gives, unless the bundle exists. Writes the " +
+				"skills for AI coding agents to .claude/skills and .agents/skills " +
+				"on every run, which updates them to this version of toki."),
+		},
+		{
+			name: "add",
+			// The synopsis of toki add in the list of commands.
+			synopsis: tr.String("Add catalogs for locales to the bundle"),
+			args:     "<locale>...",
+			// Usage of toki add.
+			details: tr.String("Creates a blank catalog for each locale and " +
+				"regenerates the bundle. Skips the locales that have a catalog."),
+		},
 		// The synopsis of toki generate in the list of commands.
 		{name: "generate", synopsis: tr.String(
 			"Extract texts from the source code and generate the localization bundle")},
@@ -128,15 +146,15 @@ func Run(
 	case "repair":
 		return exit(Result{Err: new(Repair).Run(osArgs, env, tr, stderr, stdout)})
 
+	case "init":
+		return exit(newGenerate().Init(osArgs, env, tr, stderr, stdout, now))
+
+	case "add":
+		return exit(newGenerate().Add(osArgs, env, tr, stderr, stdout, now))
+
 	case "lint", "generate":
-		g := Generate{
-			hasher:           xxhash.New(),
-			icuTokenizer:     new(icumsg.Tokenizer),
-			tikParser:        tik.NewParser(tik.DefaultConfig),
-			tikICUTranslator: tik.NewICUTranslator(tik.DefaultConfig),
-		}
 		lintOnly := osArgs[1] == "lint"
-		return exit(g.Run(osArgs, env, tr, lintOnly, stderr, stdout, now))
+		return exit(newGenerate().Run(osArgs, env, tr, lintOnly, stderr, stdout, now))
 
 	case "list":
 		return exit(new(List).Run(osArgs, env, tr, stderr, stdout))

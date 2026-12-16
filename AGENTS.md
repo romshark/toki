@@ -21,7 +21,7 @@ Read `.claude/skills/changelog/SKILL.md` before writing a `CHANGELOG.md` entry o
 
 ## Localization
 
-The editor and the command line localize their text with Toki itself. Follow the `toki` and `toki-translate` skills in `.claude/skills/`, written by `toki generate`: `toki` for any text users read, `toki-translate` for the catalogs. This section only records what is specific to this repository. Where it differs from the skills, this section wins.
+The editor and the command line localize their text with Toki itself. Follow the `toki` and `toki-translate` skills in `.claude/skills/`, written by `toki init`: `toki` for any text users read, `toki-translate` for the catalogs. This section only records what is specific to this repository. Where it differs from the skills, this section wins.
 
 - **Run this repository's toki**: where the skills say `toki`, run `go run ./cmd/toki` in the repository root, as `go run ./cmd/toki generate -b internal/tokibundle`. Never an installed `toki` or `go run github.com/romshark/toki/cmd/toki@latest`: another version rewrites every generated file. Until `go run ./cmd/toki generate` adds a new TIK to the catalogs, `toki` writes the TIK itself where the bundle would panic: see `cmd/toki/missingtik.go`.
 - **Domains**: the editor's texts belong to the domain of `editor/.tokidomain.yml`, the command line's to the domain of `internal/.tokidomain.yml`.
