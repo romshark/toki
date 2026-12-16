@@ -82,6 +82,7 @@ Releases up to v0.8.5 have their notes on
 - Fill an empty native-locale message from its TIK instead of keeping it empty.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr, on one line unless stdout is a terminal.
+- Rename `col` of the source errors in the `-json` result to `column`, which matches `{column}` of `toki list -format`. Drop `error` from the result: read the error from the JSON log on stderr, like with `toki list` and `toki apply`. An error that stops the scan prints no result.
 - Log only problems and the changes that `toki generate` makes, without the summary it ended with. `-stat` prints the summary, as does a failing `-require-complete`. `toki list -summary` gives the completeness of each catalog.
 - Reject `-q` together with `-v` or `-stat`.
 - Give positions relative to the module, like `cmd/app/net.go:18:9`, in the logs and in `-json`. They started with a `/`, and those of source errors were absolute.
@@ -154,7 +155,7 @@ Run `toki generate` to apply these.
 - Delete the generated Go file of a catalog whose `.arb` file was deleted. It stayed in the bundle package.
 - Stop deleting generated files in the subfolders of the bundle package when the version of Toki changes.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
-- Report errors that stop the source scan in the `-json` output instead of panicking.
+- Stop panicking with `-json` on errors that stop the source scan.
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
 - Name an invalid select option in the report of `-v`, as "neutral". It showed the option with its message.
 - Log the locale and ID of a message with a syntax error or a plural or select option that isn't allowed, as `few` in German. It stopped every command with an error that didn't name the message.

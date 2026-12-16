@@ -41,14 +41,13 @@ type ResultJSONCatalog struct {
 	Completeness float64 `json:"completeness"`
 }
 type ResultJSONSourceError struct {
-	Error string `json:"error"`
-	File  string `json:"file"`
-	Line  int    `json:"line"`
-	Col   int    `json:"col"`
+	Error  string `json:"error"`
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
 }
 
 type ResultJSON struct {
-	Error          string                  `json:"error,omitempty"`
 	StringCalls    int64                   `json:"string-calls"`
 	WriteCalls     int64                   `json:"write-calls"`
 	TIKs           int                     `json:"tiks"`
@@ -64,50 +63,41 @@ type ResultJSON struct {
 }
 
 func (r Result) mustPrintJSON(stdout io.Writer) {
-	var errMsg string
-	if r.Err != nil {
-		errMsg = r.Err.Error()
-	}
 	data := ResultJSON{
-		Error:       errMsg,
-		TIKsNew:     len(r.NewTexts),
-		TIKsChanged: r.ChangedTIKs,
-		TIKsRemoved: len(r.Removed),
-		Removed:     r.Removed,
-		TimeMS:      time.Since(r.Start).Milliseconds(),
+		StringCalls:    r.Scan.StringCalls.Load(),
+		WriteCalls:     r.Scan.WriteCalls.Load(),
+		TIKs:           r.Scan.Texts.Len(),
+		TIKsUnique:     r.Scan.TextIndexByID.Len(),
+		TIKsNew:        len(r.NewTexts),
+		TIKsChanged:    r.ChangedTIKs,
+		TIKsRemoved:    len(r.Removed),
+		Removed:        r.Removed,
+		FilesTraversed: int(r.Scan.FilesTraversed.Load()),
+		TimeMS:         time.Since(r.Start).Milliseconds(),
 	}
-	// Errors that stop the source scan leave no scan to report.
-	if r.Scan != nil {
-		data.StringCalls = r.Scan.StringCalls.Load()
-		data.WriteCalls = r.Scan.WriteCalls.Load()
-		data.TIKs = r.Scan.Texts.Len()
-		data.TIKsUnique = r.Scan.TextIndexByID.Len()
-		data.FilesTraversed = int(r.Scan.FilesTraversed.Load())
-		_ = r.Scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
-			data.SourceErrors = make([]ResultJSONSourceError, len(s))
-			for i, serr := range s {
-				pos := codeparse.RelPosition(r.ModDir, serr.Position)
-				data.SourceErrors[i] = ResultJSONSourceError{
-					Error: serr.Err.Error(),
-					File:  pos.Filename,
-					Line:  pos.Line,
-					Col:   pos.Column,
-				}
+	_ = r.Scan.SourceErrors.Access(func(s []codeparse.SourceError) error {
+		data.SourceErrors = make([]ResultJSONSourceError, len(s))
+		for i, serr := range s {
+			pos := codeparse.RelPosition(r.ModDir, serr.Position)
+			data.SourceErrors[i] = ResultJSONSourceError{
+				Error:  serr.Err.Error(),
+				File:   pos.Filename,
+				Line:   pos.Line,
+				Column: pos.Column,
 			}
-			return nil
-		})
-		_ = r.Scan.Catalogs.Access(func(s []*codeparse.Catalog) error {
-			data.Catalogs = make([]ResultJSONCatalog, len(s))
-			for i, c := range s {
-				completeness := completeness(c)
-				data.Catalogs[i] = ResultJSONCatalog{
-					Locale:       c.ARB.Locale.String(),
-					Completeness: completeness,
-				}
+		}
+		return nil
+	})
+	_ = r.Scan.Catalogs.Access(func(s []*codeparse.Catalog) error {
+		data.Catalogs = make([]ResultJSONCatalog, len(s))
+		for i, c := range s {
+			data.Catalogs[i] = ResultJSONCatalog{
+				Locale:       c.ARB.Locale.String(),
+				Completeness: completeness(c),
 			}
-			return nil
-		})
-	}
+		}
+		return nil
+	})
 	if err := encodeJSON(stdout, data); err != nil {
 		panic(fmt.Errorf("encoding JSON to stdout: %w", err))
 	}
@@ -150,7 +140,8 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 	if r.Err != nil {
 		log.Error(errorText(tr, r.Err), nil)
 	}
-	if r.Config == nil {
+	// Errors that stop the source scan leave no result.
+	if r.Config == nil || r.Scan == nil {
 		return
 	}
 	if r.JSON {
@@ -158,34 +149,32 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 		return
 	}
 
-	if r.Scan != nil {
-		logSourceErrors(tr, r.ModDir, r.Scan)
+	logSourceErrors(tr, r.ModDir, r.Scan)
 
-		// The summary names the incomplete catalogs.
-		if !r.Config.Stat && !errors.Is(r.Err, ErrBundleIncomplete) {
-			return
-		}
-
-		fields := []any{
-			slog.Int("tiks.total", r.Scan.Texts.Len()),
-			slog.Int("tiks.unique", r.Scan.TextIndexByID.Len()),
-			slog.Int("tiks.new", len(r.NewTexts)),
-			slog.Int("tiks.changed", r.ChangedTIKs),
-			slog.Int("tiks.removed", len(r.Removed)),
-			slog.Int64("scan.files", r.Scan.FilesTraversed.Load()),
-			slog.String("scan.duration", time.Since(r.Start).String()),
-			slog.Int64("catalogs", int64(r.Scan.Catalogs.Len())),
-		}
-		_ = r.Scan.Catalogs.Access(func(s []*codeparse.Catalog) error {
-			for _, c := range s {
-				fieldName := gengo.FileNameWithLocale(c.ARB.Locale, "catalog", ".arb")
-				completeness := completeness(c) * 100
-				fields = append(fields, slog.Group(fieldName,
-					slog.String("completeness", fmt.Sprintf("%.2f%%", completeness))))
-			}
-			return nil
-		})
-		// Log message of the report at the end of toki generate and toki lint.
-		log.Info(tr.String("finished"), fields...)
+	// The summary names the incomplete catalogs.
+	if !r.Config.Stat && !errors.Is(r.Err, ErrBundleIncomplete) {
+		return
 	}
+
+	fields := []any{
+		slog.Int("tiks.total", r.Scan.Texts.Len()),
+		slog.Int("tiks.unique", r.Scan.TextIndexByID.Len()),
+		slog.Int("tiks.new", len(r.NewTexts)),
+		slog.Int("tiks.changed", r.ChangedTIKs),
+		slog.Int("tiks.removed", len(r.Removed)),
+		slog.Int64("scan.files", r.Scan.FilesTraversed.Load()),
+		slog.String("scan.duration", time.Since(r.Start).String()),
+		slog.Int64("catalogs", int64(r.Scan.Catalogs.Len())),
+	}
+	_ = r.Scan.Catalogs.Access(func(s []*codeparse.Catalog) error {
+		for _, c := range s {
+			fieldName := gengo.FileNameWithLocale(c.ARB.Locale, "catalog", ".arb")
+			completeness := completeness(c) * 100
+			fields = append(fields, slog.Group(fieldName,
+				slog.String("completeness", fmt.Sprintf("%.2f%%", completeness))))
+		}
+		return nil
+	})
+	// Log message of the report at the end of toki generate and toki lint.
+	log.Info(tr.String("finished"), fields...)
 }

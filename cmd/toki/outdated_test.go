@@ -248,12 +248,10 @@ func TestGenerateRemoved(t *testing.T) {
 		r.Print(english, &stdout)
 	})
 	var result struct {
-		Error       string           `json:"error"`
 		TIKsRemoved int              `json:"tiks-removed"`
 		Removed     []cli.RemovedTIK `json:"removed"`
 	}
 	require.NoError(t, json.Unmarshal(stdout.Bytes(), &result))
-	require.Equal(t, cli.ErrBundleOutdated.Error(), result.Error)
 	require.Equal(t, 2, result.TIKsRemoved)
 	require.ElementsMatch(t, []cli.RemovedTIK{
 		{ID: ids[enHello], Source: enHello},

@@ -1859,8 +1859,8 @@ func TestGenerateSubdir(t *testing.T) {
 	require.Equal(t, "hello", strings.TrimSpace(string(out)))
 }
 
-// TestGenerateJSONPackageError makes sure JSON output reports errors
-// that stop the source scan.
+// TestGenerateJSONPackageError makes sure that with -json, an error that stops
+// the source scan goes to stderr and leaves stdout empty.
 func TestGenerateJSONPackageError(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, ModName)
@@ -1873,11 +1873,12 @@ func TestGenerateJSONPackageError(t *testing.T) {
 	})
 
 	var result cli.Result
+	var stderr bytes.Buffer
 	runInDir(t, dir, func() {
 		var exitCode int
 		result, exitCode = cli.Run(
 			[]string{"toki", "generate", "-json"},
-			osEnv(), english, nil, io.Discard, io.Discard, TimeNow,
+			osEnv(), english, nil, &stderr, io.Discard, TimeNow,
 		)
 		require.NotZero(t, exitCode)
 	})
@@ -1887,9 +1888,12 @@ func TestGenerateJSONPackageError(t *testing.T) {
 	// JSON stays English, whatever the language of the terminal.
 	var stdout bytes.Buffer
 	result.Print(uilang.Reader(locale.MustParse("de")), &stdout)
-	var out cli.ResultJSON
-	require.NoError(t, json.Unmarshal(stdout.Bytes(), &out), stdout.String())
-	require.Equal(t, result.Err.Error(), out.Error)
+	require.Empty(t, stdout.String())
+	lines := strings.Split(strings.TrimSpace(stderr.String()), "\n")
+	last := []byte(lines[len(lines)-1])
+	var entry struct{ Msg string }
+	require.NoError(t, json.Unmarshal(last, &entry), stderr.String())
+	require.Equal(t, result.Err.Error(), entry.Msg)
 }
 
 // TestGenerateSourceErrorPosition makes sure source errors give their file
@@ -1927,6 +1931,7 @@ func TestGenerateSourceErrorPosition(t *testing.T) {
 	require.NotEmpty(t, out.SourceErrors)
 	for _, e := range out.SourceErrors {
 		require.Equal(t, "cmd/app/main.go", e.File)
+		require.NotZero(t, e.Column)
 	}
 }
 

@@ -56,7 +56,7 @@ Both log only problems and the changes that `toki generate` makes, such as a cha
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 | `-require-complete` | Fails if a catalog has blank messages or messages that lack plural or select options. |
 | `-stat` | Logs a summary at the end: the number of TIKs and the completeness of each catalog. Both commands also log it when `-require-complete` fails. |
-| `-json` | Prints the result as JSON to stdout, and the logs as JSON to stderr. The result takes one line unless stdout is a terminal. |
+| `-json` | Prints the result as JSON to stdout, and the logs and errors as JSON to stderr. An error that stops the scan leaves no result. The result takes one line unless stdout is a terminal. |
 | `-q` | Logs only errors. Not with `-v` or `-stat`. |
 | `-v` | Logs more details, among them the options that each message lacks. |
 
