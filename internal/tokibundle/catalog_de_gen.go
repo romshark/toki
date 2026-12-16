@@ -96,6 +96,9 @@ var catalog_de = tokiruntime.Catalog{
 		msg152537f908bccfab: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vorschau")
 		},
+		msg16c05bb087b0b37e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "stellt den Editor unter dieser Adresse über HTTP bereit, statt die Desktop-App zu öffnen")
+		},
 		msg174ae5f53bcbbdfc: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Nachrichten")
 		},
@@ -145,9 +148,6 @@ var catalog_de = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
-		},
-		msg19dceb62d999b92: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "dieser Build von toki wurde ohne cgo kompiliert; die native Desktop-App ist nicht verfügbar: Führen Sie stattdessen `toki edit -server <addr>` aus")
 		},
 		msg1b0e9c9d7cf5f880: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Prüfmodus")
@@ -479,6 +479,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Schriftarten durchsuchen")
+		},
+		msg2ec8c497281774f7: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "dieser Build von toki wurde ohne cgo kompiliert; die native Desktop-App ist nicht verfügbar: Führen Sie stattdessen `toki edit -http <addr>` aus")
 		},
 		msg30b3dd647feb8d96: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1562,9 +1565,6 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg893d5b55fa207f2a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Änderungen verwerfen")
-		},
-		msg89485d5f890f252e: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "statt der nativen Desktop-App als einfacher HTTP-Server unter dieser Adresse laufen")
 		},
 		msg8954af56736f60f: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Reduziert")

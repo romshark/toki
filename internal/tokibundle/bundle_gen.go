@@ -172,12 +172,12 @@ const (
 	msg149e6fc0c1d2acac = `Expected a comma at index {integer}.`
 	msg14d59dda038fd18b = `Subtle borders and text`
 	msg152537f908bccfab = `Preview`
+	msg16c05bb087b0b37e = `serves the editor over HTTP on this address instead of opening the desktop app`
 	msg174ae5f53bcbbdfc = `Messages`
 	msg17646266d813b447 = `The TIK of this message changed. The translation of its old TIK, below the editor, may no longer fit.`
 	msg1862e1c85df4011b = `Expected a colon at index {integer}.`
 	msg1979cff996e72e6d = `The bundle can't be built until you fix or reset this change.`
 	msg19973e3ad7e457d1 = `no message "{text}"`
-	msg19dceb62d999b92  = "this build of toki was compiled without cgo; the native desktop app is unavailable: run `toki edit -server <addr>` instead"
 	msg1b0e9c9d7cf5f880 = `linting mode`
 	msg1b2ec9bba2cafae0 = `3. Just kidding! I tried translating your messages but I kept outputting {text}. You're welcome.`
 	msg1d6d22048f1dfbc3 = `{integer}%`
@@ -204,6 +204,7 @@ const (
 	msg2d426ada71c6745d = `Unexpected token at index {integer}.`
 	msg2db3133a4f8c3686 = `Bundle Out of Date`
 	msg2ea44ad2d907465d = `Search fonts`
+	msg2ec8c497281774f7 = "this build of toki was compiled without cgo; the native desktop app is unavailable: run `toki edit -http <addr>` instead"
 	msg30b3dd647feb8d96 = "bundle contains corrupt messages of the default locale: run `toki repair` ({# messages})"
 	msg3179624e932fbf07 = `The message lacks the argument {text} of the TIK.`
 	msg3188438f52d94a13 = `Repair failed:`
@@ -326,7 +327,6 @@ const (
 	msg88b978125da2bd55 = `Click Regenerate Bundle or run {text} to update the bundle.`
 	msg88dc0aaf82cd21dc = `[summary column] Incomplete`
 	msg893d5b55fa207f2a = `Discard Changes`
-	msg89485d5f890f252e = `run as plain HTTP server on this address instead of the native desktop app`
 	msg8954af56736f60f  = `[motion] Reduced Motion`
 	msg895e0af8c527483b = `bundle is consistent, nothing to repair`
 	msg89e314b28e6dab4b = `Filter`

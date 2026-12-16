@@ -108,7 +108,7 @@ You can also make it a bit better by adding a special case for `0`:
 > The double apostrophe `''` is not a typo. It's [ICU's escape for a single quote](https://unicode-org.github.io/icu/userguide/format_parse/messages/#quotingescaping).
 
 > [!TIP]
-> Use `toki edit` to open the native desktop editor for translations, or `toki edit -server <addr>` to run it as a plain HTTP server.
+> Use `toki edit` to open the native desktop editor for translations, or `toki edit -http <addr>` to serve it over HTTP.
 
 After editing the catalog files, rerun the generator to update your bundle:
 

@@ -96,6 +96,9 @@ var catalog_ru = tokiruntime.Catalog{
 		msg152537f908bccfab: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Предпросмотр")
 		},
+		msg16c05bb087b0b37e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "раздаёт редактор по HTTP на этом адресе вместо открытия десктопного приложения")
+		},
 		msg174ae5f53bcbbdfc: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Сообщения")
 		},
@@ -145,9 +148,6 @@ var catalog_ru = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
-		},
-		msg19dceb62d999b92: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "эта сборка toki скомпилирована без cgo; нативное десктопное приложение недоступно: выполните вместо этого `toki edit -server <addr>`")
 		},
 		msg1b0e9c9d7cf5f880: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "режим проверки")
@@ -523,6 +523,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Поиск шрифтов")
+		},
+		msg2ec8c497281774f7: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "эта сборка toki скомпилирована без cgo; нативное десктопное приложение недоступно: выполните вместо этого `toki edit -http <addr>`")
 		},
 		msg30b3dd647feb8d96: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1762,9 +1765,6 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msg893d5b55fa207f2a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Отменить изменения")
-		},
-		msg89485d5f890f252e: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "работать как обычный HTTP-сервер по этому адресу вместо нативного десктопного приложения")
 		},
 		msg8954af56736f60f: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Уменьшенное")

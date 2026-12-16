@@ -96,6 +96,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg152537f908bccfab: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Попередній перегляд")
 		},
+		msg16c05bb087b0b37e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "роздає редактор через HTTP за цією адресою замість відкриття десктопного застосунку")
+		},
 		msg174ae5f53bcbbdfc: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Повідомлення")
 		},
@@ -145,9 +148,6 @@ var catalog_uk = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
-		},
-		msg19dceb62d999b92: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "цю збірку toki скомпільовано без cgo; нативний десктопний застосунок недоступний: натомість виконайте `toki edit -server <addr>`")
 		},
 		msg1b0e9c9d7cf5f880: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "режим перевірки")
@@ -523,6 +523,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Пошук шрифтів")
+		},
+		msg2ec8c497281774f7: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "цю збірку toki скомпільовано без cgo; нативний десктопний застосунок недоступний: натомість виконайте `toki edit -http <addr>`")
 		},
 		msg30b3dd647feb8d96: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1762,9 +1765,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg893d5b55fa207f2a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Скасувати зміни")
-		},
-		msg89485d5f890f252e: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "працювати як звичайний HTTP-сервер за цією адресою замість нативного десктопного застосунку")
 		},
 		msg8954af56736f60f: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Зменшений")

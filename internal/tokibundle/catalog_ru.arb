@@ -61,6 +61,11 @@
 	"@msg152537f908bccfab": {
 		"type": "text"
 	},
+	"msg16c05bb087b0b37e": "раздаёт редактор по HTTP на этом адресе вместо открытия десктопного приложения",
+	"@msg16c05bb087b0b37e": {
+		"description": "The usage of a flag.",
+		"type": "text"
+	},
 	"msg174ae5f53bcbbdfc": "Сообщения",
 	"@msg174ae5f53bcbbdfc": {
 		"type": "text"
@@ -94,11 +99,6 @@
 				"description": "arbitrary string"
 			}
 		},
-		"type": "text"
-	},
-	"msg19dceb62d999b92": "эта сборка toki скомпилирована без cgo; нативное десктопное приложение недоступно: выполните вместо этого `toki edit -server \u003caddr\u003e`",
-	"@msg19dceb62d999b92": {
-		"description": "Keep cgo, the Go feature, and toki edit -server \u003caddr\u003e, a command.",
 		"type": "text"
 	},
 	"msg1b0e9c9d7cf5f880": "режим проверки",
@@ -306,6 +306,11 @@
 	},
 	"msg2ea44ad2d907465d": "Поиск шрифтов",
 	"@msg2ea44ad2d907465d": {
+		"type": "text"
+	},
+	"msg2ec8c497281774f7": "эта сборка toki скомпилирована без cgo; нативное десктопное приложение недоступно: выполните вместо этого `toki edit -http \u003caddr\u003e`",
+	"@msg2ec8c497281774f7": {
+		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
 	"msg30b3dd647feb8d96": "бандл содержит повреждённые сообщения локали по умолчанию: выполните `toki repair` ({var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}})",
@@ -969,7 +974,7 @@
 	},
 	"msg7a1ce9b99505faa": "ожидание подключений",
 	"@msg7a1ce9b99505faa": {
-		"description": "Log message of toki edit -server, followed by the address it serves on.",
+		"description": "Log message of toki edit -http, followed by the address it serves on.",
 		"type": "text"
 	},
 	"msg7a366bd08cafc2b5": "Системная",
@@ -1101,11 +1106,6 @@
 	},
 	"msg893d5b55fa207f2a": "Отменить изменения",
 	"@msg893d5b55fa207f2a": {
-		"type": "text"
-	},
-	"msg89485d5f890f252e": "работать как обычный HTTP-сервер по этому адресу вместо нативного десктопного приложения",
-	"@msg89485d5f890f252e": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg8954af56736f60f": "Уменьшенное",

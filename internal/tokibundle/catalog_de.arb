@@ -61,6 +61,11 @@
 	"@msg152537f908bccfab": {
 		"type": "text"
 	},
+	"msg16c05bb087b0b37e": "stellt den Editor unter dieser Adresse über HTTP bereit, statt die Desktop-App zu öffnen",
+	"@msg16c05bb087b0b37e": {
+		"description": "The usage of a flag.",
+		"type": "text"
+	},
 	"msg174ae5f53bcbbdfc": "Nachrichten",
 	"@msg174ae5f53bcbbdfc": {
 		"type": "text"
@@ -94,11 +99,6 @@
 				"description": "arbitrary string"
 			}
 		},
-		"type": "text"
-	},
-	"msg19dceb62d999b92": "dieser Build von toki wurde ohne cgo kompiliert; die native Desktop-App ist nicht verfügbar: Führen Sie stattdessen `toki edit -server \u003caddr\u003e` aus",
-	"@msg19dceb62d999b92": {
-		"description": "Keep cgo, the Go feature, and toki edit -server \u003caddr\u003e, a command.",
 		"type": "text"
 	},
 	"msg1b0e9c9d7cf5f880": "Prüfmodus",
@@ -306,6 +306,11 @@
 	},
 	"msg2ea44ad2d907465d": "Schriftarten durchsuchen",
 	"@msg2ea44ad2d907465d": {
+		"type": "text"
+	},
+	"msg2ec8c497281774f7": "dieser Build von toki wurde ohne cgo kompiliert; die native Desktop-App ist nicht verfügbar: Führen Sie stattdessen `toki edit -http \u003caddr\u003e` aus",
+	"@msg2ec8c497281774f7": {
+		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
 	"msg30b3dd647feb8d96": "Bundle enthält beschädigte Nachrichten der Standard-Locale: Führen Sie `toki repair` aus ({var0, plural, one {# Nachricht} other {# Nachrichten}})",
@@ -969,7 +974,7 @@
 	},
 	"msg7a1ce9b99505faa": "wartet auf Verbindungen",
 	"@msg7a1ce9b99505faa": {
-		"description": "Log message of toki edit -server, followed by the address it serves on.",
+		"description": "Log message of toki edit -http, followed by the address it serves on.",
 		"type": "text"
 	},
 	"msg7a366bd08cafc2b5": "System",
@@ -1101,11 +1106,6 @@
 	},
 	"msg893d5b55fa207f2a": "Änderungen verwerfen",
 	"@msg893d5b55fa207f2a": {
-		"type": "text"
-	},
-	"msg89485d5f890f252e": "statt der nativen Desktop-App als einfacher HTTP-Server unter dieser Adresse laufen",
-	"@msg89485d5f890f252e": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg8954af56736f60f": "Reduziert",

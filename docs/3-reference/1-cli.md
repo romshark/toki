@@ -367,10 +367,10 @@ Under an [outdated](#changed-tiks) message, the editor shows the source message 
 
 | Flag | What it does |
 | --- | --- |
-| `-server addr` | Serves the editor over HTTP on `addr` instead of opening the desktop app. |
+| `-http addr` | Serves the editor over HTTP on `addr` instead of opening the desktop app. |
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 
-The desktop app needs a toki built with cgo, which `go install` and `go run` use where a C compiler is available. Builds without cgo, such as the release binaries for Linux and Windows, need `-server`.
+The desktop app needs a toki built with cgo, which `go install` and `go run` use where a C compiler is available. Builds without cgo, such as the release binaries for Linux and Windows, need `-http`.
 
 > [!WARNING]
 > The editor has no authentication: anyone who reaches `addr` can change your catalogs. Serve it on a loopback address, as `127.0.0.1:8080`.
@@ -402,7 +402,7 @@ Toki prints its usage, its log messages and its errors in English, German, Frenc
 LANG=de_DE.UTF-8 toki help
 ```
 
-The editor that `toki edit` opens shows the language you pick in its settings. Until you pick one, the desktop app follows the terminal, and `-server` follows the language the browser prefers.
+The editor that `toki edit` opens shows the language you pick in its settings. Until you pick one, the desktop app follows the terminal, and `-http` follows the language the browser prefers.
 
 ## Color
 

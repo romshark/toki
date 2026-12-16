@@ -13,12 +13,12 @@ import (
 	"github.com/romshark/toki/internal/log"
 )
 
-// ErrDesktopUnavailable is the error of `toki edit` without -server in a
+// ErrDesktopUnavailable is the error of `toki edit` without -http in a
 // build without cgo, which the desktop app needs.
 var ErrDesktopUnavailable = errors.New(
 	"this build of toki was compiled without cgo; " +
 		"the native desktop app is unavailable: " +
-		"run `toki edit -server <addr>` instead",
+		"run `toki edit -http <addr>` instead",
 )
 
 // Edit implements the command `toki edit`.
@@ -31,8 +31,8 @@ func (e *Edit) Run(
 ) error {
 	fs := newFlagSet("edit")
 	// The usage of a flag.
-	server := fs.String("server", "", tr.String(
-		"run as plain HTTP server on this address instead of the native desktop app"))
+	httpAddr := fs.String("http", "", tr.String(
+		"serves the editor over HTTP on this address instead of opening the desktop app"))
 	bundlePkg := config.BundlePkgFlag(tr, fs)
 	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
 		return err
@@ -52,10 +52,10 @@ func (e *Edit) Run(
 		return fmt.Errorf("setting up editor: %w", err)
 	}
 
-	if *server != "" {
-		// Log message of toki edit -server, followed by the address it serves on.
-		log.Info(tr.String("listening"), slog.String("host", *server))
-		os.Exit(editor.RunServer(s, *server))
+	if *httpAddr != "" {
+		// Log message of toki edit -http, followed by the address it serves on.
+		log.Info(tr.String("listening"), slog.String("host", *httpAddr))
+		os.Exit(editor.RunServer(s, *httpAddr))
 		return nil
 	}
 

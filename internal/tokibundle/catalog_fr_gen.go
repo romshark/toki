@@ -96,6 +96,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg152537f908bccfab: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Aperçu")
 		},
+		msg16c05bb087b0b37e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "sert l’éditeur en HTTP à cette adresse au lieu d’ouvrir l’application de bureau")
+		},
 		msg174ae5f53bcbbdfc: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Messages")
 		},
@@ -145,9 +148,6 @@ var catalog_fr = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
-		},
-		msg19dceb62d999b92: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "cette version de toki a été compilée sans cgo\u00a0; l’application de bureau native n’est pas disponible\u00a0: exécutez plutôt `toki edit -server <addr>`")
 		},
 		msg1b0e9c9d7cf5f880: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "mode vérification")
@@ -496,6 +496,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Rechercher des polices")
+		},
+		msg2ec8c497281774f7: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "cette version de toki a été compilée sans cgo\u00a0; l’application de bureau native n’est pas disponible\u00a0: exécutez plutôt `toki edit -http <addr>`")
 		},
 		msg30b3dd647feb8d96: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1647,9 +1650,6 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg893d5b55fa207f2a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Abandonner les modifications")
-		},
-		msg89485d5f890f252e: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "s’exécuter comme simple serveur HTTP à cette adresse au lieu de l’application de bureau native")
 		},
 		msg8954af56736f60f: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Réduites")

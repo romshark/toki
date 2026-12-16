@@ -61,6 +61,11 @@
 	"@msg152537f908bccfab": {
 		"type": "text"
 	},
+	"msg16c05bb087b0b37e": "sert l’éditeur en HTTP à cette adresse au lieu d’ouvrir l’application de bureau",
+	"@msg16c05bb087b0b37e": {
+		"description": "The usage of a flag.",
+		"type": "text"
+	},
 	"msg174ae5f53bcbbdfc": "Messages",
 	"@msg174ae5f53bcbbdfc": {
 		"type": "text"
@@ -94,11 +99,6 @@
 				"description": "arbitrary string"
 			}
 		},
-		"type": "text"
-	},
-	"msg19dceb62d999b92": "cette version de toki a été compilée sans cgo ; l’application de bureau native n’est pas disponible : exécutez plutôt `toki edit -server \u003caddr\u003e`",
-	"@msg19dceb62d999b92": {
-		"description": "Keep cgo, the Go feature, and toki edit -server \u003caddr\u003e, a command.",
 		"type": "text"
 	},
 	"msg1b0e9c9d7cf5f880": "mode vérification",
@@ -306,6 +306,11 @@
 	},
 	"msg2ea44ad2d907465d": "Rechercher des polices",
 	"@msg2ea44ad2d907465d": {
+		"type": "text"
+	},
+	"msg2ec8c497281774f7": "cette version de toki a été compilée sans cgo ; l’application de bureau native n’est pas disponible : exécutez plutôt `toki edit -http \u003caddr\u003e`",
+	"@msg2ec8c497281774f7": {
+		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
 	"msg30b3dd647feb8d96": "le bundle contient des messages corrompus de la locale par défaut : exécutez `toki repair` ({var0, plural, one {# message} many {# de messages} other {# messages}})",
@@ -969,7 +974,7 @@
 	},
 	"msg7a1ce9b99505faa": "à l’écoute",
 	"@msg7a1ce9b99505faa": {
-		"description": "Log message of toki edit -server, followed by the address it serves on.",
+		"description": "Log message of toki edit -http, followed by the address it serves on.",
 		"type": "text"
 	},
 	"msg7a366bd08cafc2b5": "Système",
@@ -1101,11 +1106,6 @@
 	},
 	"msg893d5b55fa207f2a": "Abandonner les modifications",
 	"@msg893d5b55fa207f2a": {
-		"type": "text"
-	},
-	"msg89485d5f890f252e": "s’exécuter comme simple serveur HTTP à cette adresse au lieu de l’application de bureau native",
-	"@msg89485d5f890f252e": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg8954af56736f60f": "Réduites",
