@@ -210,8 +210,14 @@ func TestCLIArgsErr(t *testing.T) {
 func TestNoModule(t *testing.T) {
 	dir := t.TempDir()
 	commands := [][]string{
-		{"init", "-l=en"}, {"add", "de"}, {"generate"}, {"lint"}, {"list"}, {"apply"},
-		{"edit"}, {"repair"},
+		{"init", "-l=en"},
+		{"add", "de"},
+		{"generate"},
+		{"lint"},
+		{"list"},
+		{"apply"},
+		{"edit"},
+		{"repair"},
 	}
 	for _, command := range commands {
 		t.Run(command[0], func(t *testing.T) {
