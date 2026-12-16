@@ -3,6 +3,7 @@ package cli
 import (
 	"cmp"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"go/token"
 	"io"
@@ -287,6 +288,44 @@ func (f *optionalValue) Set(s string) error {
 	return nil
 }
 
+// joinOptionalValues joins each [optionalValue] flag of fs in args without =
+// with the argument after it, unless that's a flag:
+//
+//	-json id,source
+//
+// becomes:
+//
+//	-json=id,source
+//
+// It skips the values of other flags like [flag.FlagSet.Parse].
+func joinOptionalValues(fs *flag.FlagSet, args []string) []string {
+	joined := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		joined = append(joined, args[i])
+		name, ok := strings.CutPrefix(args[i], "-")
+		name = strings.TrimPrefix(name, "-")
+		if !ok || name == "" { // The flags end at the first argument and at --.
+			return append(joined, args[i+1:]...)
+		}
+		f := fs.Lookup(name) // nil with =, and for an unknown flag.
+		if f == nil || i+1 == len(args) {
+			continue
+		}
+		if _, ok := f.Value.(*optionalValue); ok {
+			if !strings.HasPrefix(args[i+1], "-") {
+				joined[len(joined)-1] += "=" + args[i+1]
+				i++
+			}
+			continue
+		}
+		if b, ok := f.Value.(interface{ IsBoolFlag() bool }); !ok || !b.IsBoolFlag() {
+			joined = append(joined, args[i+1]) // The value of the flag.
+			i++
+		}
+	}
+	return joined
+}
+
 // statusCounts counts messages by status.
 type statusCounts struct {
 	Blank      int `json:"blank"`
@@ -403,7 +442,8 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 			"comma-separated fields after =: {text}",
 		strings.Join(listJSONFields(), ", ")))
 	bundlePkg := config.BundlePkgFlag(tr, fs)
-	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 0); err != nil {
+	err := fs.Parse(joinOptionalValues(fs, osArgs[2:]))
+	if err := flagError(tr, fs, stdout, err, 0); err != nil {
 		return Result{Err: err}
 	}
 	if err := flagConflict(fs, listFlagConflicts); err != nil {
@@ -1198,7 +1238,7 @@ func printSummary(
 		return summaryCell{strconv.Itoa(n), c}
 	}
 	addRow := func(c statusCounts, label ...summaryCell) {
-		progress := summaryCell{"–", plain} // No messages.
+		progress := summaryCell{"-", plain} // No messages.
 		if all := c.Blank + c.Outdated + c.Invalid + c.Incomplete + c.Complete; all > 0 {
 			// The share of the complete messages of a locale in the summary
 			// of toki list, as 25%. It never rounds up to 100%.
@@ -1215,8 +1255,8 @@ func printSummary(
 	}
 	for _, l := range s.Locales {
 		if byDomain {
-			// "–" for TIKs without a domain.
-			addRow(l.statusCounts, summaryCell{cmp.Or(l.Domain, "–"), plain},
+			// "-" for TIKs without a domain.
+			addRow(l.statusCounts, summaryCell{cmp.Or(l.Domain, "-"), plain},
 				summaryCell{l.Locale, plain})
 			continue
 		}

@@ -203,6 +203,8 @@ func TestListJSONFields(t *testing.T) {
 		"total": 3,
 		"tiks": [{"id": "msg7557f99a9b87579e", "source": "Users"}]
 	}`, stdout, "without fields of messages, no messages")
+	spaced, _, _ := runList(t, dir, "-json", "id,source", "-locale", "ru", "-limit", "1")
+	require.Equal(t, stdout, spaced, "-json id,source")
 
 	stdout, _, _ = runList(t, dir, "-json=domain", "-locale", "ru", "-limit", "1")
 	require.JSONEq(t, `{
@@ -757,8 +759,8 @@ en          0         0        0           0         1      100%
 
 	stdout, _, _ = runList(t, dir, "-summary", "-match", "файл")
 	require.Equal(t, `LOCALE  BLANK  OUTDATED  INVALID  INCOMPLETE  COMPLETE  PROGRESS
-de          0         0        0           0         0         –
-en          0         0        0           0         0         –
+de          0         0        0           0         0         -
+en          0         0        0           0         0         -
 ru          0         0        0           1         0        0%
 Total       0         0        0           1         0        0%
 `, stdout, "a locale without messages has no progress")
@@ -786,6 +788,8 @@ tstmod.admin  en          0         0        0           0         1      100%
 tstmod.admin  ru          1         0        0           0         0        0%
 Total                     5         0        0           3         4       33%
 `, stdout)
+	spaced, _, _ := runList(t, dir, "-summary", "domain")
+	require.Equal(t, stdout, spaced, "-summary domain")
 
 	stdout, _, _ = runList(t, dir, "-summary=domain", "-json", "-locale", "en")
 	require.JSONEq(t, `{
@@ -883,6 +887,13 @@ func Subtitle(r toki.Reader) string { return r.String("New") }
 			"-summary=false", "-limit", "1", "-json=false", "-format", "{id}")
 		require.NoError(t, r.Err)
 		require.Zero(t, exitCode)
+	})
+	t.Run("argument after the value of a flag", func(t *testing.T) {
+		_, r, exitCode := runList(t, t.TempDir(), "-match", "-json", "id")
+		var unexpected *cli.UnexpectedArgError
+		require.ErrorAs(t, r.Err, &unexpected)
+		require.Equal(t, "id", unexpected.Arg)
+		require.Equal(t, 2, exitCode)
 	})
 	t.Run("no parent domain", func(t *testing.T) {
 		_, r, exitCode := runList(t, listModule(t), "-domain", "admin.*")

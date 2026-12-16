@@ -120,6 +120,8 @@ locale: "de"
 | `-json` | Prints JSON that groups the messages by TIK, with `-json=fields` only these comma-separated fields. See [JSON](#json). |
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 
+`-summary` and `-json` also take their value after a space, as `-json id,source`.
+
 Each message gets a line with its status, locale, ID and first position, then its text, its errors and the options it lacks, indented:
 
 ```
@@ -184,7 +186,7 @@ ru          2         1        0           1        84       95%
 Total       5         1        0           3       255       96%
 ```
 
-`PROGRESS` is the share of complete messages, rounded down: 100% means done. A locale without selected messages shows `–`. `-summary` counts every status without paging, which makes `-status`, `-sort`, `-offset`, `-limit` and `-format` errors with it. With `-json`:
+`PROGRESS` is the share of complete messages, rounded down: 100% means done. A locale without selected messages shows `-`. `-summary` counts every status without paging, which makes `-status`, `-sort`, `-offset`, `-limit` and `-format` errors with it. With `-json`:
 
 ```json
 {
