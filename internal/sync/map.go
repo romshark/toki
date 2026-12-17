@@ -34,12 +34,6 @@ func (m *Map[K, V]) Get(k K) (value V, ok bool) {
 	return value, ok
 }
 
-func (m *Map[K, V]) GetValue(k K) (value V) {
-	m.lock.Lock()
-	defer m.lock.Unlock()
-	return m.items[k]
-}
-
 func (m *Map[K, V]) Delete(k K) {
 	m.lock.Lock()
 	defer m.lock.Unlock()

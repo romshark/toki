@@ -18,9 +18,6 @@ func TestMap(t *testing.T) {
 		v, ok := m.Get(1)
 		require.Empty(t, v)
 		require.False(t, ok)
-
-		v = m.GetValue(1)
-		require.Empty(t, v)
 	}
 
 	m.Set(1, "first")
@@ -31,15 +28,9 @@ func TestMap(t *testing.T) {
 		require.Equal(t, "first", v)
 		require.True(t, ok)
 
-		v = m.GetValue(1)
-		require.Equal(t, "first", v)
-
 		v, ok = m.Get(2)
 		require.Equal(t, "second", v)
 		require.True(t, ok)
-
-		v = m.GetValue(2)
-		require.Equal(t, "second", v)
 	}
 
 	require.Equal(t, map[int]string{1: "first", 2: "second"}, maps.Collect(m.Seq()))

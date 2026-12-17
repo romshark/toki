@@ -61,6 +61,23 @@ func TestWriteGofmt(t *testing.T) {
 	})
 }
 
+// TestMsgIterWithoutTIK makes sure the bundle leaves out the messages whose TIK
+// is gone, which toki apply keeps in the catalogs.
+func TestMsgIterWithoutTIK(t *testing.T) {
+	en := locale.MustParse("en")
+	scan := codeparse.NewScan(en, "v1.0.0")
+	scan.TextIndexByID.Set("msg2", scan.Texts.Append(codeparse.Text{IDHash: "msg2"}))
+	scan.Catalogs.Append(&codeparse.Catalog{ARB: &arb.File{
+		Locale:   en,
+		Messages: map[string]arb.Message{"msg1": {}, "msg2": {}, "msg3": {}},
+	}})
+	var ids []string
+	for m := range newMsgIter(scan, en) {
+		ids = append(ids, m.ID)
+	}
+	require.Equal(t, []string{"msg2"}, ids)
+}
+
 func TestUnescapeICULiteral(t *testing.T) {
 	f := func(t *testing.T, raw, expect string) {
 		t.Helper()

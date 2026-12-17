@@ -151,6 +151,7 @@ Run `toki generate` to apply these.
 - Reject a TIK used in multiple domains instead of writing a bundle that doesn't compile and breaks every later run.
 - Judge `-require-complete` and the completeness report by the catalogs after adding new TIKs and removing deleted ones. A removed incomplete message kept failing the check, and a new blank one passed it.
 - Stop panicking when the TIK removed from the source was the last one.
+- Delete a message of a removed TIK that the catalog of the default locale lacks, as after a merge. It stayed in the other catalogs and made the bundle fail to compile with a duplicate key in a map literal.
 - Keep the existing Go files of the bundle when generating them fails. A formatting error left an empty `bundle_gen.go`.
 - Delete the generated Go file of a catalog whose `.arb` file was deleted. It stayed in the bundle package.
 - Stop deleting generated files in the subfolders of the bundle package when the version of Toki changes.

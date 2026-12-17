@@ -354,14 +354,17 @@ func (g *Generate) run(
 		replaced[c.previousID] = true
 	}
 
-	// Delete unused messages.
+	// Delete unused messages, which a merge can leave in any catalog.
 	var unused []string
-	for id := range nativeARB.Messages {
-		if _, ok := scan.TextIndexByID.Get(id); !ok {
-			unused = append(unused, id)
+	for c := range scan.Catalogs.SeqRead() {
+		for id := range c.ARB.Messages {
+			if _, ok := scan.TextIndexByID.Get(id); !ok {
+				unused = append(unused, id)
+			}
 		}
 	}
 	slices.Sort(unused)
+	unused = slices.Compact(unused)
 	for _, id := range unused {
 		msg := nativeARB.Messages[id]
 		removed := RemovedTIK{ID: id, Source: msg.ICUMessage}

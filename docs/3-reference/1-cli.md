@@ -87,7 +87,7 @@ locales: "de, fr"
 source: "Saved"
 ```
 
-With `-json`, `removed` in the result lists every removed TIK with its `id`, its `source` and these `locales`. `toki lint` reports the same without deleting anything: run it before `toki generate` to see which translations a change deletes.
+With `-json`, `removed` in the result lists every removed TIK with its `id`, its `source` and these `locales`. The `source` is blank for a message that the catalog of the default locale lacks, as after a merge. `toki lint` reports the same without deleting anything: run it before `toki generate` to see which translations a change deletes.
 
 Both fail when a message adds or leaves out an argument of its TIK, or changes its type or style, with the exceptions that [`toki apply`](#apply) lists. The bundle would render such a message wrong or panic. Both also fail when a message has a plural option that its locale doesn't have, as `few` in German, or a select option that its argument doesn't allow, as `neutral` for the gender of a name, which the bundle would never choose, and when a message has an ICU syntax error, as a missing brace. They log the locale and ID of each such message with the error, and [`toki list -status invalid`](#list) lists them:
 

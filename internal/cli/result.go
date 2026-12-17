@@ -31,7 +31,7 @@ type Result struct {
 // RemovedTIK is a TIK gone from the source code.
 type RemovedTIK struct {
 	ID     string `json:"id"`
-	Source string `json:"source"` // The message of the default locale.
+	Source string `json:"source"` // The message of the default locale, "" for none.
 	// Locales that lose a translation, empty when a changed TIK keeps them.
 	Locales []string `json:"locales,omitempty"`
 }

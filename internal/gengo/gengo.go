@@ -85,6 +85,8 @@ type Message struct {
 	ICUTokens []icumsg.Token
 }
 
+// newMsgIter yields the messages of the catalog of locale in scan
+// that have a TIK, sorted by ID.
 func newMsgIter(scan *codeparse.Scan, locale locale.Tag) iter.Seq[Message] {
 	var cat *codeparse.Catalog
 	for c := range scan.Catalogs.SeqRead() {
@@ -99,8 +101,12 @@ func newMsgIter(scan *codeparse.Scan, locale locale.Tag) iter.Seq[Message] {
 	return func(yield func(Message) bool) {
 		sorted := slices.Sorted(maps.Keys(cat.ARB.Messages))
 		for _, msgID := range sorted {
+			i, ok := scan.TextIndexByID.Get(msgID)
+			if !ok {
+				continue // A message whose TIK is gone, which only toki generate deletes.
+			}
 			m := cat.ARB.Messages[msgID]
-			txt := scan.Texts.At(scan.TextIndexByID.GetValue(msgID))
+			txt := scan.Texts.At(i)
 			if !yield(Message{
 				ID:        txt.IDHash,
 				TIK:       txt.TIK.Raw,

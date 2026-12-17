@@ -5,13 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/romshark/cldr/locale"
 	"github.com/stretchr/testify/require"
 
 	editorapp "github.com/romshark/toki/editor/app"
+	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
 )
@@ -263,4 +266,65 @@ func TestGenerateRemoved(t *testing.T) {
 	require.Equal(t, result.Removed, r.Removed)
 	_, ok := readCatalog(t, dir, "de").Messages[ids[enSaved]]
 	require.False(t, ok)
+}
+
+// TestMessagesWithoutTIK makes sure the bundle leaves out messages whose TIK is gone,
+// which toki apply keeps, and that toki generate deletes them from every catalog.
+func TestMessagesWithoutTIK(t *testing.T) {
+	dir, ids := applyModule(t)
+	setMessages(t, dir, "de", map[string]string{enSaved: "Gespeichert"})
+	// A merge can leave a message that only the catalog of another locale holds.
+	const stray = "msg0000000000000001"
+	de := readCatalog(t, dir, "de")
+	de.Messages[stray] = arb.Message{ID: stray, ICUMessage: "Verwaist"}
+	var buf bytes.Buffer
+	require.NoError(t, arb.Encode(&buf, de, "\t"))
+	path := filepath.Join(dir, "tokibundle", "catalog_de.arb")
+	require.NoError(t, os.WriteFile(path, buf.Bytes(), 0o644))
+	// Saved is gone from the source code.
+	writeFiles(t, dir, map[string]string{"main.go": `
+package main
+
+import (
+	"fmt"
+
+	"github.com/romshark/cldr/locale"
+	"github.com/romshark/toki"
+	_ "tstmod/tokibundle"
+)
+
+func main() {
+	r, _ := toki.Match(locale.MustParse("de"))
+	ada := toki.String{Value: "Ada", Gender: toki.GenderFemale}
+	fmt.Println(r.String("Hello {name}!", ada))
+	fmt.Println(r.String("{# files} copied.", 3))
+}
+`})
+
+	_, _, r, exitCode := runApply(t, dir,
+		applyInput(t, [3]string{"de", ids[enHello], "Hallo {var0}!"}))
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	requireRunOutput(t, dir, ".", "Hallo Ada!\n3 files copied.")
+
+	removed := []cli.RemovedTIK{
+		{ID: stray, Locales: []string{"de"}},
+		{ID: ids[enSaved], Source: enSaved, Locales: []string{"de"}},
+	}
+	ss := snapshotFiles(t, dir)
+	runInDir(t, dir, func() {
+		r, exitCode = cli.Run([]string{"toki", "lint"}, osEnv(), english, nil,
+			io.Discard, io.Discard, TimeNow)
+	})
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.ElementsMatch(t, removed, r.Removed)
+	ss.RequireUnchanged(t, dir)
+
+	_, r = runGenerate(t, dir, false)
+	require.ElementsMatch(t, removed, r.Removed)
+	de = readCatalog(t, dir, "de")
+	require.NotContains(t, de.Messages, stray)
+	require.NotContains(t, de.Messages, ids[enSaved])
+	requireRunOutput(t, dir, ".", "Hallo Ada!\n3 files copied.")
 }
