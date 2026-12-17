@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/romshark/cldr/locale"
 	"github.com/romshark/datapages"
 	"github.com/romshark/datapages/modules/messaging"
 	"github.com/romshark/datapages/modules/messaging/inmem"
@@ -34,17 +33,13 @@ func noBFCache(next http.Handler) http.Handler {
 	})
 }
 
-// CleanGeneratedFunc deletes stale generated Go files and creates a minimal bundle.
-type CleanGeneratedFunc func(bundlePkgPath string, defaultLocale locale.Tag) error
-
 // GenerateBundleFunc generates Go code from a scan.
 type GenerateBundleFunc func(bundlePkgPath string, scan *codeparse.Scan) error
 
 // ApplyChangesAndBuildFunc persists the supplied ARB edits and regenerates
 // the Go bundle, returning the post-build scan.
 type ApplyChangesAndBuildFunc func(
-	env []string, modDir, bundlePkgPath string, defaultLocale locale.Tag,
-	edits []app.BundleEdit,
+	env []string, modDir, bundlePkgPath string, edits []app.BundleEdit,
 ) (*codeparse.Scan, error)
 
 // RepairBundleFunc fixes corrupt native-locale entries by regenerating them
@@ -59,7 +54,6 @@ type RegenerateBundleFunc func(env []string, modDir, bundlePkgPath string) error
 // Setup creates the App and datapages Server for the given directory.
 func Setup(
 	dir, bundlePkgPath, version string, env []string,
-	cleanGenerated CleanGeneratedFunc,
 	generateBundle GenerateBundleFunc,
 	applyChangesAndBuild ApplyChangesAndBuildFunc,
 	repairBundle RepairBundleFunc,
@@ -85,7 +79,6 @@ func Setup(
 	a := app.NewApp(dir, bundlePkgPath, env, db)
 	a.Version = version
 	a.SqinnPath = sqinnPath
-	a.CleanGenerated = cleanGenerated
 	a.GenerateGoBundle = generateBundle
 	a.ApplyChangesAndBuild = applyChangesAndBuild
 	a.RepairBundle = repairBundle

@@ -46,8 +46,7 @@ func (e *Edit) Run(
 	}
 
 	a, s, err := editor.Setup(dir, *bundlePkg, Version, env,
-		CleanGenerated, GenerateBundle, ApplyChangesAndBuild, RepairBundle,
-		RegenerateBundle)
+		GenerateBundle, ApplyChangesAndBuild, RepairBundle, RegenerateBundle)
 	if err != nil {
 		return fmt.Errorf("setting up editor: %w", err)
 	}

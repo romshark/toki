@@ -20,6 +20,7 @@ import (
 	tokisqinn "github.com/romshark/toki/editor/sqinn"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
+	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/icu"
 	"github.com/romshark/toki/internal/testmod"
 	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
@@ -111,6 +112,20 @@ func TestSetLocaleOrder(t *testing.T) {
 	a = p.start()
 	require.True(t, a.LoadedFromIndexDB())
 	requireOrder(a, "de", "en")
+}
+
+// TestBuildBundlePanic makes sure a build that panics fails
+// instead of ending the editor.
+func TestBuildBundlePanic(t *testing.T) {
+	a := app.NewApp(t.TempDir(), "tokibundle", env, nil)
+	a.ApplyChangesAndBuild = func(
+		[]string, string, string, []app.BundleEdit,
+	) (*codeparse.Scan, error) {
+		panic("broken")
+	}
+	state := a.BuildBundle()
+	require.False(t, state.Building)
+	require.Equal(t, "broken", state.Err)
 }
 
 // TestSetMessageReadOnly makes sure the server rejects edits of messages

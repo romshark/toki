@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/romshark/cldr/locale"
 	"github.com/stretchr/testify/require"
 
 	editorapp "github.com/romshark/toki/editor/app"
@@ -210,7 +209,6 @@ func TestGenerateOutdated(t *testing.T) {
 	hello = idOf(t, dir, "Hello, {var0}!!")
 	requirePrevious(t, dir, "de", hello, "Hello, {var0}!", "Hallo {var0}!")
 	_, err := cli.ApplyChangesAndBuild(osEnv(), dir, "tokibundle",
-		locale.MustParse("en"),
 		[]editorapp.BundleEdit{{Locale: "de", TIKID: hello, Message: "Hallo {var0}!!"}})
 	require.NoError(t, err)
 	de = readCatalog(t, dir, "de")

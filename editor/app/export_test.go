@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/romshark/toki"
@@ -29,6 +30,21 @@ func (a *App) NumMissing() int { return a.numMissing }
 func (a *App) Changed() []*template.ICUMessage { return a.changed }
 
 func (a *App) CanApplyChanges() bool { return a.canApplyChangesLocked() }
+
+// BuildBundle builds the unsaved edits and returns the state of the build.
+func (a *App) BuildBundle() template.BuildBundleState {
+	a.runBuildBundle(context.Background(), a.changed, noDispatcher{})
+	a.lock.Lock()
+	defer a.lock.Unlock()
+	return a.buildBundleStateLocked()
+}
+
+// noDispatcher drops the events.
+type noDispatcher struct{}
+
+func (noDispatcher) Dispatch(EventUpdated) error { return nil }
+
+func (noDispatcher) DispatchCtx(context.Context, EventUpdated) error { return nil }
 
 // LoadedFromIndexDB reports whether the last init took the fast path,
 // which restores state without scanning the source.

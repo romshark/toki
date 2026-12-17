@@ -148,18 +148,12 @@ type App struct {
 	// Version is the Toki version string. Set by editor.Setup.
 	Version string
 
-	// CleanGenerated deletes stale generated Go files and creates a minimal
-	// bundle so codeparse can succeed. Set by editor.Setup. Used by the
-	// repair flow; the build flow goes through ApplyChangesAndBuild.
-	CleanGenerated func(bundlePkgPath string, defaultLocale locale.Tag) error
-
 	// ApplyChangesAndBuild persists the supplied ARB edits and regenerates
 	// the Go bundle. Set by editor.Setup. Returns the post-build scan so
 	// the editor can refresh its in-memory state. See internal/app for
 	// the actual implementation.
 	ApplyChangesAndBuild func(
-		env []string, modDir, bundlePkgPath string, defaultLocale locale.Tag,
-		edits []BundleEdit,
+		env []string, modDir, bundlePkgPath string, edits []BundleEdit,
 	) (*codeparse.Scan, error)
 
 	// GenerateGoBundle regenerates the Go bundle from a scan produced by
@@ -224,23 +218,6 @@ func (a *App) TryInit() error {
 func (a *App) mustRedirectToProjectDir() bool {
 	return a.dir == "" || a.initErr.Kind != template.ProjectErrorNone ||
 		a.numCorrupt > 0 || a.numMissing > 0
-}
-
-// defaultLocaleLocked returns the bundle's native locale. Prefers the
-// authoritative value from a.scan when the slow/full-rebuild path
-// populated it; falls back to the Default catalog on the fast-path (DB)
-// init where no scan exists. Returns [locale.Root] if the bundle isn't
-// loaded yet. Caller must hold a.lock.
-func (a *App) defaultLocaleLocked() locale.Tag {
-	if a.scan != nil {
-		return a.scan.DefaultLocale
-	}
-	for i, c := range a.catalogs {
-		if c.Default {
-			return a.locales[i]
-		}
-	}
-	return locale.Root
 }
 
 // tryInitLocked resets all derived state and then tries to load the bundle:
@@ -1273,6 +1250,10 @@ func (a *App) runBuildBundle(
 	a.lock.Lock()
 	defer a.lock.Unlock()
 	defer func() {
+		// Outside of a request, a panic would end the editor.
+		if r := recover(); r != nil {
+			a.buildErr = fmt.Sprint(r)
+		}
 		a.building = false
 		a.buildDuration = time.Since(start)
 		// Notify SSE streams so the build-bundle page updates.
@@ -1296,9 +1277,7 @@ func (a *App) doBuildBundleLocked(changed []*template.ICUMessage) error {
 			Message: c.Message,
 		}
 	}
-	scan, err := a.ApplyChangesAndBuild(
-		a.env, a.dir, a.bundlePkgPath, a.defaultLocaleLocked(), edits,
-	)
+	scan, err := a.ApplyChangesAndBuild(a.env, a.dir, a.bundlePkgPath, edits)
 	if err != nil {
 		return err
 	}

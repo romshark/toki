@@ -405,23 +405,9 @@ func (g *Generate) run(
 			return result
 		}
 
-		// Render the Go bundle before deleting the stale files
-		// to keep them if rendering fails.
 		versionChanged := scan.TokiVersion == "" || scan.TokiVersion != Version
-		files, err := renderGoBundle(bundleDir, scan, headTxt, versionChanged)
+		err = generateGoBundle(bundleDir, scan, headTxt, versionChanged)
 		if err != nil {
-			result.Err = err
-			return result
-		}
-
-		// Stale are the files of deleted catalogs
-		// and those that earlier versions of Toki wrote.
-		if err := deleteGeneratedFiles(bundleDir, files); err != nil {
-			result.Err = fmt.Errorf("removing stale generated files: %w", err)
-			return result
-		}
-
-		if err := writeGoFiles(bundleDir, files); err != nil {
 			result.Err = err
 			return result
 		}
@@ -784,7 +770,7 @@ func createBundle(
 		return fmt.Errorf("generating %s: %w", codeparse.DomainFileName, err)
 	}
 	scan := codeparse.NewScan(defaultLocale, Version)
-	if err := generateGoBundle(bundleDir, scan, nil); err != nil {
+	if err := generateGoBundle(bundleDir, scan, nil, false); err != nil {
 		return err
 	}
 	// Log message of toki init about the bundle package it created.
@@ -833,24 +819,6 @@ func readDefaultLocale(bundleDir string) (locale.Tag, error) {
 		MainBundleFileGo)
 }
 
-// CleanGenerated deletes stale generated Go files and creates a minimal
-// empty bundle so the package compiles for codeparse.
-// This handles the case where existing generated code has compile errors.
-//
-// defaultLocale must be the actual default locale of the bundle
-// (not guessed from ARB file order).
-func CleanGenerated(bundlePkgPath string, defaultLocale locale.Tag) error {
-	if err := deleteGeneratedFiles(bundlePkgPath, nil); err != nil {
-		return fmt.Errorf("deleting stale generated files: %w", err)
-	}
-
-	emptyScan := codeparse.NewScan(defaultLocale, Version)
-	if err := generateGoBundle(bundlePkgPath, emptyScan, nil); err != nil {
-		return fmt.Errorf("generating empty bundle: %w", err)
-	}
-	return nil
-}
-
 // RegenerateBundle runs the same logic as `toki generate` but invoked
 // programmatically: walks source code, adds missing native-locale ARB entries,
 // ensures every non-native catalog mirrors the set of TIK IDs,
@@ -870,30 +838,28 @@ func RegenerateBundle(env []string, modDir, bundlePkgPath string) error {
 }
 
 // GenerateBundle generates Go code from the scan data.
-// It reads head.txt from the bundle directory and generates the Go bundle
-// and per-locale catalog files.
+// It reads head.txt from the bundle directory, generates the Go bundle
+// and per-locale catalog files and deletes the stale ones.
 func GenerateBundle(bundlePkgPath string, scan *codeparse.Scan) error {
 	headTxtPath := filepath.Join(bundlePkgPath, "head.txt")
 	var headTxtLines []string
 	if fc, err := os.ReadFile(headTxtPath); err == nil && len(fc) > 0 {
 		headTxtLines = strings.Split(string(fc), "\n")
 	}
-	return generateGoBundle(bundlePkgPath, scan, headTxtLines)
+	return generateGoBundle(bundlePkgPath, scan, headTxtLines, false)
 }
 
-// ApplyChangesAndBuild applies in-memory ARB message edits, writes the
-// updated .arb files to disk, cleans stale generated Go, re-parses the
-// source (picking up the new ARB content), and regenerates the Go bundle.
+// ApplyChangesAndBuild parses the source, applies the ARB message edits,
+// writes the updated .arb files to disk and regenerates the Go bundle.
 // Returns the post-build scan so callers (the editor) can refresh their
-// in-memory state. Returns an error without touching any files
-// if an edit isn't a valid ICU message.
+// in-memory state. Returns an error without touching any files if the source
+// doesn't parse or contains errors, or if an edit isn't a valid ICU message
+// or has no catalog of its locale.
 //
 // modDir is the absolute path to the Go module root.
 // bundlePkgPath is the bundle package path relative to modDir (e.g. "tokibundle").
-// defaultLocale is used by CleanGenerated to produce a minimal valid bundle.
 func ApplyChangesAndBuild(
-	env []string, modDir, bundlePkgPath string, defaultLocale locale.Tag,
-	edits []editorapp.BundleEdit,
+	env []string, modDir, bundlePkgPath string, edits []editorapp.BundleEdit,
 ) (*codeparse.Scan, error) {
 	// Generation renders messages from their tokens, not their text.
 	var tokenizer icumsg.Tokenizer
@@ -910,13 +876,6 @@ func ApplyChangesAndBuild(
 		}
 	}
 
-	absBundlePkg := filepath.Join(modDir, bundlePkgPath)
-
-	// Clean stale generated Go so codeparse can succeed.
-	if err := CleanGenerated(absBundlePkg, defaultLocale); err != nil {
-		return nil, fmt.Errorf("cleaning generated files: %w", err)
-	}
-
 	// Parse source (reads current .arb files from disk).
 	parser := codeparse.NewParser(
 		xxhash.New(),
@@ -927,6 +886,9 @@ func ApplyChangesAndBuild(
 	if err != nil {
 		return nil, fmt.Errorf("analyzing source: %w", err)
 	}
+	if scan.SourceErrors.Len() > 0 {
+		return nil, ErrSourceErrors
+	}
 
 	catalogs := make(map[string]*codeparse.Catalog, scan.Catalogs.Len())
 	for c := range scan.Catalogs.Seq() {
@@ -935,6 +897,9 @@ func ApplyChangesAndBuild(
 	var changed []*codeparse.Catalog
 	for i, e := range edits {
 		c := catalogs[e.Locale]
+		if c == nil {
+			return nil, &NoCatalogError{Locale: e.Locale}
+		}
 		msg := c.ARB.Messages[e.TIKID]
 		msg.ICUMessage = e.Message
 		msg.ICUMessageTokens = editTokens[i]
@@ -947,7 +912,8 @@ func ApplyChangesAndBuild(
 			changed = append(changed, c)
 		}
 	}
-	if err := saveCatalogs(absBundlePkg, scan, changed); err != nil {
+	err = saveCatalogs(filepath.Join(modDir, bundlePkgPath), scan, changed)
+	if err != nil {
 		return nil, err
 	}
 	return scan, nil
@@ -959,12 +925,19 @@ type goFile struct {
 	content []byte // nil if the file is up to date.
 }
 
+// generateGoBundle writes the Go bundle and catalog files of scan and deletes
+// the stale generated files: those of deleted catalogs and of earlier versions of Toki.
+// Unless rewrite is set, it skips the files that are up to date.
 func generateGoBundle(
-	bundlePkgPath string, scan *codeparse.Scan, headTxtLines []string,
+	bundlePkgPath string, scan *codeparse.Scan, headTxtLines []string, rewrite bool,
 ) error {
-	files, err := renderGoBundle(bundlePkgPath, scan, headTxtLines, false)
+	// Rendering first keeps the stale files if it fails.
+	files, err := renderGoBundle(bundlePkgPath, scan, headTxtLines, rewrite)
 	if err != nil {
 		return err
+	}
+	if err := deleteGeneratedFiles(bundlePkgPath, files); err != nil {
+		return fmt.Errorf("removing stale generated files: %w", err)
 	}
 	return writeGoFiles(bundlePkgPath, files)
 }
