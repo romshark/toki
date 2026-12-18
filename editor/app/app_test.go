@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cvilsmeier/sqinn-go/v2/prebuilt"
 	"github.com/romshark/datapages"
 	"github.com/romshark/icumsg"
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/editor/app/template"
 	"github.com/romshark/toki/editor/indexdb"
-	tokisqinn "github.com/romshark/toki/editor/sqinn"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
@@ -236,24 +236,54 @@ func (p *project) setMessages(loc string, messages map[string]string) {
 		filepath.Join(p.dir, "tokibundle", "catalog_"+loc+".arb"), buf.Bytes(), 0o644))
 }
 
-// TestSearchIndexFollowsEdits makes sure search matches the current messages.
-func TestSearchIndexFollowsEdits(t *testing.T) {
+// searchTIKs returns the TIKs of the first page that a search of query lists.
+func searchTIKs(t *testing.T, a *app.App, query string) (tiks []string) {
+	t.Helper()
+	for _, tk := range a.BuildFilteredDataIndex("", nil, nil, 0, 10, query).TIKs {
+		tiks = append(tiks, tk.TIK)
+	}
+	return tiks
+}
+
+// TestSearchFollowsEdits makes sure search matches the current messages
+// after edits and after a rescan.
+func TestSearchFollowsEdits(t *testing.T) {
 	p := newProject(t, "first")
 	a := p.start()
 	id := findTIK(t, a, "first").ID
-	search := func(query string) []string {
-		t.Helper()
-		ids, err := p.db.SearchTIKs(query)
-		require.NoError(t, err)
-		return ids
-	}
+	require.Empty(t, searchTIKs(t, a, "Erste"))
 
 	require.NoError(t, a.SetMessage(id, "de", "Erste"))
-	require.Equal(t, []string{id}, search("Erste"))
+	require.Equal(t, []string{"first"}, searchTIKs(t, a, "Erste"))
 
 	_, err := a.ResetMessage(id, "de")
 	require.NoError(t, err)
-	require.Empty(t, search("Erste"))
+	require.Empty(t, searchTIKs(t, a, "Erste"))
+
+	p.setMessages("de", map[string]string{"first": "Erstens"})
+	require.NoError(t, a.TryInit())
+	require.False(t, a.LoadedFromIndexDB())
+	require.Equal(t, []string{"first"}, searchTIKs(t, a, "Erstens"))
+}
+
+// TestSearchWithoutIndexDB makes sure search works without the index DB,
+// which needs a sqinn binary that sqinn-go lacks for some platforms.
+// A search ignores case and lists the TIKs that contain all of its words
+// in the order of the list.
+func TestSearchWithoutIndexDB(t *testing.T) {
+	p := newProject(t, "Apple pie", "apple tart", "Banana")
+	a := app.NewApp(p.dir, "tokibundle", env, nil)
+	require.NoError(t, a.TryInit())
+
+	var apples []string
+	for _, tk := range a.TIKs() {
+		if tk.TIK != "Banana" {
+			apples = append(apples, tk.TIK)
+		}
+	}
+	require.Equal(t, apples, searchTIKs(t, a, "APPLE"))
+	require.Equal(t, []string{"apple tart"}, searchTIKs(t, a, "tart app"))
+	require.Len(t, searchTIKs(t, a, " "), 3)
 }
 
 // TestSearchFiltersAndPages makes sure search results go through the domain
@@ -371,10 +401,9 @@ func TestDomainSignalKey(t *testing.T) {
 
 // project is a generated Toki project to start the editor on.
 type project struct {
-	t         *testing.T
-	dir       string
-	sqinnPath string
-	db        *indexdb.DB // Index DB of the last start.
+	t   *testing.T
+	dir string
+	db  *indexdb.DB // Index DB of the last start.
 }
 
 // "-mod=mod" lets the scan add the bundle's imports to go.mod.
@@ -384,11 +413,7 @@ var env = append(os.Environ(), "GOFLAGS=-mod=mod")
 // its bundle with catalogs for en and de.
 func newProject(t *testing.T, tiks ...string) *project {
 	t.Helper()
-	sqinnPath, err := tokisqinn.Path()
-	if err != nil {
-		t.Skipf("no sqinn binary for this platform: %v", err)
-	}
-	p := &project{t: t, dir: t.TempDir(), sqinnPath: sqinnPath}
+	p := &project{t: t, dir: t.TempDir()}
 	t.Cleanup(func() {
 		if p.db != nil {
 			_ = p.db.Close()
@@ -436,13 +461,18 @@ func (p *project) toki(stdin string, args ...string) {
 }
 
 // start simulates an editor start, closing the index DB of the previous one.
+// It skips the test where sqinn-go has no sqinn binary for the index DB.
 func (p *project) start() *app.App {
 	p.t.Helper()
 	if p.db != nil {
 		require.NoError(p.t, p.db.Close())
 	}
-	var err error
-	p.db, err = indexdb.Open(filepath.Join(p.dir, ".toki", "index.db"), p.sqinnPath)
+	sqinnDir, _, err := prebuilt.Extract()
+	if err != nil {
+		p.t.Skipf("no sqinn binary for this platform: %v", err)
+	}
+	require.NoError(p.t, os.RemoveAll(sqinnDir))
+	p.db, err = indexdb.Open(filepath.Join(p.dir, ".toki", "index.db"))
 	require.NoError(p.t, err)
 	a := app.NewApp(p.dir, "tokibundle", env, p.db)
 	a.Version = "test" // The index DB is ignored for "dev".

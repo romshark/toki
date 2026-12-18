@@ -376,7 +376,7 @@ The desktop app needs a toki built with cgo, which `go install` and `go run` use
 > The editor has no authentication: anyone who reaches `addr` can change your catalogs. Serve it on a loopback address, as `127.0.0.1:8080`.
 
 > [!TIP]
-> The editor caches the scan of the module in `.toki/index.db`, together with the edits not yet written to the catalogs. Add `.toki/` to `.gitignore`.
+> The editor caches the scan of the module in `.toki/index.db`, together with the edits not yet written to the catalogs. Add `.toki/` to `.gitignore`. Some platforms, such as Linux and Windows on ARM, lack this cache: there, the editor scans the module at each start and keeps the unwritten edits only while it runs.
 
 ## repair
 

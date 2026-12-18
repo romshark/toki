@@ -17,7 +17,6 @@ import (
 	"github.com/romshark/toki/editor/app/datapagesgen"
 	"github.com/romshark/toki/editor/app/datapagesgen/assets"
 	"github.com/romshark/toki/editor/indexdb"
-	tokisqinn "github.com/romshark/toki/editor/sqinn"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/log"
 )
@@ -59,18 +58,12 @@ func Setup(
 	repairBundle RepairBundleFunc,
 	regenerateBundle RegenerateBundleFunc,
 ) (*app.App, datapages.Server, error) {
-	// Extract the custom sqinn binary (built with FTS5 support).
-	sqinnPath, err := tokisqinn.Path()
-	if err != nil {
-		log.Warn("custom sqinn not available, using default", err)
-	}
-
 	// Open or create the index database.
 	var db *indexdb.DB
 	if dir != "" {
 		dbPath := filepath.Join(dir, ".toki", "index.db")
 		var err error
-		db, err = indexdb.Open(dbPath, sqinnPath)
+		db, err = indexdb.Open(dbPath)
 		if err != nil {
 			log.Error("opening index database", err)
 		}
@@ -78,7 +71,6 @@ func Setup(
 
 	a := app.NewApp(dir, bundlePkgPath, env, db)
 	a.Version = version
-	a.SqinnPath = sqinnPath
 	a.GenerateGoBundle = generateBundle
 	a.ApplyChangesAndBuild = applyChangesAndBuild
 	a.RepairBundle = repairBundle

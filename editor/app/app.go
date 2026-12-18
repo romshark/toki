@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -123,8 +124,9 @@ type App struct {
 	// indexDB is the SQLite index database. Nil if not configured.
 	indexDB *indexdb.DB
 
-	// SqinnPath is the path to the sqinn binary (with FTS5). Set by editor.Setup.
-	SqinnPath string
+	// searchTexts holds the text that a search matches each TIK by, in lower case,
+	// at the index of the TIK in tiks. Searches fill in the empty ones.
+	searchTexts []string
 
 	// Build bundle state (protected by lock).
 	building      bool
@@ -367,6 +369,7 @@ func (a *App) buildTemplateDataFromScanLocked() error {
 	a.locales = make([]locale.Tag, 0, scan.Catalogs.Len())
 	a.catalogs = make([]*template.Catalog, 0, scan.Catalogs.Len())
 	a.tiks = make([]*template.TIK, 0, scan.TextIndexByID.Len())
+	a.searchTexts = nil
 
 	for cat := range scan.Catalogs.SeqRead() {
 		c := &template.Catalog{
@@ -514,11 +517,6 @@ func (a *App) populateDBFromScanLocked() error {
 		}
 	}
 
-	// Populate FTS search index.
-	for _, tk := range a.tiks {
-		_ = db.InsertSearchEntry(tk.ID, searchContent(tk)) // best-effort
-	}
-
 	// Store checksum.
 	checksum, err := indexdb.ComputeChecksum(a.dir)
 	if err != nil {
@@ -609,6 +607,7 @@ func (a *App) loadFromDBLocked() error {
 
 	// Build TIKs.
 	a.tiks = make([]*template.TIK, 0, len(dbTIKs))
+	a.searchTexts = nil
 	for _, dt := range dbTIKs {
 		parsed, err := a.tikParser.Parse(dt.Raw)
 		if err != nil {
@@ -673,7 +672,7 @@ func (a *App) SetDir(dir string) error {
 	a.dir = dir
 	if dir != "" {
 		dbPath := filepath.Join(dir, ".toki", "index.db")
-		db, err := indexdb.Open(dbPath, a.SqinnPath)
+		db, err := indexdb.Open(dbPath)
 		if err == nil {
 			a.indexDB = db
 		}
@@ -806,7 +805,7 @@ func (a *App) setMessageLocked(id, locale, newMessage string) error {
 	}
 	a.validateLocked(icuMsg, a.locales[iCatalog], tk.Signature)
 
-	a.persistMessageLocked(tk, icuMsg)
+	a.messageChangedLocked(iTIK, icuMsg)
 	return nil
 }
 
@@ -831,19 +830,55 @@ func (a *App) validateLocked(
 	msg.ArgProblems = sig.Check(icu.Args(msg.Message, a.icuTokBuffer))
 }
 
-// persistMessageLocked stores msg of tk in the index DB and refreshes
-// the search entry of tk. Both writes are best-effort.
-func (a *App) persistMessageLocked(tk *template.TIK, msg *template.ICUMessage) {
-	if a.indexDB == nil {
-		return
+// messageChangedLocked drops the search text of the TIK at index iTIK of a.tiks
+// after its message msg changed, and stores msg in the index DB, best-effort.
+func (a *App) messageChangedLocked(iTIK int, msg *template.ICUMessage) {
+	if a.searchTexts != nil {
+		a.searchTexts[iTIK] = ""
 	}
-	_ = a.indexDB.UpdateMessage(tk.ID, msg.Catalog.Locale, msg.Message)
-	_ = a.indexDB.UpdateSearchEntry(tk.ID, searchContent(tk))
+	if a.indexDB != nil {
+		_ = a.indexDB.UpdateMessage(a.tiks[iTIK].ID, msg.Catalog.Locale, msg.Message)
+	}
 }
 
-// searchContent returns the text the search index matches tk by:
-// its ID, TIK, description and current messages.
-func searchContent(tk *template.TIK) string {
+// searchLocked returns the TIKs of a.tiks, in their order, whose ID, TIK,
+// description or current messages contain all words, ignoring case.
+// The words are in lower case. It scans a chunk of the TIKs on each processor.
+func (a *App) searchLocked(words []string) []*template.TIK {
+	if a.searchTexts == nil {
+		a.searchTexts = make([]string, len(a.tiks))
+	}
+	matched := make([]bool, len(a.tiks))
+	n := runtime.GOMAXPROCS(0)
+	chunk := (len(a.tiks) + n - 1) / n
+	var wg sync.WaitGroup
+	for start := 0; start < len(a.tiks); start += chunk {
+		end := min(start+chunk, len(a.tiks))
+		wg.Go(func() {
+			for i := start; i < end; i++ {
+				text := a.searchTexts[i]
+				if text == "" {
+					text = searchText(a.tiks[i])
+					a.searchTexts[i] = text
+				}
+				matched[i] = containsAll(text, words)
+			}
+		})
+	}
+	wg.Wait()
+
+	var found []*template.TIK
+	for i, ok := range matched {
+		if ok {
+			found = append(found, a.tiks[i])
+		}
+	}
+	return found
+}
+
+// searchText returns the ID, TIK, description and current messages of tk in lower case.
+// Spaces, which no search word holds, separate them.
+func searchText(tk *template.TIK) string {
 	var sb strings.Builder
 	sb.WriteString(tk.ID)
 	sb.WriteByte(' ')
@@ -854,7 +889,17 @@ func searchContent(tk *template.TIK) string {
 		sb.WriteByte(' ')
 		sb.WriteString(msg.Message)
 	}
-	return sb.String()
+	return strings.ToLower(sb.String())
+}
+
+// containsAll reports whether text contains all words.
+func containsAll(text string, words []string) bool {
+	for _, w := range words {
+		if !strings.Contains(text, w) {
+			return false
+		}
+	}
+	return true
 }
 
 // POSTReset is /reset/{$}
@@ -923,7 +968,7 @@ func (a *App) resetMessage(id, locale string) (string, error) {
 		a.changed = slices.DeleteFunc(a.changed, func(m *template.ICUMessage) bool {
 			return m == icuMsg
 		})
-		a.persistMessageLocked(tk, icuMsg)
+		a.messageChangedLocked(iTIK, icuMsg)
 	}
 	return resetValue, nil
 }
@@ -1613,8 +1658,7 @@ func (a *App) buildTIKForDisplay(
 // and pagination. Only TIKs within the current page get full ICU
 // validation; the rest are just counted for filter stats.
 //
-// When searchQuery is non-empty, only the TIKs the FTS5 index matches
-// are filtered, best matches first.
+// When searchQuery has words, only the TIKs that contain all of them are filtered.
 func (a *App) buildFilteredDataIndex(
 	filterType string, showLocales, showDomains map[string]bool,
 	pageIdx, pageSize int, searchQuery string,
@@ -1650,17 +1694,8 @@ func (a *App) buildFilteredDataIndex(
 	}
 
 	candidates := a.tiks
-	if searchQuery != "" && a.indexDB != nil {
-		ids, err := a.indexDB.SearchTIKs(searchQuery)
-		if err != nil {
-			return data
-		}
-		candidates = make([]*template.TIK, 0, len(ids))
-		for _, id := range ids {
-			if tk := a.tiksByID[id]; tk != nil {
-				candidates = append(candidates, tk)
-			}
-		}
+	if words := strings.Fields(strings.ToLower(searchQuery)); len(words) > 0 {
+		candidates = a.searchLocked(words)
 	}
 	return a.buildFilterDataIndex(data, candidates, showLocales, pageIdx, filterType)
 }

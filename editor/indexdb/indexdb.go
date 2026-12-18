@@ -60,19 +60,14 @@ type Message struct {
 	PreviousMessage string
 }
 
-// Open opens (or creates) the index database at the given path.
-// If sqinnPath is non-empty, it's used as the path to the sqinn binary;
-// otherwise the default prebuilt binary is used.
-func Open(dbPath, sqinnPath string) (*DB, error) {
+// Open opens (or creates) the index database at the given path. It runs the sqinn
+// binary that sqinn-go embeds, and fails on platforms that it embeds none for.
+func Open(dbPath string) (*DB, error) {
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
 		return nil, fmt.Errorf("creating index db directory: %w", err)
 	}
 
-	opts := sqinn.Options{Db: dbPath}
-	if sqinnPath != "" {
-		opts.Sqinn = sqinnPath
-	}
-	sq, err := sqinn.Launch(opts)
+	sq, err := sqinn.Launch(sqinn.Options{Db: dbPath})
 	if err != nil {
 		return nil, fmt.Errorf("launching sqinn: %w", err)
 	}
@@ -125,13 +120,8 @@ func createSchema(sq *sqinn.Sqinn) error {
 			return fmt.Errorf("creating schema: %w", err)
 		}
 	}
-	// FTS5 search index.
-	if err := sq.ExecSql(
-		`CREATE VIRTUAL TABLE IF NOT EXISTS search_index ` +
-			`USING fts5(tik_id UNINDEXED, content)`,
-	); err != nil {
-		return fmt.Errorf("creating FTS5 index: %w", err)
-	}
+	// Databases of earlier versions also hold search_index, an FTS5 table.
+	// The sqinn of sqinn-go lacks FTS5 and fails on any use of it.
 
 	// Migrations for existing databases.
 	migrations := []string{
@@ -240,75 +230,14 @@ func (db *DB) SetChecksum(checksum string) error {
 }
 
 // Clear removes all data from the database (catalogs, TIKs, occurrences,
-// messages, search index) but preserves the meta table.
+// messages) but preserves the meta table.
 func (db *DB) Clear() error {
-	for _, table := range []string{
-		"search_index", "message", "occurrence", "tik", "catalog",
-	} {
+	for _, table := range []string{"message", "occurrence", "tik", "catalog"} {
 		if err := db.sq.ExecSql("DELETE FROM " + table); err != nil {
 			return fmt.Errorf("clearing %s: %w", table, err)
 		}
 	}
 	return nil
-}
-
-// InsertSearchEntry adds a TIK's searchable content to the FTS5 index.
-// The content should be a concatenation of all searchable text
-// (TIK raw, description, ICU messages).
-func (db *DB) InsertSearchEntry(tikID, content string) error {
-	return db.sq.ExecParams(
-		"INSERT INTO search_index (tik_id, content) VALUES (?, ?)",
-		1, 2,
-		[]sqinn.Value{
-			sqinn.StringValue(tikID),
-			sqinn.StringValue(content),
-		},
-	)
-}
-
-// UpdateSearchEntry replaces a TIK's searchable content in the FTS5 index.
-// See [DB.InsertSearchEntry].
-func (db *DB) UpdateSearchEntry(tikID, content string) error {
-	return db.sq.ExecParams(
-		"UPDATE search_index SET content = ? WHERE tik_id = ?",
-		1, 2,
-		[]sqinn.Value{
-			sqinn.StringValue(content),
-			sqinn.StringValue(tikID),
-		},
-	)
-}
-
-// SearchTIKs returns the IDs of all TIKs matching query, best matches first.
-func (db *DB) SearchTIKs(query string) ([]string, error) {
-	rows, err := db.sq.QueryRows(
-		"SELECT tik_id FROM search_index WHERE search_index MATCH ? ORDER BY rank",
-		[]sqinn.Value{sqinn.StringValue(ftsQuery(query))},
-		[]byte{sqinn.ValString},
-	)
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]string, len(rows))
-	for i, row := range rows {
-		ids[i] = row[0].String
-	}
-	return ids, nil
-}
-
-// ftsQuery converts a user search string into an FTS5 query.
-// Each word gets a * suffix for prefix matching, joined with AND.
-func ftsQuery(q string) string {
-	words := strings.Fields(q)
-	if len(words) == 0 {
-		return q
-	}
-	for i, w := range words {
-		// Escape double quotes to prevent FTS5 syntax injection.
-		w = strings.ReplaceAll(w, `"`, `""`)
-		words[i] = `"` + w + `"*`
-	}
-	return strings.Join(words, " ")
 }
 
 // InsertCatalog inserts a catalog into the database.
