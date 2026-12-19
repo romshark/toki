@@ -1208,9 +1208,6 @@ var catalog_en = tokiruntime.Catalog{
 		msg676149e4ed25d164: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Creates the bundle package with the catalog of the default locale that -l gives, unless the bundle exists. Writes the skills for AI coding agents to .claude/skills and .agents/skills on every run, which updates them to this version of toki.")
 		},
-		msg68000d831a84cacf: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "The .arb file keeps this edit as a draft. The bundle uses the message below the editor until you apply the draft.")
-		},
 		msg684c5db7650c469: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Open the translation editor")
 		},
@@ -2023,6 +2020,9 @@ var catalog_en = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msgbb90bdd0bc30479: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "This is a draft message. The bundle keeps the original until you apply it.")
 		},
 		msgbbb0e35829860e35: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

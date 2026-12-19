@@ -1340,9 +1340,6 @@ var catalog_ru = tokiruntime.Catalog{
 		msg676149e4ed25d164: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Создаёт пакет бандла с каталогом локали по умолчанию, заданной -l, если бандла ещё нет. При каждом запуске записывает навыки для ИИ-агентов программирования в .claude/skills и .agents/skills, обновляя их до этой версии toki.")
 		},
-		msg68000d831a84cacf: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Файл .arb хранит это изменение как черновик. Пока вы не примените черновик, бандл использует сообщение под редактором.")
-		},
 		msg684c5db7650c469: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Открыть редактор переводов")
 		},
@@ -2221,6 +2218,9 @@ var catalog_ru = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msgbb90bdd0bc30479: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Это черновик сообщения. Бандл сохраняет исходное сообщение, пока вы не примените черновик.")
 		},
 		msgbbb0e35829860e35: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

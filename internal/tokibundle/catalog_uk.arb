@@ -844,10 +844,6 @@
 		"description": "Usage of toki init. Keep -l, a flag, and .claude/skills and .agents/skills, the directories of the skills.",
 		"type": "text"
 	},
-	"msg68000d831a84cacf": "Файл .arb зберігає цю зміну як чернетку. Доки ви не застосуєте чернетку, бандл використовує повідомлення під редактором.",
-	"@msg68000d831a84cacf": {
-		"type": "text"
-	},
 	"msg684c5db7650c469": "Відкрити редактор перекладів",
 	"@msg684c5db7650c469": {
 		"description": "The synopsis of toki edit in the list of commands.",
@@ -1539,6 +1535,10 @@
 				"example": "42"
 			}
 		},
+		"type": "text"
+	},
+	"msgbb90bdd0bc30479": "Це чернетка повідомлення. Бандл зберігає початкове повідомлення, доки ви не застосуєте чернетку.",
+	"@msgbb90bdd0bc30479": {
 		"type": "text"
 	},
 	"msgbbb0e35829860e35": "виводить кожне повідомлення в цьому форматі з тексту й полів {var0}; :q після назви поля бере його в лапки, наприклад {var1}",

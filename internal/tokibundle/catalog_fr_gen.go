@@ -1269,9 +1269,6 @@ var catalog_fr = tokiruntime.Catalog{
 		msg676149e4ed25d164: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Crée le paquet du bundle avec le catalogue de la locale par défaut que donne -l, sauf si le bundle existe déjà. Écrit à chaque exécution les skills pour les agents de code IA dans .claude/skills et .agents/skills, ce qui les met à jour pour cette version de toki.")
 		},
-		msg68000d831a84cacf: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Le fichier .arb conserve cette modification comme brouillon. Tant que vous n’appliquez pas le brouillon, le bundle utilise le message affiché sous l’éditeur.")
-		},
 		msg684c5db7650c469: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Ouvrir l’éditeur de traductions")
 		},
@@ -2117,6 +2114,9 @@ var catalog_fr = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msgbb90bdd0bc30479: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Ceci est un brouillon de message. Le bundle conserve l’original jusqu’à ce que vous l’appliquiez.")
 		},
 		msgbbb0e35829860e35: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

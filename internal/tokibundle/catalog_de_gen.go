@@ -1213,9 +1213,6 @@ var catalog_de = tokiruntime.Catalog{
 		msg676149e4ed25d164: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Erstellt das Bundle-Paket mit dem Katalog der Standard-Locale, die -l angibt, sofern das Bundle noch nicht existiert. Schreibt bei jedem Aufruf die Skills für KI-Coding-Agenten nach .claude/skills und .agents/skills und bringt sie so auf den Stand dieser toki-Version.")
 		},
-		msg68000d831a84cacf: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Die .arb-Datei speichert diese Änderung als Entwurf. Bis Sie den Entwurf übernehmen, verwendet das Bundle die Nachricht unter dem Editor.")
-		},
 		msg684c5db7650c469: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Übersetzungseditor öffnen")
 		},
@@ -2033,6 +2030,9 @@ var catalog_de = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msgbb90bdd0bc30479: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Dies ist ein Nachrichtenentwurf. Das Bundle behält das Original, bis Sie ihn übernehmen.")
 		},
 		msgbbb0e35829860e35: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

@@ -844,10 +844,6 @@
 		"description": "Usage of toki init. Keep -l, a flag, and .claude/skills and .agents/skills, the directories of the skills.",
 		"type": "text"
 	},
-	"msg68000d831a84cacf": "Файл .arb хранит это изменение как черновик. Пока вы не примените черновик, бандл использует сообщение под редактором.",
-	"@msg68000d831a84cacf": {
-		"type": "text"
-	},
 	"msg684c5db7650c469": "Открыть редактор переводов",
 	"@msg684c5db7650c469": {
 		"description": "The synopsis of toki edit in the list of commands.",
@@ -1539,6 +1535,10 @@
 				"example": "42"
 			}
 		},
+		"type": "text"
+	},
+	"msgbb90bdd0bc30479": "Это черновик сообщения. Бандл сохраняет исходное сообщение, пока вы не примените черновик.",
+	"@msgbb90bdd0bc30479": {
 		"type": "text"
 	},
 	"msgbbb0e35829860e35": "выводит каждое сообщение в этом формате из текста и полей {var0}; :q после имени поля заключает его в кавычки, например {var1}",

@@ -283,7 +283,6 @@ const (
 	msg666c3104bab706e  = `Add catalogs for locales to the bundle`
 	msg674a7c81308e4e73 = `This isn't a valid ICU message. The error below the editor shows where parsing failed.`
 	msg676149e4ed25d164 = `Creates the bundle package with the catalog of the default locale that -l gives, unless the bundle exists. Writes the skills for AI coding agents to .claude/skills and .agents/skills on every run, which updates them to this version of toki.`
-	msg68000d831a84cacf = `The .arb file keeps this edit as a draft. The bundle uses the message below the editor until you apply the draft.`
 	msg684c5db7650c469  = `Open the translation editor`
 	msg684e16b58ff078a8 = `invalid`
 	msg69a09c4929b2709a = `[message] Changed`
@@ -399,6 +398,7 @@ const (
 	msgbaa76fbd98cc212d = `Previous Page`
 	msgbac0357501962517 = `[summary column] Locale`
 	msgbb462eb6f42239ee = `Nesting too deep at index {integer}.`
+	msgbb90bdd0bc30479  = `This is a draft message. The bundle keeps the original until you apply it.`
 	msgbbb0e35829860e35 = `prints each message in this format instead, of text and the fields {text}, each quoted with :q after its name, as {text}`
 	msgbc2385db03256648 = `Analyzing the source code failed: {text}`
 	msgbe543c713e80306c = `(default {text})`

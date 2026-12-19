@@ -844,10 +844,6 @@
 		"description": "Usage of toki init. Keep -l, a flag, and .claude/skills and .agents/skills, the directories of the skills.",
 		"type": "text"
 	},
-	"msg68000d831a84cacf": "Die .arb-Datei speichert diese Änderung als Entwurf. Bis Sie den Entwurf übernehmen, verwendet das Bundle die Nachricht unter dem Editor.",
-	"@msg68000d831a84cacf": {
-		"type": "text"
-	},
 	"msg684c5db7650c469": "Übersetzungseditor öffnen",
 	"@msg684c5db7650c469": {
 		"description": "The synopsis of toki edit in the list of commands.",
@@ -1539,6 +1535,10 @@
 				"example": "42"
 			}
 		},
+		"type": "text"
+	},
+	"msgbb90bdd0bc30479": "Dies ist ein Nachrichtenentwurf. Das Bundle behält das Original, bis Sie ihn übernehmen.",
+	"@msgbb90bdd0bc30479": {
 		"type": "text"
 	},
 	"msgbbb0e35829860e35": "gibt jede Nachricht stattdessen in diesem Format aus, das aus Text und den Feldern {var0} besteht; :q nach dem Namen setzt ein Feld in Anführungszeichen, etwa {var1}",
