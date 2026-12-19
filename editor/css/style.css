@@ -362,6 +362,14 @@ a {
 	margin: 0;
 }
 
+/* Lines between the sections, as wide as the borders of the header and footer. */
+.sidebar-filters > [role="separator"] {
+	block-size: 1px;
+	margin-block: 0.5rem;
+	margin-inline: calc(-1 * var(--neo-sidebar-padding));
+	background: var(--neo-sidebar-border-color);
+}
+
 /* The panel's auto column grows to its widest unwrapped text.
    A column as wide as the panel truncates or wraps that text instead. */
 neo-collapsible::part(panel) {

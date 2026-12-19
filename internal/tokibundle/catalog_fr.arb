@@ -14,7 +14,8 @@
 	"msg131b19384b3225c0": "Créer le bundle de localisation",
 	"@msg131b19384b3225c0": {
 		"description": "The synopsis of toki init in the list of commands.",
-		"type": "text"
+		"type": "text",
+		"x-draft": ""
 	},
 	"msg13adacf834b5648a": "le code source contient des erreurs",
 	"@msg13adacf834b5648a": {
