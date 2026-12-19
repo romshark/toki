@@ -56,7 +56,13 @@ func TestDrafts(t *testing.T) {
 	msg := findMessage(t, findTIK(t, a, "first"), "de")
 	require.Equal(t, "Erste", msg.Message)
 	require.Empty(t, msg.Active)
-	require.Equal(t, template.SaveStatus{NumDrafts: 1}, a.SaveStatus())
+	require.Equal(t, template.SaveStatus{
+		NumDrafts: 1,
+		Drafts: []template.TIKDrafts{{
+			ID: id, TIK: "first",
+			Drafts: []template.MessageDraft{{Locale: "de", Draft: "Erste"}},
+		}},
+	}, a.SaveStatus())
 
 	require.NoError(t, a.ApplyDraft(id, "de"))
 	require.False(t, msg.Draft())

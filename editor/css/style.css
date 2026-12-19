@@ -773,13 +773,13 @@ main {
 	overflow-x: auto;
 	overflow-y: visible;
 	gap: 1rem;
-	inline-size: 100%;
 	list-style: none;
-	margin: 0;
 	/* The inline padding of <ol> would push the last locale out of the card
-	   instead of scrolling. overflow-x clips vertically too:
-	   the top padding leaves room for a hovered button, which lifts. */
-	padding: 0.25rem 0 0;
+	   instead of scrolling. overflow-x clips vertically too: the top padding
+	   leaves room for a hovered button, which lifts, and the rest for the focus
+	   ring of a control at the edge, which the margins keep out of the layout. */
+	margin: 0 -4px -4px;
+	padding: 0.25rem 4px 4px;
 }
 
 .icu-message {
@@ -956,12 +956,88 @@ neo-card {
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	padding: 1rem;
 	background: oklch(0 0 0 / 0.5);
 }
 
 .modal-card {
 	max-inline-size: 28rem;
 	inline-size: 100%;
+}
+
+/* The table of drafts needs room for messages beside their TIK. */
+.drafts-modal {
+	max-inline-size: 44rem;
+}
+
+/* Many drafts scroll under the header of the table. */
+.drafts-table-scroll {
+	max-block-size: 50vh;
+	overflow: auto;
+}
+
+.drafts-table {
+	inline-size: 100%;
+	border-collapse: collapse;
+	font-size: 0.875rem;
+
+	& :is(th, td) {
+		padding: 0.5rem 0.75rem;
+		text-align: start;
+		vertical-align: top;
+		overflow-wrap: anywhere;
+	}
+
+	& :is(thead th:first-child, th[scope="rowgroup"]) {
+		padding-inline-start: 0;
+	}
+
+	& :is(th, td):last-child {
+		padding-inline-end: 0;
+	}
+
+	& thead th {
+		position: sticky;
+		inset-block-start: 0;
+		background: var(--neo-card-bg);
+		border-block-end: 1px solid var(--btn-border);
+		color: var(--muted);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	& tbody + tbody {
+		border-block-start: 1px solid var(--btn-border);
+	}
+
+	& th[scope="rowgroup"] {
+		inline-size: 40%;
+		font-weight: normal;
+
+		& a {
+			color: inherit;
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
+	}
+
+	& .locale-code {
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	& :is(del, ins) {
+		display: block;
+		text-decoration: none;
+	}
+
+	& del {
+		color: var(--muted);
+		text-decoration: line-through;
+	}
 }
 
 /* --- Source occurrences --- */

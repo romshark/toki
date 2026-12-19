@@ -263,6 +263,7 @@ const (
 	msg50bd6bb7747f5287 = `[TIKs] Changed`
 	msg50eb55593ab533b5 = `the TIK fully determines this message, change the TIK in the source code`
 	msg52084bebd5eaf26e = `[TIKs] Complete`
+	msg521b28c9aff668b4 = `[column] Locale`
 	msg52676939bb47c0c  = `Checking bundle file {text} failed: {text}`
 	msg527b32738838fca3 = `Run 'toki help <command>' for the usage of a command.`
 	msg52d3111b67e886a4 = `Search fonts…`
@@ -311,6 +312,7 @@ const (
 	msg7530ff1414efed33 = `Continue`
 	msg754da36cdfbb73eb = `Match OS setting`
 	msg76d938096395206c = `blank`
+	msg79e1662d98de1628 = `[column] TIK`
 	msg7a1ce9b99505faa  = `listening`
 	msg7a366bd08cafc2b5 = `[theme] System`
 	msg7a7dbfa31c4137bc = `[font size] Small`
@@ -448,6 +450,7 @@ const (
 	msgdb17cbf25369678b = `Theme`
 	msgdcc594cd388f93e7 = `The TIK has no argument {text}. Use {text}.`
 	msgdd2635266015180  = `[TIKs] All`
+	msge06c2b303363b15e = `[column] Message`
 	msge1bbfa7d1db3c6f4 = `Check translations and write them into the catalogs`
 	msge263572cec2161dd = `System Mono`
 	msge30d90f457fce251 = `Search`
@@ -466,6 +469,7 @@ const (
 	msgeac2fc6541312cda = `Close`
 	msgeb9a5086482bbebe = `rejected`
 	msgec0630d73ad8125a = `rejected {# messages}`
+	msgec8943246fb2df2f = `Show all {# drafts}`
 	msged327f99c68bf337 = `argument {text}="{text}": "{text}" is not one of {text}`
 	msgee90a62d620ceb98 = `Copy to clipboard`
 	msgef92dde4cce687a5 = `Appearance`

@@ -987,6 +987,9 @@ var catalog_de = tokiruntime.Catalog{
 		msg52084bebd5eaf26e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vollständig")
 		},
+		msg521b28c9aff668b4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Locale")
+		},
 		msg52676939bb47c0c: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Prüfen der Bundle-Datei ")
@@ -1344,6 +1347,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg76d938096395206c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "leer")
+		},
+		msg79e1662d98de1628: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "TIK")
 		},
 		msg7a1ce9b99505faa: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "wartet auf Verbindungen")
@@ -2452,6 +2458,9 @@ var catalog_de = tokiruntime.Catalog{
 		msgdd2635266015180: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Alle")
 		},
+		msge06c2b303363b15e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Nachricht")
+		},
 		msge1bbfa7d1db3c6f4: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Übersetzungen prüfen und in die Kataloge schreiben")
 		},
@@ -2553,6 +2562,39 @@ var catalog_de = tokiruntime.Catalog{
 				return written, err
 			}
 			written += n
+			return written, nil
+		},
+		msgec8943246fb2df2f: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			switch pluralCategory(cardinal_de, decimal_de, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_de, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " Entwurf anzeigen")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = wrs(w, "Alle ")
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = writeNumber(w, decimal_de, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " Entwürfe anzeigen")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
 			return written, nil
 		},
 		msged327f99c68bf337: func(w io.Writer, args ...any) (written int, err error) {

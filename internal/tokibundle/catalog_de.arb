@@ -678,6 +678,11 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
+	"msg521b28c9aff668b4": "Locale",
+	"@msg521b28c9aff668b4": {
+		"context": "[column]",
+		"type": "text"
+	},
 	"msg52676939bb47c0c": "Prüfen der Bundle-Datei {var0} fehlgeschlagen: {var1}",
 	"@msg52676939bb47c0c": {
 		"description": "The first placeholder is the path of a file, the second an error in English.",
@@ -979,6 +984,11 @@
 	"msg76d938096395206c": "leer",
 	"@msg76d938096395206c": {
 		"description": "The status of a message without translation in toki list, which writes it in capitals.",
+		"type": "text"
+	},
+	"msg79e1662d98de1628": "TIK",
+	"@msg79e1662d98de1628": {
+		"context": "[column]",
 		"type": "text"
 	},
 	"msg7a1ce9b99505faa": "wartet auf Verbindungen",
@@ -1848,6 +1858,11 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
+	"msge06c2b303363b15e": "Nachricht",
+	"@msge06c2b303363b15e": {
+		"context": "[column]",
+		"type": "text"
+	},
 	"msge1bbfa7d1db3c6f4": "Übersetzungen prüfen und in die Kataloge schreiben",
 	"@msge1bbfa7d1db3c6f4": {
 		"description": "The synopsis of toki apply in the list of commands.",
@@ -1931,6 +1946,17 @@
 	"msgec0630d73ad8125a": "{var0, plural, one {# Nachricht} other {# Nachrichten}} abgelehnt",
 	"@msgec0630d73ad8125a": {
 		"description": "Error of toki apply. It wrote the other messages.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
+	"msgec8943246fb2df2f": "{var0, plural, one {# Entwurf anzeigen} other {Alle # Entwürfe anzeigen}}",
+	"@msgec8943246fb2df2f": {
 		"placeholders": {
 			"var0": {
 				"type": "num",

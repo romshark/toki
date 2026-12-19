@@ -2,6 +2,7 @@ package template
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/romshark/morpheus/neo"
@@ -739,7 +740,7 @@ templ componentApplyDraftsModal(tr toki.Reader, s SaveStatus) {
 		data-signals:_applydrafts="false"
 		data-show="$_applydrafts"
 	>
-		@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"class": "modal-card"}) {
+		@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"class": "modal-card drafts-modal"}) {
 			@neo.CardHeader() {
 				@neo.CardTitle() {
 					{ tr.String("Apply {# drafts}?", s.NumDrafts) }
@@ -747,6 +748,14 @@ templ componentApplyDraftsModal(tr toki.Reader, s SaveStatus) {
 			}
 			@neo.CardBody() {
 				<p>{ tr.String("They replace their messages in the .arb files and the bundle.") }</p>
+				@componentDraftsTable(tr, s)
+				if s.numListedDrafts() < s.NumDrafts {
+					<p>
+						<a href={ href.PageTIKs(href.QueryPageTIKs{Filter: StatusChanged}) }>
+							{ tr.String("Show all {# drafts}", s.NumDrafts) }
+						</a>
+					</p>
+				}
 				if s.NumInvalidDrafts > 0 {
 					<p>{ tr.String("{# invalid drafts stay} until you fix them.", s.NumInvalidDrafts) }</p>
 				}
@@ -771,6 +780,42 @@ templ componentApplyDraftsModal(tr toki.Reader, s SaveStatus) {
 				}
 			}
 		}
+	</div>
+}
+
+// componentDraftsTable lists the drafts of s by TIK. Each shows the message
+// that the bundle uses, struck out, above its draft.
+templ componentDraftsTable(tr toki.Reader, s SaveStatus) {
+	<div class="drafts-table-scroll">
+		<table class="drafts-table">
+			<thead>
+				<tr>
+					<th scope="col">{ tr.String("[column] TIK") }</th>
+					<th scope="col">{ tr.String("[column] Locale") }</th>
+					<th scope="col">{ tr.String("[column] Message") }</th>
+				</tr>
+			</thead>
+			for _, t := range s.Drafts {
+				<tbody>
+					for i, d := range t.Drafts {
+						<tr>
+							if i == 0 {
+								<th scope="rowgroup" rowspan={ strconv.Itoa(len(t.Drafts)) }>
+									<a href={ href.PageTIK(t.ID) }>{ t.TIK }</a>
+								</th>
+							}
+							<td class="locale-code">{ d.Locale }</td>
+							<td>
+								if d.Active != "" {
+									<del>{ d.Active }</del>
+								}
+								<ins>{ d.Draft }</ins>
+							</td>
+						</tr>
+					}
+				</tbody>
+			}
+		</table>
 	</div>
 }
 

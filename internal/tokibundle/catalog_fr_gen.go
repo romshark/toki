@@ -1032,6 +1032,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg52084bebd5eaf26e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Complets")
 		},
+		msg521b28c9aff668b4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Locale")
+		},
 		msg52676939bb47c0c: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Échec de la vérification du fichier du bundle ")
@@ -1411,6 +1414,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg76d938096395206c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "vide")
+		},
+		msg79e1662d98de1628: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "TIK")
 		},
 		msg7a1ce9b99505faa: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "à l’écoute")
@@ -2558,6 +2564,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msgdd2635266015180: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Tous")
 		},
+		msge06c2b303363b15e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Message")
+		},
 		msge1bbfa7d1db3c6f4: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vérifier des traductions et les écrire dans les catalogues")
 		},
@@ -2660,6 +2669,60 @@ var catalog_fr = tokiruntime.Catalog{
 				}
 				written += n
 				n, err = wrs(w, " messages rejetés")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			return written, nil
+		},
+		msgec8943246fb2df2f: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			switch pluralCategory(cardinal_fr, decimal_fr, args[0]) {
+			case plural.One:
+				n, err = wrs(w, "Afficher ")
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = writeNumber(w, decimal_fr, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " brouillon")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = wrs(w, "Afficher les ")
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = writeNumber(w, decimal_fr, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " de brouillons")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = wrs(w, "Afficher les ")
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = writeNumber(w, decimal_fr, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " brouillons")
 				if err != nil {
 					return written, err
 				}

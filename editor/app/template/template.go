@@ -413,8 +413,33 @@ type SourceError struct {
 type SaveStatus struct {
 	NumDrafts        int // Drafts that can be applied.
 	NumInvalidDrafts int
-	WriteErr         string
-	BuildErr         string
+	// Drafts lists, by TIK, the first of the drafts that can be applied.
+	Drafts   []TIKDrafts
+	WriteErr string
+	BuildErr string
+}
+
+// TIKDrafts holds the drafts of the messages of a TIK.
+type TIKDrafts struct {
+	ID     string
+	TIK    string
+	Drafts []MessageDraft
+}
+
+// MessageDraft is the draft of the message of a locale.
+type MessageDraft struct {
+	Locale string
+	Active string // The message the bundle uses, "" if it has none.
+	Draft  string
+}
+
+// numListedDrafts returns the number of drafts that s lists.
+func (s SaveStatus) numListedDrafts() int {
+	n := 0
+	for _, t := range s.Drafts {
+		n += len(t.Drafts)
+	}
+	return n
 }
 
 // DomainInfo holds display data for a single TIK domain.

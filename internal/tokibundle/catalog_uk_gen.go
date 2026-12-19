@@ -1092,6 +1092,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg52084bebd5eaf26e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Готові")
 		},
+		msg521b28c9aff668b4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Локаль")
+		},
 		msg52676939bb47c0c: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Не вдалося перевірити файл бандла ")
@@ -1493,6 +1496,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg76d938096395206c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "порожнє")
+		},
+		msg79e1662d98de1628: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "TIK")
 		},
 		msg7a1ce9b99505faa: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "очікування з’єднань")
@@ -2684,6 +2690,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msgdd2635266015180: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Усі")
 		},
+		msge06c2b303363b15e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Повідомлення")
+		},
 		msge1bbfa7d1db3c6f4: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Перевірити переклади й записати їх у каталоги")
 		},
@@ -2802,6 +2811,76 @@ var catalog_uk = tokiruntime.Catalog{
 				}
 				written += n
 				n, err = wrs(w, " повідомлення")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			return written, nil
+		},
+		msgec8943246fb2df2f: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			switch pluralCategory(cardinal_uk, decimal_uk, args[0]) {
+			case plural.One:
+				n, err = wrs(w, "Показати всі ")
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " чернетку")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = wrs(w, "Показати всі ")
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " чернетки")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = wrs(w, "Показати всі ")
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " чернеток")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = wrs(w, "Показати всі ")
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = writeNumber(w, decimal_uk, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " чернетки")
 				if err != nil {
 					return written, err
 				}

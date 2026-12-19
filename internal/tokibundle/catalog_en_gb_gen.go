@@ -982,6 +982,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 		msg52084bebd5eaf26e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Complete")
 		},
+		msg521b28c9aff668b4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Locale")
+		},
 		msg52676939bb47c0c: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "Checking bundle file ")
@@ -1339,6 +1342,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 		},
 		msg76d938096395206c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "blank")
+		},
+		msg79e1662d98de1628: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "TIK")
 		},
 		msg7a1ce9b99505faa: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "listening")
@@ -2442,6 +2448,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 		msgdd2635266015180: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "All")
 		},
+		msge06c2b303363b15e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Message")
+		},
 		msge1bbfa7d1db3c6f4: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Check translations and write them into the catalogues")
 		},
@@ -2538,6 +2547,39 @@ var catalog_en_gb = tokiruntime.Catalog{
 				}
 				written += n
 				n, err = wrs(w, " messages")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			return written, nil
+		},
+		msgec8943246fb2df2f: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Show all ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_en_gb, decimal_en_gb, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_en_gb, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " draft")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_en_gb, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " drafts")
 				if err != nil {
 					return written, err
 				}

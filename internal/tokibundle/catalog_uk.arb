@@ -677,6 +677,11 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
+	"msg521b28c9aff668b4": "Локаль",
+	"@msg521b28c9aff668b4": {
+		"context": "[column]",
+		"type": "text"
+	},
 	"msg52676939bb47c0c": "Не вдалося перевірити файл бандла {var0}: {var1}",
 	"@msg52676939bb47c0c": {
 		"description": "The first placeholder is the path of a file, the second an error in English.",
@@ -978,6 +983,11 @@
 	"msg76d938096395206c": "порожнє",
 	"@msg76d938096395206c": {
 		"description": "The status of a message without translation in toki list, which writes it in capitals.",
+		"type": "text"
+	},
+	"msg79e1662d98de1628": "TIK",
+	"@msg79e1662d98de1628": {
+		"context": "[column]",
 		"type": "text"
 	},
 	"msg7a1ce9b99505faa": "очікування з’єднань",
@@ -1847,6 +1857,11 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
+	"msge06c2b303363b15e": "Повідомлення",
+	"@msge06c2b303363b15e": {
+		"context": "[column]",
+		"type": "text"
+	},
 	"msge1bbfa7d1db3c6f4": "Перевірити переклади й записати їх у каталоги",
 	"@msge1bbfa7d1db3c6f4": {
 		"description": "The synopsis of toki apply in the list of commands.",
@@ -1930,6 +1945,17 @@
 	"msgec0630d73ad8125a": "відхилено {var0, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}}",
 	"@msgec0630d73ad8125a": {
 		"description": "Error of toki apply. It wrote the other messages.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
+	"msgec8943246fb2df2f": "{var0, plural, one {Показати всі # чернетку} few {Показати всі # чернетки} many {Показати всі # чернеток} other {Показати всі # чернетки}}",
+	"@msgec8943246fb2df2f": {
 		"placeholders": {
 			"var0": {
 				"type": "num",
