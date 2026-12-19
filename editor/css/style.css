@@ -1089,18 +1089,23 @@ neo-card {
 	}
 
 	/* The heading's rule runs under the chevron too. The spacing matches a plain h2,
-	   with the margins outside the summary to center the chevron on the heading. */
+	   with the margins outside the summary to center the chevron on the heading.
+	   Until Morpheus defines the element, the heading keeps the spacing and the rule. */
 	& .page-section {
 		margin-block-start: 1.25rem;
+		--neo-collapsible-summary-padding: 0 0 0.5rem;
 
 		&::part(summary) {
-			padding-block: 0 0.5rem;
 			border-block-end: 1px solid var(--btn-border, oklch(0 0 0 / 0.1));
 			border-radius: 0;
 		}
 
 		& > h2[slot="summary"] {
 			margin-block: 0;
+			padding-block-start: 0;
+		}
+
+		&:defined > h2[slot="summary"] {
 			padding-block-end: 0;
 			border-block-end: 0;
 		}
