@@ -211,13 +211,12 @@ templ componentNavbarSearch(
 				neo-flex-grow="1"
 			>
 				<!-- Desktop search (always visible) -->
-				<neo-layout
-					class="navbar-search navbar-desktop-only"
-					align-items="center"
-					neo-flex-grow="1"
-					neo-min-width="0"
-				>
-					@iconSearch()
+				@neo.InputGroupAttrs(templ.Attributes{
+					"class":         "navbar-desktop-only",
+					"neo-flex-grow": "1",
+					"neo-min-width": "0",
+				}) {
+					@neo.Icon("search")
 					@neo.TextInputAttrs(
 						neo.TextInputOpts{
 							Type:        neo.Set(neo.TextInputTypeSearch),
@@ -249,7 +248,7 @@ templ componentNavbarSearch(
 							UserAgent: neo.Set(userAgent),
 						})
 					}
-				</neo-layout>
+				}
 				<!-- Mobile search button -->
 				@componentIconButton(tr.String("Search"), templ.Attributes{
 					"class":         "btn-icon navbar-mobile-only",
@@ -281,13 +280,11 @@ templ componentNavbarSearch(
 				For:     neo.Set(idNavSearchClose),
 				InInput: neo.Set(true),
 			})
-			<neo-layout
-				class="navbar-search"
-				align-items="center"
-				neo-flex-grow="1"
-				neo-min-width="0"
-			>
-				@iconSearch()
+			@neo.InputGroupAttrs(templ.Attributes{
+				"neo-flex-grow": "1",
+				"neo-min-width": "0",
+			}) {
+				@neo.Icon("search")
 				@neo.TextInputAttrs(
 					neo.TextInputOpts{
 						Type:        neo.Set(neo.TextInputTypeSearch),
@@ -301,7 +298,7 @@ templ componentNavbarSearch(
 						),
 					},
 				)
-			</neo-layout>
+			}
 		</neo-layout>
 	</nav>
 }

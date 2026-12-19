@@ -245,29 +245,8 @@ a {
 	}
 }
 
-.navbar-search {
-	position: relative;
-}
-.navbar-search svg {
-	position: absolute;
-	inset-inline-start: 0.5rem;
-	pointer-events: none;
-	opacity: 0.5;
-}
-/* Morpheus pins the field to --neo-control-height. Block padding would make
-   this navbar taller than the others and the sidebar header. */
-.navbar-search neo-textinput {
-	inline-size: 100%;
-	padding-inline-start: 2rem;
-	text-overflow: ellipsis;
-}
-
 /* The search shortcut. Touch screens rarely have a keyboard. */
 .navbar-search-kbd {
-	position: absolute;
-	inset-inline-end: 0.5rem;
-	pointer-events: none;
-
 	@media (pointer: coarse) {
 		display: none;
 	}

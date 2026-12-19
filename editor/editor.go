@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
@@ -12,6 +13,7 @@ import (
 	"github.com/romshark/datapages"
 	"github.com/romshark/datapages/modules/messaging"
 	"github.com/romshark/datapages/modules/messaging/inmem"
+	"github.com/romshark/morpheus/neo"
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/editor/app/datapagesgen"
 	"github.com/romshark/toki/editor/app/datapagesgen/assets"
@@ -61,6 +63,13 @@ func Setup(
 		defer a.SetLoading(false)
 		_ = a.TryInit()
 	}()
+
+	// [neo.Icon] inlines the SVG of an icon instead of fetching it on the client.
+	icons, err := fs.Sub(app.StaticFS, "static/icons")
+	if err != nil {
+		return nil, nil, fmt.Errorf("opening icons: %w", err)
+	}
+	neo.SetIconFS(icons)
 
 	s, err := datapages.NewServer[
 		app.App,
