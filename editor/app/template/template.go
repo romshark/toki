@@ -3,6 +3,7 @@ package template
 import (
 	"encoding/json"
 	"fmt"
+	"iter"
 	"slices"
 	"strings"
 
@@ -218,11 +219,43 @@ type LocaleStats struct {
 	Completeness float64 // 0.0–1.0
 }
 
-// DomainFilter holds a domain name for use in the sidebar filter UI.
+// DomainFilter is a domain in the domain tree of the sidebar filter.
 type DomainFilter struct {
-	FullName  string // Dot-separated qualified name used as filter value.
-	SignalKey string // FullName encoded as a Datastar signal key, an identifier.
-	Name      string // Display name.
+	FullName   string // Dot-separated qualified name used as filter value.
+	SignalKey  string // FullName encoded as a Datastar signal key, an identifier.
+	Name       string // Display name.
+	NumTIKs    int    // TIKs directly in the domain.
+	SubDomains []DomainFilter
+}
+
+// Subtree iterates over d and its sub-domains, depth first.
+func (d DomainFilter) Subtree() iter.Seq[DomainFilter] {
+	return func(yield func(DomainFilter) bool) {
+		d.walk(yield)
+	}
+}
+
+// AllDomains iterates over the domains of the domain tree, depth first.
+func (data DataIndex) AllDomains() iter.Seq[DomainFilter] {
+	return func(yield func(DomainFilter) bool) {
+		for _, d := range data.Domains {
+			if !d.walk(yield) {
+				return
+			}
+		}
+	}
+}
+
+func (d DomainFilter) walk(yield func(DomainFilter) bool) bool {
+	if !yield(d) {
+		return false
+	}
+	for _, sub := range d.SubDomains {
+		if !sub.walk(yield) {
+			return false
+		}
+	}
+	return true
 }
 
 type DataIndex struct {
@@ -230,7 +263,7 @@ type DataIndex struct {
 	Dir      string
 	TIKs     []TIK // windowed slice of full TIKs to render
 	Catalogs []*Catalog
-	Domains  []DomainFilter
+	Domains  []DomainFilter // The roots of the domain tree.
 
 	// ClosedSections holds the collapsible sections that the user closed,
 	// read from the cookies on a page load. A server re-render leaves it nil,
@@ -392,7 +425,7 @@ type DomainInfo struct {
 	FullName        string // Dot-separated path (e.g. "myapp.storefront.checkout").
 	ParentName      string // Display name of parent domain (empty if root).
 	ParentFullName  string // FullName of parent domain (empty if root).
-	NumTIKs         int    // TIKs directly in this domain.
+	NumTIKs         int    // TIKs in the domain and its sub-domains, as are the counts.
 	NumComplete     int
 	NumIncomplete   int
 	NumUntranslated int
@@ -401,6 +434,24 @@ type DomainInfo struct {
 	NumChanged      int
 	Completeness    float64 // 0.0–1.0
 	SubDomains      []DomainInfo
+}
+
+// domainsParam returns the domain filter of the URL of the TIKs page
+// that shows the TIKs of d and its sub-domains.
+func domainsParam(d DomainInfo) string {
+	var b strings.Builder
+	var write func(DomainInfo)
+	write = func(d DomainInfo) {
+		if b.Len() > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(d.FullName)
+		for _, sub := range d.SubDomains {
+			write(sub)
+		}
+	}
+	write(d)
+	return b.String()
 }
 
 // DataDomains holds data for the /domains/ page.

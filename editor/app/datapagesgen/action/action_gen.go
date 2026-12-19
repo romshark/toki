@@ -675,13 +675,11 @@ var PageTIKs pageTIKs
 
 type pageTIKs struct {
 	Filter         pageTIKs_Filter
-	HideAllDomains pageTIKs_HideAllDomains
 	HideAllLocales pageTIKs_HideAllLocales
 	Set            pageTIKs_Set
 	SetPage        pageTIKs_SetPage
 	SetPageSize    pageTIKs_SetPageSize
 	SetSectionOpen pageTIKs_SetSectionOpen
-	ShowAllDomains pageTIKs_ShowAllDomains
 	ShowAllLocales pageTIKs_ShowAllLocales
 }
 
@@ -697,24 +695,6 @@ func (pageTIKs_Filter) POST(options ...Option) string {
 	b.Grow(bl + len("@post('/tiks/filter/'") + actionexpr.OptionsLen(options) + len(")") + al)
 	actionexpr.WriteBefore(&b, options)
 	b.WriteString("@post('/tiks/filter/'")
-	actionexpr.WriteOptions(&b, options)
-	b.WriteByte(')')
-	actionexpr.WriteAfter(&b, options)
-	return b.String()
-}
-
-type pageTIKs_HideAllDomains struct{}
-
-// POST references /tiks/hide-all-domains/
-func (pageTIKs_HideAllDomains) POST(options ...Option) string {
-	if len(options) == 0 {
-		return "@post('/tiks/hide-all-domains/')"
-	}
-	var b strings.Builder
-	bl, al := actionexpr.BeforeAfterLen(options)
-	b.Grow(bl + len("@post('/tiks/hide-all-domains/'") + actionexpr.OptionsLen(options) + len(")") + al)
-	actionexpr.WriteBefore(&b, options)
-	b.WriteString("@post('/tiks/hide-all-domains/'")
 	actionexpr.WriteOptions(&b, options)
 	b.WriteByte(')')
 	actionexpr.WriteAfter(&b, options)
@@ -876,24 +856,6 @@ func (pageTIKs_SetSectionOpen) POST(options ...Option) string {
 	b.Grow(bl + len("@post('/tiks/set-section-open/'") + actionexpr.OptionsLen(options) + len(")") + al)
 	actionexpr.WriteBefore(&b, options)
 	b.WriteString("@post('/tiks/set-section-open/'")
-	actionexpr.WriteOptions(&b, options)
-	b.WriteByte(')')
-	actionexpr.WriteAfter(&b, options)
-	return b.String()
-}
-
-type pageTIKs_ShowAllDomains struct{}
-
-// POST references /tiks/show-all-domains/
-func (pageTIKs_ShowAllDomains) POST(options ...Option) string {
-	if len(options) == 0 {
-		return "@post('/tiks/show-all-domains/')"
-	}
-	var b strings.Builder
-	bl, al := actionexpr.BeforeAfterLen(options)
-	b.Grow(bl + len("@post('/tiks/show-all-domains/'") + actionexpr.OptionsLen(options) + len(")") + al)
-	actionexpr.WriteBefore(&b, options)
-	b.WriteString("@post('/tiks/show-all-domains/'")
 	actionexpr.WriteOptions(&b, options)
 	b.WriteByte(')')
 	actionexpr.WriteAfter(&b, options)

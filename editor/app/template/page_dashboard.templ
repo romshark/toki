@@ -369,6 +369,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 }
 
 templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
+	{{ domains := domainsParam(d) }}
 	@neo.Card(neo.CardOpts{}) {
 		@neo.CardHeader() {
 			@neo.CardTitle() {
@@ -383,12 +384,12 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 				}
 				@componentCompletenessBar(tr, d.Completeness)
 				<neo-layout class="domain-stats-grid" wrap gap="sm">
-					<a href={ href.PageTIKs(href.QueryPageTIKs{Domains: d.FullName}) } class="domain-stat">
+					<a href={ href.PageTIKs(href.QueryPageTIKs{Domains: domains}) } class="domain-stat">
 						@componentDomainStat(fmtInt(tr, d.NumTIKs), tr.String("[TIKs] TIKs"), iconList())
 					</a>
 					<a
 						href={ href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: StatusComplete,
+							Domains: domains, Filter: StatusComplete,
 						}) }
 						class="domain-stat"
 					>
@@ -399,7 +400,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumIncomplete > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: StatusIncomplete,
+								Domains: domains, Filter: StatusIncomplete,
 							}) }
 							class="domain-stat"
 						>
@@ -411,7 +412,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumUntranslated > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: StatusUntranslated,
+								Domains: domains, Filter: StatusUntranslated,
 							}) }
 							class="domain-stat"
 						>
@@ -424,7 +425,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumOutdated > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: StatusOutdated,
+								Domains: domains, Filter: StatusOutdated,
 							}) }
 							class="domain-stat"
 						>
@@ -436,7 +437,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumInvalid > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: StatusInvalid,
+								Domains: domains, Filter: StatusInvalid,
 							}) }
 							class="domain-stat"
 						>
@@ -448,7 +449,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumChanged > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: StatusChanged,
+								Domains: domains, Filter: StatusChanged,
 							}) }
 							class="domain-stat"
 						>

@@ -72,6 +72,17 @@ type domainStats struct {
 	numTIKs, complete, incomplete, untranslated, outdated, invalid, changed int
 }
 
+// add adds the counts of o to s.
+func (s *domainStats) add(o domainStats) {
+	s.numTIKs += o.numTIKs
+	s.complete += o.complete
+	s.incomplete += o.incomplete
+	s.untranslated += o.untranslated
+	s.outdated += o.outdated
+	s.invalid += o.invalid
+	s.changed += o.changed
+}
+
 type App struct {
 	lock             sync.Mutex
 	env              []string
@@ -1160,19 +1171,14 @@ func (a *App) buildFilteredDataIndex(
 		SearchQuery:   searchQuery,
 	}
 
-	// Populate domain filters.
 	if a.domains != nil {
-		for d := range a.domains.All() {
-			fullName := d.FullName()
-			data.Domains = append(data.Domains, template.DomainFilter{
-				FullName:  fullName,
-				SignalKey: domainSignalKey(fullName),
-				Name:      d.Name,
-			})
+		numTIKs := make(map[string]int, a.domains.Len())
+		for _, tk := range a.tiks {
+			numTIKs[tk.Domain]++
 		}
-		sort.Slice(data.Domains, func(i, j int) bool {
-			return data.Domains[i].FullName < data.Domains[j].FullName
-		})
+		for _, d := range domainRoots(a.domains) {
+			data.Domains = append(data.Domains, domainFilter(d, numTIKs))
+		}
 	}
 
 	candidates := a.tiks
@@ -1331,11 +1337,9 @@ func (a *App) buildDomainData() template.DataDomains {
 		}
 	}
 
-	// Find root domains (no parent).
-	for d := range a.domains.All() {
-		if d.Parent == nil {
-			data.Domains = append(data.Domains, a.buildDomainInfo(d, statsByName))
-		}
+	for _, d := range domainRoots(a.domains) {
+		info, _ := buildDomainInfo(d, statsByName)
+		data.Domains = append(data.Domains, info)
 	}
 
 	data.TotalDomains = a.domains.Len()
@@ -1344,9 +1348,10 @@ func (a *App) buildDomainData() template.DataDomains {
 
 // buildDomainInfo recursively builds a DomainInfo tree for d, pulling
 // counts from stats keyed by each domain's fully-qualified name.
-func (a *App) buildDomainInfo(
+// It returns the counts of d and its sub-domains, which the info holds too.
+func buildDomainInfo(
 	d *codeparse.Domain, stats map[string]*domainStats,
-) template.DomainInfo {
+) (template.DomainInfo, domainStats) {
 	fullName := d.FullName()
 	info := template.DomainInfo{
 		Name:        d.Name,
@@ -1358,20 +1363,58 @@ func (a *App) buildDomainInfo(
 		info.ParentName = d.Parent.Name
 		info.ParentFullName = d.Parent.FullName()
 	}
-	if ds := stats[fullName]; ds != nil {
-		info.NumTIKs = ds.numTIKs
-		info.NumComplete = ds.complete
-		info.NumIncomplete = ds.incomplete
-		info.NumUntranslated = ds.untranslated
-		info.NumOutdated = ds.outdated
-		info.NumInvalid = ds.invalid
-		info.NumChanged = ds.changed
-		if ds.numTIKs > 0 {
-			info.Completeness = float64(ds.complete) / float64(ds.numTIKs)
+	var ds domainStats
+	if own := stats[fullName]; own != nil {
+		ds = *own
+	}
+	for _, sub := range sortedDomains(d.SubDomains) {
+		subInfo, subStats := buildDomainInfo(sub, stats)
+		info.SubDomains = append(info.SubDomains, subInfo)
+		ds.add(subStats)
+	}
+	info.NumTIKs = ds.numTIKs
+	info.NumComplete = ds.complete
+	info.NumIncomplete = ds.incomplete
+	info.NumUntranslated = ds.untranslated
+	info.NumOutdated = ds.outdated
+	info.NumInvalid = ds.invalid
+	info.NumChanged = ds.changed
+	if ds.numTIKs > 0 {
+		info.Completeness = float64(ds.complete) / float64(ds.numTIKs)
+	}
+	return info, ds
+}
+
+// domainFilter returns the filter of the sidebar for d and its sub-domains.
+// numTIKs holds the number of TIKs directly in each domain by full name.
+func domainFilter(d *codeparse.Domain, numTIKs map[string]int) template.DomainFilter {
+	fullName := d.FullName()
+	f := template.DomainFilter{
+		FullName:  fullName,
+		SignalKey: domainSignalKey(fullName),
+		Name:      d.Name,
+		NumTIKs:   numTIKs[fullName],
+	}
+	for _, sub := range sortedDomains(d.SubDomains) {
+		f.SubDomains = append(f.SubDomains, domainFilter(sub, numTIKs))
+	}
+	return f
+}
+
+// domainRoots returns the domains of tree without a parent, sorted by name.
+func domainRoots(tree *codeparse.DomainTree) []*codeparse.Domain {
+	var roots []*codeparse.Domain
+	for d := range tree.All() {
+		if d.Parent == nil {
+			roots = append(roots, d)
 		}
 	}
-	for _, sub := range d.SubDomains {
-		info.SubDomains = append(info.SubDomains, a.buildDomainInfo(sub, stats))
-	}
-	return info
+	return sortedDomains(roots)
+}
+
+// sortedDomains returns ds sorted by name.
+func sortedDomains(ds []*codeparse.Domain) []*codeparse.Domain {
+	return slices.SortedFunc(slices.Values(ds), func(a, b *codeparse.Domain) int {
+		return strings.Compare(a.Name, b.Name)
+	})
 }

@@ -32,63 +32,14 @@ templ sidebarContent(tr toki.Reader, data DataIndex) {
 			if len(data.Domains) > 0 {
 				@componentSidebarSection(SectionDomains, tr.String("Domains"), data.ClosedSections,
 					tiksSectionToggle(SectionDomains)) {
-					@neo.ButtonGroup(neo.ButtonGroupOpts{}) {
-						@neo.ButtonAttrs(
-							neo.ButtonOpts{
-								Variant:  neo.Set(neo.ButtonVariantSecondary),
-								Size:     neo.Set("sm"),
-								Disabled: neo.Set(allDomainsInitial(data, false)),
-							},
-							templ.Attributes{
-								"data-on:click": action.PageTIKs.HideAllDomains.POST(NoEditorSignals),
-							},
-						) {
-							{ tr.String("Hide All") }
-						}
-						@neo.ButtonAttrs(
-							neo.ButtonOpts{
-								Variant:  neo.Set(neo.ButtonVariantSecondary),
-								Size:     neo.Set("sm"),
-								Disabled: neo.Set(allDomainsInitial(data, true)),
-							},
-							templ.Attributes{
-								"data-on:click": action.PageTIKs.ShowAllDomains.POST(NoEditorSignals),
-							},
-						) {
-							{ tr.String("Show All") }
+					@neo.TreeAttrs(templ.Attributes{
+						"class":           "domain-tree",
+						"aria-labelledby": SectionDomains + "-label",
+					}) {
+						for _, domain := range data.Domains {
+							@componentDomainTreeItem(data, domain)
 						}
 					}
-					<ul>
-						for _, domain := range data.Domains {
-							<li>
-								<label class="switch-label" data-keep-mobile-sidebar-open>
-									@neo.SwitchAttrs(
-										neo.SwitchOpts{
-											Checked: neo.Set(data.ShownDomains == nil ||
-												data.ShownDomains[domain.FullName]),
-											AriaLabel: neo.Set(domain.Name),
-										},
-										templ.Attributes{
-											// <neo-switch> reports state only via
-											// neo-switch-change, so the signal is
-											// assigned from the event detail rather
-											// than bound with data-bind.
-											"data-on:neo-switch-change": action.PageTIKs.Filter.POST(
-												NoEditorSignals,
-												action.WithBefore(fmt.Sprintf(
-													"$showdomains.%s=evt.detail.checked",
-													domain.SignalKey,
-												)),
-											),
-										},
-									)
-									<span>
-										<strong>{ domain.Name }</strong>
-									</span>
-								</label>
-							</li>
-						}
-					</ul>
 				}
 				<div role="separator"></div>
 			}
@@ -161,6 +112,26 @@ templ sidebarContent(tr toki.Reader, data DataIndex) {
 			}
 		</section>
 	</nav>
+}
+
+// componentDomainTreeItem renders domain d of the domain filter with its sub-domains.
+// Its checkbox shows and hides the TIKs of d and its sub-domains. A branch renders
+// expanded on a page load, which [DataIndex.ClosedSections] marks. A re-render
+// leaves it as the user set it.
+templ componentDomainTreeItem(data DataIndex, d DomainFilter) {
+	{{ cbOpts, cbAttrs := domainCheckbox(data.ShownDomains, d) }}
+	@neo.TreeItemAttrs(len(d.SubDomains) > 0 && data.ClosedSections != nil,
+		templ.Attributes{"id": "domain-" + d.SignalKey}) {
+		@neo.TreeLabel() {
+			@neo.CheckboxAttrs(cbOpts, cbAttrs)
+			@neo.TreeText() {
+				<strong>{ d.Name }</strong>
+			}
+		}
+		for _, sub := range d.SubDomains {
+			@componentDomainTreeItem(data, sub)
+		}
+	}
 }
 
 // componentStatusFilter filters the TIKs by status. Its tab All shows every TIK,
@@ -461,8 +432,8 @@ func initShowLocalesSignal(data DataIndex) string {
 }
 
 func initShowDomainsSignal(data DataIndex) string {
-	m := make(map[string]bool, len(data.Domains))
-	for _, d := range data.Domains {
+	m := make(map[string]bool)
+	for d := range data.AllDomains() {
 		m[d.SignalKey] = data.ShownDomains == nil || data.ShownDomains[d.FullName]
 	}
 	b, _ := json.Marshal(m)
@@ -481,16 +452,62 @@ func allLocalesInitial(data DataIndex, enabled bool) bool {
 	return true
 }
 
-// allDomainsInitial evaluates the initial server-side state for the domain
-// Hide All / Show All buttons so the disabled attribute matches before Datastar runs.
-func allDomainsInitial(data DataIndex, enabled bool) bool {
-	for _, d := range data.Domains {
-		shown := data.ShownDomains == nil || data.ShownDomains[d.FullName]
-		if shown != enabled {
-			return false
+// domainCheckbox returns the options and attributes of the checkbox of domain d,
+// which it checks when all the TIKs of d and its sub-domains show as shown sets
+// them, and marks mixed when some do.
+func domainCheckbox(
+	shown map[string]bool, d DomainFilter,
+) (neo.CheckboxOpts, templ.Attributes) {
+	opts := neo.CheckboxOpts{AriaLabel: neo.Set(d.Name)}
+	a := templ.Attributes{
+		"data-on:neo-checkbox-change": action.PageTIKs.Filter.POST(
+			NoEditorSignals, action.WithBefore(showDomainExpr(d)),
+		),
+	}
+	// An upgrading neo-checkbox of Morpheus v0.10.0 reads its attributes checked
+	// and indeterminate one at a time, and reflecting the first drops the second.
+	// The one that is set goes first: indeterminate="false" goes in the attributes,
+	// which follow checked.
+	if all, some := domainShown(shown, d); some && !all {
+		opts.Indeterminate = neo.Set(true)
+	} else {
+		opts.Checked = neo.Set(all)
+		a["indeterminate"] = "false"
+	}
+	return opts, a
+}
+
+// domainShown tells whether the TIKs of domain d and its sub-domains show
+// as shown sets them: all of them, or some. A domain without TIKs of its own
+// doesn't count if it has sub-domains.
+func domainShown(shown map[string]bool, d DomainFilter) (all, some bool) {
+	all = true
+	for sub := range d.Subtree() {
+		if sub.NumTIKs == 0 && len(sub.SubDomains) > 0 {
+			continue
+		}
+		if shown == nil || shown[sub.FullName] {
+			some = true
+		} else {
+			all = false
 		}
 	}
-	return true
+	return all, some
+}
+
+// showDomainExpr is the Datastar expression that shows or hides domain d
+// and its sub-domains, as a neo-checkbox-change checks or clears its checkbox.
+func showDomainExpr(d DomainFilter) string {
+	var b strings.Builder
+	for sub := range d.Subtree() {
+		if b.Len() > 0 {
+			b.WriteByte(';')
+		}
+		b.WriteString("$showdomains.")
+		b.WriteString(sub.SignalKey)
+		b.WriteString("=evt.detail.checked")
+	}
+	return b.String()
 }
 
 // The values of the tabs of [componentStatusFilter].

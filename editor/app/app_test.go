@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -434,6 +435,47 @@ func TestOutdatedMessage(t *testing.T) {
 	source, previous, _ := codeparse.Previous(de)
 	require.Equal(t, "Hello world", source)
 	require.Equal(t, "Hallo Welt", previous)
+}
+
+// TestDomainTree makes sure a domain counts and links the TIKs of its sub-domains
+// with its own, and its checkbox is mixed when only some of them show.
+func TestDomainTree(t *testing.T) {
+	p := newProject(t, "In root")
+	sub := filepath.Join(p.dir, "sub")
+	require.NoError(t, os.Mkdir(sub, 0o755))
+	require.NoError(t, os.WriteFile(
+		filepath.Join(sub, codeparse.DomainFileName), []byte("name: sub\n"), 0o644,
+	))
+	require.NoError(t, os.WriteFile(filepath.Join(sub, "sub.go"), []byte(`package sub
+		import "github.com/romshark/toki"
+		func Text(r toki.Reader) string { return r.String("In sub") }
+	`), 0o644))
+	p.toki("", "generate")
+	a := p.start()
+
+	stats := a.BuildDashboardStats(nil)
+	require.Len(t, stats.Domains, 1)
+	root := stats.Domains[0]
+	subName := root.FullName + ".sub"
+	require.Equal(t, 2, root.NumTIKs)
+	require.Len(t, root.SubDomains, 1)
+	require.Equal(t, subName, root.SubDomains[0].FullName)
+	require.Equal(t, 1, root.SubDomains[0].NumTIKs)
+	var page strings.Builder
+	require.NoError(t,
+		template.PageDashboard(toki.Default(), stats).Render(t.Context(), &page))
+	require.Contains(t, page.String(),
+		"/tiks/?d="+url.QueryEscape(root.FullName+","+subName))
+
+	data := a.BuildFilteredDataIndex(
+		nil, nil, map[string]bool{subName: true}, 0, 10, "", nil)
+	require.Len(t, data.TIKs, 1)
+	require.Equal(t, "In sub", data.TIKs[0].TIK)
+	page.Reset()
+	require.NoError(t,
+		template.PageTIKs(toki.Default(), data).Render(t.Context(), &page))
+	require.Contains(t, page.String(), `aria-checked="mixed" tabindex="0" aria-label="`+
+		root.Name+`"`)
 }
 
 // TestDomainSignalKey makes sure domain signal keys are identifiers

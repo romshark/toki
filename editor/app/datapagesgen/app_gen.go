@@ -714,12 +714,6 @@ func setupHandlers(s *Server) {
 		"POST /tiks/hide-all-locales/{$}",
 		pageTIKsHandlers{s}.POSTHideAllLocales)
 	s.Mux().HandleFunc(
-		"POST /tiks/show-all-domains/{$}",
-		pageTIKsHandlers{s}.POSTShowAllDomains)
-	s.Mux().HandleFunc(
-		"POST /tiks/hide-all-domains/{$}",
-		pageTIKsHandlers{s}.POSTHideAllDomains)
-	s.Mux().HandleFunc(
 		"POST /tiks/set-page/{$}",
 		pageTIKsHandlers{s}.POSTSetPage)
 	s.Mux().HandleFunc(
@@ -2576,106 +2570,6 @@ func (s pageTIKsHandlers) POSTHideAllLocales(
 	)
 	if err != nil {
 		s.httpErrIntern(w, r, sse, "handling action PageTIKs.HideAllLocales", err)
-		return
-	}
-}
-
-func (s pageTIKsHandlers) POSTShowAllDomains(
-	w http.ResponseWriter, r *http.Request,
-) {
-	defer s.recoverPanic(w, r, nil, "PageTIKs.ShowAllDomains")
-	if !s.CheckDatastarRequest(w, r) {
-		return
-	}
-	instanceID := r.Header.Get(stateInstanceIDHeader)
-	if !wellFormedStateInstanceID(instanceID) {
-		w.Header().Set(stateRetryHeader, stateRetryReconnect)
-		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
-		return
-	}
-	slot, ok := s.lookupStateTIKs(instanceID)
-	if !ok {
-		w.Header().Set(stateRetryHeader, stateRetryReconnect)
-		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
-		return
-	}
-	slot.mu.Lock()
-	defer slot.mu.Unlock()
-	if slot.dead {
-		w.Header().Set(stateRetryHeader, stateRetryReconnect)
-		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
-		return
-	}
-
-	sse := s.OpenSSE(w, r)
-	defer sse.Close()
-	defer s.recoverPanic(w, r, sse, "PageTIKs.ShowAllDomains")
-	p := dpapp.PageTIKs{
-		App: s.app,
-		PrefsSync: dpapp.PrefsSync{
-			App: s.app,
-		},
-		ResetSync: dpapp.ResetSync{
-			App: s.app,
-		},
-	}
-	err := p.POSTShowAllDomains(
-		r,
-		sse,
-		datapages.State[dpapp.StateTIKs]{Values: slot.state},
-	)
-	if err != nil {
-		s.httpErrIntern(w, r, sse, "handling action PageTIKs.ShowAllDomains", err)
-		return
-	}
-}
-
-func (s pageTIKsHandlers) POSTHideAllDomains(
-	w http.ResponseWriter, r *http.Request,
-) {
-	defer s.recoverPanic(w, r, nil, "PageTIKs.HideAllDomains")
-	if !s.CheckDatastarRequest(w, r) {
-		return
-	}
-	instanceID := r.Header.Get(stateInstanceIDHeader)
-	if !wellFormedStateInstanceID(instanceID) {
-		w.Header().Set(stateRetryHeader, stateRetryReconnect)
-		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
-		return
-	}
-	slot, ok := s.lookupStateTIKs(instanceID)
-	if !ok {
-		w.Header().Set(stateRetryHeader, stateRetryReconnect)
-		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
-		return
-	}
-	slot.mu.Lock()
-	defer slot.mu.Unlock()
-	if slot.dead {
-		w.Header().Set(stateRetryHeader, stateRetryReconnect)
-		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
-		return
-	}
-
-	sse := s.OpenSSE(w, r)
-	defer sse.Close()
-	defer s.recoverPanic(w, r, sse, "PageTIKs.HideAllDomains")
-	p := dpapp.PageTIKs{
-		App: s.app,
-		PrefsSync: dpapp.PrefsSync{
-			App: s.app,
-		},
-		ResetSync: dpapp.ResetSync{
-			App: s.app,
-		},
-	}
-	err := p.POSTHideAllDomains(
-		r,
-		sse,
-		datapages.State[dpapp.StateTIKs]{Values: slot.state},
-	)
-	if err != nil {
-		s.httpErrIntern(w, r, sse, "handling action PageTIKs.HideAllDomains", err)
 		return
 	}
 }

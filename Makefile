@@ -36,9 +36,9 @@ templ:
 
 # MORPHEUS_COMPONENTS lists the Morpheus components the editor uses.
 # Add a component when a template starts using it, then run `make morpheus`.
-MORPHEUS_COMPONENTS = alert badge breadcrumb button buttongroup card clipcopy collapsible \
-	combobox input-group kbd keys layout link navgroup pagination popover resizable \
-	select sidebar sortable switch tabs textinput tooltip
+MORPHEUS_COMPONENTS = alert badge breadcrumb button buttongroup card checkbox clipcopy \
+	collapsible combobox input-group kbd keys layout link navgroup pagination popover \
+	resizable select sidebar sortable switch tabs textinput tooltip tree
 
 # morpheus bundles MORPHEUS_COMPONENTS into the editor's static assets.
 morpheus:

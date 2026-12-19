@@ -357,6 +357,12 @@ a {
 	}
 }
 
+/* A leaf keeps the place of a branch's chevron, which indents it under its parent
+   and lines it up with its siblings. */
+.domain-tree neo-tree-item:not(:has(> neo-tree-item)) > [data-neo-tree-label] {
+	padding-inline-start: calc(var(--neo-tree-chevron-size) + var(--neo-tree-row-gap));
+}
+
 /* The summary button spaces the heading. */
 .sidebar-section > h3[slot="summary"] {
 	margin: 0;

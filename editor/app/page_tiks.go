@@ -189,8 +189,8 @@ func (p PageTIKs) renderLocked(
 	for _, c := range data.Catalogs {
 		localeSignals[c.Locale] = vs.ShowLocales == nil || vs.ShowLocales[c.Locale]
 	}
-	domainSignals := make(map[string]bool, len(data.Domains))
-	for _, d := range data.Domains {
+	domainSignals := make(map[string]bool)
+	for d := range data.AllDomains() {
 		domainSignals[d.SignalKey] = vs.ShowDomains == nil || vs.ShowDomains[d.FullName]
 	}
 
@@ -288,22 +288,6 @@ func (p PageTIKs) POSTHideAllLocales(
 	r *http.Request, sse datapages.SSE, state datapages.State[StateTIKs],
 ) error {
 	state.Values.ShowLocales = map[string]bool{}
-	return p.render(sse, state.Values)
-}
-
-// POSTShowAllDomains is /tiks/show-all-domains/{$}
-func (p PageTIKs) POSTShowAllDomains(
-	r *http.Request, sse datapages.SSE, state datapages.State[StateTIKs],
-) error {
-	state.Values.ShowDomains = nil
-	return p.render(sse, state.Values)
-}
-
-// POSTHideAllDomains is /tiks/hide-all-domains/{$}
-func (p PageTIKs) POSTHideAllDomains(
-	r *http.Request, sse datapages.SSE, state datapages.State[StateTIKs],
-) error {
-	state.Values.ShowDomains = map[string]bool{}
 	return p.render(sse, state.Values)
 }
 
