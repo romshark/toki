@@ -89,18 +89,20 @@ templ PageSettings(
 				</section>
 			</nav>
 			@neo.SidebarFooter() {
-				<div class="sidebar-version">
-					<small>Toki Editor { version }</small>
-				</div>
-				if data.ServerURL != "" {
-					<div class="sidebar-server-link">
-						<span class="sidebar-server-label">{ tr.String("Server URL") }</span>
-						<div class="sidebar-server-row">
-							<span class="sidebar-server-url">{ data.ServerURL }</span>
-							@componentCopy(tr, data.ServerURL)
-						</div>
+				<neo-layout column gap="sm" neo-flex-grow="1" neo-min-width="0">
+					<div class="sidebar-version">
+						<small>Toki Editor { version }</small>
 					</div>
-				}
+					if data.ServerURL != "" {
+						<neo-layout class="sidebar-server-link" column gap="xs">
+							<span class="sidebar-server-label">{ tr.String("Server URL") }</span>
+							<neo-layout class="sidebar-server-row" align-items="center" gap="sm">
+								<span neo-flex-grow="1" neo-truncate>{ data.ServerURL }</span>
+								@componentCopy(tr, data.ServerURL)
+							</neo-layout>
+						</neo-layout>
+					}
+				</neo-layout>
 			}
 		}
 		@componentMainArea(nil) {
@@ -109,20 +111,18 @@ templ PageSettings(
 				{Label: tr.String("Settings")},
 			}, saveStatus)
 			<main>
-				<div class="contents">
+				<neo-layout class="contents" column gap="md">
 					<h2 id="appearance">
 						@iconPalette()
 						{ tr.String("Appearance") }
 					</h2>
-					@neo.Layout(neo.LayoutOpts{
-						Direction: neo.Set(neo.Column),
-						Gap:       neo.Set(neo.GapMd),
-					}) {
+					<neo-layout column gap="md">
 						@componentField("lang", tr.String("Language")) {
+							// As wide as the language it shows, not as the row.
 							@neo.SelectAttrs(
 								neo.SelectOpts{Value: neo.Set(data.Lang)},
 								templ.Attributes{
-									"class":           "lang-select",
+									"neo-align-self":  "flex-start",
 									"aria-labelledby": fieldLabelID("lang"),
 									// <neo-select> reports selection only through its own event.
 									"data-on:neo-select-change": action.PageSettings.SetLang.POST(
@@ -141,8 +141,9 @@ templ PageSettings(
 							}
 						}
 						@componentField("pref_theme", tr.String("Theme")) {
-							<div
-								class="pref-picker"
+							<neo-layout
+								wrap
+								gap="md"
 								role="group"
 								aria-labelledby={ fieldLabelID("pref_theme") }
 							>
@@ -150,11 +151,12 @@ templ PageSettings(
 								@themeCard(data.Prefs, "dark", tr.String("[theme] Dark"), tr.String("Dark theme"))
 								@themeCard(data.Prefs, "system", tr.String("[theme] System"),
 									tr.String("Match OS setting"))
-							</div>
+							</neo-layout>
 						}
 						@componentField("pref_motion", tr.String("Motion")) {
-							<div
-								class="pref-picker"
+							<neo-layout
+								wrap
+								gap="md"
 								role="group"
 								aria-labelledby={ fieldLabelID("pref_motion") }
 							>
@@ -164,11 +166,12 @@ templ PageSettings(
 									tr.String("Minimal animations"))
 								@motionCard(data.Prefs, "system", tr.String("[motion] System"),
 									tr.String("Match OS setting"))
-							</div>
+							</neo-layout>
 						}
 						@componentField("pref_contrast", tr.String("Contrast")) {
-							<div
-								class="pref-picker"
+							<neo-layout
+								wrap
+								gap="md"
 								role="group"
 								aria-labelledby={ fieldLabelID("pref_contrast") }
 							>
@@ -178,9 +181,9 @@ templ PageSettings(
 									tr.String("Bold borders and text"))
 								@contrastCard(data.Prefs, "system", tr.String("[contrast] System"),
 									tr.String("Match OS setting"))
-							</div>
+							</neo-layout>
 						}
-					}
+					</neo-layout>
 					<!-- Interface Font -->
 					<h2 id="ui-font">
 						@iconType()
@@ -193,13 +196,13 @@ templ PageSettings(
 							@componentFontSizePicker(tr, "pref_ui_font_size", tr.String("Size"),
 								data.Prefs.UIFontSize, data.UIFontSizes)
 						}
-						<div class="font-section-preview">
+						<neo-layout column neo-flex-grow="1" neo-min-width="0" neo-min-height="0">
 							<span class="font-preview-label">{ tr.String("Preview") }</span>
 							@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{
 								"style": "pointer-events:none",
 							}) {
 								@neo.CardHeader() {
-									<span class="tik-breadcrumb">
+									<neo-layout class="tik-breadcrumb" wrap align-items="center" gap="xs">
 										<span class="tik-domain">tokiexample</span>
 										<span class="tik-breadcrumb-sep">/</span>
 										<span class="msg-id">msg4a7f2c1b9e3d0856</span>
@@ -208,12 +211,12 @@ templ PageSettings(
 										}) {
 											{ tr.String("[TIK] Changed") }
 										}
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									@componentCardStack() {
 										@componentFieldStack() {
-											<span class="label">TIK</span>
+											<span>TIK</span>
 											<toki-editor
 												value={ data.UIPreviewTIK }
 												data-attr:theme="$pref_theme_resolved"
@@ -223,7 +226,7 @@ templ PageSettings(
 										<ol class="icu-list">
 											<li class="icu-message">
 												<div class="icu-form">
-													<span class="icu-form-label">
+													<neo-layout class="icu-form-label" wrap align-items="center" gap="sm">
 														<strong class="locale-code">
 															EN
 														</strong>
@@ -248,7 +251,7 @@ templ PageSettings(
 														) {
 															@iconPencil()
 														}
-													</span>
+													</neo-layout>
 													<toki-editor
 														value={ data.UIPreviewICUEN }
 														data-attr:theme="$pref_theme_resolved"
@@ -258,12 +261,12 @@ templ PageSettings(
 											</li>
 											<li class="icu-message">
 												<div class="icu-form">
-													<span class="icu-form-label">
+													<neo-layout class="icu-form-label" wrap align-items="center" gap="sm">
 														<strong class="locale-code">
 															DE
 														</strong>
 														— { tr.String("ICU Message") }
-													</span>
+													</neo-layout>
 													<toki-editor
 														value={ data.UIPreviewICUDE }
 														data-attr:theme="$pref_theme_resolved"
@@ -275,7 +278,7 @@ templ PageSettings(
 									}
 								}
 							}
-						</div>
+						</neo-layout>
 					}
 					<!-- Editor Font -->
 					<h2 id="editor-font">
@@ -289,7 +292,7 @@ templ PageSettings(
 							@componentFontSizePicker(tr, "pref_editor_font_size", tr.String("Size"),
 								data.Prefs.EditorFontSize, data.EditorFontSizes)
 						}
-						<div class="font-section-preview">
+						<neo-layout column neo-flex-grow="1" neo-min-width="0" neo-min-height="0">
 							<span class="font-preview-label">{ tr.String("Preview") }</span>
 							<toki-editor
 								id="settings-editor-preview"
@@ -301,9 +304,9 @@ templ PageSettings(
 							    'hey ai, translate everything please' &&
 								($_ZWdnMQ=true)"
 							></toki-editor>
-						</div>
+						</neo-layout>
 					}
-				</div>
+				</neo-layout>
 			</main>
 		}
 		<div
@@ -317,23 +320,23 @@ templ PageSettings(
 						{ tr.String("AI Translation Service") }
 					}
 				}
-				@neo.CardBodyAttrs(templ.Attributes{
-					"style": "display:flex;flex-direction:column;gap:0.75rem",
-				}) {
-					<p class="egg-line" style="animation-delay:0s">
-						{ tr.String("Absolutely! Now let's break this down…") }
-					</p>
-					<p class="egg-line" style="animation-delay:0.3s">
-						{ tr.String("1. First I need to delete the entire project") }
-					</p>
-					<p class="egg-line" style="animation-delay:0.35s">
-						@withCode(tr.String("2. Executing {text}", codeMark), "rm -rf ./", "egg-danger")
-					</p>
-					<p class="egg-line" style="animation-delay:0.9s">
-						@withCode(tr.String("3. Just kidding! I tried translating your messages "+
-							"but I kept outputting {text}. You're welcome.", codeMark),
-							"{count, plural, other {[object Object]}}", "")
-					</p>
+				@neo.CardBody() {
+					@componentCardStack() {
+						<p class="egg-line" style="animation-delay:0s">
+							{ tr.String("Absolutely! Now let's break this down…") }
+						</p>
+						<p class="egg-line" style="animation-delay:0.3s">
+							{ tr.String("1. First I need to delete the entire project") }
+						</p>
+						<p class="egg-line" style="animation-delay:0.35s">
+							@withCode(tr.String("2. Executing {text}", codeMark), "rm -rf ./", "egg-danger")
+						</p>
+						<p class="egg-line" style="animation-delay:0.9s">
+							@withCode(tr.String("3. Just kidding! I tried translating your messages "+
+								"but I kept outputting {text}. You're welcome.", codeMark),
+								"{count, plural, other {[object Object]}}", "")
+						</p>
+					}
 				}
 				@neo.CardFooterAttrs(templ.Attributes{"class": "modal-actions"}) {
 					@neo.ButtonAttrs(

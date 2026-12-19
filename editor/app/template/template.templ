@@ -217,13 +217,12 @@ templ componentSidebarFooter(tr toki.Reader, dir string) {
 			},
 			templ.Attributes{"class": "sidebar-project-dir"},
 		) {
-			@neo.Layout(neo.LayoutOpts{
-				Direction: neo.Set(neo.Column),
-				Gap:       neo.Set(neo.GapXs),
-			}) {
+			// Morpheus centers button content.
+			// Filling the button aligns it with the rows above.
+			<neo-layout column gap="xs" neo-flex-grow="1" neo-min-width="0">
 				<strong>{ tr.String("Project Directory") }</strong>
-				<span { neo.Item(neo.ItemOpts{Truncate: neo.Set(true)})... }>{ dir }</span>
-			}
+				<span neo-truncate>{ dir }</span>
+			</neo-layout>
 		}
 	}
 }
@@ -232,9 +231,15 @@ templ componentSidebarFooter(tr toki.Reader, dir string) {
 // pagination bar at the top and bottom. The whole list is morphed in
 // place on page or page-size change.
 templ TiksContentList(tr toki.Reader, data DataIndex) {
-	<div id="tiks-list" class="contents">
+	<neo-layout id="tiks-list" class="contents" column gap="md">
 		if data.TotalFiltered == 0 {
-			<div class="no-results">
+			<neo-layout
+				class="no-results"
+				column
+				align-items="center"
+				justify-content="center"
+				gap="md"
+			>
 				@iconCircleSlash()
 				{ tr.String("No TIKs found for this filter.") }
 				@neo.Link(neo.LinkOpts{
@@ -243,7 +248,7 @@ templ TiksContentList(tr toki.Reader, data DataIndex) {
 				}) {
 					{ tr.String("Reset All Filters") }
 				}
-			</div>
+			</neo-layout>
 		} else {
 			@componentPaginationBar(tr, data, "top")
 			for _, tik := range data.TIKs {
@@ -251,26 +256,24 @@ templ TiksContentList(tr toki.Reader, data DataIndex) {
 			}
 			@componentPaginationBar(tr, data, "bottom")
 		}
-	</div>
+	</neo-layout>
 }
 
 // componentPaginationBar groups the per-page selector and the
 // pagination nav into a single bar rendered above and below the list.
 // position is "top" or "bottom" — used purely to keep ids unique.
 templ componentPaginationBar(tr toki.Reader, data DataIndex, position string) {
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{
-			Wrap:           neo.Set(neo.Wrap),
-			AlignItems:     neo.Set(neo.AlignItemsCenter),
-			JustifyContent: neo.Set(neo.JustifyContentSpaceBetween),
-			Gap:            neo.Set(neo.GapSm),
-		},
-		templ.Attributes{"class": "pagination-bar"},
-	) {
+	<neo-layout
+		class="pagination-bar"
+		wrap
+		align-items="center"
+		justify-content="space-between"
+		gap="sm"
+	>
 		@componentPageSizeSelector(tr, data, position)
 		@componentPaginationStatus(tr, data)
 		@componentPagination(tr, data)
-	}
+	</neo-layout>
 }
 
 // componentPageSizeSelector renders the per-page <neo-select>; changes
@@ -355,7 +358,7 @@ templ TikSectionFull(tr toki.Reader, tik TIK) {
 		"id": fmt.Sprintf("tik-%s", tik.ID),
 	}) {
 		@neo.CardHeader() {
-			<span class="tik-breadcrumb">
+			<neo-layout class="tik-breadcrumb" wrap align-items="center" gap="xs">
 				if tik.Domain != "" {
 					<span class="tik-domain">{ tik.Domain }</span>
 					<span class="tik-breadcrumb-sep">/</span>
@@ -373,15 +376,15 @@ templ TikSectionFull(tr toki.Reader, tik TIK) {
 						{ tr.String("[TIK] Invalid") }
 					}
 				}
-			</span>
+			</neo-layout>
 		}
 		@neo.CardBody() {
 			@componentCardStack() {
 				@componentFieldStack() {
-					<span class="label">
+					<neo-layout align-items="center" gap="sm">
 						TIK
 						@componentCopy(tr, tik.TIK)
-					</span>
+					</neo-layout>
 					<toki-editor
 						value={ tik.TIK }
 						data-attr:theme="$pref_theme_resolved"
@@ -390,7 +393,7 @@ templ TikSectionFull(tr toki.Reader, tik TIK) {
 				}
 				if tik.Description != "" {
 					@componentFieldStack() {
-						<span class="label">{ tr.String("Description") }</span>
+						<span>{ tr.String("Description") }</span>
 						<p>{ tik.Description }</p>
 					}
 				}

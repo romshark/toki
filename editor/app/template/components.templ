@@ -80,13 +80,7 @@ templ componentNavbarSaveStatus(tr toki.Reader, s SaveStatus) {
 
 templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 	<!-- Desktop: burger + history nav + breadcrumbs -->
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{
-			AlignItems: neo.Set(neo.AlignItemsCenter),
-			Gap:        neo.Set(neo.GapSm),
-		},
-		templ.Attributes{"class": "navbar-left navbar-desktop-only"},
-	) {
+	<neo-layout class="navbar-left navbar-desktop-only" align-items="center" gap="sm">
 		@componentIconButton(tr.String("Toggle sidebar"), templ.Attributes{
 			"data-on:click": "toggleSidebar()",
 		}) {
@@ -128,15 +122,9 @@ templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 		@neo.BreadcrumbWith(breadcrumbs, neo.BreadcrumbOpts{
 			MoreLabel: neo.Set(tr.String("Show hidden breadcrumbs")),
 		}, nil)
-	}
+	</neo-layout>
 	<!-- Mobile: burger + page name dropdown -->
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{
-			AlignItems: neo.Set(neo.AlignItemsCenter),
-			Gap:        neo.Set(neo.GapSm),
-		},
-		templ.Attributes{"class": "navbar-left navbar-mobile-only"},
-	) {
+	<neo-layout class="navbar-left navbar-mobile-only" align-items="center" gap="sm">
 		@componentIconButton(tr.String("Toggle sidebar"), templ.Attributes{
 			"data-on:click": "toggleSidebar()",
 		}) {
@@ -175,22 +163,20 @@ templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 				}
 			</div>
 		}
-	}
+	</neo-layout>
 }
 
 templ componentNavbar(tr toki.Reader, breadcrumbs []Breadcrumb, saveStatus SaveStatus) {
 	<nav class="navbar">
 		@componentNavbarCore(tr, breadcrumbs)
-		@neo.LayoutAttrs(
-			neo.LayoutOpts{
-				AlignItems:     neo.Set(neo.AlignItemsCenter),
-				JustifyContent: neo.Set(neo.JustifyContentFlexEnd),
-				Gap:            neo.Set(neo.GapSm),
-			},
-			templ.Attributes{"class": "navbar-right"},
-		) {
+		<neo-layout
+			align-items="center"
+			justify-content="flex-end"
+			gap="sm"
+			neo-flex-grow="1"
+		>
 			@componentNavbarSaveStatus(tr, saveStatus)
-		}
+		</neo-layout>
 	</nav>
 }
 
@@ -209,18 +195,28 @@ templ componentNavbarSearch(
 			templ.Attributes{"data-on:neo-keys": openNavSearch},
 		)
 		<!-- Normal mode -->
-		<div class="navbar-normal" data-show="!$_navsearch">
+		<neo-layout
+			align-items="center"
+			justify-content="space-between"
+			gap="sm"
+			neo-flex-grow="1"
+			neo-min-width="0"
+			data-show="!$_navsearch"
+		>
 			@componentNavbarCore(tr, breadcrumbs)
-			@neo.LayoutAttrs(
-				neo.LayoutOpts{
-					AlignItems:     neo.Set(neo.AlignItemsCenter),
-					JustifyContent: neo.Set(neo.JustifyContentFlexEnd),
-					Gap:            neo.Set(neo.GapSm),
-				},
-				templ.Attributes{"class": "navbar-right"},
-			) {
+			<neo-layout
+				align-items="center"
+				justify-content="flex-end"
+				gap="sm"
+				neo-flex-grow="1"
+			>
 				<!-- Desktop search (always visible) -->
-				<div class="navbar-search navbar-desktop-only">
+				<neo-layout
+					class="navbar-search navbar-desktop-only"
+					align-items="center"
+					neo-flex-grow="1"
+					neo-min-width="0"
+				>
 					@iconSearch()
 					@neo.TextInputAttrs(
 						neo.TextInputOpts{
@@ -228,9 +224,11 @@ templ componentNavbarSearch(
 							Placeholder: neo.Set(tr.String("Search…")),
 						},
 						templ.Attributes{
-							"data-bind:searchquery":         true,
-							"data-on:focus":                 openNavSearch,
-							"data-on:input__debounce.300ms": action.PageTIKs.Filter.POST(NoEditorSignals),
+							"data-bind:searchquery": true,
+							"data-on:focus":         openNavSearch,
+							"data-on:input__debounce.300ms": action.PageTIKs.Filter.POST(
+								NoEditorSignals,
+							),
 						},
 					)
 					// The hint of the shortcut gives way to the clear button of a query.
@@ -241,13 +239,17 @@ templ componentNavbarSearch(
 						"data-show":   "!$searchquery",
 					}) {
 						@neo.Kbd(neo.KbdOpts{
-							Key: neo.Set("mod"), Size: neo.Set("sm"), UserAgent: neo.Set(userAgent),
+							Key:       neo.Set("mod"),
+							Size:      neo.Set("sm"),
+							UserAgent: neo.Set(userAgent),
 						})
 						@neo.Kbd(neo.KbdOpts{
-							Key: neo.Set("k"), Size: neo.Set("sm"), UserAgent: neo.Set(userAgent),
+							Key:       neo.Set("k"),
+							Size:      neo.Set("sm"),
+							UserAgent: neo.Set(userAgent),
 						})
 					}
-				</div>
+				</neo-layout>
 				<!-- Mobile search button -->
 				@componentIconButton(tr.String("Search"), templ.Attributes{
 					"class":         "btn-icon navbar-mobile-only",
@@ -256,10 +258,16 @@ templ componentNavbarSearch(
 					@iconSearch()
 				}
 				@componentNavbarSaveStatus(tr, saveStatus)
-			}
-		</div>
+			</neo-layout>
+		</neo-layout>
 		<!-- Mobile search mode (replaces navbar content) -->
-		<div class="navbar-search-mode" style="display:none" data-show="$_navsearch">
+		<neo-layout
+			align-items="center"
+			gap="sm"
+			neo-flex-grow="1"
+			style="display:none"
+			data-show="$_navsearch"
+		>
 			@componentIconButton(tr.String("Close search"), templ.Attributes{
 				"id":            idNavSearchClose,
 				"data-on:click": "$_navsearch=false",
@@ -273,7 +281,12 @@ templ componentNavbarSearch(
 				For:     neo.Set(idNavSearchClose),
 				InInput: neo.Set(true),
 			})
-			<div class="navbar-search" style="flex:1">
+			<neo-layout
+				class="navbar-search"
+				align-items="center"
+				neo-flex-grow="1"
+				neo-min-width="0"
+			>
 				@iconSearch()
 				@neo.TextInputAttrs(
 					neo.TextInputOpts{
@@ -288,8 +301,8 @@ templ componentNavbarSearch(
 						),
 					},
 				)
-			</div>
-		</div>
+			</neo-layout>
+		</neo-layout>
 	</nav>
 }
 
@@ -300,33 +313,26 @@ templ componentNavbarSearch(
 // <neo-sidebar> picks in-flow vs overlay mode from its parent's measured
 // width and a contents box measures zero.
 templ componentPageShell() {
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{Direction: neo.Set(neo.Row)},
-		templ.Attributes{"class": "page-shell"},
-	) {
+	<neo-layout class="page-shell" row>
 		{ children... }
-	}
+	</neo-layout>
 }
 
 // componentMainArea is the column beside the sidebar: a fixed navbar
-// above a single scrolling <main>. MinWidth0 is the flex min-size fix —
+// above a single scrolling <main>. neo-min-width is the flex min-size fix —
 // without it the column refuses to shrink below its content and the
 // page overflows horizontally.
 templ componentMainArea(extra templ.Attributes) {
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{Direction: neo.Set(neo.Column)},
-		attrs(
-			templ.Attributes{"class": "main-area"},
-			neo.Item(neo.ItemOpts{
-				Grow:      neo.Set(true),
-				MinWidth0: neo.Set(true),
-				Height:    neo.Set(neo.ItemSizeFull),
-			}),
-			extra,
-		),
-	) {
+	<neo-layout
+		class="main-area"
+		column
+		neo-flex-grow="1"
+		neo-min-width="0"
+		neo-height="100%"
+		{ extra... }
+	>
 		{ children... }
-	}
+	</neo-layout>
 }
 
 // --- Sidebar ---
@@ -419,21 +425,9 @@ templ componentLocaleSortableItem(locale string) {
 
 templ componentSidebarHeader(tr toki.Reader, isHybrid bool) {
 	@neo.SidebarHeader() {
-		@neo.LayoutAttrs(
-			neo.LayoutOpts{
-				AlignItems:     neo.Set(neo.AlignItemsCenter),
-				JustifyContent: neo.Set(neo.JustifyContentSpaceBetween),
-			},
-			templ.Attributes{"class": "sidebar-title"},
-		) {
+		<neo-layout align-items="center" justify-content="space-between" neo-width="100%">
 			<a href={ href.PageIndex() } class="sidebar-app-name">Toki Editor</a>
-			@neo.LayoutAttrs(
-				neo.LayoutOpts{
-					AlignItems: neo.Set(neo.AlignItemsCenter),
-					Gap:        neo.Set(neo.GapXs),
-				},
-				templ.Attributes{"class": "sidebar-actions"},
-			) {
+			<neo-layout class="sidebar-actions" align-items="center" gap="xs">
 				if isHybrid {
 					@componentIconButton(tr.String("Open new window"), templ.Attributes{
 						"title":         tr.String("Open new window"),
@@ -454,8 +448,8 @@ templ componentSidebarHeader(tr toki.Reader, isHybrid bool) {
 				) {
 					@iconSettings()
 				}
-			}
-		}
+			</neo-layout>
+		</neo-layout>
 	}
 }
 
@@ -498,8 +492,8 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 	if msg.Draft() {
 		@componentStatusButton(tr.String("[message] Changed"), neo.ButtonVariantSecondary, "btn-changed", iconPencil()) {
 			<p>
-				{ tr.String("The .arb file keeps this edit as a draft. " +
-					"The bundle uses the message below the editor until you apply the draft.") }
+				{ tr.String("This is a draft message. " +
+					"The bundle keeps the original until you apply it.") }
 			</p>
 		}
 	}
@@ -576,10 +570,10 @@ templ componentStatusButton(
 		) {
 			@icon
 		}
-		<div class="status-popover" { neo.PopoverContent()... }>
+		<neo-layout class="status-popover" column gap="sm" { neo.PopoverContent()... }>
 			<strong>{ label }</strong>
 			{ children... }
-		</div>
+		</neo-layout>
 	}
 }
 
@@ -589,19 +583,13 @@ templ componentStatusButton(
 templ componentICUMessageForm(
 	tr toki.Reader, tikID string, msg *ICUMessage, showLabel bool, onChange templ.Attributes,
 ) {
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{
-			Direction: neo.Set(neo.Column),
-			Gap:       neo.Set(neo.GapSm),
-		},
-		templ.Attributes{"class": "icu-form"},
-	) {
+	<neo-layout class="icu-form" column gap="sm">
 		if showLabel {
-			<span class="icu-form-label">
+			<neo-layout class="icu-form-label" wrap align-items="center" gap="sm">
 				<strong class="locale-code">{ msg.Catalog.Locale }</strong> — { tr.String("ICU Message") }
 				@componentICUMessageStatusButtons(tr, msg)
 				@componentCopy(tr, msg.Message)
-			</span>
+			</neo-layout>
 		}
 		// data-preserve-attr keeps the morph off the value: it follows
 		// $editor alone, which the server patches for every editor but the
@@ -622,7 +610,7 @@ templ componentICUMessageForm(
 			}
 		></toki-editor>
 		if msg.Draft() {
-			<div class="icu-original">
+			<neo-layout class="icu-original" column gap="sm">
 				<span class="icu-original-label">{ tr.String("Original") }</span>
 				<toki-editor
 					id={ "original-" + tikID + "-" + msg.Catalog.Locale }
@@ -630,10 +618,7 @@ templ componentICUMessageForm(
 					data-attr:theme="$pref_theme_resolved"
 					readonly
 				></toki-editor>
-				@neo.LayoutAttrs(
-					neo.LayoutOpts{Gap: neo.Set(neo.GapSm)},
-					templ.Attributes{"style": "align-self:start"},
-				) {
+				<neo-layout gap="sm" neo-align-self="flex-start">
 					@neo.ButtonAttrs(
 						neo.ButtonOpts{
 							Variant:  neo.Set(neo.ButtonVariantPrimary),
@@ -660,12 +645,12 @@ templ componentICUMessageForm(
 					) {
 						{ tr.String("[draft] Discard") }
 					}
-				}
-			</div>
+				</neo-layout>
+			</neo-layout>
 		}
 		// Stays as a reference while the user writes a new translation.
 		if msg.PreviousMessage != "" && msg.Message != msg.PreviousMessage {
-			<div class="icu-original">
+			<neo-layout class="icu-original" column gap="sm">
 				<span class="icu-original-label">{ tr.String("Previous source message") }</span>
 				<toki-editor
 					id={ "previous-source-" + tikID + "-" + msg.Catalog.Locale }
@@ -683,7 +668,7 @@ templ componentICUMessageForm(
 				@neo.ButtonAttrs(
 					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantSecondary)},
 					templ.Attributes{
-						"style": "align-self:start",
+						"neo-align-self": "flex-start",
 						"data-on:click": action.App.UsePreviousTranslation.POST(
 							action.App.UsePreviousTranslation.POSTQuery(tikID, msg.Catalog.Locale),
 							NoEditorSignals,
@@ -692,7 +677,7 @@ templ componentICUMessageForm(
 				) {
 					{ tr.String("Use Previous Translation") }
 				}
-			</div>
+			</neo-layout>
 		}
 		if msg.Error != nil {
 			@componentAlertDanger() {
@@ -709,7 +694,7 @@ templ componentICUMessageForm(
 				{ problemText(tr, p) }
 			}
 		}
-	}
+	</neo-layout>
 }
 
 // componentAlert renders a Morpheus alert with an optional leading icon.
@@ -874,66 +859,51 @@ templ withCode(text, code, class string) {
 }
 
 templ componentLoadingDots() {
-	<div class="loading-dots">
+	<neo-layout class="loading-dots" align-items="center" gap="sm">
 		<span></span>
 		<span></span>
 		<span></span>
-	</div>
+	</neo-layout>
 }
 
 // componentCardStack stacks the contents of a card body at a uniform gap.
 // Author it as the only child of neo.CardBody.
 templ componentCardStack() {
-	@neo.Layout(neo.LayoutOpts{
-		Direction: neo.Set(neo.Column),
-		Gap:       neo.Set(neo.GapMd),
-	}) {
+	<neo-layout column gap="md">
 		{ children... }
-	}
+	</neo-layout>
 }
 
 // componentFieldStack stacks a field's label above its content, at the same
 // gap as an ICU message form's label above its editor.
 templ componentFieldStack() {
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{
-			Direction: neo.Set(neo.Column),
-			Gap:       neo.Set(neo.GapSm),
-		},
-		templ.Attributes{"class": "field"},
-	) {
+	<neo-layout class="field" column gap="sm">
 		{ children... }
-	}
+	</neo-layout>
 }
 
 // --- Settings page ---
 // componentFontSection stacks a font section's controls above its preview.
 templ componentFontSection() {
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{
-			Direction: neo.Set(neo.Column),
-			Gap:       neo.Set(neo.GapMd),
-		},
-		templ.Attributes{"class": "font-section"},
-	) {
+	<neo-layout class="font-section" column gap="md">
 		{ children... }
-	}
+	</neo-layout>
 }
 
 // componentFontSectionControls puts the font and size pickers side by side,
 // each taking half the row and collapsing to a column on a narrow section.
 templ componentFontSectionControls() {
-	@neo.LayoutAttrs(
-		neo.LayoutOpts{
-			Direction: neo.Set(neo.Row),
-			Gap:       neo.Set(neo.GapSm),
-			Container: neo.Set(true),
-			Collapse:  neo.Set(neo.CollapseSm),
-		},
-		templ.Attributes{"class": "font-section-controls"},
-	) {
+	<neo-layout
+		class="font-section-controls"
+		row
+		gap="sm"
+		container
+		collapse="sm"
+		neo-flex-shrink="0"
+		neo-min-width="0"
+	>
 		{ children... }
-	}
+	</neo-layout>
 }
 
 // componentFontPicker renders a font choice as a <neo-combobox>.
@@ -982,12 +952,12 @@ templ componentFontPicker(
 // componentFontSample is the two-line face shared by a font option's
 // listbox row and its trigger.
 templ componentFontSample(f FontOption) {
-	<span class="font-option">
+	<neo-layout class="font-option" column gap="xs">
 		<span class="font-option-preview" style={ fontFamilyStyle(f.Family) }>
 			{ f.Preview }
 		</span>
 		<span class="font-option-name">{ f.Label }</span>
-	</span>
+	</neo-layout>
 }
 
 // componentFontSizePicker renders a font-size choice as a <neo-combobox>,
@@ -1032,40 +1002,48 @@ templ componentFontSizePicker(
 // is not a labelable element, so the control points at the label with
 // aria-labelledby rather than the label wrapping or targeting it.
 templ componentField(signalName, label string) {
-	@neo.Layout(neo.LayoutOpts{
-		Direction: neo.Set(neo.Column),
-		Gap:       neo.Set(neo.GapXs),
-	}) {
+	<neo-layout column gap="xs">
 		<span class="field-label" id={ fieldLabelID(signalName) }>{ label }</span>
 		{ children... }
-	}
+	</neo-layout>
 }
 
 // componentFontSizeSample is the two-line face shared by a size option's
 // listbox row and its trigger.
 templ componentFontSizeSample(sz FontSizeOption) {
-	<span class="font-option">
+	<neo-layout class="font-option" column gap="xs">
 		<span class="font-option-preview" style={ fontSizeStyle(sz) }>
 			{ sz.Preview }
 		</span>
 		<span class="font-option-name">{ sz.Label }</span>
-	</span>
+	</neo-layout>
 }
 
 // --- Dashboard ---
 templ componentCompletenessBar(tr toki.Reader, completeness float64) {
-	<div class="locale-stats">
-		<div class="locale-stat-row">
+	<neo-layout class="locale-stats" column gap="sm">
+		<neo-layout align-items="center" justify-content="space-between">
 			<span>{ tr.String("Completeness") }</span>
 			<strong>{ fmtPercent(tr, completeness) }</strong>
-		</div>
+		</neo-layout>
 		<div class="locale-progress">
 			<div
 				class="locale-progress-bar"
 				style={ fmt.Sprintf("inline-size:%.1f%%", completeness*100) }
 			></div>
 		</div>
-	</div>
+	</neo-layout>
+}
+
+// componentStatLinkHeader is the header of a [componentStatLinkCard].
+// Its figure goes above its label: beside it, a long label, as in Russian,
+// runs into the corner arrow or wraps in only some cards.
+templ componentStatLinkHeader() {
+	@neo.CardHeader() {
+		<neo-layout column gap="sm">
+			{ children... }
+		</neo-layout>
+	}
 }
 
 // componentStatLinkCard renders the content of a card that is one navigation
@@ -1094,20 +1072,8 @@ templ componentDomainStat(value, label string, icon templ.Component) {
 		@iconArrowUpRight()
 	</span>
 	<span class="domain-stat-value">{ value }</span>
-	<span class="domain-stat-label">
+	<neo-layout class="domain-stat-label" align-items="center" gap="xs">
 		@icon
 		{ label }
-	</span>
-}
-
-templ componentDashboardCard(title, value, description string) {
-	@neo.Card(neo.CardOpts{}) {
-		@neo.CardHeader() {
-			<span class="dashboard-stat-value">{ value }</span>
-			<span class="dashboard-stat-label">{ title }</span>
-		}
-		@neo.CardBody() {
-			<p class="dashboard-stat-desc">{ description }</p>
-		}
-	}
+	</neo-layout>
 }

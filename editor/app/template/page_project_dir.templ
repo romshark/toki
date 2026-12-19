@@ -33,8 +33,12 @@ templ PageProjectDir(
 		// $folder is what the user types, hence __ifmissing: a fat morph
 		// after another tab opened a project must not overwrite it.
 		// $origfolder is the project that is open, which the morph updates.
-		<div
+		<neo-layout
 			class="page-center"
+			align-items="center"
+			justify-content="center"
+			neo-flex-grow="1"
+			neo-min-width="0"
 			data-signals:folder__ifmissing={ strfmt.SingleQuote(dir) }
 			data-signals:origfolder={ strfmt.SingleQuote(dir) }
 			data-signals:haserror={ strfmt.Bool(hasErr) }
@@ -47,36 +51,35 @@ templ PageProjectDir(
 					}
 				}
 				@neo.CardBody() {
-					<div class="folder-picker">
+					<neo-layout class="folder-picker" column gap="md">
 						<label>
 							<span>{ tr.String("Project Folder") }</span>
-							@neo.LayoutAttrs(
-								neo.LayoutOpts{
-									AlignItems: neo.Set(neo.AlignItemsStretch),
-									Gap:        neo.Set(neo.GapSm),
-								},
-								templ.Attributes{"class": "folder-input-row"},
-							) {
+							<neo-layout align-items="stretch" gap="sm">
 								@neo.TextInputAttrs(
 									neo.TextInputOpts{
 										Placeholder: neo.Set(tr.String("/path/to/your/project")),
 									},
-									templ.Attributes{"data-bind:folder": true},
+									templ.Attributes{
+										"neo-flex-grow":    "1",
+										"neo-min-width":    "0",
+										"data-bind:folder": true,
+									},
 								)
 								if isHybrid {
 									@neo.ButtonAttrs(
 										neo.ButtonOpts{},
 										templ.Attributes{
-											"class":         "folder-pick-btn",
-											"title":         tr.String("Browse for folder…"),
-											"aria-label":    tr.String("Browse for folder"),
-											"data-on:click": action.PageProjectDir.Pick.POST(),
+											"class":           "folder-pick-btn",
+											"neo-flex-shrink": "0",
+											"title":           tr.String("Browse for folder…"),
+											"aria-label":      tr.String("Browse for folder"),
+											"data-on:click":   action.PageProjectDir.Pick.POST(),
 										},
 									) {
 										@iconFolderOpen()
 									}
 								}
-							}
+							</neo-layout>
 						</label>
 						if hasErr {
 							@componentProjectDirAlert(
@@ -221,10 +224,10 @@ templ PageProjectDir(
 								"data-attr:disabled": "!(" + showOpenProject + ")",
 							},
 						)
-					</div>
+					</neo-layout>
 				}
 			}
-		</div>
+		</neo-layout>
 	}
 }
 
@@ -252,12 +255,14 @@ templ componentProjectDirAlert(variant neo.AlertVariant, icon templ.Component) {
 // the open request is in flight.
 templ componentOpenProjectLabel(tr toki.Reader, idle string) {
 	<span data-show="!$opening">{ idle }</span>
-	<span
-		class="btn-loading-label"
+	<neo-layout
+		inline
+		align-items="center"
+		gap="sm"
 		style="display:none"
 		data-show="$opening"
 	>
 		@iconLoader()
 		{ tr.String("Opening…") }
-	</span>
+	</neo-layout>
 }

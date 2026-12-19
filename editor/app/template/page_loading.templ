@@ -8,7 +8,13 @@ import (
 
 templ PageLoading(tr toki.Reader) {
 	@page("page-loading", nil) {
-		<div class="page-center">
+		<neo-layout
+			class="page-center"
+			align-items="center"
+			justify-content="center"
+			neo-flex-grow="1"
+			neo-min-width="0"
+		>
 			<meta http-equiv="refresh" content="1"/>
 			@neo.Card(neo.CardOpts{}) {
 				@neo.CardHeader() {
@@ -17,15 +23,15 @@ templ PageLoading(tr toki.Reader) {
 					}
 				}
 				@neo.CardBody() {
-					<div class="loading-screen">
+					<neo-layout class="loading-screen" column align-items="center" gap="md">
 						@componentLoadingDots()
 						<p>{ tr.String("Scanning the module…") }</p>
 						<p class="loading-hint">
 							{ tr.String("This may take a moment for large codebases.") }
 						</p>
-					</div>
+					</neo-layout>
 				}
 			}
-		</div>
+		</neo-layout>
 	}
 }

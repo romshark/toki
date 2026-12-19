@@ -51,7 +51,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 				{Label: tr.String("Dashboard")},
 			}, stats.SaveStatus)
 			<main>
-				<div class="contents">
+				<neo-layout class="contents" column gap="md">
 					<h2 id="overview">
 						@iconLayoutDashboard()
 						{ tr.String("Overview") }
@@ -64,7 +64,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							class="dashboard-stat-link native-locale-cell"
 						>
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value locale-code">
 										{ stats.NativeLocale.Locale }
 									</span>
@@ -90,14 +90,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a href="#locales" class="dashboard-stat-link">
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtInt(tr, stats.NumLocales) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconLanguages()
 										{ tr.String("Locales") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">{ tr.String("Languages configured") }</p>
@@ -106,14 +106,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a href="#domains" class="dashboard-stat-link">
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtInt(tr, stats.NumDomains) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconHierarchy()
 										{ tr.String("Domains") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">{ tr.String("TIK domain scopes") }</p>
@@ -122,14 +122,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a href={ href.PageTIKs(href.QueryPageTIKs{}) } class="dashboard-stat-link">
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtInt(tr, stats.NumTIKs) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconList()
 										{ tr.String("[TIKs] TIKs") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">{ tr.String("Total translation keys") }</p>
@@ -143,14 +143,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							class="dashboard-stat-link"
 						>
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtPercent(tr, stats.Completeness) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconCircleCheck()
 										{ tr.String("[TIKs] Complete") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">
@@ -166,14 +166,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							class="dashboard-stat-link"
 						>
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtInt(tr, stats.NumChanged) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconPencil()
 										{ tr.String("[messages] Changed") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">
@@ -189,14 +189,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							class="dashboard-stat-link"
 						>
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtInt(tr, stats.NumIncomplete) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconCircleSlash()
 										{ tr.String("[TIKs] Incomplete") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">
@@ -212,14 +212,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							class="dashboard-stat-link"
 						>
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtInt(tr, stats.NumUntranslated) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconCircleMinus()
 										{ tr.String("[TIKs] Untranslated") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">{ tr.String("TIKs with no translation") }</p>
@@ -233,14 +233,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							class="dashboard-stat-link"
 						>
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtInt(tr, stats.NumOutdated) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconHistory()
 										{ tr.String("[TIKs] Outdated") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">
@@ -256,14 +256,14 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							class="dashboard-stat-link"
 						>
 							@componentStatLinkCard() {
-								@neo.CardHeader() {
+								@componentStatLinkHeader() {
 									<span class="dashboard-stat-value">
 										{ fmtInt(tr, stats.NumInvalid) }
 									</span>
-									<span class="dashboard-stat-label">
+									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
 										@iconAlertTriangle()
 										{ tr.String("[TIKs] Invalid") }
-									</span>
+									</neo-layout>
 								}
 								@neo.CardBody() {
 									<p class="dashboard-stat-desc">{ tr.String("TIKs with ICU errors") }</p>
@@ -300,161 +300,165 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 								href={ href.PageTIKs(href.QueryPageTIKs{
 									Locales: ls.Locale,
 								}) }
-								class="dashboard-stat-link locale-card"
+								class="dashboard-stat-link"
 							>
 								@componentStatLinkCard() {
 									@neo.CardHeader() {
-										<span class="dashboard-stat-value">
+										<neo-layout class="dashboard-stat-value" align-items="baseline" gap="sm">
 											<strong class="locale-code">{ ls.Locale }</strong>
 											if name := localeName(tr, ls.Locale); name != "" {
 												<span class="locale-name">– { name }</span>
 											}
-										</span>
+										</neo-layout>
 									}
 									@neo.CardBody() {
-										@componentCompletenessBar(tr, ls.Completeness)
-										<div class="locale-stats">
-											<div class="locale-stat-row">
-												<span>{ tr.String("[TIKs] Complete") }</span>
-												<span>{ fmtInt(tr, ls.Complete) }</span>
-											</div>
-											<div class="locale-stat-row">
-												<span>{ tr.String("[TIKs] Incomplete") }</span>
-												<span>{ fmtInt(tr, ls.Incomplete) }</span>
-											</div>
-											if ls.Untranslated > 0 {
-												<div class="locale-stat-row">
-													<span>{ tr.String("[TIKs] Untranslated") }</span>
-													<span>{ fmtInt(tr, ls.Untranslated) }</span>
-												</div>
-											}
-											if ls.Outdated > 0 {
-												<div class="locale-stat-row">
-													<span>{ tr.String("[TIKs] Outdated") }</span>
-													<span>{ fmtInt(tr, ls.Outdated) }</span>
-												</div>
-											}
-											if ls.Invalid > 0 {
-												<div class="locale-stat-row">
-													<span>{ tr.String("[TIKs] Invalid") }</span>
-													@neo.Badge(neo.BadgeOpts{
-														Variant: neo.Set(neo.BadgeVariantDanger),
-													}) {
-														{ fmtInt(tr, ls.Invalid) }
-													}
-												</div>
-											}
-											if ls.Changed > 0 {
-												<div class="locale-stat-row">
-													<span>{ tr.String("[messages] Changed") }</span>
-													@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
-														"class": "badge-changed",
-													}) {
-														{ fmtInt(tr, ls.Changed) }
-													}
-												</div>
-											}
-										</div>
+										<neo-layout column gap="sm">
+											@componentCompletenessBar(tr, ls.Completeness)
+											<neo-layout class="locale-stats" column gap="sm">
+												<neo-layout align-items="center" justify-content="space-between">
+													<span>{ tr.String("[TIKs] Complete") }</span>
+													<span>{ fmtInt(tr, ls.Complete) }</span>
+												</neo-layout>
+												<neo-layout align-items="center" justify-content="space-between">
+													<span>{ tr.String("[TIKs] Incomplete") }</span>
+													<span>{ fmtInt(tr, ls.Incomplete) }</span>
+												</neo-layout>
+												if ls.Untranslated > 0 {
+													<neo-layout align-items="center" justify-content="space-between">
+														<span>{ tr.String("[TIKs] Untranslated") }</span>
+														<span>{ fmtInt(tr, ls.Untranslated) }</span>
+													</neo-layout>
+												}
+												if ls.Outdated > 0 {
+													<neo-layout align-items="center" justify-content="space-between">
+														<span>{ tr.String("[TIKs] Outdated") }</span>
+														<span>{ fmtInt(tr, ls.Outdated) }</span>
+													</neo-layout>
+												}
+												if ls.Invalid > 0 {
+													<neo-layout align-items="center" justify-content="space-between">
+														<span>{ tr.String("[TIKs] Invalid") }</span>
+														@neo.Badge(neo.BadgeOpts{
+															Variant: neo.Set(neo.BadgeVariantDanger),
+														}) {
+															{ fmtInt(tr, ls.Invalid) }
+														}
+													</neo-layout>
+												}
+												if ls.Changed > 0 {
+													<neo-layout align-items="center" justify-content="space-between">
+														<span>{ tr.String("[messages] Changed") }</span>
+														@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
+															"class": "badge-changed",
+														}) {
+															{ fmtInt(tr, ls.Changed) }
+														}
+													</neo-layout>
+												}
+											</neo-layout>
+										</neo-layout>
 									}
 								}
 							</a>
 						}
 					</div>
-				</div>
+				</neo-layout>
 			</main>
 		}
 	}
 }
 
 templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
-	@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"class": "domain-card"}) {
+	@neo.Card(neo.CardOpts{}) {
 		@neo.CardHeader() {
 			@neo.CardTitle() {
 				{ d.Name }
 			}
 		}
 		@neo.CardBody() {
-			@componentFieldStack() {
-				<span class="label">{ tr.String("Directory") }</span>
-				<p class="domain-dir-path"><bdi>{ d.Dir }</bdi></p>
+			@componentCardStack() {
+				@componentFieldStack() {
+					<span>{ tr.String("Directory") }</span>
+					<p class="domain-dir-path"><bdi>{ d.Dir }</bdi></p>
+				}
+				@componentCompletenessBar(tr, d.Completeness)
+				<neo-layout class="domain-stats-grid" wrap gap="sm">
+					<a href={ href.PageTIKs(href.QueryPageTIKs{Domains: d.FullName}) } class="domain-stat">
+						@componentDomainStat(fmtInt(tr, d.NumTIKs), tr.String("[TIKs] TIKs"), iconList())
+					</a>
+					<a
+						href={ href.PageTIKs(href.QueryPageTIKs{
+							Domains: d.FullName, Filter: "complete",
+						}) }
+						class="domain-stat"
+					>
+						@componentDomainStat(
+							fmtInt(tr, d.NumComplete), tr.String("[TIKs] Complete"), iconCircleCheck(),
+						)
+					</a>
+					if d.NumIncomplete > 0 {
+						<a
+							href={ href.PageTIKs(href.QueryPageTIKs{
+								Domains: d.FullName, Filter: "incomplete",
+							}) }
+							class="domain-stat"
+						>
+							@componentDomainStat(
+								fmtInt(tr, d.NumIncomplete), tr.String("[TIKs] Incomplete"), iconCircleSlash(),
+							)
+						</a>
+					}
+					if d.NumUntranslated > 0 {
+						<a
+							href={ href.PageTIKs(href.QueryPageTIKs{
+								Domains: d.FullName, Filter: "untranslated",
+							}) }
+							class="domain-stat"
+						>
+							@componentDomainStat(
+								fmtInt(tr, d.NumUntranslated), tr.String("[TIKs] Untranslated"),
+								iconCircleMinus(),
+							)
+						</a>
+					}
+					if d.NumOutdated > 0 {
+						<a
+							href={ href.PageTIKs(href.QueryPageTIKs{
+								Domains: d.FullName, Filter: "outdated",
+							}) }
+							class="domain-stat"
+						>
+							@componentDomainStat(
+								fmtInt(tr, d.NumOutdated), tr.String("[TIKs] Outdated"), iconHistory(),
+							)
+						</a>
+					}
+					if d.NumInvalid > 0 {
+						<a
+							href={ href.PageTIKs(href.QueryPageTIKs{
+								Domains: d.FullName, Filter: "invalid",
+							}) }
+							class="domain-stat"
+						>
+							@componentDomainStat(
+								fmtInt(tr, d.NumInvalid), tr.String("[TIKs] Invalid"), iconAlertTriangle(),
+							)
+						</a>
+					}
+					if d.NumChanged > 0 {
+						<a
+							href={ href.PageTIKs(href.QueryPageTIKs{
+								Domains: d.FullName, Filter: "changed",
+							}) }
+							class="domain-stat"
+						>
+							@componentDomainStat(
+								fmtInt(tr, d.NumChanged), tr.String("[TIKs] Changed"), iconPencil(),
+							)
+						</a>
+					}
+				</neo-layout>
 			}
-			@componentCompletenessBar(tr, d.Completeness)
-			<div class="domain-stats-grid">
-				<a href={ href.PageTIKs(href.QueryPageTIKs{Domains: d.FullName}) } class="domain-stat">
-					@componentDomainStat(fmtInt(tr, d.NumTIKs), tr.String("[TIKs] TIKs"), iconList())
-				</a>
-				<a
-					href={ href.PageTIKs(href.QueryPageTIKs{
-						Domains: d.FullName, Filter: "complete",
-					}) }
-					class="domain-stat"
-				>
-					@componentDomainStat(
-						fmtInt(tr, d.NumComplete), tr.String("[TIKs] Complete"), iconCircleCheck(),
-					)
-				</a>
-				if d.NumIncomplete > 0 {
-					<a
-						href={ href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "incomplete",
-						}) }
-						class="domain-stat"
-					>
-						@componentDomainStat(
-							fmtInt(tr, d.NumIncomplete), tr.String("[TIKs] Incomplete"), iconCircleSlash(),
-						)
-					</a>
-				}
-				if d.NumUntranslated > 0 {
-					<a
-						href={ href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "untranslated",
-						}) }
-						class="domain-stat"
-					>
-						@componentDomainStat(
-							fmtInt(tr, d.NumUntranslated), tr.String("[TIKs] Untranslated"),
-							iconCircleMinus(),
-						)
-					</a>
-				}
-				if d.NumOutdated > 0 {
-					<a
-						href={ href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "outdated",
-						}) }
-						class="domain-stat"
-					>
-						@componentDomainStat(
-							fmtInt(tr, d.NumOutdated), tr.String("[TIKs] Outdated"), iconHistory(),
-						)
-					</a>
-				}
-				if d.NumInvalid > 0 {
-					<a
-						href={ href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "invalid",
-						}) }
-						class="domain-stat"
-					>
-						@componentDomainStat(
-							fmtInt(tr, d.NumInvalid), tr.String("[TIKs] Invalid"), iconAlertTriangle(),
-						)
-					</a>
-				}
-				if d.NumChanged > 0 {
-					<a
-						href={ href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "changed",
-						}) }
-						class="domain-stat"
-					>
-						@componentDomainStat(
-							fmtInt(tr, d.NumChanged), tr.String("[TIKs] Changed"), iconPencil(),
-						)
-					</a>
-				}
-			</div>
 		}
 	}
 	for _, sub := range d.SubDomains {

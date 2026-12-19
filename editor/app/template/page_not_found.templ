@@ -11,7 +11,14 @@ import (
 // placeholders that nothing fills.
 templ PageNotFound(tr toki.Reader) {
 	@page("page-not-found", nil) {
-		<div class="page-center">
+		<neo-layout
+			class="page-center"
+			align-items="center"
+			justify-content="center"
+			gap="xl"
+			neo-flex-grow="1"
+			neo-min-width="0"
+		>
 			<header>
 				<code>404</code>
 			</header>
@@ -38,6 +45,6 @@ templ PageNotFound(tr toki.Reader) {
 					}
 				}
 			</main>
-		</div>
+		</neo-layout>
 	}
 }
