@@ -136,15 +136,20 @@ body {
 	--neo-button-secondary-active-bg: color-mix(in srgb, var(--page-fg) 20%, transparent);
 }
 
-/* Colors of changed messages. */
+/* Colors of the states of messages: --changed of drafts and --to-translate of
+   the messages that need a translation, untranslated and outdated ones. */
 :root {
 	--changed: oklch(0.75 0.15 70);
 	--changed-foreground: oklch(0.2 0 0);
+	--to-translate: oklch(0.75 0.12 250);
+	--to-translate-foreground: oklch(0.2 0 0);
 }
 
 .dark {
 	--changed: oklch(0.55 0.12 70);
 	--changed-foreground: oklch(0.95 0 0);
+	--to-translate: oklch(0.55 0.13 250);
+	--to-translate-foreground: oklch(0.95 0 0);
 }
 
 .badge-changed {
@@ -153,12 +158,23 @@ body {
 	border-color: transparent;
 }
 
-/* The secondary variant's colors keep Morpheus's hover and focus states. */
+/* Status buttons in the color of their status. The secondary variant's colors
+   keep Morpheus's hover and focus states. */
+neo-button:is(.btn-changed, .btn-to-translate) {
+	--neo-button-secondary-bg: var(--status-bg);
+	--neo-button-secondary-color: var(--status-fg);
+	--neo-button-secondary-hover-bg: color-mix(in srgb, var(--status-bg), #000 12%);
+	--neo-button-secondary-active-bg: color-mix(in srgb, var(--status-bg), #000 20%);
+}
+
 neo-button.btn-changed {
-	--neo-button-secondary-bg: var(--changed);
-	--neo-button-secondary-color: var(--changed-foreground);
-	--neo-button-secondary-hover-bg: color-mix(in srgb, var(--changed), #000 12%);
-	--neo-button-secondary-active-bg: color-mix(in srgb, var(--changed), #000 20%);
+	--status-bg: var(--changed);
+	--status-fg: var(--changed-foreground);
+}
+
+neo-button.btn-to-translate {
+	--status-bg: var(--to-translate);
+	--status-fg: var(--to-translate-foreground);
 }
 
 /* The popover of [componentStatusButton] sets its own type, or it would

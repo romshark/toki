@@ -498,7 +498,8 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 		}
 	}
 	if msg.Outdated() {
-		@componentStatusButton(tr.String("[message] Outdated"), neo.ButtonVariantSecondary, "", iconHistory()) {
+		@componentStatusButton(tr.String("[message] Outdated"), neo.ButtonVariantSecondary,
+			"btn-to-translate", iconHistory()) {
 			<p>
 				{ tr.String("The TIK of this message changed. " +
 					"The translation of its old TIK, below the editor, may no longer fit.") }
@@ -509,7 +510,8 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 			</p>
 		}
 	} else if msg.Message == "" {
-		@componentStatusButton(tr.String("[message] Untranslated"), neo.ButtonVariantSecondary, "", iconCircleMinus()) {
+		@componentStatusButton(tr.String("[message] Untranslated"), neo.ButtonVariantSecondary,
+			"btn-to-translate", iconCircleMinus()) {
 			if msg.Catalog.Default {
 				<p>
 					{ tr.String("The default locale needs a message for every TIK: " +
