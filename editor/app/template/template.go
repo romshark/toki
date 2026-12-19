@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"iter"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/romshark/morpheus/neo"
 
+	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
+	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/internal/icu"
 )
 
@@ -193,11 +196,10 @@ type DashboardStats struct {
 	NumTIKs         int
 	NumLocales      int
 	NumDomains      int
-	NativeLocale    LocaleStats
+	DefaultLocale   string
 	Locales         []LocaleStats
 	Domains         []DomainInfo
 	SaveStatus      SaveStatus
-	NumChanged      int
 	NumComplete     int
 	NumIncomplete   int
 	NumUntranslated int
@@ -206,17 +208,112 @@ type DashboardStats struct {
 	Completeness    float64 // 0.0–1.0
 }
 
-// LocaleStats holds per-locale statistics for the dashboard.
-type LocaleStats struct {
-	Locale       string
-	Default      bool
-	Complete     int     // TIKs fully translated and valid for this locale
-	Incomplete   int     // TIKs whose translation is missing required ICU options
-	Untranslated int     // TIKs with no translation for this locale
-	Outdated     int     // TIKs with an outdated translation for this locale
-	Invalid      int     // TIKs with ICU errors for this locale
-	Changed      int     // messages with drafts
+// StatusCounts counts TIKs or messages by status for a row of a table
+// of the dashboard.
+type StatusCounts struct {
+	Complete     int
+	Incomplete   int // Missing plural or select options, or with ones not allowed.
+	Untranslated int
+	Outdated     int
+	Invalid      int
+	Changed      int     // With drafts.
 	Completeness float64 // 0.0–1.0
+}
+
+// LocaleStats holds the statistics of a locale for the dashboard.
+// It counts messages, each by its first status in the order
+// outdated, untranslated, invalid, incomplete and complete,
+// and the messages with drafts as well.
+type LocaleStats struct {
+	Locale  string
+	Default bool
+	StatusCounts
+}
+
+// attentionItem is a row of the list of what needs attention on the dashboard.
+type attentionItem struct {
+	Status  string // As [StatusInvalid].
+	Title   string
+	Action  string
+	Locales []string // The locales concerned.
+}
+
+// attentionItems lists what of stats needs attention, the worst first.
+// [StatusChanged] stands for the drafts to apply.
+func attentionItems(tr toki.Reader, stats DashboardStats) []attentionItem {
+	var items []attentionItem
+	add := func(
+		status string, n int, title, action string, count func(StatusCounts) int,
+	) {
+		if n > 0 {
+			items = append(items,
+				attentionItem{status, title, action, localesWith(stats.Locales, count)})
+		}
+	}
+	add(StatusInvalid, stats.NumInvalid,
+		// Item of the list of what needs attention on the dashboard.
+		tr.String("{# TIKs} with ICU errors", stats.NumInvalid),
+		// Button that opens the TIKs with ICU errors or wrong plural options.
+		tr.String("[action] Fix"),
+		func(c StatusCounts) int { return c.Invalid })
+	add(StatusIncomplete, stats.NumIncomplete,
+		// Item of the list of what needs attention on the dashboard: messages that lack
+		// plural or select options their language needs, or use one it doesn't allow.
+		tr.String("{# TIKs} with wrong plural or select options", stats.NumIncomplete),
+		// Button that opens the TIKs with ICU errors or wrong plural options.
+		tr.String("[action] Fix"),
+		func(c StatusCounts) int { return c.Incomplete })
+	add(StatusUntranslated, stats.NumUntranslated,
+		// Item of the list of what needs attention on the dashboard.
+		tr.String("{# TIKs} with missing translations", stats.NumUntranslated),
+		// Button that opens the TIKs with missing translations.
+		tr.String("[action] Translate"),
+		func(c StatusCounts) int { return c.Untranslated })
+	add(StatusOutdated, stats.NumOutdated,
+		// Item of the list of what needs attention on the dashboard: translations
+		// of the old text of a changed TIK.
+		tr.String("{# TIKs} with outdated translations", stats.NumOutdated),
+		// Button that opens the TIKs whose translations no longer fit a changed TIK.
+		tr.String("[action] Update"),
+		func(c StatusCounts) int { return c.Outdated })
+	add(StatusChanged, stats.SaveStatus.NumDrafts,
+		// Item of the list of what needs attention on the dashboard: edits of
+		// messages that aren't written into the catalogs yet.
+		tr.String("{# drafts} to apply", stats.SaveStatus.NumDrafts),
+		// Button that opens the list of drafts to apply.
+		tr.String("[action] Review"),
+		func(c StatusCounts) int { return c.Changed })
+	return items
+}
+
+// localesWith returns the locales of stats whose count is above 0.
+func localesWith(stats []LocaleStats, count func(StatusCounts) int) []string {
+	var locales []string
+	for _, ls := range stats {
+		if count(ls.StatusCounts) > 0 {
+			locales = append(locales, ls.Locale)
+		}
+	}
+	return locales
+}
+
+// withFilter returns q with the status filter status, as [StatusInvalid].
+func withFilter(q href.QueryPageTIKs, status string) href.QueryPageTIKs {
+	q.Filter = status
+	return q
+}
+
+// relDir returns dir relative to the project directory root, "" for root itself,
+// or dir when it has no relative path.
+func relDir(root, dir string) string {
+	rel, err := filepath.Rel(root, dir)
+	switch {
+	case err != nil:
+		return dir
+	case rel == ".":
+		return ""
+	}
+	return rel
 }
 
 // DomainFilter is a domain in the domain tree of the sidebar filter.
@@ -439,21 +536,14 @@ type MessageDraft struct {
 
 // DomainInfo holds display data for a single TIK domain.
 type DomainInfo struct {
-	Name            string
-	Description     string
-	Dir             string // Absolute path.
-	FullName        string // Dot-separated path (e.g. "myapp.storefront.checkout").
-	ParentName      string // Display name of parent domain (empty if root).
-	ParentFullName  string // FullName of parent domain (empty if root).
-	NumTIKs         int    // TIKs in the domain and its sub-domains, as are the counts.
-	NumComplete     int
-	NumIncomplete   int
-	NumUntranslated int
-	NumOutdated     int
-	NumInvalid      int
-	NumChanged      int
-	Completeness    float64 // 0.0–1.0
-	SubDomains      []DomainInfo
+	Name        string
+	Description string
+	Dir         string // Absolute path.
+	FullName    string // Dot-separated path (e.g. "myapp.storefront.checkout").
+	NumTIKs     int    // TIKs in the domain and its sub-domains, as are the counts.
+	// The counts are of TIKs with a message of the status in any locale.
+	StatusCounts
+	SubDomains []DomainInfo
 }
 
 // domainsParam returns the domain filter of the URL of the TIKs page
@@ -472,11 +562,4 @@ func domainsParam(d DomainInfo) string {
 	}
 	write(d)
 	return b.String()
-}
-
-// DataDomains holds data for the /domains/ page.
-type DataDomains struct {
-	Dir          string
-	Domains      []DomainInfo
-	TotalDomains int
 }

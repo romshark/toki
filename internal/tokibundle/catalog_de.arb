@@ -83,6 +83,12 @@
 		"context": "[locale]",
 		"type": "text"
 	},
+	"msg180a7b6b371bc74": "Beheben",
+	"@msg180a7b6b371bc74": {
+		"context": "[action]",
+		"description": "Button that opens the TIKs with ICU errors or wrong plural options.",
+		"type": "text"
+	},
 	"msg182d3efcd660303": "Ihre Änderungen bleiben Entwürfe, bis Sie sie übernehmen.",
 	"@msg182d3efcd660303": {
 		"type": "text"
@@ -377,6 +383,18 @@
 	"msg33e0696fdbcbb90a": "Standard-Locale der Texte im Quellcode, in BCP 47 außer „und“",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
+		"type": "text"
+	},
+	"msg3465dfd367d47bc": "{var0, plural, one {# TIK} other {# TIKs}} mit fehlenden Übersetzungen",
+	"@msg3465dfd367d47bc": {
+		"description": "Item of the list of what needs attention on the dashboard.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg34efefa5a3e6615c": "Ihre Änderungen erscheinen hier, bis Sie sie übernehmen.",
@@ -777,13 +795,15 @@
 		"context": "[TIK]",
 		"type": "text"
 	},
-	"msg5b75156fc141b49b": "TIKs mit veralteten Übersetzungen",
-	"@msg5b75156fc141b49b": {
-		"type": "text"
-	},
 	"msg5b8955596032111d": "lässt den Befehl fehlschlagen, wenn ein aktiver Katalog eine Vollständigkeit \u003c 1,0 (unter 100 %) hat",
 	"@msg5b8955596032111d": {
 		"description": "The usage of a flag.",
+		"type": "text"
+	},
+	"msg5d5ba22279c1f374": "Aktualisieren",
+	"@msg5d5ba22279c1f374": {
+		"context": "[action]",
+		"description": "Button that opens the TIKs whose translations no longer fit a changed TIK.",
 		"type": "text"
 	},
 	"msg5d6fac6bc9aadd8f": "aktiviert die ausführliche Konsolenausgabe",
@@ -884,10 +904,6 @@
 		"description": "Log message about a TIK removed from the source code that no changed TIK replaces.",
 		"type": "text"
 	},
-	"msg6510096c731f223d": "TIKs mit fehlenden Übersetzungen",
-	"@msg6510096c731f223d": {
-		"type": "text"
-	},
 	"msg666c3104bab706e": "Dem Bundle Kataloge für Locales hinzufügen",
 	"@msg666c3104bab706e": {
 		"description": "The synopsis of toki add in the list of commands.",
@@ -969,6 +985,10 @@
 	"@msg6c2c8442427f2791": {
 		"type": "text"
 	},
+	"msg6d384c6605ada68d": "Das Bundle ist vollständig und in Ordnung.",
+	"@msg6d384c6605ada68d": {
+		"type": "text"
+	},
 	"msg714a5f2c3a60b636": "Zur Seitenleiste springen",
 	"@msg714a5f2c3a60b636": {
 		"type": "text"
@@ -1021,6 +1041,18 @@
 		"description": "The status of a message without translation in toki list, which writes it in capitals.",
 		"type": "text"
 	},
+	"msg79818c64908bb99d": "{var0, plural, one {# TIK} other {# TIKs}} mit ICU-Fehlern",
+	"@msg79818c64908bb99d": {
+		"description": "Item of the list of what needs attention on the dashboard.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
 	"msg79e1662d98de1628": "TIK",
 	"@msg79e1662d98de1628": {
 		"context": "[column]",
@@ -1039,10 +1071,6 @@
 	"msg7a7dbfa31c4137bc": "Klein",
 	"@msg7a7dbfa31c4137bc": {
 		"context": "[font size]",
-		"type": "text"
-	},
-	"msg7b1ab3ba42f5bbc6": "Übersetzungsschlüssel insgesamt",
-	"@msg7b1ab3ba42f5bbc6": {
 		"type": "text"
 	},
 	"msg7b3056e471cd2e56": "aktiviert die JSON-Ausgabe, die die Nachrichten nach TIK gruppiert, nach = nur mit diesen kommagetrennten Feldern: {var0}",
@@ -1078,8 +1106,9 @@
 		"description": "The usage of a flag.",
 		"type": "text"
 	},
-	"msg80d0eec76cc2ce49": "TIKs mit ICU-Fehlern",
-	"@msg80d0eec76cc2ce49": {
+	"msg822f810f8104a637": "Domäne",
+	"@msg822f810f8104a637": {
+		"context": "[column]",
 		"type": "text"
 	},
 	"msg82b0e16358914b62": "Editor-Schriftart",
@@ -1307,6 +1336,12 @@
 		},
 		"type": "text"
 	},
+	"msg9b2a157ee55bf7e6": "Übersetzen",
+	"@msg9b2a157ee55bf7e6": {
+		"context": "[action]",
+		"description": "Button that opens the TIKs with missing translations.",
+		"type": "text"
+	},
 	"msg9b5a56836abcc9c1": "Fehlende Übersetzung",
 	"@msg9b5a56836abcc9c1": {
 		"type": "text"
@@ -1523,14 +1558,6 @@
 	"@msgb16d159354363c52": {
 		"type": "text"
 	},
-	"msgb1b9260eba1cfa22": "TIKs ohne Übersetzung",
-	"@msgb1b9260eba1cfa22": {
-		"type": "text"
-	},
-	"msgb211c288001b6d53": "TIK-Domänenbereiche",
-	"@msgb211c288001b6d53": {
-		"type": "text"
-	},
 	"msgb27c54df7aa26928": "Kräftige Rahmen und Texte",
 	"@msgb27c54df7aa26928": {
 		"type": "text"
@@ -1582,13 +1609,12 @@
 		},
 		"type": "text"
 	},
-	"msgb9836efbc3305522": "Geändert",
-	"@msgb9836efbc3305522": {
-		"context": "[messages]",
-		"type": "text"
-	},
 	"msgbaa76fbd98cc212d": "Vorherige Seite",
 	"@msgbaa76fbd98cc212d": {
+		"type": "text"
+	},
+	"msgbaaafec7fc89aea8": "Handlungsbedarf",
+	"@msgbaaafec7fc89aea8": {
 		"type": "text"
 	},
 	"msgbac0357501962517": "Locale",
@@ -1635,6 +1661,18 @@
 			"var0": {
 				"type": "String",
 				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
+	"msgbc4c674a63b9112c": "{var0, plural, one {# TIK} other {# TIKs}} mit fehlerhaften Plural- oder Select-Optionen",
+	"@msgbc4c674a63b9112c": {
+		"description": "Item of the list of what needs attention on the dashboard: messages that lack plural or select options their language needs, or use one it doesn't allow.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
 			}
 		},
 		"type": "text"
@@ -1708,14 +1746,6 @@
 		},
 		"type": "text"
 	},
-	"msgc42823190ed52575": "Übergeordnete Domäne",
-	"@msgc42823190ed52575": {
-		"type": "text"
-	},
-	"msgc4d15d70e4cbc992": "Nachrichten mit Entwürfen, die noch übernommen werden müssen",
-	"@msgc4d15d70e4cbc992": {
-		"type": "text"
-	},
 	"msgc532d14ae2c5335a": "Standard",
 	"@msgc532d14ae2c5335a": {
 		"context": "[contrast]",
@@ -1743,6 +1773,18 @@
 	},
 	"msgc94eb47532556dbe": "Minimale Animationen",
 	"@msgc94eb47532556dbe": {
+		"type": "text"
+	},
+	"msgc98e05a6be2c5845": "{var0, plural, one {# TIK} other {# TIKs}} mit veralteten Übersetzungen",
+	"@msgc98e05a6be2c5845": {
+		"description": "Item of the list of what needs attention on the dashboard: translations of the old text of a changed TIK.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgc9ab8b18e394542": "Pro Seite",
@@ -1853,10 +1895,6 @@
 		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
 		"type": "text"
 	},
-	"msgd8b9c1ce5482baa": "Verzeichnis",
-	"@msgd8b9c1ce5482baa": {
-		"type": "text"
-	},
 	"msgd92c6e7bb9ca6efa": "Bundle neu generieren",
 	"@msgd92c6e7bb9ca6efa": {
 		"type": "text"
@@ -1907,6 +1945,12 @@
 		"description": "The synopsis of toki apply in the list of commands.",
 		"type": "text"
 	},
+	"msge2345b3f6372dfe1": "Prüfen",
+	"@msge2345b3f6372dfe1": {
+		"context": "[action]",
+		"description": "Button that opens the list of drafts to apply.",
+		"type": "text"
+	},
 	"msge263572cec2161dd": "System-Monospace",
 	"@msge263572cec2161dd": {
 		"description": "The monospace font of the operating system.",
@@ -1941,10 +1985,6 @@
 	"@msge49e278b497dfb53": {
 		"type": "text"
 	},
-	"msge4a22ca50b583839": "Konfigurierte Sprachen",
-	"@msge4a22ca50b583839": {
-		"type": "text"
-	},
 	"msge4ea3a5f99b36da8": "Dashboard",
 	"@msge4ea3a5f99b36da8": {
 		"type": "text"
@@ -1956,6 +1996,18 @@
 			"var0": {
 				"type": "String",
 				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
+	"msge8645f2f3b73047": "{var0, plural, one {# Entwurf ist} other {# Entwürfe sind}} noch zu übernehmen",
+	"@msge8645f2f3b73047": {
+		"description": "Item of the list of what needs attention on the dashboard: edits of messages that aren't written into the catalogs yet.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
 			}
 		},
 		"type": "text"

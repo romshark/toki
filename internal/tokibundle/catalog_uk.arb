@@ -83,6 +83,12 @@
 		"context": "[locale]",
 		"type": "text"
 	},
+	"msg180a7b6b371bc74": "Виправити",
+	"@msg180a7b6b371bc74": {
+		"context": "[action]",
+		"description": "Button that opens the TIKs with ICU errors or wrong plural options.",
+		"type": "text"
+	},
 	"msg182d3efcd660303": "Ваші зміни залишаються чернетками, доки ви їх не застосуєте.",
 	"@msg182d3efcd660303": {
 		"type": "text"
@@ -377,6 +383,18 @@
 	"msg33e0696fdbcbb90a": "локаль за замовчуванням для текстів вихідного коду в BCP 47, крім und",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
+		"type": "text"
+	},
+	"msg3465dfd367d47bc": "{var0, plural, one {# TIK} few {# TIK} many {# TIK} other {# TIK}} з відсутніми перекладами",
+	"@msg3465dfd367d47bc": {
+		"description": "Item of the list of what needs attention on the dashboard.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg34efefa5a3e6615c": "Ваші зміни відображаються тут, доки ви їх не застосуєте.",
@@ -777,13 +795,15 @@
 		"context": "[TIK]",
 		"type": "text"
 	},
-	"msg5b75156fc141b49b": "TIK із застарілими перекладами",
-	"@msg5b75156fc141b49b": {
-		"type": "text"
-	},
 	"msg5b8955596032111d": "завершує команду з помилкою, якщо повнота будь-якого активного каталогу \u003c 1,0 (менше 100%)",
 	"@msg5b8955596032111d": {
 		"description": "The usage of a flag.",
+		"type": "text"
+	},
+	"msg5d5ba22279c1f374": "Оновити",
+	"@msg5d5ba22279c1f374": {
+		"context": "[action]",
+		"description": "Button that opens the TIKs whose translations no longer fit a changed TIK.",
 		"type": "text"
 	},
 	"msg5d6fac6bc9aadd8f": "вмикає докладний вивід у консоль",
@@ -884,10 +904,6 @@
 		"description": "Log message about a TIK removed from the source code that no changed TIK replaces.",
 		"type": "text"
 	},
-	"msg6510096c731f223d": "TIK з відсутніми перекладами",
-	"@msg6510096c731f223d": {
-		"type": "text"
-	},
 	"msg666c3104bab706e": "Додати до бандла каталоги для локалей",
 	"@msg666c3104bab706e": {
 		"description": "The synopsis of toki add in the list of commands.",
@@ -969,6 +985,10 @@
 	"@msg6c2c8442427f2791": {
 		"type": "text"
 	},
+	"msg6d384c6605ada68d": "Бандл повний і коректний.",
+	"@msg6d384c6605ada68d": {
+		"type": "text"
+	},
 	"msg714a5f2c3a60b636": "Перейти до бічної панелі",
 	"@msg714a5f2c3a60b636": {
 		"type": "text"
@@ -1021,6 +1041,18 @@
 		"description": "The status of a message without translation in toki list, which writes it in capitals.",
 		"type": "text"
 	},
+	"msg79818c64908bb99d": "{var0, plural, one {# TIK} few {# TIK} many {# TIK} other {# TIK}} з помилками ICU",
+	"@msg79818c64908bb99d": {
+		"description": "Item of the list of what needs attention on the dashboard.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
 	"msg79e1662d98de1628": "TIK",
 	"@msg79e1662d98de1628": {
 		"context": "[column]",
@@ -1039,10 +1071,6 @@
 	"msg7a7dbfa31c4137bc": "Дрібний",
 	"@msg7a7dbfa31c4137bc": {
 		"context": "[font size]",
-		"type": "text"
-	},
-	"msg7b1ab3ba42f5bbc6": "Усього ключів перекладу",
-	"@msg7b1ab3ba42f5bbc6": {
 		"type": "text"
 	},
 	"msg7b3056e471cd2e56": "вмикає вивід у JSON, який групує повідомлення за TIK, після = лише з цими полями через кому: {var0}",
@@ -1078,8 +1106,9 @@
 		"description": "The usage of a flag.",
 		"type": "text"
 	},
-	"msg80d0eec76cc2ce49": "TIK з помилками ICU",
-	"@msg80d0eec76cc2ce49": {
+	"msg822f810f8104a637": "Домен",
+	"@msg822f810f8104a637": {
+		"context": "[column]",
 		"type": "text"
 	},
 	"msg82b0e16358914b62": "Шрифт редактора",
@@ -1307,6 +1336,12 @@
 		},
 		"type": "text"
 	},
+	"msg9b2a157ee55bf7e6": "Перекласти",
+	"@msg9b2a157ee55bf7e6": {
+		"context": "[action]",
+		"description": "Button that opens the TIKs with missing translations.",
+		"type": "text"
+	},
 	"msg9b5a56836abcc9c1": "Немає перекладу",
 	"@msg9b5a56836abcc9c1": {
 		"type": "text"
@@ -1523,14 +1558,6 @@
 	"@msgb16d159354363c52": {
 		"type": "text"
 	},
-	"msgb1b9260eba1cfa22": "TIK без перекладу",
-	"@msgb1b9260eba1cfa22": {
-		"type": "text"
-	},
-	"msgb211c288001b6d53": "Області доменів TIK",
-	"@msgb211c288001b6d53": {
-		"type": "text"
-	},
 	"msgb27c54df7aa26928": "Чіткі рамки й текст",
 	"@msgb27c54df7aa26928": {
 		"type": "text"
@@ -1582,13 +1609,12 @@
 		},
 		"type": "text"
 	},
-	"msgb9836efbc3305522": "Змінені",
-	"@msgb9836efbc3305522": {
-		"context": "[messages]",
-		"type": "text"
-	},
 	"msgbaa76fbd98cc212d": "Попередня сторінка",
 	"@msgbaa76fbd98cc212d": {
+		"type": "text"
+	},
+	"msgbaaafec7fc89aea8": "Потребує уваги",
+	"@msgbaaafec7fc89aea8": {
 		"type": "text"
 	},
 	"msgbac0357501962517": "Локаль",
@@ -1635,6 +1661,18 @@
 			"var0": {
 				"type": "String",
 				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
+	"msgbc4c674a63b9112c": "{var0, plural, one {# TIK} few {# TIK} many {# TIK} other {# TIK}} з неправильними варіантами plural або select",
+	"@msgbc4c674a63b9112c": {
+		"description": "Item of the list of what needs attention on the dashboard: messages that lack plural or select options their language needs, or use one it doesn't allow.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
 			}
 		},
 		"type": "text"
@@ -1708,14 +1746,6 @@
 		},
 		"type": "text"
 	},
-	"msgc42823190ed52575": "Батьківський домен",
-	"@msgc42823190ed52575": {
-		"type": "text"
-	},
-	"msgc4d15d70e4cbc992": "Повідомлення з чернетками, які треба застосувати",
-	"@msgc4d15d70e4cbc992": {
-		"type": "text"
-	},
 	"msgc532d14ae2c5335a": "Звичайний",
 	"@msgc532d14ae2c5335a": {
 		"context": "[contrast]",
@@ -1743,6 +1773,18 @@
 	},
 	"msgc94eb47532556dbe": "Мінімум анімацій",
 	"@msgc94eb47532556dbe": {
+		"type": "text"
+	},
+	"msgc98e05a6be2c5845": "{var0, plural, one {# TIK} few {# TIK} many {# TIK} other {# TIK}} із застарілими перекладами",
+	"@msgc98e05a6be2c5845": {
+		"description": "Item of the list of what needs attention on the dashboard: translations of the old text of a changed TIK.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgc9ab8b18e394542": "На сторінці",
@@ -1853,10 +1895,6 @@
 		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
 		"type": "text"
 	},
-	"msgd8b9c1ce5482baa": "Тека",
-	"@msgd8b9c1ce5482baa": {
-		"type": "text"
-	},
 	"msgd92c6e7bb9ca6efa": "Перегенерувати бандл",
 	"@msgd92c6e7bb9ca6efa": {
 		"type": "text"
@@ -1907,6 +1945,12 @@
 		"description": "The synopsis of toki apply in the list of commands.",
 		"type": "text"
 	},
+	"msge2345b3f6372dfe1": "Переглянути",
+	"@msge2345b3f6372dfe1": {
+		"context": "[action]",
+		"description": "Button that opens the list of drafts to apply.",
+		"type": "text"
+	},
 	"msge263572cec2161dd": "Системний моноширинний",
 	"@msge263572cec2161dd": {
 		"description": "The monospace font of the operating system.",
@@ -1941,10 +1985,6 @@
 	"@msge49e278b497dfb53": {
 		"type": "text"
 	},
-	"msge4a22ca50b583839": "Налаштовані мови",
-	"@msge4a22ca50b583839": {
-		"type": "text"
-	},
 	"msge4ea3a5f99b36da8": "Зведення",
 	"@msge4ea3a5f99b36da8": {
 		"type": "text"
@@ -1956,6 +1996,18 @@
 			"var0": {
 				"type": "String",
 				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
+	"msge8645f2f3b73047": "{var0, plural, one {# чернетка чекає застосування} few {# чернетки чекають застосування} many {# чернеток чекають застосування} other {# чернетки чекають застосування}}",
+	"@msge8645f2f3b73047": {
+		"description": "Item of the list of what needs attention on the dashboard: edits of messages that aren't written into the catalogs yet.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
 			}
 		},
 		"type": "text"

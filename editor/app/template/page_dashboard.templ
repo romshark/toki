@@ -1,6 +1,8 @@
 package template
 
 import (
+	"fmt"
+
 	"github.com/romshark/morpheus/neo"
 
 	"github.com/romshark/toki"
@@ -21,6 +23,15 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 								@iconLayoutDashboard()
 								<span class="sidebar-nav-text">{ tr.String("Overview") }</span>
 							}
+							@componentSidebarNavLink("#locales") {
+								@iconLanguages()
+								<span class="sidebar-nav-text">{ tr.String("Locales") }</span>
+								@neo.Badge(neo.BadgeOpts{
+									Variant: neo.Set(neo.BadgeVariantSecondary),
+								}) {
+									{ fmtInt(tr, stats.NumLocales) }
+								}
+							}
 							if len(stats.Domains) > 0 {
 								@componentSidebarNavLink("#domains") {
 									@iconHierarchy()
@@ -32,13 +43,13 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 									}
 								}
 							}
-							@componentSidebarNavLink("#locales") {
-								@iconLanguages()
-								<span class="sidebar-nav-text">{ tr.String("Locales") }</span>
+							@componentSidebarNavLink(href.PageTIKs(href.QueryPageTIKs{})) {
+								@iconList()
+								<span class="sidebar-nav-text">{ tr.String("Messages") }</span>
 								@neo.Badge(neo.BadgeOpts{
 									Variant: neo.Set(neo.BadgeVariantSecondary),
 								}) {
-									{ fmtInt(tr, stats.NumLocales) }
+									{ fmtInt(tr, stats.NumTIKs) }
 								}
 							}
 						</ul>
@@ -52,436 +63,305 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 				{Label: tr.String("Dashboard")},
 			}, stats.SaveStatus)
 			@componentMain() {
-				<neo-layout class="contents" column gap="md">
-					<h2 id="overview">
-						@iconLayoutDashboard()
-						{ tr.String("Overview") }
-					</h2>
-					<div class="dashboard-grid">
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Locales: stats.NativeLocale.Locale,
-							}) }
-							class="dashboard-stat-link native-locale-cell"
-						>
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value locale-code">
-										{ stats.NativeLocale.Locale }
-									</span>
-									if name := localeName(tr, stats.NativeLocale.Locale); name != "" {
-										<span class="dashboard-stat-label">{ name }</span>
+				<neo-layout class="contents" column gap="xl">
+					@dashboardSection("overview", tr.String("Overview"), iconLayoutDashboard()) {
+						<div class="dashboard-summary">
+							@dashboardCompleteCard(tr, stats)
+							@dashboardAttentionCard(tr, stats)
+						</div>
+					}
+					@dashboardSection("locales", tr.String("Locales"), iconLanguages()) {
+						<div class="dashboard-table-scroll">
+							<table class="dashboard-table">
+								<thead>
+									<tr>
+										<th scope="col">{ tr.String("[column] Locale") }</th>
+										@dashboardStatusHeadings(tr)
+									</tr>
+								</thead>
+								<tbody>
+									for _, ls := range stats.Locales {
+										@dashboardLocaleRow(tr, ls)
 									}
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">
-										{ tr.String("Default locale") }
-										@neo.Tooltip(neo.TooltipOpts{
-											Text: neo.Set(tr.String(
-												"The language used in source code message declarations")),
-											Placement: neo.Set(neo.PlacementBottomStart),
-										}) {
-											<span class="info-icon">
-												@iconInfo()
-											</span>
-										}
-									</p>
-								}
-							}
-						</a>
-						<a href="#locales" class="dashboard-stat-link">
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.NumLocales) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconLanguages()
-										{ tr.String("Locales") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">{ tr.String("Languages configured") }</p>
-								}
-							}
-						</a>
-						<a href="#domains" class="dashboard-stat-link">
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.NumDomains) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconHierarchy()
-										{ tr.String("Domains") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">{ tr.String("TIK domain scopes") }</p>
-								}
-							}
-						</a>
-						<a href={ href.PageTIKs(href.QueryPageTIKs{}) } class="dashboard-stat-link">
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.NumTIKs) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconList()
-										{ tr.String("[TIKs] TIKs") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">{ tr.String("Total translation keys") }</p>
-								}
-							}
-						</a>
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: StatusComplete,
-							}) }
-							class="dashboard-stat-link"
-						>
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtPercent(tr, stats.Completeness) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconCircleCheck()
-										{ tr.String("[TIKs] Complete") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">
-										{ tr.String("{integer} of {# TIKs}", stats.NumComplete, stats.NumTIKs) }
-									</p>
-								}
-							}
-						</a>
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: StatusChanged,
-							}) }
-							class="dashboard-stat-link"
-						>
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.NumChanged) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconPencil()
-										{ tr.String("[messages] Changed") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">
-										{ tr.String("Messages with drafts to apply") }
-									</p>
-								}
-							}
-						</a>
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: StatusIncomplete,
-							}) }
-							class="dashboard-stat-link"
-						>
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.NumIncomplete) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconCircleSlash()
-										{ tr.String("[TIKs] Incomplete") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">
-										{ tr.String("TIKs with missing translations") }
-									</p>
-								}
-							}
-						</a>
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: StatusUntranslated,
-							}) }
-							class="dashboard-stat-link"
-						>
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.NumUntranslated) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconCircleMinus()
-										{ tr.String("[TIKs] Untranslated") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">{ tr.String("TIKs with no translation") }</p>
-								}
-							}
-						</a>
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: StatusOutdated,
-							}) }
-							class="dashboard-stat-link"
-						>
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.NumOutdated) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconHistory()
-										{ tr.String("[TIKs] Outdated") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">
-										{ tr.String("TIKs with outdated translations") }
-									</p>
-								}
-							}
-						</a>
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: StatusInvalid,
-							}) }
-							class="dashboard-stat-link"
-						>
-							@componentStatLinkCard() {
-								@componentStatLinkHeader() {
-									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.NumInvalid) }
-									</span>
-									<neo-layout class="dashboard-stat-label" align-items="center" gap="xs">
-										@iconAlertTriangle()
-										{ tr.String("[TIKs] Invalid") }
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									<p class="dashboard-stat-desc">{ tr.String("TIKs with ICU errors") }</p>
-								}
-							}
-						</a>
-					</div>
+								</tbody>
+							</table>
+						</div>
+					}
 					if len(stats.Domains) > 0 {
-						<h2 id="domains">
-							@iconHierarchy()
-							{ tr.String("Domains") }
-							@neo.Badge(neo.BadgeOpts{
-								Variant: neo.Set(neo.BadgeVariantSecondary),
-							}) {
-								{ fmtInt(tr, stats.NumDomains) }
-							}
-						</h2>
-						for _, d := range stats.Domains {
-							@dashboardDomainCard(tr, d)
+						@dashboardSection("domains", tr.String("Domains"), iconHierarchy()) {
+							<div class="dashboard-table-scroll">
+								<table class="dashboard-table">
+									<thead>
+										<tr>
+											<th scope="col">{ tr.String("[column] Domain") }</th>
+											<th scope="col" class="count">{ tr.String("[TIKs] TIKs") }</th>
+											@dashboardStatusHeadings(tr)
+										</tr>
+									</thead>
+									<tbody>
+										for _, d := range stats.Domains {
+											@dashboardDomainRows(tr, stats.Dir, d, 0)
+										}
+									</tbody>
+								</table>
+							</div>
 						}
 					}
-					<h2 id="locales">
-						@iconLanguages()
-						{ tr.String("Locales") }
-						@neo.Badge(neo.BadgeOpts{
-							Variant: neo.Set(neo.BadgeVariantSecondary),
-						}) {
-							{ fmtInt(tr, stats.NumLocales) }
-						}
-					</h2>
-					<div class="dashboard-grid locale-grid">
-						for _, ls := range stats.Locales {
-							<a
-								href={ href.PageTIKs(href.QueryPageTIKs{
-									Locales: ls.Locale,
-								}) }
-								class="dashboard-stat-link"
-							>
-								@componentStatLinkCard() {
-									@componentStatLinkHeader() {
-										<span class="dashboard-stat-value locale-code">{ ls.Locale }</span>
-										if name := localeName(tr, ls.Locale); name != "" {
-											<span class="dashboard-stat-label">{ name }</span>
-										}
-									}
-									@neo.CardBody() {
-										<neo-layout column gap="md">
-											@componentCompletenessBar(tr, ls.Completeness)
-											<dl class="locale-counts">
-												<dt>{ tr.String("[TIKs] Complete") }</dt>
-												<dd>{ fmtInt(tr, ls.Complete) }</dd>
-												<dt>{ tr.String("[TIKs] Incomplete") }</dt>
-												<dd>{ fmtInt(tr, ls.Incomplete) }</dd>
-												if ls.Untranslated > 0 {
-													<dt>{ tr.String("[TIKs] Untranslated") }</dt>
-													<dd>{ fmtInt(tr, ls.Untranslated) }</dd>
-												}
-												if ls.Outdated > 0 {
-													<dt>{ tr.String("[TIKs] Outdated") }</dt>
-													<dd>{ fmtInt(tr, ls.Outdated) }</dd>
-												}
-												if ls.Invalid > 0 {
-													<dt>{ tr.String("[TIKs] Invalid") }</dt>
-													<dd>
-														@neo.Badge(neo.BadgeOpts{
-															Variant: neo.Set(neo.BadgeVariantDanger),
-														}) {
-															{ fmtInt(tr, ls.Invalid) }
-														}
-													</dd>
-												}
-												if ls.Changed > 0 {
-													<dt>{ tr.String("[messages] Changed") }</dt>
-													<dd>
-														@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
-															"class": "badge-changed",
-														}) {
-															{ fmtInt(tr, ls.Changed) }
-														}
-													</dd>
-												}
-											</dl>
-										</neo-layout>
-									}
-								}
-							</a>
-						}
-					</div>
 				</neo-layout>
 			}
 		}
 	}
 }
 
-// domainCardID is the element id of the dashboard card of the domain fullName.
-func domainCardID(fullName string) string {
-	return "domain-" + fullName
+// dashboardSection is a section of the dashboard with the heading title,
+// which has the element id id.
+templ dashboardSection(id, title string, icon templ.Component) {
+	<section aria-labelledby={ id }>
+		<neo-layout column gap="md">
+			<h2 id={ id }>
+				@icon
+				{ title }
+			</h2>
+			{ children... }
+		</neo-layout>
+	</section>
 }
 
-templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
-	{{ domains := domainsParam(d) }}
-	@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"id": domainCardID(d.FullName)}) {
+// dashboardCompleteCard shows the share of complete TIKs and the default locale.
+templ dashboardCompleteCard(tr toki.Reader, stats DashboardStats) {
+	@neo.Card(neo.CardOpts{}) {
+		@neo.CardHeader() {
+			<neo-layout column gap="sm">
+				<span class="dashboard-label">
+					@iconCircleCheck()
+					{ tr.String("[TIKs] Complete") }
+				</span>
+				<a
+					href={ href.PageTIKs(href.QueryPageTIKs{Filter: StatusComplete}) }
+					class="dashboard-figure"
+				>
+					{ fmtPercent(tr, stats.Completeness) }
+				</a>
+				<span class="dashboard-muted">
+					{ tr.String("{integer} of {# TIKs}", stats.NumComplete, stats.NumTIKs) }
+				</span>
+			</neo-layout>
+		}
+		@neo.CardBody() {
+			<neo-layout column gap="md">
+				@componentProgressBar(stats.Completeness)
+				<neo-layout align-items="center" gap="xs" wrap>
+					<span class="dashboard-muted">{ tr.String("Default locale") }</span>
+					<a href={ href.PageTIKs(href.QueryPageTIKs{Locales: stats.DefaultLocale}) }>
+						<strong class="locale-code">{ stats.DefaultLocale }</strong>
+						if name := localeName(tr, stats.DefaultLocale); name != "" {
+							{ " " + name }
+						}
+					</a>
+					@componentStatusButton(tr.String("Default locale"), neo.ButtonVariantGhost, "",
+						iconInfo()) {
+						<p>{ tr.String("The language used in source code message declarations") }</p>
+					}
+				</neo-layout>
+			</neo-layout>
+		}
+	}
+}
+
+// dashboardAttentionCard lists what to fix, translate or apply, each with
+// the locales it concerns and a link to it.
+templ dashboardAttentionCard(tr toki.Reader, stats DashboardStats) {
+	{{ items := attentionItems(tr, stats) }}
+	@neo.Card(neo.CardOpts{}) {
 		@neo.CardHeader() {
 			@neo.CardTitle() {
-				{ d.Name }
-			}
-			if d.Description != "" {
-				@neo.CardDescription() {
-					{ d.Description }
-				}
+				{ tr.String("Needs Attention") }
 			}
 		}
 		@neo.CardBody() {
-			@componentCardStack() {
-				<dl class="domain-meta">
-					<dt>{ tr.String("Directory") }</dt>
-					<dd class="domain-dir-path"><bdi>{ d.Dir }</bdi></dd>
-					if d.ParentFullName != "" {
-						<dt>{ tr.String("Parent Domain") }</dt>
-						<dd>
-							@neo.Link(neo.LinkOpts{
-								Href: neo.Set("#" + domainCardID(d.ParentFullName)),
-							}) {
-								{ d.ParentName }
-							}
-						</dd>
-					}
-					<dt>{ tr.String("Completeness") }</dt>
-					<dd>
-						<neo-layout align-items="center" gap="sm">
-							<neo-layout neo-flex-grow="1" column>
-								@componentProgressBar(d.Completeness)
-							</neo-layout>
-							<strong>{ fmtPercent(tr, d.Completeness) }</strong>
-						</neo-layout>
-					</dd>
-				</dl>
-				<neo-layout class="domain-stats-grid" wrap gap="sm">
-					<a href={ href.PageTIKs(href.QueryPageTIKs{Domains: domains}) } class="domain-stat">
-						@componentDomainStat(fmtInt(tr, d.NumTIKs), tr.String("[TIKs] TIKs"), iconList())
-					</a>
-					<a
-						href={ href.PageTIKs(href.QueryPageTIKs{
-							Domains: domains, Filter: StatusComplete,
-						}) }
-						class="domain-stat"
-					>
-						@componentDomainStat(
-							fmtInt(tr, d.NumComplete), tr.String("[TIKs] Complete"), iconCircleCheck(),
-						)
-					</a>
-					if d.NumIncomplete > 0 {
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: domains, Filter: StatusIncomplete,
-							}) }
-							class="domain-stat"
-						>
-							@componentDomainStat(
-								fmtInt(tr, d.NumIncomplete), tr.String("[TIKs] Incomplete"), iconCircleSlash(),
-							)
-						</a>
-					}
-					if d.NumUntranslated > 0 {
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: domains, Filter: StatusUntranslated,
-							}) }
-							class="domain-stat"
-						>
-							@componentDomainStat(
-								fmtInt(tr, d.NumUntranslated), tr.String("[TIKs] Untranslated"),
-								iconCircleMinus(),
-							)
-						</a>
-					}
-					if d.NumOutdated > 0 {
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: domains, Filter: StatusOutdated,
-							}) }
-							class="domain-stat"
-						>
-							@componentDomainStat(
-								fmtInt(tr, d.NumOutdated), tr.String("[TIKs] Outdated"), iconHistory(),
-							)
-						</a>
-					}
-					if d.NumInvalid > 0 {
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: domains, Filter: StatusInvalid,
-							}) }
-							class="domain-stat"
-						>
-							@componentDomainStat(
-								fmtInt(tr, d.NumInvalid), tr.String("[TIKs] Invalid"), iconAlertTriangle(),
-							)
-						</a>
-					}
-					if d.NumChanged > 0 {
-						<a
-							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: domains, Filter: StatusChanged,
-							}) }
-							class="domain-stat"
-						>
-							@componentDomainStat(
-								fmtInt(tr, d.NumChanged), tr.String("[TIKs] Changed"), iconPencil(),
-							)
-						</a>
-					}
+			if len(items) == 0 {
+				<neo-layout class="attention-clear" align-items="center" gap="sm">
+					@iconCircleCheck()
+					{ tr.String("The bundle is complete and correct.") }
 				</neo-layout>
+			} else {
+				<ul class="attention-list">
+					for _, it := range items {
+						{{ titleID := "attention-" + it.Status }}
+						<li>
+							<neo-layout align-items="center" gap="md">
+								@statusIcon(it.Status)
+								<neo-layout column gap="xs" neo-flex-grow="1">
+									<span id={ titleID } class="attention-title">{ it.Title }</span>
+									<neo-layout class="attention-locales" wrap gap="xs">
+										for _, l := range it.Locales {
+											<bdi class="locale-code">{ l }</bdi>
+										}
+									</neo-layout>
+								</neo-layout>
+								@attentionLink(it, titleID)
+							</neo-layout>
+						</li>
+					}
+				</ul>
 			}
 		}
 	}
+}
+
+// attentionLink links to what it lists: the drafts page for [StatusChanged],
+// otherwise the TIKs of its status. titleID is the element id of its title.
+templ attentionLink(it attentionItem, titleID string) {
+	{{ described := templ.Attributes{"aria-describedby": titleID} }}
+	if it.Status == StatusChanged {
+		@neo.LinkAttrs(neo.LinkOpts{
+			Href:    neo.Set(href.PageDrafts()),
+			Variant: neo.Set(neo.LinkVariantButtonSecondary),
+		}, described) {
+			{ it.Action }
+		}
+	} else {
+		@neo.LinkAttrs(neo.LinkOpts{
+			Href:    neo.Set(href.PageTIKs(href.QueryPageTIKs{Filter: it.Status})),
+			Variant: neo.Set(neo.LinkVariantButtonSecondary),
+		}, described) {
+			{ it.Action }
+		}
+	}
+}
+
+// statusIcon renders the icon of status, as [StatusInvalid], in its color.
+templ statusIcon(status string) {
+	<span class={ "status-icon", "status-" + status } aria-hidden="true">
+		switch status {
+			case StatusInvalid, StatusIncomplete:
+				@iconAlertTriangle()
+			case StatusUntranslated:
+				@iconCircleMinus()
+			case StatusOutdated:
+				@iconHistory()
+			case StatusChanged:
+				@iconPencil()
+		}
+	</span>
+}
+
+// dashboardStatusHeadings renders the headings of the columns of
+// [dashboardStatusCells].
+templ dashboardStatusHeadings(tr toki.Reader) {
+	<th scope="col" class="completeness">{ tr.String("Completeness") }</th>
+	<th scope="col" class="count">{ tr.String("[TIKs] Complete") }</th>
+	<th scope="col" class="count">{ tr.String("[TIKs] Incomplete") }</th>
+	<th scope="col" class="count">{ tr.String("[TIKs] Untranslated") }</th>
+	<th scope="col" class="count">{ tr.String("[TIKs] Outdated") }</th>
+	<th scope="col" class="count">{ tr.String("[TIKs] Invalid") }</th>
+	<th scope="col" class="count">{ tr.String("Drafts") }</th>
+}
+
+// dashboardStatusCells renders the completeness and the counts by status of
+// a row of a dashboard table. Each count links to the TIKs page filtered by
+// q and its status.
+templ dashboardStatusCells(tr toki.Reader, c StatusCounts, q href.QueryPageTIKs) {
+	<td class="completeness">
+		<neo-layout align-items="center" gap="sm">
+			<neo-layout neo-flex-grow="1" column>
+				@componentProgressBar(c.Completeness)
+			</neo-layout>
+			<span class="completeness-value">{ fmtPercent(tr, c.Completeness) }</span>
+		</neo-layout>
+	</td>
+	@dashboardCount(tr, c.Complete, withFilter(q, StatusComplete))
+	@dashboardCount(tr, c.Incomplete, withFilter(q, StatusIncomplete))
+	@dashboardCount(tr, c.Untranslated, withFilter(q, StatusUntranslated))
+	@dashboardCount(tr, c.Outdated, withFilter(q, StatusOutdated))
+	@dashboardCount(tr, c.Invalid, withFilter(q, StatusInvalid))
+	@dashboardCount(tr, c.Changed, withFilter(q, StatusChanged))
+}
+
+// dashboardCount renders the cell of n TIKs or messages with the status
+// q.Filter. A count other than 0 links to them on the TIKs page.
+templ dashboardCount(tr toki.Reader, n int, q href.QueryPageTIKs) {
+	<td class="count">
+		if n == 0 {
+			<span class="count-zero">{ fmtInt(tr, n) }</span>
+		} else {
+			<a href={ href.PageTIKs(q) }>
+				@statusBadge(q.Filter) {
+					{ fmtInt(tr, n) }
+				}
+			</a>
+		}
+	</td>
+}
+
+// statusBadge renders its children in a badge of the color of status,
+// as [StatusInvalid]. Complete TIKs need no attention and get no badge.
+templ statusBadge(status string) {
+	switch status {
+		case StatusInvalid, StatusIncomplete:
+			@neo.Badge(neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantDanger)}) {
+				{ children... }
+			}
+		case StatusUntranslated, StatusOutdated:
+			@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{"class": "badge-to-translate"}) {
+				{ children... }
+			}
+		case StatusChanged:
+			@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{"class": "badge-changed"}) {
+				{ children... }
+			}
+		default:
+			{ children... }
+	}
+}
+
+// dashboardLocaleRow renders the row of a locale. Its counts are of messages.
+templ dashboardLocaleRow(tr toki.Reader, ls LocaleStats) {
+	<tr>
+		<th scope="row">
+			<a href={ href.PageTIKs(href.QueryPageTIKs{Locales: ls.Locale}) }>
+				<strong class="locale-code">{ ls.Locale }</strong>
+				if name := localeName(tr, ls.Locale); name != "" {
+					<span class="row-name">{ name }</span>
+				}
+			</a>
+			if ls.Default {
+				@componentDefaultLocaleBadge(tr)
+			}
+		</th>
+		@dashboardStatusCells(tr, ls.StatusCounts, href.QueryPageTIKs{Locales: ls.Locale})
+	</tr>
+}
+
+// dashboardDomainRows renders the row of d, indented by depth, followed by
+// those of its sub-domains. Its counts are of the TIKs of d and its sub-domains.
+// root is the directory of the project, which paths show relative to.
+templ dashboardDomainRows(tr toki.Reader, root string, d DomainInfo, depth int) {
+	{{ domains := domainsParam(d) }}
+	<tr>
+		<th
+			scope="row"
+			style={ fmt.Sprintf("padding-inline-start:%.2frem", float64(depth)*1.25) }
+		>
+			<neo-layout align-items="center" gap="sm">
+				<a href={ href.PageTIKs(href.QueryPageTIKs{Domains: domains}) }>
+					<strong>{ d.Name }</strong>
+				</a>
+				if dir := relDir(root, d.Dir); dir != "" {
+					<bdi class="domain-dir">{ dir }</bdi>
+				}
+				if d.Description != "" {
+					@componentStatusButton(tr.String("Description"), neo.ButtonVariantGhost, "",
+						iconInfo()) {
+						<p>{ d.Description }</p>
+					}
+				}
+			</neo-layout>
+		</th>
+		<td class="count">{ fmtInt(tr, d.NumTIKs) }</td>
+		@dashboardStatusCells(tr, d.StatusCounts, href.QueryPageTIKs{Domains: domains})
+	</tr>
 	for _, sub := range d.SubDomains {
-		@dashboardDomainCard(tr, sub)
+		@dashboardDomainRows(tr, root, sub, depth+1)
 	}
 }

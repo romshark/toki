@@ -905,7 +905,6 @@ func (a *App) buildDashboardStatsLocked(localeOrder []string) template.Dashboard
 				}
 				if m.Draft() {
 					localeStats[li].Changed++
-					s.NumChanged++
 				}
 				switch {
 				case m.Outdated():
@@ -945,25 +944,19 @@ func (a *App) buildDashboardStatsLocked(localeOrder []string) template.Dashboard
 		if total > 0 {
 			ls.Completeness = float64(ls.Complete) / float64(total)
 		}
-	}
-	// Record the native (default) locale separately for the Overview card,
-	// but include every locale (native included) in the full Locales grid.
-	for _, ls := range localeStats {
 		if ls.Default {
-			s.NativeLocale = ls
+			s.DefaultLocale = ls.Locale
 		}
-		s.Locales = append(s.Locales, ls)
 	}
+	s.Locales = localeStats
 
 	if s.NumTIKs > 0 {
 		s.Completeness = float64(s.NumComplete) / float64(s.NumTIKs)
 	}
 
-	// Build domain info.
 	if a.domains != nil {
 		s.NumDomains = a.domains.Len()
-		domainData := a.buildDomainData()
-		s.Domains = domainData.Domains
+		s.Domains = a.buildDomainInfos()
 	}
 
 	return s
@@ -1323,13 +1316,9 @@ func (a *App) tikStatusFlags(tk *template.TIK, showLocales map[string]bool) tikS
 	return s
 }
 
-func (a *App) buildDomainData() template.DataDomains {
-	data := template.DataDomains{Dir: a.dir}
-
-	if a.domains == nil {
-		return data
-	}
-
+// buildDomainInfos returns the trees of the domains, with their counts.
+// a.domains must not be nil.
+func (a *App) buildDomainInfos() []template.DomainInfo {
 	statsByName := make(map[string]*domainStats)
 
 	for _, tk := range a.tiks {
@@ -1363,13 +1352,12 @@ func (a *App) buildDomainData() template.DataDomains {
 		}
 	}
 
+	var infos []template.DomainInfo
 	for _, d := range domainRoots(a.domains) {
 		info, _ := buildDomainInfo(d, statsByName)
-		data.Domains = append(data.Domains, info)
+		infos = append(infos, info)
 	}
-
-	data.TotalDomains = a.domains.Len()
-	return data
+	return infos
 }
 
 // buildDomainInfo recursively builds a DomainInfo tree for d, pulling
@@ -1385,10 +1373,6 @@ func buildDomainInfo(
 		Dir:         d.Dir,
 		FullName:    fullName,
 	}
-	if d.Parent != nil {
-		info.ParentName = d.Parent.Name
-		info.ParentFullName = d.Parent.FullName()
-	}
 	var ds domainStats
 	if own := stats[fullName]; own != nil {
 		ds = *own
@@ -1399,12 +1383,12 @@ func buildDomainInfo(
 		ds.add(subStats)
 	}
 	info.NumTIKs = ds.numTIKs
-	info.NumComplete = ds.complete
-	info.NumIncomplete = ds.incomplete
-	info.NumUntranslated = ds.untranslated
-	info.NumOutdated = ds.outdated
-	info.NumInvalid = ds.invalid
-	info.NumChanged = ds.changed
+	info.Complete = ds.complete
+	info.Incomplete = ds.incomplete
+	info.Untranslated = ds.untranslated
+	info.Outdated = ds.outdated
+	info.Invalid = ds.invalid
+	info.Changed = ds.changed
 	if ds.numTIKs > 0 {
 		info.Completeness = float64(ds.complete) / float64(ds.numTIKs)
 	}
