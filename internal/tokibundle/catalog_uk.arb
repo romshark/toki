@@ -61,6 +61,10 @@
 	"@msg152537f908bccfab": {
 		"type": "text"
 	},
+	"msg156db178e404bc4c": "Чернетки",
+	"@msg156db178e404bc4c": {
+		"type": "text"
+	},
 	"msg16c05bb087b0b37e": "роздає редактор через HTTP за цією адресою замість відкриття десктопного застосунку",
 	"@msg16c05bb087b0b37e": {
 		"description": "The usage of a flag.",
@@ -77,6 +81,10 @@
 	"msg1798bd1d40205693": "За замовчуванням",
 	"@msg1798bd1d40205693": {
 		"context": "[locale]",
+		"type": "text"
+	},
+	"msg182d3efcd660303": "Ваші зміни залишаються чернетками, доки ви їх не застосуєте.",
+	"@msg182d3efcd660303": {
 		"type": "text"
 	},
 	"msg1862e1c85df4011b": "Очікувалася двокрапка в позиції {var0, number, integer}.",
@@ -194,6 +202,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msg237ad010184a8147": "Спробуйте інші фільтри або інший запит.",
+	"@msg237ad010184a8147": {
 		"type": "text"
 	},
 	"msg249f3d1e1f2e4770": "Показати повідомлення каталогів, за замовчуванням — ті, що потребують перекладу",
@@ -318,6 +330,10 @@
 		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
+	"msg305577765802b8a6": "Переглянути чернетки",
+	"@msg305577765802b8a6": {
+		"type": "text"
+	},
 	"msg30b3dd647feb8d96": "бандл містить пошкоджені повідомлення локалі за замовчуванням: виконайте `toki repair` ({var0, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}})",
 	"@msg30b3dd647feb8d96": {
 		"description": "Keep toki repair, a command.",
@@ -357,6 +373,10 @@
 	"msg33e0696fdbcbb90a": "локаль за замовчуванням для текстів вихідного коду в BCP 47, крім und",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
+		"type": "text"
+	},
+	"msg34efefa5a3e6615c": "Ваші зміни відображаються тут, доки ви їх не застосуєте.",
+	"@msg34efefa5a3e6615c": {
 		"type": "text"
 	},
 	"msg352292ce24926a0c": "В аргументі {var0} бракує {var1, plural, one {# варіанта} few {# варіантів} many {# варіантів} other {# варіанта}}: {var2}.",
@@ -727,6 +747,10 @@
 		},
 		"type": "text"
 	},
+	"msg5661383d64cdd621": "Видалити всі",
+	"@msg5661383d64cdd621": {
+		"type": "text"
+	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}}",
 	"@msg59c6af848dac10a8": {
 		"description": "The last line of toki list when it lists complete messages too.",
@@ -909,6 +933,10 @@
 		"description": "Row label in the summary of toki list: the sum of the rows above.",
 		"type": "text"
 	},
+	"msg6bb99d1063ebd9da": "Немає чернеток для застосування",
+	"@msg6bb99d1063ebd9da": {
+		"type": "text"
+	},
 	"msg6bf4762b10c772a2": "зайвий аргумент «{var0}»",
 	"@msg6bf4762b10c772a2": {
 		"description": "The placeholder is a command line argument that the command doesn't take.",
@@ -966,10 +994,6 @@
 	"msg74152f7263fa5cc3": "показує не більше вказаної кількості повідомлень, з -json — TIK, 0 — усі",
 	"@msg74152f7263fa5cc3": {
 		"description": "The usage of a flag. Keep -json, a flag.",
-		"type": "text"
-	},
-	"msg74e5e9c019952ca9": "Вони замінять свої повідомлення у файлах .arb і в бандлі.",
-	"@msg74e5e9c019952ca9": {
 		"type": "text"
 	},
 	"msg7530ff1414efed33": "Продовжити",
@@ -1056,10 +1080,6 @@
 	},
 	"msg83905e030d72610a": "Бандл пошкоджено",
 	"@msg83905e030d72610a": {
-		"type": "text"
-	},
-	"msg83e3d2afb11f18bb": "У редакторі знову буде початкове повідомлення.",
-	"@msg83e3d2afb11f18bb": {
 		"type": "text"
 	},
 	"msg84d0ed7f6d8f6d88": "Застарілі",
@@ -1676,6 +1696,10 @@
 		},
 		"type": "text"
 	},
+	"msgc42823190ed52575": "Батьківський домен",
+	"@msgc42823190ed52575": {
+		"type": "text"
+	},
 	"msgc4d15d70e4cbc992": "Повідомлення з чернетками, які треба застосувати",
 	"@msgc4d15d70e4cbc992": {
 		"type": "text"
@@ -1789,10 +1813,6 @@
 	"@msgcff0852036afc540": {
 		"type": "text"
 	},
-	"msgd0208e0ce3342ec2": "Застосувати чернетки",
-	"@msgd0208e0ce3342ec2": {
-		"type": "text"
-	},
 	"msgd1bdc13770abd0": "Попередня сторінка",
 	"@msgd1bdc13770abd0": {
 		"type": "text"
@@ -1816,10 +1836,6 @@
 	"@msgd44f0a25fe711d48": {
 		"type": "text"
 	},
-	"msgd7268c12096d4deb": "За цим фільтром TIK не знайдено.",
-	"@msgd7268c12096d4deb": {
-		"type": "text"
-	},
 	"msgd822f4e33c09fce9": "застаріле",
 	"@msgd822f4e33c09fce9": {
 		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
@@ -1833,8 +1849,16 @@
 	"@msgd92c6e7bb9ca6efa": {
 		"type": "text"
 	},
+	"msgd964795aeee4644c": "До повідомлень",
+	"@msgd964795aeee4644c": {
+		"type": "text"
+	},
 	"msgdb17cbf25369678b": "Тема",
 	"@msgdb17cbf25369678b": {
+		"type": "text"
+	},
+	"msgdb9e97e55102cc7b": "Повідомлення повернеться до початкового.",
+	"@msgdb9e97e55102cc7b": {
 		"type": "text"
 	},
 	"msgdcc594cd388f93e7": "TIK не має аргументу {var0}. Використовуйте {var1}.",
@@ -1850,6 +1874,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msgdcd1bf48bd862cc3": "Застосування чернеток замінить їхні повідомлення у файлах .arb і в бандлі.",
+	"@msgdcd1bf48bd862cc3": {
 		"type": "text"
 	},
 	"msgdd2635266015180": "Усі",
@@ -1954,8 +1982,8 @@
 		},
 		"type": "text"
 	},
-	"msgec8943246fb2df2f": "{var0, plural, one {Показати всі # чернетку} few {Показати всі # чернетки} many {Показати всі # чернеток} other {Показати всі # чернетки}}",
-	"@msgec8943246fb2df2f": {
+	"msgecf402f8f769dff9": "Видалити {var0, plural, one {# чернетку} few {# чернетки} many {# чернеток} other {# чернетки}}?",
+	"@msgecf402f8f769dff9": {
 		"placeholders": {
 			"var0": {
 				"type": "num",
@@ -2018,6 +2046,10 @@
 	"msgf2602cb63e879884": "показує лише повідомлення TIK, що викликаються в цих файлах і каталогах через кому",
 	"@msgf2602cb63e879884": {
 		"description": "The usage of a flag.",
+		"type": "text"
+	},
+	"msgf2f7b92b4722032e": "TIK не знайдено",
+	"@msgf2f7b92b4722032e": {
 		"type": "text"
 	},
 	"msgf3e3d93582ee0171": "{var0}–{var1} з {var2}",
@@ -2144,6 +2176,10 @@
 	"msgfe9b203c79e07f0d": "TIK",
 	"@msgfe9b203c79e07f0d": {
 		"context": "[TIKs]",
+		"type": "text"
+	},
+	"msgff4808ad8f8ebcd4": "Їхні повідомлення повернуться до тих, що використовує бандл.",
+	"@msgff4808ad8f8ebcd4": {
 		"type": "text"
 	}
 }

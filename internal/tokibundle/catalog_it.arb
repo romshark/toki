@@ -5,11 +5,13 @@
 	"@@x-generator-version": "(devel)",
 	"msg106e93ad6776c89d": "Impostazioni",
 	"@msg106e93ad6776c89d": {
-		"type": "text"
+		"type": "text",
+		"x-draft": "Impostazioni asd"
 	},
 	"msg131ab78dfaf7f346": "Messaggio ICU",
 	"@msg131ab78dfaf7f346": {
-		"type": "text"
+		"type": "text",
+		"x-draft": "Messaggio ICU asd"
 	},
 	"msg131b19384b3225c0": "Creare il bundle di localizzazione",
 	"@msg131b19384b3225c0": {
@@ -61,6 +63,10 @@
 	"@msg152537f908bccfab": {
 		"type": "text"
 	},
+	"msg156db178e404bc4c": "Bozze",
+	"@msg156db178e404bc4c": {
+		"type": "text"
+	},
 	"msg16c05bb087b0b37e": "serve l’editor via HTTP a questo indirizzo invece di aprire l’app desktop",
 	"@msg16c05bb087b0b37e": {
 		"description": "The usage of a flag.",
@@ -77,6 +83,10 @@
 	"msg1798bd1d40205693": "Predefinito",
 	"@msg1798bd1d40205693": {
 		"context": "[locale]",
+		"type": "text"
+	},
+	"msg182d3efcd660303": "Le modifiche restano bozze finché non le applica.",
+	"@msg182d3efcd660303": {
 		"type": "text"
 	},
 	"msg1862e1c85df4011b": "Due punti attesi all’indice {var0, number, integer}.",
@@ -194,6 +204,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msg237ad010184a8147": "Provi altri filtri o un’altra ricerca.",
+	"@msg237ad010184a8147": {
 		"type": "text"
 	},
 	"msg249f3d1e1f2e4770": "Elencare i messaggi dei cataloghi, per impostazione predefinita quelli da tradurre",
@@ -318,6 +332,10 @@
 		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
+	"msg305577765802b8a6": "Visualizza bozze",
+	"@msg305577765802b8a6": {
+		"type": "text"
+	},
 	"msg30b3dd647feb8d96": "il bundle contiene messaggi corrotti del locale predefinito: eseguire `toki repair` ({var0, plural, one {# messaggio} many {# di messaggi} other {# messaggi}})",
 	"@msg30b3dd647feb8d96": {
 		"description": "Keep toki repair, a command.",
@@ -357,6 +375,10 @@
 	"msg33e0696fdbcbb90a": "locale predefinito dei testi originali del codice sorgente, in BCP 47 diverso da und",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
+		"type": "text"
+	},
+	"msg34efefa5a3e6615c": "Le modifiche compaiono qui finché non le applica.",
+	"@msg34efefa5a3e6615c": {
 		"type": "text"
 	},
 	"msg352292ce24926a0c": "All’argomento {var0} {var1, plural, one {manca # opzione} many {mancano # di opzioni} other {mancano # opzioni}}: {var2}.",
@@ -727,6 +749,10 @@
 		},
 		"type": "text"
 	},
+	"msg5661383d64cdd621": "Scarta tutto",
+	"@msg5661383d64cdd621": {
+		"type": "text"
+	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# messaggio} many {# di messaggi} other {# messaggi}}",
 	"@msg59c6af848dac10a8": {
 		"description": "The last line of toki list when it lists complete messages too.",
@@ -909,6 +935,10 @@
 		"description": "Row label in the summary of toki list: the sum of the rows above.",
 		"type": "text"
 	},
+	"msg6bb99d1063ebd9da": "Nessuna bozza da applicare",
+	"@msg6bb99d1063ebd9da": {
+		"type": "text"
+	},
 	"msg6bf4762b10c772a2": "argomento inatteso \"{var0}\"",
 	"@msg6bf4762b10c772a2": {
 		"description": "The placeholder is a command line argument that the command doesn't take.",
@@ -966,10 +996,6 @@
 	"msg74152f7263fa5cc3": "elenca al massimo questo numero di messaggi, con -json di TIK, 0 per tutti",
 	"@msg74152f7263fa5cc3": {
 		"description": "The usage of a flag. Keep -json, a flag.",
-		"type": "text"
-	},
-	"msg74e5e9c019952ca9": "Sostituiscono i rispettivi messaggi nei file .arb e nel bundle.",
-	"@msg74e5e9c019952ca9": {
 		"type": "text"
 	},
 	"msg7530ff1414efed33": "Continua",
@@ -1056,10 +1082,6 @@
 	},
 	"msg83905e030d72610a": "Bundle danneggiato",
 	"@msg83905e030d72610a": {
-		"type": "text"
-	},
-	"msg83e3d2afb11f18bb": "L’editor torna al messaggio originale.",
-	"@msg83e3d2afb11f18bb": {
 		"type": "text"
 	},
 	"msg84d0ed7f6d8f6d88": "Obsoleti",
@@ -1676,6 +1698,10 @@
 		},
 		"type": "text"
 	},
+	"msgc42823190ed52575": "Dominio padre",
+	"@msgc42823190ed52575": {
+		"type": "text"
+	},
 	"msgc4d15d70e4cbc992": "Messaggi con bozze da applicare",
 	"@msgc4d15d70e4cbc992": {
 		"type": "text"
@@ -1789,10 +1815,6 @@
 	"@msgcff0852036afc540": {
 		"type": "text"
 	},
-	"msgd0208e0ce3342ec2": "Applica bozze",
-	"@msgd0208e0ce3342ec2": {
-		"type": "text"
-	},
 	"msgd1bdc13770abd0": "Pagina precedente",
 	"@msgd1bdc13770abd0": {
 		"type": "text"
@@ -1816,10 +1838,6 @@
 	"@msgd44f0a25fe711d48": {
 		"type": "text"
 	},
-	"msgd7268c12096d4deb": "Nessun TIK trovato per questo filtro.",
-	"@msgd7268c12096d4deb": {
-		"type": "text"
-	},
 	"msgd822f4e33c09fce9": "obsoleto",
 	"@msgd822f4e33c09fce9": {
 		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
@@ -1833,8 +1851,16 @@
 	"@msgd92c6e7bb9ca6efa": {
 		"type": "text"
 	},
+	"msgd964795aeee4644c": "Vai ai messaggi",
+	"@msgd964795aeee4644c": {
+		"type": "text"
+	},
 	"msgdb17cbf25369678b": "Tema",
 	"@msgdb17cbf25369678b": {
+		"type": "text"
+	},
+	"msgdb9e97e55102cc7b": "Il messaggio torna all’originale.",
+	"@msgdb9e97e55102cc7b": {
 		"type": "text"
 	},
 	"msgdcc594cd388f93e7": "Il TIK non ha l’argomento {var0}. Usare {var1}.",
@@ -1850,6 +1876,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msgdcd1bf48bd862cc3": "Applicando le bozze si sostituiscono i rispettivi messaggi nei file .arb e nel bundle.",
+	"@msgdcd1bf48bd862cc3": {
 		"type": "text"
 	},
 	"msgdd2635266015180": "Tutti",
@@ -1954,8 +1984,8 @@
 		},
 		"type": "text"
 	},
-	"msgec8943246fb2df2f": "{var0, plural, one {Mostra # bozza} many {Mostra tutte le # di bozze} other {Mostra tutte le # bozze}}",
-	"@msgec8943246fb2df2f": {
+	"msgecf402f8f769dff9": "Scartare {var0, plural, one {# bozza} many {# di bozze} other {# bozze}}?",
+	"@msgecf402f8f769dff9": {
 		"placeholders": {
 			"var0": {
 				"type": "num",
@@ -2018,6 +2048,10 @@
 	"msgf2602cb63e879884": "elenca solo i messaggi dei TIK chiamati in questi file e directory separati da virgole",
 	"@msgf2602cb63e879884": {
 		"description": "The usage of a flag.",
+		"type": "text"
+	},
+	"msgf2f7b92b4722032e": "Nessun TIK trovato",
+	"@msgf2f7b92b4722032e": {
 		"type": "text"
 	},
 	"msgf3e3d93582ee0171": "{var0}–{var1} di {var2}",
@@ -2144,6 +2178,10 @@
 	"msgfe9b203c79e07f0d": "TIK",
 	"@msgfe9b203c79e07f0d": {
 		"context": "[TIKs]",
+		"type": "text"
+	},
+	"msgff4808ad8f8ebcd4": "I rispettivi messaggi tornano a quelli usati dal bundle.",
+	"@msgff4808ad8f8ebcd4": {
 		"type": "text"
 	}
 }

@@ -61,6 +61,10 @@
 	"@msg152537f908bccfab": {
 		"type": "text"
 	},
+	"msg156db178e404bc4c": "Drafts",
+	"@msg156db178e404bc4c": {
+		"type": "text"
+	},
 	"msg16c05bb087b0b37e": "serves the editor over HTTP on this address instead of opening the desktop app",
 	"@msg16c05bb087b0b37e": {
 		"description": "The usage of a flag.",
@@ -77,6 +81,10 @@
 	"msg1798bd1d40205693": "Default",
 	"@msg1798bd1d40205693": {
 		"context": "[locale]",
+		"type": "text"
+	},
+	"msg182d3efcd660303": "Your edits stay drafts until you apply them.",
+	"@msg182d3efcd660303": {
 		"type": "text"
 	},
 	"msg1862e1c85df4011b": "Expected a colon at index {var0, number, integer}.",
@@ -194,6 +202,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msg237ad010184a8147": "Try other filters or another search.",
+	"@msg237ad010184a8147": {
 		"type": "text"
 	},
 	"msg249f3d1e1f2e4770": "List the messages of the catalogues, by default those to translate",
@@ -318,6 +330,10 @@
 		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
+	"msg305577765802b8a6": "View Drafts",
+	"@msg305577765802b8a6": {
+		"type": "text"
+	},
 	"msg30b3dd647feb8d96": "bundle contains corrupt messages of the default locale: run `toki repair` ({var0, plural, one {# message} other {# messages}})",
 	"@msg30b3dd647feb8d96": {
 		"description": "Keep toki repair, a command.",
@@ -357,6 +373,10 @@
 	"msg33e0696fdbcbb90a": "default locale of the original source code texts in non-und BCP 47",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
+		"type": "text"
+	},
+	"msg34efefa5a3e6615c": "Your edits show up here until you apply them.",
+	"@msg34efefa5a3e6615c": {
 		"type": "text"
 	},
 	"msg352292ce24926a0c": "Argument {var0} is missing {var1, plural, one {# option} other {# options}}: {var2}.",
@@ -727,6 +747,10 @@
 		},
 		"type": "text"
 	},
+	"msg5661383d64cdd621": "Discard All",
+	"@msg5661383d64cdd621": {
+		"type": "text"
+	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# message} other {# messages}}",
 	"@msg59c6af848dac10a8": {
 		"description": "The last line of toki list when it lists complete messages too.",
@@ -909,6 +933,10 @@
 		"description": "Row label in the summary of toki list: the sum of the rows above.",
 		"type": "text"
 	},
+	"msg6bb99d1063ebd9da": "No drafts to apply",
+	"@msg6bb99d1063ebd9da": {
+		"type": "text"
+	},
 	"msg6bf4762b10c772a2": "unexpected argument \"{var0}\"",
 	"@msg6bf4762b10c772a2": {
 		"description": "The placeholder is a command line argument that the command doesn't take.",
@@ -966,10 +994,6 @@
 	"msg74152f7263fa5cc3": "lists at most this many messages, with -json TIKs, 0 for all",
 	"@msg74152f7263fa5cc3": {
 		"description": "The usage of a flag. Keep -json, a flag.",
-		"type": "text"
-	},
-	"msg74e5e9c019952ca9": "They replace their messages in the .arb files and the bundle.",
-	"@msg74e5e9c019952ca9": {
 		"type": "text"
 	},
 	"msg7530ff1414efed33": "Continue",
@@ -1056,10 +1080,6 @@
 	},
 	"msg83905e030d72610a": "Corrupted Bundle",
 	"@msg83905e030d72610a": {
-		"type": "text"
-	},
-	"msg83e3d2afb11f18bb": "The editor goes back to the original message.",
-	"@msg83e3d2afb11f18bb": {
 		"type": "text"
 	},
 	"msg84d0ed7f6d8f6d88": "Outdated",
@@ -1676,6 +1696,10 @@
 		},
 		"type": "text"
 	},
+	"msgc42823190ed52575": "Parent Domain",
+	"@msgc42823190ed52575": {
+		"type": "text"
+	},
 	"msgc4d15d70e4cbc992": "Messages with drafts to apply",
 	"@msgc4d15d70e4cbc992": {
 		"type": "text"
@@ -1789,10 +1813,6 @@
 	"@msgcff0852036afc540": {
 		"type": "text"
 	},
-	"msgd0208e0ce3342ec2": "Apply Drafts",
-	"@msgd0208e0ce3342ec2": {
-		"type": "text"
-	},
 	"msgd1bdc13770abd0": "Previous page",
 	"@msgd1bdc13770abd0": {
 		"type": "text"
@@ -1816,10 +1836,6 @@
 	"@msgd44f0a25fe711d48": {
 		"type": "text"
 	},
-	"msgd7268c12096d4deb": "No TIKs found for this filter.",
-	"@msgd7268c12096d4deb": {
-		"type": "text"
-	},
 	"msgd822f4e33c09fce9": "outdated",
 	"@msgd822f4e33c09fce9": {
 		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
@@ -1833,8 +1849,16 @@
 	"@msgd92c6e7bb9ca6efa": {
 		"type": "text"
 	},
+	"msgd964795aeee4644c": "Go to Messages",
+	"@msgd964795aeee4644c": {
+		"type": "text"
+	},
 	"msgdb17cbf25369678b": "Theme",
 	"@msgdb17cbf25369678b": {
+		"type": "text"
+	},
+	"msgdb9e97e55102cc7b": "The message goes back to the original.",
+	"@msgdb9e97e55102cc7b": {
 		"type": "text"
 	},
 	"msgdcc594cd388f93e7": "The TIK has no argument {var0}. Use {var1}.",
@@ -1850,6 +1874,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msgdcd1bf48bd862cc3": "Applying the drafts replaces their messages in the .arb files and the bundle.",
+	"@msgdcd1bf48bd862cc3": {
 		"type": "text"
 	},
 	"msgdd2635266015180": "All",
@@ -1954,8 +1982,8 @@
 		},
 		"type": "text"
 	},
-	"msgec8943246fb2df2f": "Show all {var0, plural, one {# draft} other {# drafts}}",
-	"@msgec8943246fb2df2f": {
+	"msgecf402f8f769dff9": "Discard {var0, plural, one {# draft} other {# drafts}}?",
+	"@msgecf402f8f769dff9": {
 		"placeholders": {
 			"var0": {
 				"type": "num",
@@ -2018,6 +2046,10 @@
 	"msgf2602cb63e879884": "lists only the messages of the TIKs called in these comma-separated files and directories",
 	"@msgf2602cb63e879884": {
 		"description": "The usage of a flag.",
+		"type": "text"
+	},
+	"msgf2f7b92b4722032e": "No TIKs found",
+	"@msgf2f7b92b4722032e": {
 		"type": "text"
 	},
 	"msgf3e3d93582ee0171": "{var0}–{var1} of {var2}",
@@ -2144,6 +2176,10 @@
 	"msgfe9b203c79e07f0d": "TIKs",
 	"@msgfe9b203c79e07f0d": {
 		"context": "[TIKs]",
+		"type": "text"
+	},
+	"msgff4808ad8f8ebcd4": "Their messages go back to the ones that the bundle uses.",
+	"@msgff4808ad8f8ebcd4": {
 		"type": "text"
 	}
 }

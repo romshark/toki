@@ -176,6 +176,7 @@ var App app
 type app struct {
 	ApplyDraft             app_ApplyDraft
 	ApplyDrafts            app_ApplyDrafts
+	DiscardDrafts          app_DiscardDrafts
 	OpenNewWindow          app_OpenNewWindow
 	Regenerate             app_Regenerate
 	Repair                 app_Repair
@@ -286,6 +287,24 @@ func (app_ApplyDrafts) POST(options ...Option) string {
 	b.Grow(bl + len("@post('/apply-drafts/'") + actionexpr.OptionsLen(options) + len(")") + al)
 	actionexpr.WriteBefore(&b, options)
 	b.WriteString("@post('/apply-drafts/'")
+	actionexpr.WriteOptions(&b, options)
+	b.WriteByte(')')
+	actionexpr.WriteAfter(&b, options)
+	return b.String()
+}
+
+type app_DiscardDrafts struct{}
+
+// POST references /discard-drafts/
+func (app_DiscardDrafts) POST(options ...Option) string {
+	if len(options) == 0 {
+		return "@post('/discard-drafts/')"
+	}
+	var b strings.Builder
+	bl, al := actionexpr.BeforeAfterLen(options)
+	b.Grow(bl + len("@post('/discard-drafts/'") + actionexpr.OptionsLen(options) + len(")") + al)
+	actionexpr.WriteBefore(&b, options)
+	b.WriteString("@post('/discard-drafts/'")
 	actionexpr.WriteOptions(&b, options)
 	b.WriteByte(')')
 	actionexpr.WriteAfter(&b, options)

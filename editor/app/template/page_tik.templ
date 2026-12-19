@@ -16,15 +16,10 @@ templ PageTIK(
 	tr toki.Reader, tk *TIK, saveStatus SaveStatus, isHybrid bool,
 	closedSections map[string]bool,
 ) {
-	@page("page-tik", templ.Attributes{
+	@page("page-tik", attrs(resetSignals, templ.Attributes{
 		"data-signals:icumsg":            "''",
-		"data-signals:resettikid":        "''",
-		"data-signals:resetlocale":       "''",
-		"data-signals:resetmodalopen":    "false",
-		"data-signals:resetdonetikid":    "''",
-		"data-signals:resetdonelocale":   "''",
 		"data-signals:editor__ifmissing": InitEditorSignalsOne(tk),
-	}) {
+	})) {
 		@componentSidebar(tr.String("TIK navigation")) {
 			@componentSidebarHeader(tr, isHybrid)
 			@tikSidebarNav(tr, tk, closedSections)

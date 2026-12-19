@@ -122,17 +122,12 @@ func PageTIKs(tr toki.Reader, data DataIndex) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = page("page-tiks", templ.Attributes{
+		templ_7745c5c3_Err = page("page-tiks", attrs(resetSignals, templ.Attributes{
 			"data-signals:icumsg":                 "''",
-			"data-signals:resettikid":             "''",
-			"data-signals:resetlocale":            "''",
-			"data-signals:resetmodalopen":         "false",
-			"data-signals:resetdonetikid":         "''",
-			"data-signals:resetdonelocale":        "''",
 			"data-signals:showlocales__ifmissing": initShowLocalesSignal(data),
 			"data-signals:showdomains__ifmissing": initShowDomainsSignal(data),
 			"data-signals:editor__ifmissing":      InitEditorSignals(data.TIKs),
-		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		})).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

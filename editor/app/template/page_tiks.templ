@@ -12,17 +12,12 @@ import (
 // the query's reflectsignal tags, and the server patches the ones it owns
 // before each morph, which is why the seeds here don't overwrite them.
 templ PageTIKs(tr toki.Reader, data DataIndex) {
-	@page("page-tiks", templ.Attributes{
+	@page("page-tiks", attrs(resetSignals, templ.Attributes{
 		"data-signals:icumsg":                 "''",
-		"data-signals:resettikid":             "''",
-		"data-signals:resetlocale":            "''",
-		"data-signals:resetmodalopen":         "false",
-		"data-signals:resetdonetikid":         "''",
-		"data-signals:resetdonelocale":        "''",
 		"data-signals:showlocales__ifmissing": initShowLocalesSignal(data),
 		"data-signals:showdomains__ifmissing": initShowDomainsSignal(data),
 		"data-signals:editor__ifmissing":      InitEditorSignals(data.TIKs),
-	}) {
+	})) {
 		@componentSidebar(tr.String("Editor navigation")) {
 			@componentSidebarHeader(tr, data.IsHybrid)
 			@sidebarContent(tr, data)

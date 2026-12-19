@@ -182,6 +182,9 @@ type Server struct {
 	streams              *stream.Handler
 	app                  *dpapp.App
 
+	// stateInstancesStateDrafts maps a Datapages-Instance id to the live slot.
+	stateInstancesStateDrafts stateStore[stateSlotStateDrafts]
+
 	// stateInstancesStateIndex maps a Datapages-Instance id to the live slot.
 	stateInstancesStateIndex stateStore[stateSlotStateIndex]
 
@@ -285,6 +288,13 @@ func MessageBrokerStreamSubjects() []string {
 		EvSubjSidebarResized,
 		EvSubjUpdated,
 	}
+}
+
+var evSubjPageDrafts = []string{
+	EvSubjUpdated,
+	EvSubjLangChanged,
+	EvSubjPrefsChanged,
+	EvSubjSidebarResized,
 }
 
 var evSubjPageIndex = []string{
@@ -432,6 +442,52 @@ func (s *stateStore[S]) CompareAndDelete(id string, slot *S) bool {
 	}
 	delete(sh.m, id)
 	return true
+}
+
+// stateSlotStateDrafts belongs to 1 stream and is never reused.
+// A reconnect allocates a new slot and state value.
+type stateSlotStateDrafts struct {
+	state *dpapp.StateDrafts
+	mu    sync.Mutex // serializes all stateful handler calls on this instance
+	dead  bool
+}
+
+// allocateStateDrafts reserves capacity and registers state before the stream opens.
+// It returns the slot locked, which makes an action that finds it wait
+// until the stream has initialized the state and unlocks it.
+// It returns nil at the instance limit. id must pass [wellFormedStateInstanceID].
+func (s *Server) allocateStateDrafts(id string) *stateSlotStateDrafts {
+	if !s.ReserveStateInstance() {
+		return nil
+	}
+	slot := &stateSlotStateDrafts{state: new(dpapp.StateDrafts)}
+	slot.mu.Lock()
+	s.stateInstancesStateDrafts.Store(id, slot)
+	return slot
+}
+
+func (s *Server) lookupStateDrafts(id string) (*stateSlotStateDrafts, bool) {
+	return s.stateInstancesStateDrafts.Load(id)
+}
+
+// releaseStateDrafts drops state and capacity exactly once.
+// Passing slot preserves a replacement registered
+// under the same id while an older stream closes.
+func (s *Server) releaseStateDrafts(id string, slot *stateSlotStateDrafts) {
+	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	slot.releaseLocked(s, id)
+}
+
+// releaseLocked is [Server.releaseStateDrafts] for a caller that holds slot.mu.
+func (slot *stateSlotStateDrafts) releaseLocked(s *Server, id string) {
+	if slot.dead {
+		return
+	}
+	slot.dead = true
+	slot.state = nil
+	s.stateInstancesStateDrafts.CompareAndDelete(id, slot)
+	s.ReleaseStateInstance()
 }
 
 // stateSlotStateIndex belongs to 1 stream and is never reused.
@@ -621,6 +677,12 @@ func (slot *stateSlotStateTIKs) releaseLocked(s *Server, id string) {
 func setupHandlers(s *Server) {
 	// Pages
 	s.Mux().HandleFunc(
+		"GET /drafts/{$}",
+		pageDraftsHandlers{s}.GET)
+	s.Mux().HandleFunc(
+		"GET /drafts/_$/{$}",
+		pageDraftsHandlers{s}.GETStream)
+	s.Mux().HandleFunc(
 		"GET /error404/{$}",
 		pageError404Handlers{s}.GET)
 	s.Mux().HandleFunc(
@@ -665,6 +727,9 @@ func setupHandlers(s *Server) {
 	s.Mux().HandleFunc(
 		"POST /apply-drafts/{$}",
 		appHandlers{s}.POSTApplyDrafts)
+	s.Mux().HandleFunc(
+		"POST /discard-drafts/{$}",
+		appHandlers{s}.POSTDiscardDrafts)
 	s.Mux().HandleFunc(
 		"POST /repair/{$}",
 		appHandlers{s}.POSTRepair)
@@ -887,6 +952,23 @@ func (s appHandlers) POSTApplyDrafts(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s appHandlers) POSTDiscardDrafts(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "App.DiscardDrafts")
+	if !s.CheckSameOrigin(w, r) {
+		return
+	}
+
+	dispatchUpdated := dispatcherEventUpdated{s: s.Server, ctx: r.Context()}
+	err := s.app.POSTDiscardDrafts(
+		r,
+		dispatchUpdated,
+	)
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "handling action App.DiscardDrafts", err)
+		return
+	}
+}
+
 func (s appHandlers) POSTRepair(w http.ResponseWriter, r *http.Request) {
 	defer s.recoverPanic(w, r, nil, "App.Repair")
 	if !s.CheckSameOrigin(w, r) {
@@ -992,6 +1074,183 @@ func (s appHandlers) POSTSetSidebarWidth(w http.ResponseWriter, r *http.Request)
 		s.httpErrIntern(w, r, nil, "handling action App.SetSidebarWidth", err)
 		return
 	}
+}
+
+type pageDraftsHandlers struct{ *Server }
+
+func (s pageDraftsHandlers) GET(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "PageDrafts.GET")
+
+	instanceID, err := newStateInstanceID()
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "minting state instance", err)
+		return
+	}
+	w.Header().Set(stateInstanceIDHeader, instanceID)
+	// A shared cache would expose this bearer id to another visitor.
+	httpserve.SetNoStore(w.Header())
+
+	p := dpapp.PageDrafts{
+		App: s.app,
+		PrefsSync: dpapp.PrefsSync{
+			App: s.app,
+		},
+	}
+	body, redirect, docAttrs, err := p.GET(r)
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "handling PageDrafts.GET", err)
+		return
+	}
+	if httpserve.Redirect(w, r, redirect) {
+		return
+	}
+	genericHead := s.app.Head(r)
+
+	bodyAttrs := func(w http.ResponseWriter) {
+		httpserve.WriteReloadOnVisibility(w)
+	}
+
+	bodySuffix := func(w http.ResponseWriter) {
+
+		_, _ = io.WriteString(w, ` data-init="@get('/drafts/_$/',{retry:'always',retryMaxCount:Infinity})"`)
+	}
+
+	if err := s.writeHTML(
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, bodyAttrs, bodySuffix,
+	); err != nil {
+		s.LogErr("rendering PageDrafts", err)
+		return
+	}
+}
+
+func (s pageDraftsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "PageDrafts stream")
+	if !s.CheckDatastarRequest(w, r) {
+		return
+	}
+
+	instanceID := r.Header.Get(stateInstanceIDHeader)
+	if !wellFormedStateInstanceID(instanceID) {
+		w.Header().Set(stateRetryHeader, stateRetryReconnect)
+		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
+		return
+	}
+	slot := s.allocateStateDrafts(instanceID)
+	if slot == nil {
+		w.Header().Set("Retry-After", "5")
+		http.Error(w,
+			http.StatusText(http.StatusServiceUnavailable),
+			http.StatusServiceUnavailable)
+		return
+	}
+	defer s.releaseStateDrafts(instanceID, slot)
+	// Actions on this instance wait until StreamOpen returns. A stream that
+	// doesn't open drops the state first, and a waiting action answers 409.
+	slotLocked := true
+	unlockSlot := func(opened bool) {
+		if !slotLocked {
+			return
+		}
+		slotLocked = false
+		if !opened {
+			slot.releaseLocked(s.Server, instanceID)
+		}
+		slot.mu.Unlock()
+	}
+	defer unlockSlot(false)
+
+	p := dpapp.PageDrafts{
+		App: s.app,
+		PrefsSync: dpapp.PrefsSync{
+			App: s.app,
+		},
+	}
+	s.handleStreamRequest(w, r, s.SSECompression(), evSubjPageDrafts,
+		func(
+			streamID datapages.StreamID,
+			sse *dpsse.Stream,
+		) (err error) {
+			defer func() { unlockSlot(err == nil) }()
+			defer s.recoverPanicInto(&err, "PageDrafts.StreamOpen")
+			return p.StreamOpen(
+				r,
+				datapages.State[dpapp.StateDrafts]{Values: slot.state},
+			)
+		},
+		func(streamID datapages.StreamID) {
+			s.releaseStateDrafts(instanceID, slot)
+		},
+		func(
+			streamID datapages.StreamID,
+			sse *dpsse.Stream, ch <-chan messaging.Message,
+		) {
+			defer s.recoverPanic(w, r, sse, "PageDrafts stream")
+			var eventUpdated dpapp.EventUpdated
+			var eventLangChanged dpapp.EventLangChanged
+			var eventPrefsChanged dpapp.EventPrefsChanged
+			var eventSidebarResized dpapp.EventSidebarResized
+			for msg := range ch {
+				switch msg.Subject {
+				case EvSubjUpdated:
+					eventUpdated = dpapp.EventUpdated{}
+					if err := json.Unmarshal(msg.Data, &eventUpdated); err != nil {
+						s.LogErr("unmarshaling EventUpdated JSON", err)
+						continue
+					}
+					slot.mu.Lock()
+					if slot.dead {
+						slot.mu.Unlock()
+						continue
+					}
+					func() {
+						defer slot.mu.Unlock()
+						if err := p.OnUpdated(
+							eventUpdated,
+							sse,
+							datapages.State[dpapp.StateDrafts]{Values: slot.state},
+						); err != nil {
+							s.LogErr("handling PageDrafts.OnUpdated", err)
+						}
+					}()
+				case EvSubjLangChanged:
+					eventLangChanged = dpapp.EventLangChanged{}
+					if err := json.Unmarshal(msg.Data, &eventLangChanged); err != nil {
+						s.LogErr("unmarshaling EventLangChanged JSON", err)
+						continue
+					}
+					if err := p.OnLangChanged(
+						eventLangChanged,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageDrafts.OnLangChanged", err)
+					}
+				case EvSubjPrefsChanged:
+					eventPrefsChanged = dpapp.EventPrefsChanged{}
+					if err := json.Unmarshal(msg.Data, &eventPrefsChanged); err != nil {
+						s.LogErr("unmarshaling EventPrefsChanged JSON", err)
+						continue
+					}
+					if err := p.OnPrefsChanged(
+						eventPrefsChanged,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageDrafts.OnPrefsChanged", err)
+					}
+				case EvSubjSidebarResized:
+					eventSidebarResized = dpapp.EventSidebarResized{}
+					if err := json.Unmarshal(msg.Data, &eventSidebarResized); err != nil {
+						s.LogErr("unmarshaling EventSidebarResized JSON", err)
+						continue
+					}
+					if err := p.OnSidebarResized(
+						eventSidebarResized,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageDrafts.OnSidebarResized", err)
+					}
+				}
+			}
+		})
 }
 
 type pageError404Handlers struct{ *Server }

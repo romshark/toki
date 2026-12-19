@@ -63,6 +63,17 @@ func (a *App) ApplyDrafts() {
 	a.save(nil)
 }
 
+func (a *App) DiscardDrafts() {
+	a.discardDrafts()
+	a.save(nil)
+}
+
+func (a *App) Drafts() []template.TIKDrafts {
+	a.lock.Lock()
+	defer a.lock.Unlock()
+	return a.draftsLocked()
+}
+
 func (a *App) SetBuildPause(d time.Duration) { a.buildPause.delay = d }
 
 // RunBuild builds the bundle now.

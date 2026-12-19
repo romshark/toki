@@ -61,6 +61,10 @@
 	"@msg152537f908bccfab": {
 		"type": "text"
 	},
+	"msg156db178e404bc4c": "Черновики",
+	"@msg156db178e404bc4c": {
+		"type": "text"
+	},
 	"msg16c05bb087b0b37e": "раздаёт редактор по HTTP на этом адресе вместо открытия десктопного приложения",
 	"@msg16c05bb087b0b37e": {
 		"description": "The usage of a flag.",
@@ -77,6 +81,10 @@
 	"msg1798bd1d40205693": "По умолчанию",
 	"@msg1798bd1d40205693": {
 		"context": "[locale]",
+		"type": "text"
+	},
+	"msg182d3efcd660303": "Ваши правки остаются черновиками, пока вы их не примените.",
+	"@msg182d3efcd660303": {
 		"type": "text"
 	},
 	"msg1862e1c85df4011b": "Ожидалось двоеточие в позиции {var0, number, integer}.",
@@ -194,6 +202,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msg237ad010184a8147": "Попробуйте другие фильтры или другой запрос.",
+	"@msg237ad010184a8147": {
 		"type": "text"
 	},
 	"msg249f3d1e1f2e4770": "Показать сообщения каталогов, по умолчанию — требующие перевода",
@@ -318,6 +330,10 @@
 		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
+	"msg305577765802b8a6": "Просмотреть черновики",
+	"@msg305577765802b8a6": {
+		"type": "text"
+	},
 	"msg30b3dd647feb8d96": "бандл содержит повреждённые сообщения локали по умолчанию: выполните `toki repair` ({var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}})",
 	"@msg30b3dd647feb8d96": {
 		"description": "Keep toki repair, a command.",
@@ -357,6 +373,10 @@
 	"msg33e0696fdbcbb90a": "локаль по умолчанию для текстов исходного кода в BCP 47, кроме und",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
+		"type": "text"
+	},
+	"msg34efefa5a3e6615c": "Ваши правки отображаются здесь, пока вы их не примените.",
+	"@msg34efefa5a3e6615c": {
 		"type": "text"
 	},
 	"msg352292ce24926a0c": "В аргументе {var0} не хватает {var1, plural, one {# варианта} few {# вариантов} many {# вариантов} other {# варианта}}: {var2}.",
@@ -727,6 +747,10 @@
 		},
 		"type": "text"
 	},
+	"msg5661383d64cdd621": "Удалить все",
+	"@msg5661383d64cdd621": {
+		"type": "text"
+	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# сообщение} few {# сообщения} many {# сообщений} other {# сообщения}}",
 	"@msg59c6af848dac10a8": {
 		"description": "The last line of toki list when it lists complete messages too.",
@@ -909,6 +933,10 @@
 		"description": "Row label in the summary of toki list: the sum of the rows above.",
 		"type": "text"
 	},
+	"msg6bb99d1063ebd9da": "Нет черновиков для применения",
+	"@msg6bb99d1063ebd9da": {
+		"type": "text"
+	},
 	"msg6bf4762b10c772a2": "лишний аргумент «{var0}»",
 	"@msg6bf4762b10c772a2": {
 		"description": "The placeholder is a command line argument that the command doesn't take.",
@@ -966,10 +994,6 @@
 	"msg74152f7263fa5cc3": "показывает не больше указанного числа сообщений, с -json — TIK, 0 — все",
 	"@msg74152f7263fa5cc3": {
 		"description": "The usage of a flag. Keep -json, a flag.",
-		"type": "text"
-	},
-	"msg74e5e9c019952ca9": "Они заменят свои сообщения в файлах .arb и в бандле.",
-	"@msg74e5e9c019952ca9": {
 		"type": "text"
 	},
 	"msg7530ff1414efed33": "Продолжить",
@@ -1056,10 +1080,6 @@
 	},
 	"msg83905e030d72610a": "Бандл повреждён",
 	"@msg83905e030d72610a": {
-		"type": "text"
-	},
-	"msg83e3d2afb11f18bb": "В редакторе снова будет исходное сообщение.",
-	"@msg83e3d2afb11f18bb": {
 		"type": "text"
 	},
 	"msg84d0ed7f6d8f6d88": "Устаревшие",
@@ -1676,6 +1696,10 @@
 		},
 		"type": "text"
 	},
+	"msgc42823190ed52575": "Родительский домен",
+	"@msgc42823190ed52575": {
+		"type": "text"
+	},
 	"msgc4d15d70e4cbc992": "Сообщения с черновиками, которые нужно применить",
 	"@msgc4d15d70e4cbc992": {
 		"type": "text"
@@ -1789,10 +1813,6 @@
 	"@msgcff0852036afc540": {
 		"type": "text"
 	},
-	"msgd0208e0ce3342ec2": "Применить черновики",
-	"@msgd0208e0ce3342ec2": {
-		"type": "text"
-	},
 	"msgd1bdc13770abd0": "Предыдущая страница",
 	"@msgd1bdc13770abd0": {
 		"type": "text"
@@ -1816,10 +1836,6 @@
 	"@msgd44f0a25fe711d48": {
 		"type": "text"
 	},
-	"msgd7268c12096d4deb": "По этому фильтру TIK не найдены.",
-	"@msgd7268c12096d4deb": {
-		"type": "text"
-	},
 	"msgd822f4e33c09fce9": "устаревшее",
 	"@msgd822f4e33c09fce9": {
 		"description": "The status of a message whose TIK changed in toki list, which writes it in capitals.",
@@ -1833,8 +1849,16 @@
 	"@msgd92c6e7bb9ca6efa": {
 		"type": "text"
 	},
+	"msgd964795aeee4644c": "К сообщениям",
+	"@msgd964795aeee4644c": {
+		"type": "text"
+	},
 	"msgdb17cbf25369678b": "Тема",
 	"@msgdb17cbf25369678b": {
+		"type": "text"
+	},
+	"msgdb9e97e55102cc7b": "Сообщение вернётся к исходному.",
+	"@msgdb9e97e55102cc7b": {
 		"type": "text"
 	},
 	"msgdcc594cd388f93e7": "У TIK нет аргумента {var0}. Используйте {var1}.",
@@ -1850,6 +1874,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msgdcd1bf48bd862cc3": "Применение черновиков заменит их сообщения в файлах .arb и в бандле.",
+	"@msgdcd1bf48bd862cc3": {
 		"type": "text"
 	},
 	"msgdd2635266015180": "Все",
@@ -1954,8 +1982,8 @@
 		},
 		"type": "text"
 	},
-	"msgec8943246fb2df2f": "{var0, plural, one {Показать все # черновик} few {Показать все # черновика} many {Показать все # черновиков} other {Показать все # черновика}}",
-	"@msgec8943246fb2df2f": {
+	"msgecf402f8f769dff9": "Удалить {var0, plural, one {# черновик} few {# черновика} many {# черновиков} other {# черновика}}?",
+	"@msgecf402f8f769dff9": {
 		"placeholders": {
 			"var0": {
 				"type": "num",
@@ -2018,6 +2046,10 @@
 	"msgf2602cb63e879884": "показывает только сообщения TIK, вызываемых в этих файлах и каталогах через запятую",
 	"@msgf2602cb63e879884": {
 		"description": "The usage of a flag.",
+		"type": "text"
+	},
+	"msgf2f7b92b4722032e": "TIK не найдены",
+	"@msgf2f7b92b4722032e": {
 		"type": "text"
 	},
 	"msgf3e3d93582ee0171": "{var0}–{var1} из {var2}",
@@ -2144,6 +2176,10 @@
 	"msgfe9b203c79e07f0d": "TIK",
 	"@msgfe9b203c79e07f0d": {
 		"context": "[TIKs]",
+		"type": "text"
+	},
+	"msgff4808ad8f8ebcd4": "Их сообщения вернутся к тем, что использует бандл.",
+	"@msgff4808ad8f8ebcd4": {
 		"type": "text"
 	}
 }

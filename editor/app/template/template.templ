@@ -235,22 +235,15 @@ templ componentSidebarFooter(tr toki.Reader, dir string) {
 templ TiksContentList(tr toki.Reader, data DataIndex) {
 	<neo-layout id="tiks-list" class="contents" column gap="md">
 		if data.TotalFiltered == 0 {
-			<neo-layout
-				class="no-results"
-				column
-				align-items="center"
-				justify-content="center"
-				gap="md"
-			>
-				@iconCircleSlash()
-				{ tr.String("No TIKs found for this filter.") }
+			@componentEmptyState(iconCircleSlash(), tr.String("No TIKs found"),
+				tr.String("Try other filters or another search.")) {
 				@neo.Link(neo.LinkOpts{
 					Href:    neo.Set(href.PageTIKs(href.QueryPageTIKs{})),
 					Variant: neo.Set(neo.LinkVariantButtonSecondary),
 				}) {
 					{ tr.String("Reset All Filters") }
 				}
-			</neo-layout>
+			}
 		} else {
 			@componentPaginationBar(tr, data, "top")
 			for _, tik := range data.TIKs {

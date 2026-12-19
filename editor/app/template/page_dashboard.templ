@@ -294,7 +294,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							{ fmtInt(tr, stats.NumLocales) }
 						}
 					</h2>
-					<div class="dashboard-grid">
+					<div class="dashboard-grid locale-grid">
 						for _, ls := range stats.Locales {
 							<a
 								href={ href.PageTIKs(href.QueryPageTIKs{
@@ -303,59 +303,49 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 								class="dashboard-stat-link"
 							>
 								@componentStatLinkCard() {
-									@neo.CardHeader() {
-										<neo-layout class="dashboard-stat-value" align-items="baseline" gap="sm">
-											<strong class="locale-code">{ ls.Locale }</strong>
-											if name := localeName(tr, ls.Locale); name != "" {
-												<span class="locale-name">– { name }</span>
-											}
-										</neo-layout>
+									@componentStatLinkHeader() {
+										<span class="dashboard-stat-value locale-code">{ ls.Locale }</span>
+										if name := localeName(tr, ls.Locale); name != "" {
+											<span class="dashboard-stat-label">{ name }</span>
+										}
 									}
 									@neo.CardBody() {
-										<neo-layout column gap="sm">
+										<neo-layout column gap="md">
 											@componentCompletenessBar(tr, ls.Completeness)
-											<neo-layout class="locale-stats" column gap="sm">
-												<neo-layout align-items="center" justify-content="space-between">
-													<span>{ tr.String("[TIKs] Complete") }</span>
-													<span>{ fmtInt(tr, ls.Complete) }</span>
-												</neo-layout>
-												<neo-layout align-items="center" justify-content="space-between">
-													<span>{ tr.String("[TIKs] Incomplete") }</span>
-													<span>{ fmtInt(tr, ls.Incomplete) }</span>
-												</neo-layout>
+											<dl class="locale-counts">
+												<dt>{ tr.String("[TIKs] Complete") }</dt>
+												<dd>{ fmtInt(tr, ls.Complete) }</dd>
+												<dt>{ tr.String("[TIKs] Incomplete") }</dt>
+												<dd>{ fmtInt(tr, ls.Incomplete) }</dd>
 												if ls.Untranslated > 0 {
-													<neo-layout align-items="center" justify-content="space-between">
-														<span>{ tr.String("[TIKs] Untranslated") }</span>
-														<span>{ fmtInt(tr, ls.Untranslated) }</span>
-													</neo-layout>
+													<dt>{ tr.String("[TIKs] Untranslated") }</dt>
+													<dd>{ fmtInt(tr, ls.Untranslated) }</dd>
 												}
 												if ls.Outdated > 0 {
-													<neo-layout align-items="center" justify-content="space-between">
-														<span>{ tr.String("[TIKs] Outdated") }</span>
-														<span>{ fmtInt(tr, ls.Outdated) }</span>
-													</neo-layout>
+													<dt>{ tr.String("[TIKs] Outdated") }</dt>
+													<dd>{ fmtInt(tr, ls.Outdated) }</dd>
 												}
 												if ls.Invalid > 0 {
-													<neo-layout align-items="center" justify-content="space-between">
-														<span>{ tr.String("[TIKs] Invalid") }</span>
+													<dt>{ tr.String("[TIKs] Invalid") }</dt>
+													<dd>
 														@neo.Badge(neo.BadgeOpts{
 															Variant: neo.Set(neo.BadgeVariantDanger),
 														}) {
 															{ fmtInt(tr, ls.Invalid) }
 														}
-													</neo-layout>
+													</dd>
 												}
 												if ls.Changed > 0 {
-													<neo-layout align-items="center" justify-content="space-between">
-														<span>{ tr.String("[messages] Changed") }</span>
+													<dt>{ tr.String("[messages] Changed") }</dt>
+													<dd>
 														@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
 															"class": "badge-changed",
 														}) {
 															{ fmtInt(tr, ls.Changed) }
 														}
-													</neo-layout>
+													</dd>
 												}
-											</neo-layout>
+											</dl>
 										</neo-layout>
 									}
 								}
@@ -368,21 +358,49 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 	}
 }
 
+// domainCardID is the element id of the dashboard card of the domain fullName.
+func domainCardID(fullName string) string {
+	return "domain-" + fullName
+}
+
 templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 	{{ domains := domainsParam(d) }}
-	@neo.Card(neo.CardOpts{}) {
+	@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"id": domainCardID(d.FullName)}) {
 		@neo.CardHeader() {
 			@neo.CardTitle() {
 				{ d.Name }
 			}
+			if d.Description != "" {
+				@neo.CardDescription() {
+					{ d.Description }
+				}
+			}
 		}
 		@neo.CardBody() {
 			@componentCardStack() {
-				@componentFieldStack() {
-					<span>{ tr.String("Directory") }</span>
-					<p class="domain-dir-path"><bdi>{ d.Dir }</bdi></p>
-				}
-				@componentCompletenessBar(tr, d.Completeness)
+				<dl class="domain-meta">
+					<dt>{ tr.String("Directory") }</dt>
+					<dd class="domain-dir-path"><bdi>{ d.Dir }</bdi></dd>
+					if d.ParentFullName != "" {
+						<dt>{ tr.String("Parent Domain") }</dt>
+						<dd>
+							@neo.Link(neo.LinkOpts{
+								Href: neo.Set("#" + domainCardID(d.ParentFullName)),
+							}) {
+								{ d.ParentName }
+							}
+						</dd>
+					}
+					<dt>{ tr.String("Completeness") }</dt>
+					<dd>
+						<neo-layout align-items="center" gap="sm">
+							<neo-layout neo-flex-grow="1" column>
+								@componentProgressBar(d.Completeness)
+							</neo-layout>
+							<strong>{ fmtPercent(tr, d.Completeness) }</strong>
+						</neo-layout>
+					</dd>
+				</dl>
 				<neo-layout class="domain-stats-grid" wrap gap="sm">
 					<a href={ href.PageTIKs(href.QueryPageTIKs{Domains: domains}) } class="domain-stat">
 						@componentDomainStat(fmtInt(tr, d.NumTIKs), tr.String("[TIKs] TIKs"), iconList())

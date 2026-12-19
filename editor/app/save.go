@@ -124,34 +124,38 @@ func (a *App) Close() error {
 	return err
 }
 
-// maxListedDrafts is the number of drafts that the dialog to apply them lists.
-// Every page renders it, which a list of all drafts would slow down.
-const maxListedDrafts = 50
-
 func (a *App) saveStatusLocked() template.SaveStatus {
 	s := template.SaveStatus{WriteErr: a.writeErr, BuildErr: a.buildErr}
 	for _, tk := range a.tiks {
-		var drafts []template.MessageDraft
 		for _, m := range tk.ICU {
 			switch {
 			case m.CanApply():
 				s.NumDrafts++
-				if s.NumDrafts <= maxListedDrafts {
-					drafts = append(drafts, template.MessageDraft{
-						Locale: m.Catalog.Locale, Active: m.Active, Draft: m.Message,
-					})
-				}
 			case m.Draft() && m.Invalid():
 				s.NumInvalidDrafts++
 			}
 		}
-		if drafts != nil {
-			s.Drafts = append(s.Drafts, template.TIKDrafts{
-				ID: tk.ID, TIK: tk.TIK, Drafts: drafts,
-			})
-		}
 	}
 	return s
+}
+
+// draftsLocked lists, by TIK, the drafts that can be applied.
+func (a *App) draftsLocked() []template.TIKDrafts {
+	var list []template.TIKDrafts
+	for _, tk := range a.tiks {
+		var drafts []template.MessageDraft
+		for _, m := range tk.ICU {
+			if m.CanApply() {
+				drafts = append(drafts, template.MessageDraft{
+					Locale: m.Catalog.Locale, Active: m.Active, Draft: m.Message,
+				})
+			}
+		}
+		if drafts != nil {
+			list = append(list, template.TIKDrafts{ID: tk.ID, TIK: tk.TIK, Drafts: drafts})
+		}
+	}
+	return list
 }
 
 // writeEditsLocked writes a.unwritten into the catalogs, keeping what fails

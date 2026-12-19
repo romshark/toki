@@ -174,10 +174,12 @@ const (
 	msg149e6fc0c1d2acac = `Expected a comma at index {integer}.`
 	msg14d59dda038fd18b = `Subtle borders and text`
 	msg152537f908bccfab = `Preview`
+	msg156db178e404bc4c = `Drafts`
 	msg16c05bb087b0b37e = `serves the editor over HTTP on this address instead of opening the desktop app`
 	msg174ae5f53bcbbdfc = `Messages`
 	msg17646266d813b447 = `The TIK of this message changed. The translation of its old TIK, below the editor, may no longer fit.`
 	msg1798bd1d40205693 = `[locale] Default`
+	msg182d3efcd660303  = `Your edits stay drafts until you apply them.`
 	msg1862e1c85df4011b = `Expected a colon at index {integer}.`
 	msg1877b547cbd6a0e1 = `Scanning the module…`
 	msg19973e3ad7e457d1 = `no message "{text}"`
@@ -192,6 +194,7 @@ const (
 	msg2135dd122d53583  = `The source code contains errors.`
 	msg22789c2c0596bec3 = `unknown command "{text}", run 'toki help' for a list of commands`
 	msg22af15226dd02e91 = `unknown argument {text}, the message takes none`
+	msg237ad010184a8147 = `Try other filters or another search.`
 	msg249f3d1e1f2e4770 = `List the messages of the catalogs, by default those to translate`
 	msg27042f1b9c05b608 = `applied {# messages}`
 	msg282a383c5176ecf6 = `argument {text}="{text}": {text}`
@@ -208,12 +211,14 @@ const (
 	msg2db3133a4f8c3686 = `Bundle Out of Date`
 	msg2ea44ad2d907465d = `Search fonts`
 	msg2ec8c497281774f7 = "this build of toki was compiled without cgo; the native desktop app is unavailable: run `toki edit -http <addr>` instead"
+	msg305577765802b8a6 = `View Drafts`
 	msg30b3dd647feb8d96 = "bundle contains corrupt messages of the default locale: run `toki repair` ({# messages})"
 	msg3179624e932fbf07 = `The message lacks the argument {text} of the TIK.`
 	msg3188438f52d94a13 = `Repair failed:`
 	msg3346a5c478403ee0 = `lists only the messages of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains`
 	msg33a59f15b3f63edd = `Select statuses…`
 	msg33e0696fdbcbb90a = `default locale of the original source code texts in non-und BCP 47`
+	msg34efefa5a3e6615c = `Your edits show up here until you apply them.`
 	msg352292ce24926a0c = `Argument {text} is missing {# options}: {text}.`
 	msg35929b4fa5a94596 = `The Go bundle lacks the messages of the .arb files. The editor tries again when you next apply a draft.`
 	msg3678d724f6eb1d0c = `Toggle sidebar`
@@ -270,6 +275,7 @@ const (
 	msg53459526a0e6e364 = `Dashboard navigation`
 	msg537d8f9aeadade90 = `unused TIK`
 	msg55465a52686313c  = `Expected an opening brace at index {integer}.`
+	msg5661383d64cdd621 = `Discard All`
 	msg59c6af848dac10a8 = `{# messages}`
 	msg5ac34725eb5156e4 = `Check the source code and the catalogs without writing any files`
 	msg5b13d14f6f5af75a = `[TIK] Invalid`
@@ -299,6 +305,7 @@ const (
 	msg6a3f4e7303d9ec87 = `This message uses arguments that its TIK doesn't have, or leaves out some it has. The app would show it wrong or crash. The notes below the editor list them.`
 	msg6a45ce589847ac96 = `To change it, edit the TIK in the source code.`
 	msg6b1d423c5db0ea36 = `[summary row] Total`
+	msg6bb99d1063ebd9da = `No drafts to apply`
 	msg6bf4762b10c772a2 = `unexpected argument "{text}"`
 	msg6c000ea0e2788512 = `[motion] Animated`
 	msg6c0e8f51f7f708f  = `/path/to/your/project`
@@ -308,7 +315,6 @@ const (
 	msg734796f4f659ec16 = `Usage:`
 	msg73d56c8f4903f515 = `{integer} of {# TIKs}`
 	msg74152f7263fa5cc3 = `lists at most this many messages, with -json TIKs, 0 for all`
-	msg74e5e9c019952ca9 = `They replace their messages in the .arb files and the bundle.`
 	msg7530ff1414efed33 = `Continue`
 	msg754da36cdfbb73eb = `Match OS setting`
 	msg76d938096395206c = `blank`
@@ -324,7 +330,6 @@ const (
 	msg82b0e16358914b62 = `Editor Font`
 	msg82e3d8b1db30490d = `Navigation`
 	msg83905e030d72610a = `Corrupted Bundle`
-	msg83e3d2afb11f18bb = `The editor goes back to the original message.`
 	msg84d0ed7f6d8f6d88 = `[summary column] Outdated`
 	msg8595536f4dad28a9 = `Regenerate failed:`
 	msg85a39090f9a5c2e4 = `The source code declares {# TIKs that have} no entry in the catalog of the default locale yet.`
@@ -420,6 +425,7 @@ const (
 	msgc185a48c8ce2e032 = `reading the messages: {text}`
 	msgc22c576ae5e7b6a5 = `{# messages} to translate`
 	msgc2e75bb8be6a83f9 = `Run {text} or click the button below to repair the bundle.`
+	msgc42823190ed52575 = `Parent Domain`
 	msgc4d15d70e4cbc992 = `Messages with drafts to apply`
 	msgc532d14ae2c5335a = `[contrast] Standard`
 	msgc6f7bae11438b0ff = `Server URL`
@@ -437,18 +443,19 @@ const (
 	msgcea1fb7dbe8884d4 = `invalid ICU message at index {integer}: {text}`
 	msgcee0038fe92e6d58 = `{# invalid drafts stay} until you fix them.`
 	msgcff0852036afc540 = `Project Directory`
-	msgd0208e0ce3342ec2 = `Apply Drafts`
 	msgd1bdc13770abd0   = `Previous page`
 	msgd1f1ff30c43621ef = `[summary column] Domain`
 	msgd297189b79e4a170 = `The language used in source code message declarations`
 	msgd349459fae6adb62 = `[theme] Light`
 	msgd44f0a25fe711d48 = `AI Translation Service`
-	msgd7268c12096d4deb = `No TIKs found for this filter.`
 	msgd822f4e33c09fce9 = `outdated`
 	msgd8b9c1ce5482baa  = `Directory`
 	msgd92c6e7bb9ca6efa = `Regenerate Bundle`
+	msgd964795aeee4644c = `Go to Messages`
 	msgdb17cbf25369678b = `Theme`
+	msgdb9e97e55102cc7b = `The message goes back to the original.`
 	msgdcc594cd388f93e7 = `The TIK has no argument {text}. Use {text}.`
+	msgdcd1bf48bd862cc3 = `Applying the drafts replaces their messages in the .arb files and the bundle.`
 	msgdd2635266015180  = `[TIKs] All`
 	msge06c2b303363b15e = `[column] Message`
 	msge1bbfa7d1db3c6f4 = `Check translations and write them into the catalogs`
@@ -469,7 +476,7 @@ const (
 	msgeac2fc6541312cda = `Close`
 	msgeb9a5086482bbebe = `rejected`
 	msgec0630d73ad8125a = `rejected {# messages}`
-	msgec8943246fb2df2f = `Show all {# drafts}`
+	msgecf402f8f769dff9 = `Discard {# drafts}?`
 	msged327f99c68bf337 = `argument {text}="{text}": "{text}" is not one of {text}`
 	msgee90a62d620ceb98 = `Copy to clipboard`
 	msgef92dde4cce687a5 = `Appearance`
@@ -478,6 +485,7 @@ const (
 	msgf1c253a7372d809e = `System Default`
 	msgf208c0c0c20613a0 = `new TIK`
 	msgf2602cb63e879884 = `lists only the messages of the TIKs called in these comma-separated files and directories`
+	msgf2f7b92b4722032e = `No TIKs found`
 	msgf3e3d93582ee0171 = `{text}–{text} of {text}`
 	msgf4a57c5c895c9ebc = `This locale has no translation for this message yet. Until it has one, the bundle falls back to the default locale's message.`
 	msgf53a53c1b5e8d054 = `Error at index {integer}: {text}`
@@ -496,4 +504,5 @@ Want to go back, or to the dashboard?`
 	msgfd3cd464ae4055da = `Argument {text} has the invalid select option {text}.`
 	msgfe0d41bfee6caad7 = `Go back`
 	msgfe9b203c79e07f0d = `[TIKs] TIKs`
+	msgff4808ad8f8ebcd4 = `Their messages go back to the ones that the bundle uses.`
 )

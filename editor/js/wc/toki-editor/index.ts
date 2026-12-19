@@ -27,6 +27,7 @@ import {
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { icuMode, icuTokenizer } from "./icu-mode";
 import { lightTheme, darkTheme } from "./themes";
+import { TOKEN_CSS, highlightLine, nbspClass, nbspTitle } from "./highlight";
 
 // --- Shared shadow-root stylesheet ---
 
@@ -50,124 +51,18 @@ const SHADOW_CSS = [
   ".cm-static .cm-gutters{background:#f5f5f5;color:#b0b0b0;border-right:none}",
   '.cm-static[data-theme="dark"]{background:#151515;color:#e0e0e0}',
   '.cm-static[data-theme="dark"] .cm-gutters{background:#151515;color:#505050}',
-  ".tok-keyword{color:#ac4142}",
-  ".tok-atom,.tok-number{color:#aa759f}",
-  ".tok-string{color:#f4bf75}",
-  ".tok-variableName{color:#90a959}",
+  TOKEN_CSS,
   ".tok-bracket{color:#202020}",
-  ".tok-operator{color:#d28445}",
   '[data-theme="dark"] .tok-bracket{color:#e0e0e0}',
   ".cm-editor .cm-scroller{font-family:var(--te-font,var(--font-editor,monospace));",
   "font-size:var(--te-font-size,var(--font-size-editor,14px));overflow:auto}",
-  ".cm-whitespace{position:relative}",
   '.cm-space::before{content:"\\00B7";position:absolute;inset:0;',
-  "display:flex;align-items:center;justify-content:center;",
-  "color:var(--border,oklch(0 0 0/0.2));pointer-events:none}",
-  '.cm-nbsp::before{content:"\\2423";position:absolute;inset:0;',
   "display:flex;align-items:center;justify-content:center;",
   "color:var(--border,oklch(0 0 0/0.2));pointer-events:none}",
   ":host(:not([readonly])) .cm-static{cursor:text}",
 ].join("\n");
 
-// --- Static highlight rendering ---
-
-const tokenClasses: Record<string, string> = {
-  string: "tok-string",
-  bracket: "tok-bracket",
-  variableName: "tok-variableName",
-  keyword: "tok-keyword",
-  atom: "tok-atom",
-  number: "tok-number",
-  operator: "tok-operator",
-};
-
-interface SimpleStreamLike {
-  string: string;
-  pos: number;
-  start: number;
-  eol(): boolean;
-  peek(): string | undefined;
-  next(): string | undefined;
-  eat(match: string | RegExp | ((ch: string) => boolean)): string | undefined;
-  eatWhile(match: string | RegExp | ((ch: string) => boolean)): boolean;
-  eatSpace(): boolean;
-  skipToEnd(): void;
-  skipTo(ch: string): boolean;
-  match(pattern: string | RegExp, consume?: boolean): string[] | boolean | null;
-  current(): string;
-}
-
-class SimpleStream implements SimpleStreamLike {
-  string: string;
-  pos: number;
-  start: number;
-
-  constructor(line: string) {
-    this.string = line;
-    this.pos = 0;
-    this.start = 0;
-  }
-  eol() { return this.pos >= this.string.length; }
-  peek() { return this.string.charAt(this.pos) || undefined; }
-  next() {
-    if (this.pos < this.string.length) return this.string.charAt(this.pos++);
-  }
-  eat(match: string | RegExp | ((ch: string) => boolean)) {
-    const ch = this.string.charAt(this.pos);
-    let ok: boolean;
-    if (typeof match === "string") ok = ch === match;
-    else if (match instanceof RegExp) ok = match.test(ch);
-    else ok = !!ch && match(ch);
-    if (ok) { this.pos++; return ch; }
-  }
-  eatWhile(match: string | RegExp | ((ch: string) => boolean)) {
-    const start = this.pos;
-    while (this.eat(match)) {}
-    return this.pos > start;
-  }
-  eatSpace() {
-    const start = this.pos;
-    while (/\s/.test(this.string.charAt(this.pos))) this.pos++;
-    return this.pos > start;
-  }
-  skipToEnd() { this.pos = this.string.length; }
-  skipTo(ch: string) {
-    const found = this.string.indexOf(ch, this.pos);
-    if (found > -1) { this.pos = found; return true; }
-    return false;
-  }
-  match(pattern: string | RegExp, consume?: boolean): string[] | boolean | null {
-    if (typeof pattern === "string") {
-      if (this.string.slice(this.pos, this.pos + pattern.length) === pattern) {
-        if (consume !== false) this.pos += pattern.length;
-        return true;
-      }
-      return null;
-    }
-    const m = this.string.slice(this.pos).match(pattern);
-    if (m && m.index === 0) {
-      if (consume !== false) this.pos += m[0].length;
-      return m;
-    }
-    return null;
-  }
-  current() { return this.string.slice(this.start, this.pos); }
-}
-
-// The .cm-nbsp style overlays a non-breaking space with a faint mark.
-// The span keeps the character itself, so lines wrap as they would without it.
-const nbspClass = "cm-whitespace cm-nbsp";
-const nbspTitle = "non-breaking space";
-
-function nbspMark(): HTMLElement {
-  const span = document.createElement("span");
-  span.className = nbspClass;
-  span.textContent = " ";
-  span.title = nbspTitle;
-  return span;
-}
-
-// highlightNbsp marks non-breaking spaces in the editable view as nbspMark
+// highlightNbsp marks non-breaking spaces in the editable view as highlightLine
 // does in the static one. A replacing widget, as highlightSpecialChars uses,
 // would let the line break next to the space.
 const nbspDecorator = new MatchDecorator({
@@ -188,12 +83,7 @@ const highlightNbsp = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 );
 
-function appendText(parent: HTMLElement, text: string) {
-  text.split(" ").forEach((part, i) => {
-    if (i > 0) parent.appendChild(nbspMark());
-    if (part) parent.appendChild(document.createTextNode(part));
-  });
-}
+// --- Static highlight rendering ---
 
 function renderStatic(text: string, dark: boolean): HTMLElement {
   const editor = document.createElement("div");
@@ -230,20 +120,7 @@ function renderStatic(text: string, dark: boolean): HTMLElement {
     if (line.length === 0) {
       lineEl.appendChild(document.createElement("br"));
     } else {
-      const stream = new SimpleStream(line);
-      while (!stream.eol()) {
-        const start = stream.pos;
-        const tokenType = icuTokenizer.token(stream as any, state);
-        const value = line.slice(start, stream.pos);
-        if (tokenType && tokenClasses[tokenType]) {
-          const span = document.createElement("span");
-          span.className = tokenClasses[tokenType];
-          appendText(span, value);
-          lineEl.appendChild(span);
-        } else {
-          appendText(lineEl, value);
-        }
-      }
+      highlightLine(lineEl, line, state);
     }
     content.appendChild(lineEl);
   }

@@ -2,7 +2,6 @@ package template
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/romshark/morpheus/neo"
@@ -10,6 +9,7 @@ import (
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
+	"github.com/romshark/toki/editor/app/template/strfmt"
 )
 
 // resolvedThemeExpr returns a JS expression that evaluates to "dark" or "light"
@@ -54,21 +54,25 @@ templ componentPageCardTitle() {
 
 // --- Navbar ---
 
-// componentNavbarSaveStatus offers to apply the drafts
-// and shows write and build errors.
+// componentNavbarSaveStatus links to the drafts and shows write and build errors.
 templ componentNavbarSaveStatus(tr toki.Reader, s SaveStatus) {
 	if s.NumDrafts > 0 {
-		@neo.ButtonAttrs(
-			neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantSecondary)},
-			templ.Attributes{"data-on:click": "$_applydrafts=true"},
-		) {
-			{ tr.String("Apply Drafts") }
+		@neo.Link(neo.LinkOpts{
+			Href:    neo.Set(href.PageDrafts()),
+			Variant: neo.Set(neo.LinkVariantButtonSecondary),
+		}) {
+			{ tr.String("View Drafts") }
 			@neo.Badge(neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantOutline)}) {
 				{ fmtInt(tr, s.NumDrafts) }
 			}
 		}
-		@componentApplyDraftsModal(tr, s)
 	}
+	@componentNavbarSaveErrors(tr, s)
+}
+
+// componentNavbarSaveErrors shows the errors of writing the catalogs
+// and of building the bundle.
+templ componentNavbarSaveErrors(tr toki.Reader, s SaveStatus) {
 	if s.WriteErr != "" {
 		@componentStatusButton(tr.String("Saving failed"), neo.ButtonVariantDanger, "", iconAlertTriangle()) {
 			<p>
@@ -89,10 +93,14 @@ templ componentNavbarSaveStatus(tr toki.Reader, s SaveStatus) {
 	}
 }
 
-templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
+// componentNavbarCore is the start of a navbar. hasSidebar shows the burger
+// button that toggles the sidebar of the page.
+templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb, hasSidebar bool) {
 	<!-- Desktop: burger + history nav + breadcrumbs -->
 	<neo-layout class="navbar-left navbar-desktop-only" align-items="center" gap="sm">
-		@componentSidebarToggle(tr)
+		if hasSidebar {
+			@componentSidebarToggle(tr)
+		}
 		@neo.ButtonGroupAttrs(neo.ButtonGroupOpts{}, templ.Attributes{
 			"data-signals:_history.canback": "!!(window.navigation&&navigation.canGoBack)",
 			"data-signals:_history.canfwd":  "!!(window.navigation&&navigation.canGoForward)",
@@ -132,7 +140,9 @@ templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 	</neo-layout>
 	<!-- Mobile: burger + page name dropdown -->
 	<neo-layout class="navbar-left navbar-mobile-only" align-items="center" gap="sm">
-		@componentSidebarToggle(tr)
+		if hasSidebar {
+			@componentSidebarToggle(tr)
+		}
 		// Popover rather than Menu: these rows are page navigations,
 		// so they stay native anchors. <neo-menuitem> is action-oriented
 		// (it reports a value on select) and carries no href.
@@ -179,15 +189,23 @@ templ componentSidebarToggle(tr toki.Reader) {
 }
 
 templ componentNavbar(tr toki.Reader, breadcrumbs []Breadcrumb, saveStatus SaveStatus) {
+	@componentNavbarWith(tr, breadcrumbs, true) {
+		@componentNavbarSaveStatus(tr, saveStatus)
+	}
+}
+
+// componentNavbarWith is a navbar with its children at its end.
+// hasSidebar is as in [componentNavbarCore].
+templ componentNavbarWith(tr toki.Reader, breadcrumbs []Breadcrumb, hasSidebar bool) {
 	<nav class="navbar">
-		@componentNavbarCore(tr, breadcrumbs)
+		@componentNavbarCore(tr, breadcrumbs, hasSidebar)
 		<neo-layout
 			align-items="center"
 			justify-content="flex-end"
 			gap="sm"
 			neo-flex-grow="1"
 		>
-			@componentNavbarSaveStatus(tr, saveStatus)
+			{ children... }
 		</neo-layout>
 	</nav>
 }
@@ -215,7 +233,7 @@ templ componentNavbarSearch(
 			neo-min-width="0"
 			data-show="!$_navsearch"
 		>
-			@componentNavbarCore(tr, breadcrumbs)
+			@componentNavbarCore(tr, breadcrumbs, true)
 			<neo-layout
 				align-items="center"
 				justify-content="flex-end"
@@ -639,11 +657,7 @@ templ componentICUMessageForm(
 					@neo.ButtonAttrs(
 						neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantDanger)},
 						templ.Attributes{
-							"data-on:click": fmt.Sprintf(
-								"$resettikid='%s';$resetlocale='%s';$resetdonetikid='';"+
-									"$resetdonelocale='';$resetmodalopen=true",
-								tikID, msg.Catalog.Locale,
-							),
+							"data-on:click": openResetModal(tikID, msg.Catalog.Locale),
 						},
 					) {
 						{ tr.String("[draft] Discard") }
@@ -731,92 +745,21 @@ templ componentAlertDanger() {
 
 // --- Modals ---
 
-// componentApplyDraftsModal confirms applying all drafts.
-templ componentApplyDraftsModal(tr toki.Reader, s SaveStatus) {
-	<div
-		id="apply-drafts-modal"
-		class="modal-overlay"
-		style="display:none"
-		data-signals:_applydrafts="false"
-		data-show="$_applydrafts"
-	>
-		@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"class": "modal-card drafts-modal"}) {
-			@neo.CardHeader() {
-				@neo.CardTitle() {
-					{ tr.String("Apply {# drafts}?", s.NumDrafts) }
-				}
-			}
-			@neo.CardBody() {
-				<p>{ tr.String("They replace their messages in the .arb files and the bundle.") }</p>
-				@componentDraftsTable(tr, s)
-				if s.numListedDrafts() < s.NumDrafts {
-					<p>
-						<a href={ href.PageTIKs(href.QueryPageTIKs{Filter: StatusChanged}) }>
-							{ tr.String("Show all {# drafts}", s.NumDrafts) }
-						</a>
-					</p>
-				}
-				if s.NumInvalidDrafts > 0 {
-					<p>{ tr.String("{# invalid drafts stay} until you fix them.", s.NumInvalidDrafts) }</p>
-				}
-			}
-			@neo.CardFooter() {
-				@neo.ButtonAttrs(
-					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantGhost)},
-					templ.Attributes{"data-on:click": "$_applydrafts=false"},
-				) {
-					{ tr.String("Cancel") }
-				}
-				@neo.ButtonAttrs(
-					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantPrimary)},
-					templ.Attributes{
-						"data-on:click": action.App.ApplyDrafts.POST(
-							NoEditorSignals,
-							action.WithBefore("$_applydrafts=false"),
-						),
-					},
-				) {
-					{ tr.String("Apply Drafts") }
-				}
-			}
-		}
-	</div>
+// resetSignals seeds the signals of [componentResetModal].
+var resetSignals = templ.Attributes{
+	"data-signals:resettikid":      "''",
+	"data-signals:resetlocale":     "''",
+	"data-signals:resetmodalopen":  "false",
+	"data-signals:resetdonetikid":  "''",
+	"data-signals:resetdonelocale": "''",
 }
 
-// componentDraftsTable lists the drafts of s by TIK. Each shows the message
-// that the bundle uses, struck out, above its draft.
-templ componentDraftsTable(tr toki.Reader, s SaveStatus) {
-	<div class="drafts-table-scroll">
-		<table class="drafts-table">
-			<thead>
-				<tr>
-					<th scope="col">{ tr.String("[column] TIK") }</th>
-					<th scope="col">{ tr.String("[column] Locale") }</th>
-					<th scope="col">{ tr.String("[column] Message") }</th>
-				</tr>
-			</thead>
-			for _, t := range s.Drafts {
-				<tbody>
-					for i, d := range t.Drafts {
-						<tr>
-							if i == 0 {
-								<th scope="rowgroup" rowspan={ strconv.Itoa(len(t.Drafts)) }>
-									<a href={ href.PageTIK(t.ID) }>{ t.TIK }</a>
-								</th>
-							}
-							<td class="locale-code">{ d.Locale }</td>
-							<td>
-								if d.Active != "" {
-									<del>{ d.Active }</del>
-								}
-								<ins>{ d.Draft }</ins>
-							</td>
-						</tr>
-					}
-				</tbody>
-			}
-		</table>
-	</div>
+// openResetModal returns the expression that asks
+// to discard the draft of TIK tikID in locale.
+func openResetModal(tikID, locale string) string {
+	return "$resettikid=" + strfmt.SingleQuote(tikID) +
+		";$resetlocale=" + strfmt.SingleQuote(locale) +
+		";$resetdonetikid='';$resetdonelocale='';$resetmodalopen=true"
 }
 
 templ componentEditorModals(tr toki.Reader) {
@@ -840,7 +783,7 @@ templ componentResetModal(tr toki.Reader) {
 			}
 			@neo.CardBody() {
 				<p>
-					{ tr.String("The editor goes back to the original message.") }
+					{ tr.String("The message goes back to the original.") }
 				</p>
 			}
 			@neo.CardFooter() {
@@ -867,6 +810,19 @@ templ componentResetModal(tr toki.Reader) {
 }
 
 // --- Generic ---
+
+// componentEmptyState stands in for the content of a page that has none.
+// Its children, as a link to go on, follow the text.
+templ componentEmptyState(icon templ.Component, title, text string) {
+	<neo-layout class="empty-state" column align-items="center" justify-content="center" gap="sm">
+		<span class="empty-state-icon">
+			@icon
+		</span>
+		<p class="empty-state-title">{ title }</p>
+		<p>{ text }</p>
+		{ children... }
+	</neo-layout>
+}
 
 // componentCopy renders a copy-to-clipboard button.
 // Morpheus's <neo-clipcopy> owns the clipboard write and the transient `copied`
@@ -1070,16 +1026,21 @@ templ componentFontSizeSample(sz FontSizeOption) {
 templ componentCompletenessBar(tr toki.Reader, completeness float64) {
 	<neo-layout class="locale-stats" column gap="sm">
 		<neo-layout align-items="center" justify-content="space-between">
-			<span>{ tr.String("Completeness") }</span>
+			<span class="locale-stats-label">{ tr.String("Completeness") }</span>
 			<strong>{ fmtPercent(tr, completeness) }</strong>
 		</neo-layout>
-		<div class="locale-progress">
-			<div
-				class="locale-progress-bar"
-				style={ fmt.Sprintf("inline-size:%.1f%%", completeness*100) }
-			></div>
-		</div>
+		@componentProgressBar(completeness)
 	</neo-layout>
+}
+
+// componentProgressBar renders a bar filled to completeness, from 0 to 1.
+templ componentProgressBar(completeness float64) {
+	<div class="locale-progress">
+		<div
+			class="locale-progress-bar"
+			style={ fmt.Sprintf("inline-size:%.1f%%", completeness*100) }
+		></div>
+	</div>
 }
 
 // componentStatLinkHeader is the header of a [componentStatLinkCard].

@@ -56,13 +56,11 @@ func TestDrafts(t *testing.T) {
 	msg := findMessage(t, findTIK(t, a, "first"), "de")
 	require.Equal(t, "Erste", msg.Message)
 	require.Empty(t, msg.Active)
-	require.Equal(t, template.SaveStatus{
-		NumDrafts: 1,
-		Drafts: []template.TIKDrafts{{
-			ID: id, TIK: "first",
-			Drafts: []template.MessageDraft{{Locale: "de", Draft: "Erste"}},
-		}},
-	}, a.SaveStatus())
+	require.Equal(t, template.SaveStatus{NumDrafts: 1}, a.SaveStatus())
+	require.Equal(t, []template.TIKDrafts{{
+		ID: id, TIK: "first",
+		Drafts: []template.MessageDraft{{Locale: "de", Draft: "Erste"}},
+	}}, a.Drafts())
 
 	require.NoError(t, a.ApplyDraft(id, "de"))
 	require.False(t, msg.Draft())
@@ -91,6 +89,27 @@ func TestDrafts(t *testing.T) {
 	requireCatalog(id, "Zweite", "Dritte?")
 	p.toki(fmt.Sprintf(`{%q: {"de": "Dritte"}}`, id), "apply")
 	requireCatalog(id, "Dritte", "")
+}
+
+// TestDiscardDrafts makes sure discarding the drafts restores their messages
+// and keeps invalid drafts.
+func TestDiscardDrafts(t *testing.T) {
+	p := newProject(t, "first", "second")
+	a := p.start()
+	first := findTIK(t, a, "first").ID
+	second := findTIK(t, a, "second").ID
+	require.NoError(t, a.SetMessage(first, "de", "Erste"))
+	a.ApplyDrafts()
+	require.NoError(t, a.SetMessage(first, "de", "Erste!"))
+	require.NoError(t, a.SetMessage(second, "de", "Zweite {var0}"))
+
+	a.DiscardDrafts()
+	require.Equal(t, template.SaveStatus{NumInvalidDrafts: 1}, a.SaveStatus())
+	require.Empty(t, a.Drafts())
+
+	a = p.start()
+	require.Equal(t, "Erste", findMessage(t, findTIK(t, a, "first"), "de").Message)
+	require.Equal(t, "Zweite {var0}", findMessage(t, findTIK(t, a, "second"), "de").Message)
 }
 
 // TestBuildAfterApply makes sure the bundle builds at startup and on apply,

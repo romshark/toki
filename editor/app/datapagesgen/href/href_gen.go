@@ -49,6 +49,9 @@ func Asset(p string) string {
 	return hrefcheck.AssetPath("/static/", p)
 }
 
+// PageDrafts references /drafts/{$}
+func PageDrafts() string { return "/drafts/" }
+
 // PageError404 references /error404//{$}
 func PageError404() string { return "/error404/" }
 

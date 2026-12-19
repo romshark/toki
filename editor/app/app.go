@@ -792,6 +792,32 @@ func (a *App) applyDrafts() {
 	}
 }
 
+// POSTDiscardDrafts is /discard-drafts/{$}
+func (a *App) POSTDiscardDrafts(
+	r *http.Request,
+	updated datapages.Dispatcher[EventUpdated],
+) error {
+	a.discardDrafts()
+	a.save(updated)
+	// No SourceStateID: the editors of the acting tab update too.
+	return updated.Dispatch(EventUpdated{})
+}
+
+// discardDrafts sets the messages with drafts that can be applied
+// back to their active messages.
+func (a *App) discardDrafts() {
+	a.lock.Lock()
+	defer a.lock.Unlock()
+	for iTIK, tk := range a.tiks {
+		for i, m := range tk.ICU {
+			if m.CanApply() {
+				m.Message = m.Active
+				a.messageChangedLocked(iTIK, m, a.locales[i])
+			}
+		}
+	}
+}
+
 // POSTRepair is /repair/{$}
 func (a *App) POSTRepair(
 	r *http.Request,
