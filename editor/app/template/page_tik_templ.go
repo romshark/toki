@@ -370,10 +370,10 @@ func tikSidebarNav(tr toki.Reader, tk *TIK, closedSections map[string]bool) temp
 									}
 									return nil
 								})
-								templ_7745c5c3_Err = neo.BadgeAttrs(
-									neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantSecondary)},
-									templ.Attributes{"title": tr.String("Missing Translation")},
-								).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+								templ_7745c5c3_Err = neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
+									"class": "badge-to-translate",
+									"title": tr.String("Missing Translation"),
+								}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 								if templ_7745c5c3_Err != nil {
 									return templ_7745c5c3_Err
 								}

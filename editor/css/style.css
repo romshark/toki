@@ -152,29 +152,29 @@ body {
 	--to-translate-foreground: oklch(0.95 0 0);
 }
 
-.badge-changed {
-	background-color: var(--changed);
-	color: var(--changed-foreground);
+:is(.badge-changed, neo-button.btn-changed) {
+	--status-bg: var(--changed);
+	--status-fg: var(--changed-foreground);
+}
+
+:is(.badge-to-translate, neo-button.btn-to-translate) {
+	--status-bg: var(--to-translate);
+	--status-fg: var(--to-translate-foreground);
+}
+
+/* Status badges and buttons in the color of their status. The secondary
+   variant's colors keep Morpheus's hover and focus states. */
+:is(.badge-changed, .badge-to-translate) {
+	background-color: var(--status-bg);
+	color: var(--status-fg);
 	border-color: transparent;
 }
 
-/* Status buttons in the color of their status. The secondary variant's colors
-   keep Morpheus's hover and focus states. */
 neo-button:is(.btn-changed, .btn-to-translate) {
 	--neo-button-secondary-bg: var(--status-bg);
 	--neo-button-secondary-color: var(--status-fg);
 	--neo-button-secondary-hover-bg: color-mix(in srgb, var(--status-bg), #000 12%);
 	--neo-button-secondary-active-bg: color-mix(in srgb, var(--status-bg), #000 20%);
-}
-
-neo-button.btn-changed {
-	--status-bg: var(--changed);
-	--status-fg: var(--changed-foreground);
-}
-
-neo-button.btn-to-translate {
-	--status-bg: var(--to-translate);
-	--status-fg: var(--to-translate-foreground);
 }
 
 /* The popover of [componentStatusButton] sets its own type, or it would
