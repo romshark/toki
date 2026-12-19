@@ -69,12 +69,7 @@ templ tikSidebarNav(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 								}
 							</span>
 							if msg.Catalog.Default {
-								@neo.BadgeAttrs(
-									neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantSecondary)},
-									templ.Attributes{"title": tr.String("Default locale")},
-								) {
-									@iconCode()
-								}
+								@componentDefaultLocaleBadge(tr)
 							}
 							if msg.Draft() {
 								@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{

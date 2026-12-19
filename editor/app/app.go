@@ -995,14 +995,11 @@ func serializeShownSignal(m map[string]bool) string {
 	return strings.Join(keys, ",")
 }
 
-// parseLocalesParam parses a comma-separated list of shown locales
-// into the map format expected by buildFilteredDataIndex.
-// Empty string means show all (nil map).
-// "none" means show none (empty non-nil map).
-// serializeShownSignal converts a shown map back to the string format
-// used by the shownlocales/showndomains URL signals.
-// nil = "" (show all), empty = "-" (show none), otherwise comma-separated keys.
-func parseLocalesParam(s string) map[string]bool {
+// parseShownParam parses the shown locales, domains or statuses of a URL
+// into the map format expected by buildFilteredDataIndex:
+// "" shows all (nil map), "-" none (empty map) and "a,b" those listed.
+// See [serializeShownSignal].
+func parseShownParam(s string) map[string]bool {
 	if s == "" {
 		return nil
 	}
@@ -1017,12 +1014,6 @@ func parseLocalesParam(s string) map[string]bool {
 		}
 	}
 	return m
-}
-
-// parseDomainsParam uses the same format as parseLocalesParam:
-// "" = show all, "-" = show none, "a,b" = show listed.
-func parseDomainsParam(s string) map[string]bool {
-	return parseLocalesParam(s) // Same parsing logic.
 }
 
 // domainSignalKey encodes a domain's full name as a Datastar signal key.
@@ -1051,13 +1042,6 @@ func normalizeDomainsSignal(m map[string]bool) map[string]bool {
 		out[string(name)] = v
 	}
 	return out
-}
-
-func normalizeFilterType(filterType string) string {
-	if filterType == "" {
-		return "all"
-	}
-	return filterType
 }
 
 func (a *App) regenerateLocked() error {
@@ -1161,19 +1145,19 @@ func buildTIKForDisplay(
 // When searchQuery has words, only the TIKs that contain all of them are filtered.
 // The locales are sorted by localeOrder.
 func (a *App) buildFilteredDataIndex(
-	filterType string, showLocales, showDomains map[string]bool,
+	showStatuses, showLocales, showDomains map[string]bool,
 	pageIdx, pageSize int, searchQuery string, localeOrder []string,
 ) template.DataIndex {
 	data := template.DataIndex{
-		IsHybrid:     a.OpenNewWindow != nil,
-		Dir:          a.dir,
-		Catalogs:     a.orderedCatalogsLocked(localeOrder),
-		ShownLocales: showLocales,
-		ShownDomains: showDomains,
-		FilterType:   filterType,
-		SaveStatus:   a.saveStatusLocked(),
-		PageSize:     template.NormalizePageSize(pageSize),
-		SearchQuery:  searchQuery,
+		IsHybrid:      a.OpenNewWindow != nil,
+		Dir:           a.dir,
+		Catalogs:      a.orderedCatalogsLocked(localeOrder),
+		ShownLocales:  showLocales,
+		ShownDomains:  showDomains,
+		ShownStatuses: showStatuses,
+		SaveStatus:    a.saveStatusLocked(),
+		PageSize:      template.NormalizePageSize(pageSize),
+		SearchQuery:   searchQuery,
 	}
 
 	// Populate domain filters.
@@ -1195,14 +1179,14 @@ func (a *App) buildFilteredDataIndex(
 	if words := strings.Fields(strings.ToLower(searchQuery)); len(words) > 0 {
 		candidates = a.searchLocked(words)
 	}
-	return a.buildFilterDataIndex(data, candidates, showLocales, pageIdx, filterType)
+	return a.buildFilterDataIndex(data, candidates, showLocales, pageIdx)
 }
 
 // buildFilterDataIndex filters candidates, counting them for filter stats,
 // and builds the requested page of the result.
 func (a *App) buildFilterDataIndex(
 	data template.DataIndex, candidates []*template.TIK,
-	showLocales map[string]bool, pageIdx int, filterType string,
+	showLocales map[string]bool, pageIdx int,
 ) template.DataIndex {
 	filtered := make([]int, 0, len(candidates))
 	for i, tk := range candidates {
@@ -1211,10 +1195,7 @@ func (a *App) buildFilterDataIndex(
 			continue
 		}
 		st := a.tikStatusFlags(tk, showLocales)
-		isComplete := st.complete()
-
-		data.NumAll++
-		if isComplete {
+		if st.complete() {
 			data.NumComplete++
 		}
 		if st.incomplete {
@@ -1233,31 +1214,8 @@ func (a *App) buildFilterDataIndex(
 			data.NumChanged++
 		}
 
-		switch filterType {
-		case "changed":
-			if !st.changed {
-				continue
-			}
-		case "untranslated":
-			if !st.untranslated {
-				continue
-			}
-		case "outdated":
-			if !st.outdated {
-				continue
-			}
-		case "complete":
-			if !isComplete {
-				continue
-			}
-		case "incomplete":
-			if !st.incomplete {
-				continue
-			}
-		case "invalid":
-			if !st.invalid {
-				continue
-			}
+		if data.ShownStatuses != nil && !st.matches(data.ShownStatuses) {
+			continue
 		}
 		filtered = append(filtered, i)
 	}
@@ -1292,6 +1250,17 @@ type tikStatus struct {
 // complete reports whether no message needs translating or fixing.
 func (s tikStatus) complete() bool {
 	return !s.untranslated && !s.outdated && !s.incomplete && !s.invalid
+}
+
+// matches reports whether s has any of the statuses in shown,
+// as [template.StatusChanged].
+func (s tikStatus) matches(shown map[string]bool) bool {
+	return s.changed && shown[template.StatusChanged] ||
+		s.complete() && shown[template.StatusComplete] ||
+		s.incomplete && shown[template.StatusIncomplete] ||
+		s.untranslated && shown[template.StatusUntranslated] ||
+		s.outdated && shown[template.StatusOutdated] ||
+		s.invalid && shown[template.StatusInvalid]
 }
 
 // tikStatusFlags computes status flags for a TIK without building the

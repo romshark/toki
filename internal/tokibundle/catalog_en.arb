@@ -74,6 +74,11 @@
 	"@msg17646266d813b447": {
 		"type": "text"
 	},
+	"msg1798bd1d40205693": "Default",
+	"@msg1798bd1d40205693": {
+		"context": "[locale]",
+		"type": "text"
+	},
 	"msg1862e1c85df4011b": "Expected a colon at index {var0, number, integer}.",
 	"@msg1862e1c85df4011b": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
@@ -345,6 +350,10 @@
 		"description": "The usage of a flag. Keep toki.cli, the name of a domain, and toki.*.",
 		"type": "text"
 	},
+	"msg33a59f15b3f63edd": "Select statuses…",
+	"@msg33a59f15b3f63edd": {
+		"type": "text"
+	},
 	"msg33e0696fdbcbb90a": "default locale of the original source code texts in non-und BCP 47",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
@@ -577,6 +586,10 @@
 		"description": "Error of toki apply.",
 		"type": "text"
 	},
+	"msg4a2198d5871b82af": "Search statuses",
+	"@msg4a2198d5871b82af": {
+		"type": "text"
+	},
 	"msg4a9e9b56b7b5a144": "Bigger",
 	"@msg4a9e9b56b7b5a144": {
 		"context": "[font size]",
@@ -594,6 +607,10 @@
 	"msg4bbd1aeb3af9d642": "added the bundle package import",
 	"@msg4bbd1aeb3af9d642": {
 		"description": "Log message about a main package whose file toki generate gave the import of the bundle package.",
+		"type": "text"
+	},
+	"msg4c21742c7da76d56": "No statuses found",
+	"@msg4c21742c7da76d56": {
 		"type": "text"
 	},
 	"msg4d6c5cf2b3db4a32": "Open Project",
@@ -1149,6 +1166,11 @@
 	"@msg8cea9d890f95722c": {
 		"type": "text"
 	},
+	"msg8d4ee632f1768171": "Selected",
+	"@msg8d4ee632f1768171": {
+		"context": "[TIKs]",
+		"type": "text"
+	},
 	"msg8e7589745d4c4773": "Next",
 	"@msg8e7589745d4c4773": {
 		"type": "text"
@@ -1449,6 +1471,10 @@
 	},
 	"msgb157558a446242ca": "Size",
 	"@msgb157558a446242ca": {
+		"type": "text"
+	},
+	"msgb16d159354363c52": "Search statuses…",
+	"@msgb16d159354363c52": {
 		"type": "text"
 	},
 	"msgb1b9260eba1cfa22": "TIKs with no translation",
@@ -1882,6 +1908,10 @@
 	},
 	"msge95d52f540951be9": "Previous",
 	"@msge95d52f540951be9": {
+		"type": "text"
+	},
+	"msgea008dec04440c13": "Statuses",
+	"@msgea008dec04440c13": {
 		"type": "text"
 	},
 	"msgeac2fc6541312cda": "Close",

@@ -175,6 +175,7 @@ const (
 	msg16c05bb087b0b37e = `serves the editor over HTTP on this address instead of opening the desktop app`
 	msg174ae5f53bcbbdfc = `Messages`
 	msg17646266d813b447 = `The TIK of this message changed. The translation of its old TIK, below the editor, may no longer fit.`
+	msg1798bd1d40205693 = `[locale] Default`
 	msg1862e1c85df4011b = `Expected a colon at index {integer}.`
 	msg1877b547cbd6a0e1 = `Scanning the module…`
 	msg19973e3ad7e457d1 = `no message "{text}"`
@@ -209,6 +210,7 @@ const (
 	msg3179624e932fbf07 = `The message lacks the argument {text} of the TIK.`
 	msg3188438f52d94a13 = `Repair failed:`
 	msg3346a5c478403ee0 = `lists only the messages of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains`
+	msg33a59f15b3f63edd = `Select statuses…`
 	msg33e0696fdbcbb90a = `default locale of the original source code texts in non-und BCP 47`
 	msg352292ce24926a0c = `Argument {text} is missing {# options}: {text}.`
 	msg35929b4fa5a94596 = `The Go bundle lacks the messages of the .arb files. The editor tries again when you next apply a draft.`
@@ -241,10 +243,12 @@ const (
 	msg4907ef145d92562  = `missing option {text}`
 	msg49302ee4a0e443c  = `TIK navigation`
 	msg493de1d530e25e37 = `the input has no messages`
+	msg4a2198d5871b82af = `Search statuses`
 	msg4a9e9b56b7b5a144 = `[font size] Bigger`
 	msg4b0bb457175a56f5 = `Saving failed`
 	msg4b0cc1621f891e62 = `[TIKs] Invalid`
 	msg4bbd1aeb3af9d642 = `added the bundle package import`
+	msg4c21742c7da76d56 = `No statuses found`
 	msg4d6c5cf2b3db4a32 = `Open Project`
 	msg4eb8d8aba50d5cfb = `Commands:`
 	msg4f048c5f50eb6b39 = `[summary column] Blank`
@@ -335,6 +339,7 @@ const (
 	msg8c47a42b8bfc3b9c = `No fonts found`
 	msg8ce93dcfb644f5c4 = `Previous translation`
 	msg8cea9d890f95722c = `Font`
+	msg8d4ee632f1768171 = `[TIKs] Selected`
 	msg8e7589745d4c4773 = `Next`
 	msg8f632e75cd449be  = `The locale doesn't support this plural rule at index {integer}.`
 	msg90b43847a6ed184d = `Pagination`
@@ -384,6 +389,7 @@ const (
 	msgaf89dc109b7a6672 = `[message] Invalid`
 	msgb00e55fa8e5c5db9 = `[contrast] High Contrast`
 	msgb157558a446242ca = `Size`
+	msgb16d159354363c52 = `Search statuses…`
 	msgb1b9260eba1cfa22 = `TIKs with no translation`
 	msgb211c288001b6d53 = `TIK domain scopes`
 	msgb27c54df7aa26928 = `Bold borders and text`
@@ -453,6 +459,7 @@ const (
 	msge562a94b1a7700c0 = `Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as {text}, or the JSON that toki list -json prints. Writes those that pass its checks into the catalogs, regenerates the bundle and lists the others with the reasons.`
 	msge8c3d20b7c25b14d = `[TIK] Changed`
 	msge95d52f540951be9 = `Previous`
+	msgea008dec04440c13 = `Statuses`
 	msgeac2fc6541312cda = `Close`
 	msgeb9a5086482bbebe = `rejected`
 	msgec0630d73ad8125a = `rejected {# messages}`

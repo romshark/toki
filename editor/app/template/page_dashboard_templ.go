@@ -865,7 +865,7 @@ func PageDashboard(tr toki.Reader, stats DashboardStats) templ.Component {
 				}
 				var templ_7745c5c3_Var45 string
 				templ_7745c5c3_Var45, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-					Filter: "complete",
+					Filter: StatusComplete,
 				})).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 142, Col: 9}
@@ -993,7 +993,7 @@ func PageDashboard(tr toki.Reader, stats DashboardStats) templ.Component {
 				}
 				var templ_7745c5c3_Var52 string
 				templ_7745c5c3_Var52, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-					Filter: "changed",
+					Filter: StatusChanged,
 				})).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 165, Col: 9}
@@ -1121,7 +1121,7 @@ func PageDashboard(tr toki.Reader, stats DashboardStats) templ.Component {
 				}
 				var templ_7745c5c3_Var59 string
 				templ_7745c5c3_Var59, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-					Filter: "incomplete",
+					Filter: StatusIncomplete,
 				})).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 188, Col: 9}
@@ -1249,7 +1249,7 @@ func PageDashboard(tr toki.Reader, stats DashboardStats) templ.Component {
 				}
 				var templ_7745c5c3_Var66 string
 				templ_7745c5c3_Var66, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-					Filter: "untranslated",
+					Filter: StatusUntranslated,
 				})).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 211, Col: 9}
@@ -1377,7 +1377,7 @@ func PageDashboard(tr toki.Reader, stats DashboardStats) templ.Component {
 				}
 				var templ_7745c5c3_Var73 string
 				templ_7745c5c3_Var73, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-					Filter: "outdated",
+					Filter: StatusOutdated,
 				})).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 232, Col: 9}
@@ -1505,7 +1505,7 @@ func PageDashboard(tr toki.Reader, stats DashboardStats) templ.Component {
 				}
 				var templ_7745c5c3_Var80 string
 				templ_7745c5c3_Var80, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-					Filter: "invalid",
+					Filter: StatusInvalid,
 				})).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 255, Col: 9}
@@ -2299,7 +2299,7 @@ func dashboardDomainCard(tr toki.Reader, d DomainInfo) templ.Component {
 					}
 					var templ_7745c5c3_Var124 string
 					templ_7745c5c3_Var124, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-						Domains: d.FullName, Filter: "complete",
+						Domains: d.FullName, Filter: StatusComplete,
 					})).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 392, Col: 8}
@@ -2329,7 +2329,7 @@ func dashboardDomainCard(tr toki.Reader, d DomainInfo) templ.Component {
 						}
 						var templ_7745c5c3_Var125 string
 						templ_7745c5c3_Var125, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "incomplete",
+							Domains: d.FullName, Filter: StatusIncomplete,
 						})).ResolveURL(ctx)
 						if templ_7745c5c3_Err != nil {
 							return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 403, Col: 9}
@@ -2360,7 +2360,7 @@ func dashboardDomainCard(tr toki.Reader, d DomainInfo) templ.Component {
 						}
 						var templ_7745c5c3_Var126 string
 						templ_7745c5c3_Var126, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "untranslated",
+							Domains: d.FullName, Filter: StatusUntranslated,
 						})).ResolveURL(ctx)
 						if templ_7745c5c3_Err != nil {
 							return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 415, Col: 9}
@@ -2392,7 +2392,7 @@ func dashboardDomainCard(tr toki.Reader, d DomainInfo) templ.Component {
 						}
 						var templ_7745c5c3_Var127 string
 						templ_7745c5c3_Var127, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "outdated",
+							Domains: d.FullName, Filter: StatusOutdated,
 						})).ResolveURL(ctx)
 						if templ_7745c5c3_Err != nil {
 							return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 428, Col: 9}
@@ -2423,7 +2423,7 @@ func dashboardDomainCard(tr toki.Reader, d DomainInfo) templ.Component {
 						}
 						var templ_7745c5c3_Var128 string
 						templ_7745c5c3_Var128, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "invalid",
+							Domains: d.FullName, Filter: StatusInvalid,
 						})).ResolveURL(ctx)
 						if templ_7745c5c3_Err != nil {
 							return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 440, Col: 9}
@@ -2454,7 +2454,7 @@ func dashboardDomainCard(tr toki.Reader, d DomainInfo) templ.Component {
 						}
 						var templ_7745c5c3_Var129 string
 						templ_7745c5c3_Var129, templ_7745c5c3_Err = templruntime.NewAttributeExpression(href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "changed",
+							Domains: d.FullName, Filter: StatusChanged,
 						})).ResolveURL(ctx)
 						if templ_7745c5c3_Err != nil {
 							return templ.Error{Err: templ_7745c5c3_Err, FileName: `editor/app/template/page_dashboard.templ`, Line: 452, Col: 9}

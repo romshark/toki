@@ -149,7 +149,7 @@ func TestLocaleOrder(t *testing.T) {
 	tk := findTIK(t, a, "first")
 	require.Equal(t, order, messageLocales(app.CopyTIK(tk, order)))
 	require.Equal(t, []string{"en", "de"}, messageLocales(tk))
-	data := a.BuildFilteredDataIndex("", nil, nil, 0, 10, "", order)
+	data := a.BuildFilteredDataIndex(nil, nil, nil, 0, 10, "", order)
 	require.Equal(t, order, locales(data.Catalogs))
 	for _, tk := range data.TIKs {
 		require.Equal(t, order, messageLocales(&tk), tk.TIK)
@@ -275,7 +275,7 @@ func (p *project) setMessages(loc string, messages map[string]string) {
 // searchTIKs returns the TIKs of the first page that a search of query lists.
 func searchTIKs(t *testing.T, a *app.App, query string) (tiks []string) {
 	t.Helper()
-	for _, tk := range a.BuildFilteredDataIndex("", nil, nil, 0, 10, query, nil).TIKs {
+	for _, tk := range a.BuildFilteredDataIndex(nil, nil, nil, 0, 10, query, nil).TIKs {
 		tiks = append(tiks, tk.TIK)
 	}
 	return tiks
@@ -325,11 +325,11 @@ func TestSearchFiltersAndPages(t *testing.T) {
 	a := p.start()
 	require.NoError(t, a.SetMessage(findTIK(t, a, "apple one").ID, "de", "Apfel eins"))
 	search := func(
-		filterType string, showDomains map[string]bool, pageIdx int,
+		showStatuses, showDomains map[string]bool, pageIdx int,
 	) (pageIdxShown int, tiks []string) {
 		t.Helper()
 		data := a.BuildFilteredDataIndex(
-			filterType, nil, showDomains, pageIdx, 10, "apple", nil,
+			showStatuses, nil, showDomains, pageIdx, 10, "apple", nil,
 		)
 		for _, tk := range data.TIKs {
 			tiks = append(tiks, tk.TIK)
@@ -337,13 +337,23 @@ func TestSearchFiltersAndPages(t *testing.T) {
 		return data.PageIdx, tiks
 	}
 
-	_, tiks := search("changed", nil, 0)
+	_, tiks := search(map[string]bool{template.StatusChanged: true}, nil, 0)
 	require.Equal(t, []string{"apple one"}, tiks)
 
-	_, tiks = search("", map[string]bool{"other": true}, 0)
+	// A TIK shows when it has any of the statuses.
+	_, tiks = search(map[string]bool{
+		template.StatusChanged:      true,
+		template.StatusUntranslated: true,
+	}, nil, 0)
+	require.ElementsMatch(t, []string{"apple one", "apple two"}, tiks)
+
+	_, tiks = search(map[string]bool{}, nil, 0)
 	require.Empty(t, tiks)
 
-	pageIdx, tiks := search("", nil, 5)
+	_, tiks = search(nil, map[string]bool{"other": true}, 0)
+	require.Empty(t, tiks)
+
+	pageIdx, tiks := search(nil, nil, 5)
 	require.Zero(t, pageIdx)
 	require.ElementsMatch(t, []string{"apple one", "apple two"}, tiks)
 }
@@ -365,7 +375,8 @@ func TestOutdatedMessage(t *testing.T) {
 	require.Equal(t, "Hello world", msg.PreviousSource)
 	require.Equal(t, "Hallo Welt", msg.PreviousMessage)
 
-	data := a.BuildFilteredDataIndex("outdated", nil, nil, 0, 10, "", nil)
+	data := a.BuildFilteredDataIndex(
+		map[string]bool{template.StatusOutdated: true}, nil, nil, 0, 10, "", nil)
 	require.Equal(t, 1, data.NumOutdated)
 	require.Zero(t, data.NumUntranslated)
 	require.Zero(t, data.NumComplete)
@@ -398,7 +409,8 @@ func TestOutdatedMessage(t *testing.T) {
 	require.Equal(t, "Hallo Welt", msg.Message)
 	require.True(t, msg.Draft())
 	require.False(t, msg.Outdated())
-	data = a.BuildFilteredDataIndex("complete", nil, nil, 0, 10, "", nil)
+	data = a.BuildFilteredDataIndex(
+		map[string]bool{template.StatusComplete: true}, nil, nil, 0, 10, "", nil)
 	require.Equal(t, 1, data.NumComplete)
 	reset, err := a.ResetMessage(id, "de")
 	require.NoError(t, err)

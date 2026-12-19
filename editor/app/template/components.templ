@@ -32,6 +32,16 @@ templ componentIconButton(ariaLabel string, extra templ.Attributes) {
 	}
 }
 
+// componentDefaultLocaleBadge marks the default locale, the locale of the TIKs.
+templ componentDefaultLocaleBadge(tr toki.Reader) {
+	@neo.BadgeAttrs(
+		neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantSecondary)},
+		templ.Attributes{"title": tr.String("Default locale")},
+	) {
+		{ tr.String("[locale] Default") }
+	}
+}
+
 // componentPageCardTitle is the title of the card of a page that is a single card:
 // an h1 with the styles of [neo.CardTitle], which renders an h3.
 // Place it in a [neo.CardHeader].
@@ -356,6 +366,8 @@ templ componentSidebar(ariaLabel string) {
 			Handles:  neo.Set(neo.ResizableRight),
 			MinWidth: neo.Set(SidebarMinWidth),
 			MaxWidth: neo.Set(SidebarMaxWidth),
+			// The edge is the handle, without a grip.
+			HandleIcons: map[string]templ.Component{"right": templ.NopComponent},
 		},
 		templ.Attributes{
 			"id":                 "sidebar-resizable",
@@ -452,19 +464,6 @@ templ componentSidebarHeader(tr toki.Reader, isHybrid bool) {
 			</neo-layout>
 		</neo-layout>
 	}
-}
-
-// componentFilterRadio renders one row of the filter <neo-radio-group>.
-// The wrapping <label> is what makes a click anywhere on the row select
-// the radio — the same pattern <neo-switch> uses.
-templ componentFilterRadio(tr toki.Reader, value, label string, count int) {
-	<label class="filter-option" data-keep-mobile-sidebar-open>
-		@neo.Radio(neo.RadioOpts{Value: neo.Set(value)})
-		<span class="filter-option-label">{ label }</span>
-		@neo.Badge(neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantOutline)}) {
-			{ fmtInt(tr, count) }
-		}
-	</label>
 }
 
 // --- ICU message ---

@@ -53,6 +53,16 @@ const (
 	SectionOccurrences = "occurrences"
 )
 
+// The statuses of TIKs that the sidebar filters by, as the URL names them.
+const (
+	StatusChanged      = "changed"
+	StatusComplete     = "complete"
+	StatusIncomplete   = "incomplete"
+	StatusUntranslated = "untranslated"
+	StatusOutdated     = "outdated"
+	StatusInvalid      = "invalid"
+)
+
 // The bounds of the width that the user drags the sidebar to. The minimum
 // keeps every label of the sidebar on 1 line in every language.
 const (
@@ -238,15 +248,14 @@ type DataIndex struct {
 	// ShownDomains which domains are shown (nil = all)
 	ShownDomains map[string]bool
 
-	// FilterType is "all", "changed", etc.
-	FilterType string
+	// ShownStatuses holds the statuses of the TIKs that are shown (nil = all).
+	ShownStatuses map[string]bool
 
 	// Pagination.
 	PageIdx       int // 0-based index of the current page
 	PageSize      int // number of TIKs per page
 	TotalFiltered int // total TIKs after filtering
 
-	NumAll          int
 	NumChanged      int
 	NumUntranslated int
 	NumOutdated     int

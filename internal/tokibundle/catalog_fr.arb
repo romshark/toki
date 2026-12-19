@@ -74,6 +74,11 @@
 	"@msg17646266d813b447": {
 		"type": "text"
 	},
+	"msg1798bd1d40205693": "Par défaut",
+	"@msg1798bd1d40205693": {
+		"context": "[locale]",
+		"type": "text"
+	},
 	"msg1862e1c85df4011b": "Deux-points attendus à l’index {var0, number, integer}.",
 	"@msg1862e1c85df4011b": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
@@ -345,6 +350,10 @@
 		"description": "The usage of a flag. Keep toki.cli, the name of a domain, and toki.*.",
 		"type": "text"
 	},
+	"msg33a59f15b3f63edd": "Choisir des statuts…",
+	"@msg33a59f15b3f63edd": {
+		"type": "text"
+	},
 	"msg33e0696fdbcbb90a": "locale par défaut des textes du code source, en BCP 47 autre que und",
 	"@msg33e0696fdbcbb90a": {
 		"description": "The usage of a flag. Keep BCP 47 and \"und\", the undetermined locale.",
@@ -577,6 +586,10 @@
 		"description": "Error of toki apply.",
 		"type": "text"
 	},
+	"msg4a2198d5871b82af": "Rechercher des statuts",
+	"@msg4a2198d5871b82af": {
+		"type": "text"
+	},
 	"msg4a9e9b56b7b5a144": "Plus grande",
 	"@msg4a9e9b56b7b5a144": {
 		"context": "[font size]",
@@ -594,6 +607,10 @@
 	"msg4bbd1aeb3af9d642": "import du paquet de bundle ajouté",
 	"@msg4bbd1aeb3af9d642": {
 		"description": "Log message about a main package whose file toki generate gave the import of the bundle package.",
+		"type": "text"
+	},
+	"msg4c21742c7da76d56": "Aucun statut trouvé",
+	"@msg4c21742c7da76d56": {
 		"type": "text"
 	},
 	"msg4d6c5cf2b3db4a32": "Ouvrir le projet",
@@ -1149,6 +1166,11 @@
 	"@msg8cea9d890f95722c": {
 		"type": "text"
 	},
+	"msg8d4ee632f1768171": "Sélectionnés",
+	"@msg8d4ee632f1768171": {
+		"context": "[TIKs]",
+		"type": "text"
+	},
 	"msg8e7589745d4c4773": "Suivant",
 	"@msg8e7589745d4c4773": {
 		"type": "text"
@@ -1449,6 +1471,10 @@
 	},
 	"msgb157558a446242ca": "Taille",
 	"@msgb157558a446242ca": {
+		"type": "text"
+	},
+	"msgb16d159354363c52": "Rechercher des statuts…",
+	"@msgb16d159354363c52": {
 		"type": "text"
 	},
 	"msgb1b9260eba1cfa22": "TIK sans traduction",
@@ -1882,6 +1908,10 @@
 	},
 	"msge95d52f540951be9": "Précédent",
 	"@msge95d52f540951be9": {
+		"type": "text"
+	},
+	"msgea008dec04440c13": "Statuts",
+	"@msgea008dec04440c13": {
 		"type": "text"
 	},
 	"msgeac2fc6541312cda": "Fermer",

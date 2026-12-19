@@ -231,17 +231,7 @@ templ PageSettings(
 															EN
 														</strong>
 														— { tr.String("ICU Message") }
-														@neo.BadgeAttrs(
-															neo.BadgeOpts{
-																Variant: neo.Set(
-																	neo.BadgeVariantSecondary),
-															},
-															templ.Attributes{
-																"title": tr.String("Default locale"),
-															},
-														) {
-															@iconCode()
-														}
+														@componentDefaultLocaleBadge(tr)
 														@neo.BadgeAttrs(
 															neo.BadgeOpts{},
 															templ.Attributes{

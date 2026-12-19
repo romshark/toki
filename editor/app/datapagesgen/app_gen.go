@@ -2005,7 +2005,7 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 	defer s.recoverPanic(w, r, nil, "PageTIKs.GET")
 
 	var query datapages.Query[struct {
-		Filter   string `query:"f" reflectsignal:"filtertype"`
+		Filter   string `query:"f" reflectsignal:"shownstatuses"`
 		Locales  string `query:"l" reflectsignal:"shownlocales"`
 		Domains  string `query:"d" reflectsignal:"showndomains"`
 		Search   string `query:"q" reflectsignal:"searchquery"`
@@ -2073,7 +2073,7 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 			httpserve.WriteReloadOnVisibility(w)
 		}
 
-		_, _ = io.WriteString(w, ` data-signals:filtertype="'`)
+		_, _ = io.WriteString(w, ` data-signals:shownstatuses="'`)
 		htmlattr.WriteSignalString(w, query.Values.Filter)
 		_, _ = io.WriteString(w, `'"`)
 
@@ -2108,7 +2108,7 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 		}
 
 		_, _ = io.WriteString(w, ` data-effect="const params = new URLSearchParams(location.search);
-			if ($filtertype) params.set('f', $filtertype); else params.delete('f');
+			if ($shownstatuses) params.set('f', $shownstatuses); else params.delete('f');
 			if ($shownlocales) params.set('l', $shownlocales); else params.delete('l');
 			if ($showndomains) params.set('d', $showndomains); else params.delete('d');
 			if ($searchquery) params.set('q', $searchquery); else params.delete('q');
@@ -2134,12 +2134,12 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var signals datapages.Signals[struct {
-		FilterType  string          `json:"filtertype"`
-		ShowLocales map[string]bool `json:"showlocales"`
-		ShowDomains map[string]bool `json:"showdomains"`
-		SearchQuery string          `json:"searchquery"`
-		Page        int             `json:"page"`
-		PageSize    int             `json:"pagesize"`
+		ShownStatuses string          `json:"shownstatuses"`
+		ShowLocales   map[string]bool `json:"showlocales"`
+		ShowDomains   map[string]bool `json:"showdomains"`
+		SearchQuery   string          `json:"searchquery"`
+		Page          int             `json:"page"`
+		PageSize      int             `json:"pagesize"`
 	}]
 	if err := dpsse.ReadSignals(r, &signals.Values); err != nil {
 		s.HTTPErrBad(w, "reading signals", err)
@@ -2439,10 +2439,10 @@ func (s pageTIKsHandlers) POSTFilter(
 	}
 	httpserve.LimitRequestBody(w, r, s.BodySizeLimit())
 	var signals datapages.Signals[struct {
-		FilterType  string          `json:"filtertype"`
-		ShowLocales map[string]bool `json:"showlocales"`
-		ShowDomains map[string]bool `json:"showdomains"`
-		SearchQuery string          `json:"searchquery"`
+		ShownStatuses string          `json:"shownstatuses"`
+		ShowLocales   map[string]bool `json:"showlocales"`
+		ShowDomains   map[string]bool `json:"showdomains"`
+		SearchQuery   string          `json:"searchquery"`
 	}]
 	if err := dpsse.ReadSignals(r, &signals.Values); err != nil {
 		s.HTTPErrBad(w, "reading signals", err)

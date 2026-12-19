@@ -1,6 +1,7 @@
 package app
 
 import (
+	"maps"
 	"net/http"
 
 	"github.com/romshark/datapages"
@@ -20,20 +21,20 @@ type PageTIKs struct {
 // StateTIKs is the per-tab view state of PageTIKs: the filters and the
 // page the tab shows. StreamOpen seeds it from the URL-synced signals.
 type StateTIKs struct {
-	FilterType  string
-	ShowLocales map[string]bool // nil shows all
-	ShowDomains map[string]bool // nil shows all
-	SearchQuery string
-	PageIdx     int // 0-based
-	PageSize    int
-	Reader      toki.Reader // Renders the text of the tab.
-	LocaleOrder []string    // See [readLocaleOrder].
+	ShowStatuses map[string]bool // nil shows all
+	ShowLocales  map[string]bool // nil shows all
+	ShowDomains  map[string]bool // nil shows all
+	SearchQuery  string
+	PageIdx      int // 0-based
+	PageSize     int
+	Reader       toki.Reader // Renders the text of the tab.
+	LocaleOrder  []string    // See [readLocaleOrder].
 }
 
 func (p PageTIKs) GET(
 	r *http.Request,
 	query datapages.Query[struct {
-		Filter   string `query:"f" reflectsignal:"filtertype"`
+		Filter   string `query:"f" reflectsignal:"shownstatuses"`
 		Locales  string `query:"l" reflectsignal:"shownlocales"`
 		Domains  string `query:"d" reflectsignal:"showndomains"`
 		Search   string `query:"q" reflectsignal:"searchquery"`
@@ -68,7 +69,7 @@ func (p PageTIKs) GET(
 
 	q := query.Values
 	data := p.App.buildFilteredDataIndex(
-		q.Filter, parseLocalesParam(q.Locales), parseDomainsParam(q.Domains),
+		parseShownParam(q.Filter), parseShownParam(q.Locales), parseShownParam(q.Domains),
 		// URL is 1-based, internal is 0-based
 		max(q.Page-1, 0),
 		q.PageSize, q.Search, readLocaleOrder(r))
@@ -97,20 +98,20 @@ func (p PageTIKs) StreamOpen(
 	r *http.Request,
 	state datapages.State[StateTIKs],
 	signals datapages.Signals[struct {
-		FilterType  string          `json:"filtertype"`
-		ShowLocales map[string]bool `json:"showlocales"`
-		ShowDomains map[string]bool `json:"showdomains"`
-		SearchQuery string          `json:"searchquery"`
-		Page        int             `json:"page"`
-		PageSize    int             `json:"pagesize"`
+		ShownStatuses string          `json:"shownstatuses"`
+		ShowLocales   map[string]bool `json:"showlocales"`
+		ShowDomains   map[string]bool `json:"showdomains"`
+		SearchQuery   string          `json:"searchquery"`
+		Page          int             `json:"page"`
+		PageSize      int             `json:"pagesize"`
 	}],
 ) error {
 	s := signals.Values
 	*state.Values = StateTIKs{
-		FilterType:  normalizeFilterType(s.FilterType),
-		ShowLocales: s.ShowLocales,
-		ShowDomains: normalizeDomainsSignal(s.ShowDomains),
-		SearchQuery: s.SearchQuery,
+		ShowStatuses: parseShownParam(s.ShownStatuses),
+		ShowLocales:  s.ShowLocales,
+		ShowDomains:  normalizeDomainsSignal(s.ShowDomains),
+		SearchQuery:  s.SearchQuery,
 		// signal is 1-based, internal is 0-based
 		PageIdx:     max(s.Page-1, 0),
 		PageSize:    template.NormalizePageSize(s.PageSize),
@@ -177,7 +178,7 @@ func (p PageTIKs) renderLocked(
 	sse datapages.SSE, vs *StateTIKs, excludeEditor string,
 ) error {
 	data := p.App.buildFilteredDataIndex(
-		vs.FilterType, vs.ShowLocales, vs.ShowDomains,
+		vs.ShowStatuses, vs.ShowLocales, vs.ShowDomains,
 		vs.PageIdx, vs.PageSize, vs.SearchQuery, vs.LocaleOrder)
 	// The build may have clamped the page index or normalized the page
 	// size, keep the state in sync.
@@ -253,18 +254,21 @@ func (p PageTIKs) POSTFilter(
 	sse datapages.SSE,
 	state datapages.State[StateTIKs],
 	signals datapages.Signals[struct {
-		FilterType  string          `json:"filtertype"`
-		ShowLocales map[string]bool `json:"showlocales"`
-		ShowDomains map[string]bool `json:"showdomains"`
-		SearchQuery string          `json:"searchquery"`
+		ShownStatuses string          `json:"shownstatuses"`
+		ShowLocales   map[string]bool `json:"showlocales"`
+		ShowDomains   map[string]bool `json:"showdomains"`
+		SearchQuery   string          `json:"searchquery"`
 	}],
 ) error {
 	vs, s := state.Values, signals.Values
-	ft := normalizeFilterType(s.FilterType)
-	if vs.FilterType != ft || vs.SearchQuery != s.SearchQuery {
+	statuses := parseShownParam(s.ShownStatuses)
+	// maps.Equal doesn't tell all statuses (nil) from none (empty).
+	statusesChanged := (vs.ShowStatuses == nil) != (statuses == nil) ||
+		!maps.Equal(vs.ShowStatuses, statuses)
+	if statusesChanged || vs.SearchQuery != s.SearchQuery {
 		vs.PageIdx = 0
 	}
-	vs.FilterType = ft
+	vs.ShowStatuses = statuses
 	vs.ShowLocales = s.ShowLocales
 	vs.ShowDomains = normalizeDomainsSignal(s.ShowDomains)
 	vs.SearchQuery = s.SearchQuery

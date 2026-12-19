@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/romshark/morpheus/neo"
 
@@ -145,12 +146,7 @@ templ sidebarContent(tr toki.Reader, data DataIndex) {
 										– { name }
 									}
 									if catalog.Default {
-										@neo.BadgeAttrs(
-											neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantSecondary)},
-											templ.Attributes{"title": tr.String("Default locale")},
-										) {
-											@iconCode()
-										}
+										@componentDefaultLocaleBadge(tr)
 									}
 								</span>
 							</label>
@@ -161,33 +157,68 @@ templ sidebarContent(tr toki.Reader, data DataIndex) {
 			<div role="separator"></div>
 			@componentSidebarSection(SectionFilter, tr.String("Filter"), data.ClosedSections,
 				tiksSectionToggle(SectionFilter)) {
-				@neo.RadioGroupAttrs(
-					neo.RadioGroupOpts{
-						Value: neo.Set(normalizeFilterType(data.FilterType)),
-					},
-					templ.Attributes{
-						"aria-labelledby": "filter-label",
-						// <neo-radio-group> reports selection only through its
-						// own event, so the signal is assigned from the detail.
-						"data-on:neo-radio-group-change": action.PageTIKs.Filter.POST(
-							NoEditorSignals,
-							action.WithBefore("$filtertype=evt.detail.value"),
-						),
-					},
-				) {
-					@componentFilterRadio(tr, "", tr.String("[TIKs] All"), data.NumAll)
-					@componentFilterRadio(tr, "changed", tr.String("[TIKs] Changed"), data.NumChanged)
-					@componentFilterRadio(tr, "complete", tr.String("[TIKs] Complete"), data.NumComplete)
-					@componentFilterRadio(tr, "incomplete", tr.String("[TIKs] Incomplete"),
-						data.NumIncomplete)
-					@componentFilterRadio(tr, "untranslated", tr.String("[TIKs] Untranslated"),
-						data.NumUntranslated)
-					@componentFilterRadio(tr, "outdated", tr.String("[TIKs] Outdated"), data.NumOutdated)
-					@componentFilterRadio(tr, "invalid", tr.String("[TIKs] Invalid"), data.NumInvalid)
-				}
+				@componentStatusFilter(tr, data)
 			}
 		</section>
 	</nav>
+}
+
+// componentStatusFilter filters the TIKs by status. Its tab All shows every TIK,
+// its tab Selected those with any of the statuses selected in its combobox.
+// Selected starts with none selected.
+templ componentStatusFilter(tr toki.Reader, data DataIndex) {
+	{{
+		tab := statusTab(data.ShownStatuses)
+		filters := statusFilters(tr, data)
+	}}
+	@neo.TabsAttrs(neo.TabsOpts{Value: neo.Set(tab)}, templ.Attributes{
+		"class": "status-filter",
+		// <neo-tabs> and <neo-combobox> report a change only through their own
+		// events. The signal takes its value from their detail.
+		"data-on:neo-tabs-change": action.PageTIKs.Filter.POST(
+			NoEditorSignals, action.WithBefore(selectStatusTab),
+		),
+	}) {
+		@neo.TabList(tr.String("Filter")) {
+			@neo.Tab(statusTabAll, tab) {
+				{ tr.String("[TIKs] All") }
+			}
+			@neo.Tab(statusTabSelected, tab) {
+				{ tr.String("[TIKs] Selected") }
+			}
+		}
+		@neo.TabPanel(statusTabAll, tab)
+		@neo.TabPanel(statusTabSelected, tab) {
+			@neo.ComboboxAttrs(
+				neo.ComboboxOpts{
+					Multiple:          neo.Set(true),
+					Value:             neo.Set(selectedStatuses(filters, data.ShownStatuses)),
+					AriaLabel:         neo.Set(tr.String("Statuses")),
+					Placeholder:       neo.Set(tr.String("Select statuses…")),
+					SearchPlaceholder: neo.Set(tr.String("Search statuses…")),
+					SearchLabel:       neo.Set(tr.String("Search statuses")),
+				},
+				templ.Attributes{
+					"data-on:neo-combobox-change": action.PageTIKs.Filter.POST(
+						NoEditorSignals,
+						action.WithBefore("$shownstatuses=evt.detail.values.join(',')||'-'"),
+					),
+				},
+			) {
+				@neo.EmptyResults() {
+					{ tr.String("No statuses found") }
+				}
+				for _, f := range filters {
+					@neo.Option(neo.OptionOpts{Value: neo.Set(f.Value), Label: neo.Set(f.Label)}) {
+						<span neo-flex-grow="1">{ f.Label }</span>
+						@neo.Badge(neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantOutline)}) {
+							{ fmtInt(tr, f.Count) }
+						}
+					}
+				}
+			}
+		}
+	}
 }
 
 // componentSidebarSection is a section of the sidebar that the user closes
@@ -462,11 +493,58 @@ func allDomainsInitial(data DataIndex, enabled bool) bool {
 	return true
 }
 
-// normalizeFilterType maps the server's filter type onto the radio value
-// the group seeds from: "all" and the empty string are the same row.
-func normalizeFilterType(t string) string {
-	if t == "all" {
-		return ""
+// The values of the tabs of [componentStatusFilter].
+const (
+	statusTabAll      = "all"
+	statusTabSelected = "selected"
+)
+
+// selectStatusTab is the Datastar expression that shows the statuses of the tab
+// that a neo-tabs-change selects: every status, or none yet.
+const selectStatusTab = "$shownstatuses=evt.detail.value=='" + statusTabSelected +
+	"'?'-':''"
+
+// statusTab returns the tab of [componentStatusFilter] that shows the TIKs
+// of the statuses in shown.
+func statusTab(shown map[string]bool) string {
+	if shown == nil {
+		return statusTabAll
 	}
-	return t
+	return statusTabSelected
+}
+
+// statusFilter is a status of TIKs that [componentStatusFilter] offers.
+type statusFilter struct {
+	Value string // As the URL names it, as [StatusChanged].
+	Label string
+	Count int // The number of TIKs with the status.
+}
+
+// statusFilters lists the statuses that [componentStatusFilter] offers,
+// with the counts of data.
+func statusFilters(tr toki.Reader, data DataIndex) []statusFilter {
+	return []statusFilter{
+		{StatusChanged, tr.String("[TIKs] Changed"), data.NumChanged},
+		{StatusComplete, tr.String("[TIKs] Complete"), data.NumComplete},
+		{StatusIncomplete, tr.String("[TIKs] Incomplete"), data.NumIncomplete},
+		{StatusUntranslated, tr.String("[TIKs] Untranslated"), data.NumUntranslated},
+		{StatusOutdated, tr.String("[TIKs] Outdated"), data.NumOutdated},
+		{StatusInvalid, tr.String("[TIKs] Invalid"), data.NumInvalid},
+	}
+}
+
+// selectedStatuses returns the statuses of filters in shown, comma-separated
+// in the order of filters.
+func selectedStatuses(filters []statusFilter, shown map[string]bool) string {
+	var b strings.Builder
+	for _, f := range filters {
+		if !shown[f.Value] {
+			continue
+		}
+		if b.Len() > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(f.Value)
+	}
+	return b.String()
 }

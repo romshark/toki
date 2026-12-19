@@ -11,7 +11,7 @@ require (
 	github.com/romshark/cldr v0.5.0
 	github.com/romshark/datapages v0.11.9
 	github.com/romshark/icumsg v0.7.1
-	github.com/romshark/morpheus v0.9.0
+	github.com/romshark/morpheus v0.10.0
 	github.com/romshark/tik/tik-go v0.10.0
 	github.com/stretchr/testify v1.12.1
 	github.com/wailsapp/wails/v3 v3.1.0

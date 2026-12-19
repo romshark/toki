@@ -379,9 +379,8 @@ neo-collapsible::part(panel) {
 	}
 }
 
-/* Switch and radio rows, spaced as the nav rows. */
-.switch-label,
-.filter-option {
+/* Switch rows, spaced as the nav rows. */
+.switch-label {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
@@ -392,16 +391,49 @@ neo-collapsible::part(panel) {
 	&:hover {
 		background: var(--btn-hover-bg);
 	}
-
-	& .filter-option-label {
-		flex: 1 1 auto;
-	}
 }
 
-neo-radio-group {
-	display: flex;
-	flex-direction: column;
-	gap: 0.125rem;
+/* The tabs share the width of the section. The panel of All is empty. */
+.status-filter {
+	--neo-tabs-panel-padding: 0.5rem 0 0;
+
+	& > neo-tablist {
+		inline-size: 100%;
+	}
+
+	& neo-tab {
+		flex: 1 1 0;
+	}
+
+	& > neo-tabpanel:empty {
+		display: none;
+	}
+
+	& neo-combobox {
+		inline-size: 100%;
+
+		/* Morpheus trims the block padding of every multiple trigger, which
+		   leaves one without chips shorter than the other controls. */
+		&:not(:state(trigger-rich)) {
+			block-size: var(--neo-control-height);
+		}
+
+		/* Morpheus trims the block padding of a trigger with chips and keeps
+		   its inline padding. This spaces the chips evenly. */
+		&:state(trigger-rich) {
+			--neo-button-padding: 0.15rem 0.3rem;
+
+			& > [data-neo-combobox-trigger-view] {
+				padding-block: 0.15rem;
+			}
+		}
+	}
+
+	/* The count of a selected row follows the accent colors of the row. */
+	& neo-option[aria-selected="true"] neo-badge {
+		color: inherit;
+		border-color: color-mix(in srgb, currentColor 14%, transparent);
+	}
 }
 
 .sidebar-project-dir {

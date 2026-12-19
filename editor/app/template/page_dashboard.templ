@@ -138,7 +138,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: "complete",
+								Filter: StatusComplete,
 							}) }
 							class="dashboard-stat-link"
 						>
@@ -161,7 +161,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: "changed",
+								Filter: StatusChanged,
 							}) }
 							class="dashboard-stat-link"
 						>
@@ -184,7 +184,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: "incomplete",
+								Filter: StatusIncomplete,
 							}) }
 							class="dashboard-stat-link"
 						>
@@ -207,7 +207,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: "untranslated",
+								Filter: StatusUntranslated,
 							}) }
 							class="dashboard-stat-link"
 						>
@@ -228,7 +228,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: "outdated",
+								Filter: StatusOutdated,
 							}) }
 							class="dashboard-stat-link"
 						>
@@ -251,7 +251,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</a>
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Filter: "invalid",
+								Filter: StatusInvalid,
 							}) }
 							class="dashboard-stat-link"
 						>
@@ -388,7 +388,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					</a>
 					<a
 						href={ href.PageTIKs(href.QueryPageTIKs{
-							Domains: d.FullName, Filter: "complete",
+							Domains: d.FullName, Filter: StatusComplete,
 						}) }
 						class="domain-stat"
 					>
@@ -399,7 +399,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumIncomplete > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: "incomplete",
+								Domains: d.FullName, Filter: StatusIncomplete,
 							}) }
 							class="domain-stat"
 						>
@@ -411,7 +411,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumUntranslated > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: "untranslated",
+								Domains: d.FullName, Filter: StatusUntranslated,
 							}) }
 							class="domain-stat"
 						>
@@ -424,7 +424,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumOutdated > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: "outdated",
+								Domains: d.FullName, Filter: StatusOutdated,
 							}) }
 							class="domain-stat"
 						>
@@ -436,7 +436,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumInvalid > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: "invalid",
+								Domains: d.FullName, Filter: StatusInvalid,
 							}) }
 							class="domain-stat"
 						>
@@ -448,7 +448,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 					if d.NumChanged > 0 {
 						<a
 							href={ href.PageTIKs(href.QueryPageTIKs{
-								Domains: d.FullName, Filter: "changed",
+								Domains: d.FullName, Filter: StatusChanged,
 							}) }
 							class="domain-stat"
 						>

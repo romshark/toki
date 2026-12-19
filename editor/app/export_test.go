@@ -89,12 +89,12 @@ func (a *App) BuildDashboardStats(localeOrder []string) template.DashboardStats 
 }
 
 func (a *App) BuildFilteredDataIndex(
-	filterType string, showLocales, showDomains map[string]bool,
+	showStatuses, showLocales, showDomains map[string]bool,
 	pageIdx, pageSize int, searchQuery string, localeOrder []string,
 ) template.DataIndex {
 	a.lock.Lock()
 	defer a.lock.Unlock()
 	return a.buildFilteredDataIndex(
-		filterType, showLocales, showDomains, pageIdx, pageSize, searchQuery, localeOrder,
+		showStatuses, showLocales, showDomains, pageIdx, pageSize, searchQuery, localeOrder,
 	)
 }
