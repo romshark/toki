@@ -402,6 +402,10 @@
 		"context": "[draft]",
 		"type": "text"
 	},
+	"msg37fdd91cab02382b": "Виберіть теку, що містить бандл Toki.",
+	"@msg37fdd91cab02382b": {
+		"type": "text"
+	},
 	"msg38658ea1ee574ac5": "Показати всі",
 	"@msg38658ea1ee574ac5": {
 		"type": "text"

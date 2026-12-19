@@ -647,6 +647,9 @@ var catalog_de = tokiruntime.Catalog{
 		msg37b935c7b940f91c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Übernehmen")
 		},
+		msg37fdd91cab02382b: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Wählen Sie einen Ordner, der ein Toki-Bundle enthält.")
+		},
 		msg38658ea1ee574ac5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Alle einblenden")
 		},

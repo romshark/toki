@@ -403,6 +403,10 @@
 		"context": "[draft]",
 		"type": "text"
 	},
+	"msg37fdd91cab02382b": "Sélectionnez un dossier qui contient un bundle Toki.",
+	"@msg37fdd91cab02382b": {
+		"type": "text"
+	},
 	"msg38658ea1ee574ac5": "Tout afficher",
 	"@msg38658ea1ee574ac5": {
 		"type": "text"

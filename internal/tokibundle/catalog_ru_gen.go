@@ -725,6 +725,9 @@ var catalog_ru = tokiruntime.Catalog{
 		msg37b935c7b940f91c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Применить")
 		},
+		msg37fdd91cab02382b: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Выберите папку, содержащую бандл Toki.")
+		},
 		msg38658ea1ee574ac5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Показать все")
 		},

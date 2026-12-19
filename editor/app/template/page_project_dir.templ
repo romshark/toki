@@ -49,6 +49,9 @@ templ PageProjectDir(
 					@componentPageCardTitle() {
 						{ tr.String("Toki Project Directory") }
 					}
+					@neo.CardDescription() {
+						{ tr.String("Select a folder that contains a Toki bundle.") }
+					}
 				}
 				@neo.CardBody() {
 					<neo-layout class="folder-picker" column gap="md">

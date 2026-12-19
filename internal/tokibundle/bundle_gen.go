@@ -220,6 +220,7 @@ const (
 	msg36d5c9cb5ea58a81 = `[summary column] Invalid`
 	msg36edd9c34f20d754 = `Until you use that translation or translate the message anew, the bundle falls back to the default locale's message.`
 	msg37b935c7b940f91c = `[draft] Apply`
+	msg37fdd91cab02382b = `Select a folder that contains a Toki bundle.`
 	msg38658ea1ee574ac5 = `Show All`
 	msg387f447f0cf50a46 = `writes skills for AI coding agents to .claude/skills and .agents/skills in the module, replacing earlier versions`
 	msg3a23936b20e21661 = `Editor navigation`
