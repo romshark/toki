@@ -964,10 +964,6 @@ neo-card {
 	inline-size: 100%;
 }
 
-.modal-actions {
-	padding: 1rem;
-}
-
 /* --- Source occurrences --- */
 
 .occurrence-list {

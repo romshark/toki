@@ -751,7 +751,7 @@ templ componentApplyDraftsModal(tr toki.Reader, s SaveStatus) {
 					<p>{ tr.String("{# invalid drafts stay} until you fix them.", s.NumInvalidDrafts) }</p>
 				}
 			}
-			@neo.CardFooterAttrs(templ.Attributes{"class": "modal-actions"}) {
+			@neo.CardFooter() {
 				@neo.ButtonAttrs(
 					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantGhost)},
 					templ.Attributes{"data-on:click": "$_applydrafts=false"},
@@ -798,7 +798,7 @@ templ componentResetModal(tr toki.Reader) {
 					{ tr.String("The editor goes back to the original message.") }
 				</p>
 			}
-			@neo.CardFooterAttrs(templ.Attributes{"class": "modal-actions"}) {
+			@neo.CardFooter() {
 				@neo.ButtonAttrs(
 					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantGhost)},
 					templ.Attributes{"data-on:click": "$resetmodalopen=false"},
