@@ -278,7 +278,7 @@ func (g *Generate) run(
 	if nativeARB == nil {
 		nativeARBFilePath, err := filepath.Abs(filepath.Join(
 			bundleDir,
-			gengo.FileNameWithLocale(scan.DefaultLocale, "catalog", ".arb"),
+			codeparse.FileNameWithLocale(scan.DefaultLocale, "catalog", ".arb"),
 		))
 		if err != nil {
 			panic(err)
@@ -592,7 +592,7 @@ func writeARBFiles(bundlePkgPath string, catalogs *sync.Slice[*codeparse.Catalog
 		if xxhash.Sum64(buf.Bytes()) == catalog.ARBChecksum {
 			return nil
 		}
-		name := gengo.FileNameWithLocale(locale, "catalog", ".arb")
+		name := codeparse.FileNameWithLocale(locale, "catalog", ".arb")
 		err := os.WriteFile(filepath.Join(bundlePkgPath, name), buf.Bytes(), 0o644)
 		if err != nil {
 			return fmt.Errorf("writing .arb catalog (%q): %w", locale.String(), err)
@@ -626,7 +626,8 @@ func addCatalogs(
 		if err := arb.Encode(&buf, newFile, "\t"); err != nil {
 			return fmt.Errorf("encoding new .arb catalog (%q): %w", l.String(), err)
 		}
-		path := filepath.Join(bundleDir, gengo.FileNameWithLocale(l, "catalog", ".arb"))
+		path := filepath.Join(bundleDir,
+			codeparse.FileNameWithLocale(l, "catalog", ".arb"))
 		if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
 			return fmt.Errorf("writing new .arb catalog (%q): %w", l.String(), err)
 		}
@@ -718,7 +719,7 @@ func writeAgentSkills(
 		BundleDir:        bundleDir,
 		BundleImportPath: path.Join(modulePath, bundleDir),
 		DefaultLocale:    defaultLocale.String(),
-		NativeCatalog:    gengo.FileNameWithLocale(defaultLocale, "catalog", ".arb"),
+		NativeCatalog:    codeparse.FileNameWithLocale(defaultLocale, "catalog", ".arb"),
 		Flags:            flags,
 		Version:          releaseVersion(),
 	})
@@ -960,7 +961,7 @@ func renderGoBundle(
 			w.WritePackageBundle(&buf, pkgName, headTxtLines)
 		} else {
 			locale := catalogs[i-1].ARB.Locale
-			name = gengo.FileNameWithLocale(locale, "catalog", "_gen.go")
+			name = codeparse.FileNameWithLocale(locale, "catalog", "_gen.go")
 			w.WritePackageCatalog(&buf, locale, pkgName, headTxtLines)
 		}
 		files[i].path = filepath.Join(bundlePkgPath, name)

@@ -11,7 +11,6 @@ import (
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/config"
-	"github.com/romshark/toki/internal/gengo"
 	"github.com/romshark/toki/internal/log"
 )
 
@@ -168,7 +167,7 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 	}
 	_ = r.Scan.Catalogs.Access(func(s []*codeparse.Catalog) error {
 		for _, c := range s {
-			fieldName := gengo.FileNameWithLocale(c.ARB.Locale, "catalog", ".arb")
+			fieldName := codeparse.FileNameWithLocale(c.ARB.Locale, "catalog", ".arb")
 			completeness := completeness(c) * 100
 			fields = append(fields, slog.Group(fieldName,
 				slog.String("completeness", fmt.Sprintf("%.2f%%", completeness))))

@@ -2349,6 +2349,29 @@ func TestGenerateErr(t *testing.T) {
 			},
 		},
 		{
+			// Toki writes the catalog to catalog_pt_br.arb, which would leave two.
+			name: "catalog file name not canonical",
+			setup: Setup{
+				InitGoMod: true, InitBundle: true,
+				FilesAfterInit: map[string]string{
+					"main.go": `
+						package main
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
+						func main() { print(toki.Default().String("translated")) }
+					`,
+					"tokibundle/catalog_pt-BR.arb": `{"@@locale": "pt-BR"}`,
+				},
+			},
+			expectExitCode: 1,
+			expectErr: func(tt require.TestingT, err error, i ...any) {
+				require.ErrorIs(tt, err, cli.ErrAnalyzingSource)
+				require.Equal(t, "analyzing sources: searching .arb files: "+
+					"catalog of pt-BR must be named catalog_pt_br.arb: "+
+					"catalog_pt-BR.arb", err.Error())
+			},
+		},
+		{
 			name: "require completeness",
 			setup: Setup{
 				InitGoMod: true, InitBundle: true,

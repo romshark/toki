@@ -154,6 +154,7 @@ Run `toki generate` to apply these.
 - Delete a message of a removed TIK that the catalog of the default locale lacks, as after a merge. It stayed in the other catalogs and made the bundle fail to compile with a duplicate key in a map literal.
 - Keep the existing Go files of the bundle when generating them fails. A formatting error left an empty `bundle_gen.go`.
 - Delete the generated Go file of a catalog whose `.arb` file was deleted. It stayed in the bundle package.
+- Reject a catalog whose file name isn't the one Toki writes for its locale, like `catalog_pt-BR.arb` for `catalog_pt_br.arb`. Toki created a second catalog with that name, and `toki generate` deleted the translations added to it.
 - Stop deleting generated files in the subfolders of the bundle package when the version of Toki changes.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Stop panicking with `-json` on errors that stop the source scan.

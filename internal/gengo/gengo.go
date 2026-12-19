@@ -119,18 +119,6 @@ func newMsgIter(scan *codeparse.Scan, locale locale.Tag) iter.Seq[Message] {
 	}
 }
 
-var replacerCatalogSuffix = strings.NewReplacer("-", "_")
-
-func localeToCatalogSuffix(t locale.Tag) string {
-	s := t.String()
-	return strings.ToLower(replacerCatalogSuffix.Replace(s))
-}
-
-func FileNameWithLocale(t locale.Tag, prefix, extension string) string {
-	s := localeToCatalogSuffix(t)
-	return fmt.Sprintf("%s_%s%s", prefix, s, extension)
-}
-
 //go:embed template.go.txt
 var templateGoTxt string
 
@@ -148,7 +136,7 @@ func (w *Writer) WritePackageBundle(
 	w.printf("\ttokiruntime.Register(locale.MustParse(DefaultLocale),\n")
 	var suffixes []string
 	for c := range w.scan.Catalogs.SeqRead() {
-		suffixes = append(suffixes, localeToCatalogSuffix(c.ARB.Locale))
+		suffixes = append(suffixes, codeparse.CatalogSuffix(c.ARB.Locale))
 	}
 	// In the order of the catalog files, which a scan reads,
 	// whether or not this run created some of them.
@@ -211,7 +199,7 @@ func maxIDLen(msgs []Message) int {
 func (w *Writer) WritePackageCatalog(
 	writer io.Writer, locale locale.Tag, packageName string, headTxtLines []string,
 ) {
-	w.w, w.l, w.suffix = writer, locale, localeToCatalogSuffix(locale)
+	w.w, w.l, w.suffix = writer, locale, codeparse.CatalogSuffix(locale)
 
 	w.writeHead(headTxtLines)
 	rules := w.cardinalVar() + ", " + w.ordinalVar()

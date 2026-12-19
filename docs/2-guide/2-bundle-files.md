@@ -14,7 +14,7 @@
   - **Editable** 📝 `toki init` creates an empty one. Use it for copyright notices and similar purposes.
   - Write plain text: Toki starts each line with `// ` and adds it below the header of each generated `.go` file.
 
-`<locale>` is the locale in lowercase, with `_` in place of `-`, as `catalog_pt_br.arb` for `pt-BR`.
+`<locale>` is the locale in lowercase, with `_` in place of `-`, as `catalog_pt_br.arb` for `pt-BR`. Toki fails on a catalog named otherwise, as `catalog_pt-BR.arb`.
 
 `toki generate` writes only the files that change.
 

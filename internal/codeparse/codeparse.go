@@ -361,8 +361,24 @@ func ICUSelectOptions(argName string) (
 	return nil, 0, 0
 }
 
+var replacerCatalogSuffix = strings.NewReplacer("-", "_")
+
+// CatalogSuffix returns the suffix of the files and the Go variable
+// of the catalog of t, as pt_br for pt-BR.
+func CatalogSuffix(t locale.Tag) string {
+	return strings.ToLower(replacerCatalogSuffix.Replace(t.String()))
+}
+
+// FileNameWithLocale returns the name of the file of the catalog of t
+// with prefix and extension, as catalog_pt_br.arb.
+func FileNameWithLocale(t locale.Tag, prefix, extension string) string {
+	return fmt.Sprintf("%s_%s%s", prefix, CatalogSuffix(t), extension)
+}
+
 // CollectARBFiles adds the catalogs of the .arb files in bundlePkgDir to scan
 // in the order of their names. It reads them in parallel.
+// A catalog whose file name isn't [FileNameWithLocale] of its locale is an error:
+// Toki would write the catalog to a second file.
 func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 	var names []string
 	var tags []locale.Tag
@@ -378,6 +394,10 @@ func (p *Parser) CollectARBFiles(bundlePkgDir string, scan *Scan) error {
 			log.Verbose("ignoring inactive translation file",
 				slog.String("file", fileName))
 			return nil
+		}
+		if want := FileNameWithLocale(tag, "catalog", ".arb"); fileName != want {
+			return fmt.Errorf("catalog of %s must be named %s: %s",
+				tag.String(), want, fileName)
 		}
 
 		log.Verbose("translation file detected",
