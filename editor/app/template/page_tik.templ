@@ -76,7 +76,7 @@ templ tikSidebarNav(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 									@iconCode()
 								}
 							}
-							if msg.Changed {
+							if msg.Draft() {
 								@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
 									"class": "badge-changed",
 									"title": tr.String("[message] Changed"),

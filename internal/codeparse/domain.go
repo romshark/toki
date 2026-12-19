@@ -113,7 +113,19 @@ func parseDomainFile(path string) (*domainFile, error) {
 	return &df, nil
 }
 
-// DiscoverDomains walks root and builds a DomainTree from all .tokidomain files found.
+// skipDir reports whether ./... skips the directory at path named name:
+// a nested module, testdata, vendor, or a name starting with "." or "_".
+func skipDir(path, name string) bool {
+	if name == "testdata" || name == "vendor" ||
+		strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(path, "go.mod"))
+	return err == nil
+}
+
+// DiscoverDomains builds a DomainTree from the domain files in the module at root,
+// skipping the directories that ./... skips.
 func DiscoverDomains(root string) (*DomainTree, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
@@ -132,6 +144,9 @@ func DiscoverDomains(root string) (*DomainTree, error) {
 			return nil // Skip inaccessible directories.
 		}
 		if d.IsDir() {
+			if path != root && skipDir(path, d.Name()) {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		if d.Name() != DomainFileName {

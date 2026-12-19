@@ -204,7 +204,7 @@ type LocaleStats struct {
 	Untranslated int     // TIKs with no translation for this locale
 	Outdated     int     // TIKs with an outdated translation for this locale
 	Invalid      int     // TIKs with ICU errors for this locale
-	Changed      int     // messages changed in this session
+	Changed      int     // messages with drafts
 	Completeness float64 // 0.0–1.0
 }
 
@@ -292,13 +292,10 @@ type ICUMessage struct {
 	ArgProblems []icu.ArgProblem
 	Message     string
 	// Active is the message the bundle uses. Message differs when it's a draft.
-	Active string
-	Error  *ICUError // nil when the message is valid.
-	// MessageOriginal is the message before this session's changes.
-	MessageOriginal string
-	Catalog         *Catalog
-	Changed         bool
-	IsReadOnly      bool
+	Active     string
+	Error      *ICUError // nil when the message is valid.
+	Catalog    *Catalog
+	IsReadOnly bool
 	// PreviousSource and PreviousMessage are the source message and translation
 	// of the TIK that this message's TIK replaced.
 	PreviousSource  string
@@ -309,8 +306,11 @@ type ICUMessage struct {
 // which keep the bundle from using it.
 func (m *ICUMessage) Invalid() bool { return m.Error != nil || len(m.ArgProblems) > 0 }
 
-// Draft reports whether the catalog keeps m as a draft until it's valid.
+// Draft reports whether m has an edit that isn't applied yet.
 func (m *ICUMessage) Draft() bool { return m.Message != m.Active }
+
+// CanApply reports whether the draft of m can be applied.
+func (m *ICUMessage) CanApply() bool { return m.Draft() && !m.Invalid() && !m.IsReadOnly }
 
 // Untranslated reports whether m has no translation, not even a previous one.
 func (m *ICUMessage) Untranslated() bool {
@@ -367,10 +367,12 @@ type SourceError struct {
 	Err  string
 }
 
-// SaveStatus holds the errors of the last catalog write and bundle build.
+// SaveStatus counts the drafts and holds the last write and build errors.
 type SaveStatus struct {
-	WriteErr string
-	BuildErr string
+	NumDrafts        int // Drafts that can be applied.
+	NumInvalidDrafts int
+	WriteErr         string
+	BuildErr         string
 }
 
 // DomainInfo holds display data for a single TIK domain.

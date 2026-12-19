@@ -23,7 +23,7 @@ func (a *App) TIKs() []*template.TIK { return a.tiks }
 
 func (a *App) NumMissing() int { return a.numMissing }
 
-// The edits save as in the handlers, notifying no tabs.
+// These save like the handlers but notify no tabs.
 
 func (a *App) SetMessage(id, locale, message string) error {
 	if err := a.setMessage(id, locale, message); err != nil {
@@ -48,6 +48,19 @@ func (a *App) UsePreviousTranslation(id, locale string) error {
 	}
 	a.save(nil)
 	return nil
+}
+
+func (a *App) ApplyDraft(id, locale string) error {
+	if err := a.applyDraft(id, locale); err != nil {
+		return err
+	}
+	a.save(nil)
+	return nil
+}
+
+func (a *App) ApplyDrafts() {
+	a.applyDrafts()
+	a.save(nil)
 }
 
 func (a *App) SetBuildPause(d time.Duration) { a.buildPause.delay = d }

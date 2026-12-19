@@ -267,6 +267,11 @@ a {
 	min-block-size: 3rem;
 	gap: 0.5rem;
 	flex-shrink: 0;
+
+	/* A badge would make a button, and the navbar, taller than the sidebar header. */
+	& neo-button {
+		block-size: var(--neo-control-height);
+	}
 }
 
 .navbar-normal {

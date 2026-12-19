@@ -31,7 +31,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki edit`
 
-- Add `toki edit`, a translation editor that replaces `toki webedit`. It lists the TIKs of the module with their messages in every catalog, filters them by status, locale and domain, searches them and shows where the source code uses each TIK. It validates ICU messages and their arguments while you type, writes each edit to its catalog right away and regenerates the bundle when you pause. It keeps invalid edits as drafts beside the messages the bundle uses. When the bundle is out of date or corrupt, it offers to run `toki generate` or `toki repair`.
+- Add `toki edit`, a translation editor that replaces `toki webedit`. It lists the TIKs of the module with their messages in every catalog, filters them by status, locale and domain, searches them and shows where the source code uses each TIK. It validates ICU messages and their arguments while you type and keeps edits as drafts until you apply them, one or all at once, which regenerates the bundle. When the bundle is out of date or corrupt, it offers to run `toki generate` or `toki repair`.
 - Open the editor as a desktop app when toki is built with cgo, which `go install` uses where a C compiler is available, as do the macOS release binaries. `-http <address>` serves it over HTTP instead. Builds without cgo, such as the release binaries for Linux and Windows, require it. `-b` sets the bundle package path.
 - Install toki on macOS with Homebrew: `brew install --cask romshark/tools/toki`.
 - Reorder the locales by dragging them in the sidebar. Every page shows them in that order, which the browser remembers. Until then, the default locale comes first.
@@ -139,6 +139,7 @@ Run `toki generate` to apply these.
 
 #### All commands
 
+- Ignore the domain files of the directories that `./...` skips: nested modules, `testdata`, `vendor` and names starting with `.` or `_`. `toki edit` listed their domains, and an invalid one stopped every command.
 - Fail on an argument that the command doesn't take, as `./...`, instead of ignoring it and every flag after it. `toki lint ./... -require-complete` passed without checking the catalogs.
 - Color the log messages when stderr is a terminal or `FORCE_COLOR` is set. They followed stdout and ignored `FORCE_COLOR`: `toki generate 2>log.txt` wrote color codes into the file.
 

@@ -85,19 +85,18 @@ templ PageProjectDir(
 								@neo.AlertTitle(2) {
 									{ projectErrorText(tr, projectErr) }
 								}
+								// Not in a neo.AlertDescription, whose <p> can't hold a list.
 								if len(sourceErrors) > 0 {
-									@neo.AlertDescription() {
-										<ul class="source-error-list">
-											for _, se := range sourceErrors {
-												<li>
-													<code class="source-error-pos">
-														{ se.File }:{ strconv.Itoa(se.Line) }:{ strconv.Itoa(se.Col) }
-													</code>
-													<span class="source-error-msg">{ se.Err }</span>
-												</li>
-											}
-										</ul>
-									}
+									<ul class="source-error-list">
+										for _, se := range sourceErrors {
+											<li>
+												<code class="source-error-pos">
+													{ se.File }:{ strconv.Itoa(se.Line) }:{ strconv.Itoa(se.Col) }
+												</code>
+												<span class="source-error-msg">{ se.Err }</span>
+											</li>
+										}
+									</ul>
 								}
 							}
 						}
@@ -109,17 +108,16 @@ templ PageProjectDir(
 									{ tr.String("Corrupted Bundle") }
 								}
 								@neo.AlertDescription() {
-									<p>
-										{ tr.String("{# messages of the default locale disagree} with the source code "+
-											"(locked ICU or placeholder mismatch).", numCorrupt) }
-										@withCode(tr.String("Run {text} or click the button below "+
-											"to repair the bundle.", codeMark), "toki repair", "")
-									</p>
-									if repairErr != "" {
-										<p>
-											<strong>{ tr.String("Repair failed:") }</strong>
-											{ repairErr }
-										</p>
+									{ tr.String("{# messages of the default locale disagree} with the source code "+
+										"(locked ICU or placeholder mismatch).", numCorrupt) }
+									{ " " }
+									@withCode(tr.String("Run {text} or click the button below "+
+										"to repair the bundle.", codeMark), "toki repair", "")
+								}
+								if repairErr != "" {
+									@neo.AlertDescription() {
+										<strong>{ tr.String("Repair failed:") }</strong>
+										{ repairErr }
 									}
 								}
 							}
@@ -132,17 +130,16 @@ templ PageProjectDir(
 									{ tr.String("Bundle Out of Date") }
 								}
 								@neo.AlertDescription() {
-									<p>
-										{ tr.String("The source code declares {# TIKs that have} " +
-											"no entry in the catalog of the default locale yet.", numMissing) }
-										@withCode(tr.String("Click Regenerate Bundle or run {text} "+
-											"to update the bundle.", codeMark), "toki generate", "")
-									</p>
-									if repairErr != "" {
-										<p>
-											<strong>{ tr.String("Regenerate failed:") }</strong>
-											{ repairErr }
-										</p>
+									{ tr.String("The source code declares {# TIKs that have} " +
+										"no entry in the catalog of the default locale yet.", numMissing) }
+									{ " " }
+									@withCode(tr.String("Click Regenerate Bundle or run {text} "+
+										"to update the bundle.", codeMark), "toki generate", "")
+								}
+								if repairErr != "" {
+									@neo.AlertDescription() {
+										<strong>{ tr.String("Regenerate failed:") }</strong>
+										{ repairErr }
 									}
 								}
 							}

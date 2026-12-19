@@ -25,10 +25,6 @@
 		"description": "The heading of the list of the flags of a command.",
 		"type": "text"
 	},
-	"msg13e7fa8f5d969f77": "« Réinitialiser » rétablit le message précédent.",
-	"@msg13e7fa8f5d969f77": {
-		"type": "text"
-	},
 	"msg14706593a11fbcab": "-offset {var0} liste les messages suivants",
 	"@msg14706593a11fbcab": {
 		"description": "Follows the total of toki list when more messages follow. Keep -offset, a flag. The placeholder is its value, as 50.",
@@ -59,10 +55,6 @@
 	},
 	"msg14d59dda038fd18b": "Bordures et textes discrets",
 	"@msg14d59dda038fd18b": {
-		"type": "text"
-	},
-	"msg14e89eb5378937b": "Messages modifiés pendant cette session",
-	"@msg14e89eb5378937b": {
 		"type": "text"
 	},
 	"msg152537f908bccfab": "Aperçu",
@@ -378,6 +370,10 @@
 		},
 		"type": "text"
 	},
+	"msg35929b4fa5a94596": "Le bundle Go ne contient pas les messages des fichiers .arb. L’éditeur réessaiera la prochaine fois que vous appliquerez un brouillon.",
+	"@msg35929b4fa5a94596": {
+		"type": "text"
+	},
 	"msg3678d724f6eb1d0c": "Afficher/masquer la barre latérale",
 	"@msg3678d724f6eb1d0c": {
 		"type": "text"
@@ -390,6 +386,11 @@
 	},
 	"msg36edd9c34f20d754": "Tant que vous n’utilisez pas cette traduction ou ne traduisez pas à nouveau le message, le bundle utilise le message de la locale par défaut.",
 	"@msg36edd9c34f20d754": {
+		"type": "text"
+	},
+	"msg37b935c7b940f91c": "Appliquer",
+	"@msg37b935c7b940f91c": {
+		"context": "[draft]",
 		"type": "text"
 	},
 	"msg38658ea1ee574ac5": "Tout afficher",
@@ -433,6 +434,17 @@
 	"msg3f2f70ad832b8318": "liste uniquement les messages des catalogues de ces locales BCP 47, séparées par des virgules",
 	"@msg3f2f70ad832b8318": {
 		"description": "The usage of a flag. Keep BCP 47.",
+		"type": "text"
+	},
+	"msg3f8c263c4ba3b4d2": "Appliquer {var0, plural, one {# brouillon} many {# de brouillons} other {# brouillons}} ?",
+	"@msg3f8c263c4ba3b4d2": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msg402c25c43688abbb": "argument {var0}=« {var1} » : doit être une locale BCP 47 valide autre que und : {var2}",
@@ -514,10 +526,6 @@
 				"description": "arbitrary string"
 			}
 		},
-		"type": "text"
-	},
-	"msg4531fecca664afad": "Le fichier .arb le conserve comme brouillon. Tant qu’il n’est pas valide, le bundle utilise le message précédent.",
-	"@msg4531fecca664afad": {
 		"type": "text"
 	},
 	"msg45d50bfd2c3eaf5e": "complet",
@@ -774,10 +782,6 @@
 		},
 		"type": "text"
 	},
-	"msg6120b62ac155334b": "Vous avez modifié ce message pendant cette session.",
-	"@msg6120b62ac155334b": {
-		"type": "text"
-	},
 	"msg6169a384d0b21f0": "Fin inattendue du message à l’index {var0, number, integer}.",
 	"@msg6169a384d0b21f0": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
@@ -838,6 +842,10 @@
 	"msg676149e4ed25d164": "Crée le paquet du bundle avec le catalogue de la locale par défaut que donne -l, sauf si le bundle existe déjà. Écrit à chaque exécution les skills pour les agents de code IA dans .claude/skills et .agents/skills, ce qui les met à jour pour cette version de toki.",
 	"@msg676149e4ed25d164": {
 		"description": "Usage of toki init. Keep -l, a flag, and .claude/skills and .agents/skills, the directories of the skills.",
+		"type": "text"
+	},
+	"msg68000d831a84cacf": "Le fichier .arb conserve cette modification comme brouillon. Tant que vous n’appliquez pas le brouillon, le bundle utilise le message affiché sous l’éditeur.",
+	"@msg68000d831a84cacf": {
 		"type": "text"
 	},
 	"msg684c5db7650c469": "Ouvrir l’éditeur de traductions",
@@ -938,6 +946,10 @@
 		"description": "The usage of a flag. Keep -json, a flag.",
 		"type": "text"
 	},
+	"msg74e5e9c019952ca9": "Ils remplacent leurs messages dans les fichiers .arb et dans le bundle.",
+	"@msg74e5e9c019952ca9": {
+		"type": "text"
+	},
 	"msg7530ff1414efed33": "Continuer",
 	"@msg7530ff1414efed33": {
 		"type": "text"
@@ -1017,6 +1029,10 @@
 	},
 	"msg83905e030d72610a": "Bundle corrompu",
 	"@msg83905e030d72610a": {
+		"type": "text"
+	},
+	"msg83e3d2afb11f18bb": "L’éditeur revient au message original.",
+	"@msg83e3d2afb11f18bb": {
 		"type": "text"
 	},
 	"msg84d0ed7f6d8f6d88": "Obsolètes",
@@ -1208,16 +1224,8 @@
 	"@msg996193f83bf9e69d": {
 		"type": "text"
 	},
-	"msg9a0e309d22e9fdd8": "Les fichiers .arb contiennent vos modifications, mais pas le bundle Go. L’éditeur réessaiera après votre prochaine modification.",
-	"@msg9a0e309d22e9fdd8": {
-		"type": "text"
-	},
 	"msg9a780a14b9999845": "Message source précédent",
 	"@msg9a780a14b9999845": {
-		"type": "text"
-	},
-	"msg9ade02415f167e94": "Réinitialiser",
-	"@msg9ade02415f167e94": {
 		"type": "text"
 	},
 	"msg9b01ee519c455631": "Utilisation : toki {var0} [flags] {var1}",
@@ -1264,10 +1272,6 @@
 	},
 	"msga0537653566e20c1": "Langue",
 	"@msga0537653566e20c1": {
-		"type": "text"
-	},
-	"msga06696ace22cb495": "Rétablir l’original ?",
-	"@msga06696ace22cb495": {
 		"type": "text"
 	},
 	"msga079c5e3c3345559": "affiche le résumé des TIK et des catalogues",
@@ -1591,10 +1595,6 @@
 		},
 		"type": "text"
 	},
-	"msgc005958c84933ddf": "Supprimer la modification",
-	"@msgc005958c84933ddf": {
-		"type": "text"
-	},
 	"msgc03456d5430b02f0": "Rechercher des tailles",
 	"@msgc03456d5430b02f0": {
 		"type": "text"
@@ -1636,6 +1636,10 @@
 		},
 		"type": "text"
 	},
+	"msgc4d15d70e4cbc992": "Messages avec des brouillons à appliquer",
+	"@msgc4d15d70e4cbc992": {
+		"type": "text"
+	},
 	"msgc532d14ae2c5335a": "Standard",
 	"@msgc532d14ae2c5335a": {
 		"context": "[contrast]",
@@ -1649,8 +1653,16 @@
 	"@msgc7a580e00ced50c7": {
 		"type": "text"
 	},
+	"msgc82cabcaa8af9543": "Abandonner le brouillon ?",
+	"@msgc82cabcaa8af9543": {
+		"type": "text"
+	},
 	"msgc84d11054784a204": "Réparer le bundle",
 	"@msgc84d11054784a204": {
+		"type": "text"
+	},
+	"msgc86d790b78eb4990": "Vous pourrez appliquer le brouillon dès qu’il sera valide.",
+	"@msgc86d790b78eb4990": {
 		"type": "text"
 	},
 	"msgc94eb47532556dbe": "Animations minimales",
@@ -1722,8 +1734,23 @@
 		},
 		"type": "text"
 	},
+	"msgcee0038fe92e6d58": "{var0, plural, one {# brouillon non valide reste en attente jusqu’à ce que vous le corrigiez.} many {# de brouillons non valides restent en attente jusqu’à ce que vous les corrigiez.} other {# brouillons non valides restent en attente jusqu’à ce que vous les corrigiez.}}",
+	"@msgcee0038fe92e6d58": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
 	"msgcff0852036afc540": "Répertoire du projet",
 	"@msgcff0852036afc540": {
+		"type": "text"
+	},
+	"msgd0208e0ce3342ec2": "Appliquer les brouillons",
+	"@msgd0208e0ce3342ec2": {
 		"type": "text"
 	},
 	"msgd1bdc13770abd0": "Page précédente",
@@ -1901,10 +1928,6 @@
 		},
 		"type": "text"
 	},
-	"msgedc9dc8d0db1a26": "Vos modifications seront abandonnées et le message ICU d’origine sera rétabli.",
-	"@msgedc9dc8d0db1a26": {
-		"type": "text"
-	},
 	"msgee90a62d620ceb98": "Copier dans le presse-papiers",
 	"@msgee90a62d620ceb98": {
 		"type": "text"
@@ -1991,6 +2014,11 @@
 	},
 	"msgf9de86316817f08": "Les TIK du code source sont écrits dans cette locale. Les autres locales se rabattent sur ses messages là où elles n’ont pas de traduction.",
 	"@msgf9de86316817f08": {
+		"type": "text"
+	},
+	"msgf9e75503e2da22bd": "Abandonner",
+	"@msgf9e75503e2da22bd": {
+		"context": "[draft]",
 		"type": "text"
 	},
 	"msgfa99207c79619562": "{var0, plural, one {# message de la locale par défaut ne correspond} many {# de messages de la locale par défaut ne correspondent} other {# messages de la locale par défaut ne correspondent}} pas au code source (ICU verrouillé ou espaces réservés différents).",

@@ -28,9 +28,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestWriteEdits makes sure edits reach the catalogs, invalid ones as drafts,
-// and load on the next start.
-func TestWriteEdits(t *testing.T) {
+// TestDrafts makes sure edits are saved and loaded as drafts,
+// and that only valid ones apply.
+func TestDrafts(t *testing.T) {
 	p := newProject(t, "first")
 	catalogPath := filepath.Join(p.dir, "tokibundle", "catalog_de.arb")
 	require.NoError(t, os.Chmod(catalogPath, 0o600))
@@ -46,7 +46,7 @@ func TestWriteEdits(t *testing.T) {
 	a := p.start()
 	id := findTIK(t, a, "first").ID
 	require.NoError(t, a.SetMessage(id, "de", "Erste"))
-	requireCatalog(id, "Erste", "")
+	requireCatalog(id, "", "Erste")
 	info, err := os.Stat(catalogPath)
 	require.NoError(t, err)
 	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
@@ -54,34 +54,41 @@ func TestWriteEdits(t *testing.T) {
 	a = p.start()
 	msg := findMessage(t, findTIK(t, a, "first"), "de")
 	require.Equal(t, "Erste", msg.Message)
-	require.False(t, msg.Changed)
+	require.Empty(t, msg.Active)
+	require.Equal(t, template.SaveStatus{NumDrafts: 1}, a.SaveStatus())
+
+	require.NoError(t, a.ApplyDraft(id, "de"))
+	require.False(t, msg.Draft())
+	requireCatalog(id, "Erste", "")
+	require.ErrorIs(t, a.ApplyDraft(id, "de"), datapages.ErrBadRequest)
 
 	require.NoError(t, a.SetMessage(id, "de", "Erste {var0}"))
 	require.True(t, msg.Invalid())
-	require.True(t, msg.Draft())
+	require.Equal(t, template.SaveStatus{NumInvalidDrafts: 1}, a.SaveStatus())
+	require.ErrorIs(t, a.ApplyDraft(id, "de"), datapages.ErrBadRequest)
+	a.ApplyDrafts()
 	requireCatalog(id, "Erste", "Erste {var0}")
 
 	a = p.start()
 	msg = findMessage(t, findTIK(t, a, "first"), "de")
 	require.Equal(t, "Erste {var0}", msg.Message)
 	require.Equal(t, "Erste", msg.Active)
-	require.True(t, msg.Draft())
 	require.Equal(t, []icu.ArgProblem{{Arg: icu.Arg{Name: "var0"}}}, msg.ArgProblems)
 
 	require.NoError(t, a.SetMessage(id, "de", "Zweite"))
-	require.False(t, msg.Draft())
+	a.ApplyDrafts()
 	requireCatalog(id, "Zweite", "")
 
 	// A translation that toki apply applies replaces the draft.
-	require.NoError(t, a.SetMessage(id, "de", "{Zweite"))
-	requireCatalog(id, "Zweite", "{Zweite")
+	require.NoError(t, a.SetMessage(id, "de", "Dritte?"))
+	requireCatalog(id, "Zweite", "Dritte?")
 	p.toki(fmt.Sprintf(`{%q: {"de": "Dritte"}}`, id), "apply")
 	requireCatalog(id, "Dritte", "")
 }
 
-// TestBuildAfterEdit makes sure the editor builds after loading a project
-// and after an edit.
-func TestBuildAfterEdit(t *testing.T) {
+// TestBuildAfterApply makes sure the bundle builds at startup and on apply,
+// not on edit.
+func TestBuildAfterApply(t *testing.T) {
 	p := newProject(t, "first")
 	a := app.NewApp(p.dir, "tokibundle", env)
 	a.SetBuildPause(time.Millisecond)
@@ -106,7 +113,12 @@ func TestBuildAfterEdit(t *testing.T) {
 
 	id := findTIK(t, a, "first").ID
 	require.NoError(t, a.SetMessage(id, "de", "Erste"))
-	require.Equal(t, "Erste", p.catalog("de").Messages[id].ICUMessage)
+	select {
+	case <-builds:
+		t.Fatal("build after an edit")
+	case <-time.After(100 * time.Millisecond):
+	}
+	require.NoError(t, a.ApplyDraft(id, "de"))
 	requireBuild()
 }
 
@@ -187,7 +199,7 @@ func TestSetMessageReadOnly(t *testing.T) {
 	err := a.SetMessage(tk.ID, "en", "changed")
 	require.ErrorIs(t, err, datapages.ErrForbidden)
 	require.Equal(t, "first", tk.ICU[i].Message)
-	require.False(t, tk.ICU[i].Changed)
+	require.False(t, tk.ICU[i].Draft())
 }
 
 // TestBrokenCatalogMessages makes sure the editor opens catalogs with options
@@ -384,19 +396,27 @@ func TestOutdatedMessage(t *testing.T) {
 
 	require.NoError(t, a.UsePreviousTranslation(id, "de"))
 	require.Equal(t, "Hallo Welt", msg.Message)
-	require.True(t, msg.Changed)
+	require.True(t, msg.Draft())
 	require.False(t, msg.Outdated())
 	data = a.BuildFilteredDataIndex("complete", nil, nil, 0, 10, "", nil)
 	require.Equal(t, 1, data.NumComplete)
+	reset, err := a.ResetMessage(id, "de")
+	require.NoError(t, err)
+	require.Empty(t, reset)
+	require.True(t, msg.Outdated())
+	require.False(t, msg.Draft())
+
+	require.NoError(t, a.UsePreviousTranslation(id, "de"))
+	require.NoError(t, a.ApplyDraft(id, "de"))
 	de := p.catalog("de").Messages[id]
 	require.Equal(t, "Hallo Welt", de.ICUMessage)
 	_, _, ok := codeparse.Previous(de)
 	require.False(t, ok)
 
-	_, err := a.ResetMessage(id, "de")
-	require.NoError(t, err)
+	// Applying an empty message brings the previous translation back.
+	require.NoError(t, a.SetMessage(id, "de", ""))
 	require.True(t, msg.Outdated())
-	require.False(t, msg.Changed)
+	require.NoError(t, a.ApplyDraft(id, "de"))
 	de = p.catalog("de").Messages[id]
 	require.Empty(t, de.ICUMessage)
 	source, previous, _ := codeparse.Previous(de)

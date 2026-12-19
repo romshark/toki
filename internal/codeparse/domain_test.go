@@ -79,6 +79,27 @@ func TestDiscoverDomains(t *testing.T) {
 	require.Equal(t, domainAPI, domainBilling)
 }
 
+// TestDiscoverDomainsSkippedDirs makes sure the domain files of the directories
+// that ./... skips don't count, even invalid ones.
+func TestDiscoverDomainsSkippedDirs(t *testing.T) {
+	root := t.TempDir()
+	writeDomainFile(t, root, "name: myapp\n")
+	nested := filepath.Join(root, "examples", "simple")
+	writeDomainFile(t, nested, "name: simple\n")
+	require.NoError(t, os.WriteFile(
+		filepath.Join(nested, "go.mod"), []byte("module simple\n"), 0o644,
+	))
+	for _, dir := range []string{"testdata", "vendor", ".git", "_old"} {
+		writeDomainFile(t, filepath.Join(root, dir), "{{invalid yaml")
+	}
+
+	dt, err := codeparse.DiscoverDomains(root)
+	require.NoError(t, err)
+	domainRoot := dt.ForDir(root)
+	require.Empty(t, subdomainNames(domainRoot))
+	require.Equal(t, domainRoot, dt.ForDir(nested))
+}
+
 func TestDiscoverDomainsNoDomainFiles(t *testing.T) {
 	root := t.TempDir()
 	dt, err := codeparse.DiscoverDomains(root)

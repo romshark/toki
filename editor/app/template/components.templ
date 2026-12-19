@@ -43,9 +43,21 @@ templ componentPageCardTitle() {
 
 // --- Navbar ---
 
-// componentNavbarSaveStatus shows the errors of writing the catalogs
-// and building the bundle.
+// componentNavbarSaveStatus offers to apply the drafts
+// and shows write and build errors.
 templ componentNavbarSaveStatus(tr toki.Reader, s SaveStatus) {
+	if s.NumDrafts > 0 {
+		@neo.ButtonAttrs(
+			neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantSecondary)},
+			templ.Attributes{"data-on:click": "$_applydrafts=true"},
+		) {
+			{ tr.String("Apply Drafts") }
+			@neo.Badge(neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantOutline)}) {
+				{ fmtInt(tr, s.NumDrafts) }
+			}
+		}
+		@componentApplyDraftsModal(tr, s)
+	}
 	if s.WriteErr != "" {
 		@componentStatusButton(tr.String("Saving failed"), neo.ButtonVariantDanger, "", iconAlertTriangle()) {
 			<p>
@@ -58,8 +70,8 @@ templ componentNavbarSaveStatus(tr toki.Reader, s SaveStatus) {
 	if s.BuildErr != "" {
 		@componentStatusButton(tr.String("Generating the bundle failed"), neo.ButtonVariantDanger, "", iconAlertTriangle()) {
 			<p>
-				{ tr.String("The .arb files have your edits, but the Go bundle doesn't. " +
-					"The editor tries again after your next edit.") }
+				{ tr.String("The Go bundle lacks the messages of the .arb files. " +
+					"The editor tries again when you next apply a draft.") }
 			</p>
 			<p class="status-popover-error">{ s.BuildErr }</p>
 		}
@@ -171,8 +183,9 @@ templ componentNavbar(tr toki.Reader, breadcrumbs []Breadcrumb, saveStatus SaveS
 		@componentNavbarCore(tr, breadcrumbs)
 		@neo.LayoutAttrs(
 			neo.LayoutOpts{
-				AlignItems: neo.Set(neo.AlignItemsCenter),
-				Gap:        neo.Set(neo.GapSm),
+				AlignItems:     neo.Set(neo.AlignItemsCenter),
+				JustifyContent: neo.Set(neo.JustifyContentFlexEnd),
+				Gap:            neo.Set(neo.GapSm),
 			},
 			templ.Attributes{"class": "navbar-right"},
 		) {
@@ -200,8 +213,9 @@ templ componentNavbarSearch(
 			@componentNavbarCore(tr, breadcrumbs)
 			@neo.LayoutAttrs(
 				neo.LayoutOpts{
-					AlignItems: neo.Set(neo.AlignItemsCenter),
-					Gap:        neo.Set(neo.GapSm),
+					AlignItems:     neo.Set(neo.AlignItemsCenter),
+					JustifyContent: neo.Set(neo.JustifyContentFlexEnd),
+					Gap:            neo.Set(neo.GapSm),
 				},
 				templ.Attributes{"class": "navbar-right"},
 			) {
@@ -481,10 +495,12 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 			<p>{ tr.String("To change it, edit the TIK in the source code.") }</p>
 		}
 	}
-	if msg.Changed {
+	if msg.Draft() {
 		@componentStatusButton(tr.String("[message] Changed"), neo.ButtonVariantSecondary, "btn-changed", iconPencil()) {
-			<p>{ tr.String("You changed this message in this session.") }</p>
-			<p>{ tr.String("Reset restores the message it had before.") }</p>
+			<p>
+				{ tr.String("The .arb file keeps this edit as a draft. " +
+					"The bundle uses the message below the editor until you apply the draft.") }
+			</p>
 		}
 	}
 	if msg.Outdated() {
@@ -524,10 +540,7 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 				<p>{ argProblemsText(tr) }</p>
 			}
 			if msg.Draft() {
-				<p>
-					{ tr.String("The .arb file keeps it as a draft. " +
-						"Until it's valid, the bundle uses the message before it.") }
-				</p>
+				<p>{ tr.String("You can apply the draft once it's valid.") }</p>
 			}
 		}
 	} else if len(msg.Problems) > 0 {
@@ -608,26 +621,45 @@ templ componentICUMessageForm(
 				{ onChange... }
 			}
 		></toki-editor>
-		if msg.Changed {
+		if msg.Draft() {
 			<div class="icu-original">
 				<span class="icu-original-label">{ tr.String("Original") }</span>
 				<toki-editor
-					value={ msg.MessageOriginal }
+					id={ "original-" + tikID + "-" + msg.Catalog.Locale }
+					value={ msg.Active }
 					data-attr:theme="$pref_theme_resolved"
 					readonly
 				></toki-editor>
-				@neo.ButtonAttrs(
-					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantDanger)},
-					templ.Attributes{
-						"style": "align-self:start",
-						"data-on:click": fmt.Sprintf(
-							"$resettikid='%s';$resetlocale='%s';$resetdonetikid='';"+
-								"$resetdonelocale='';$resetmodalopen=true",
-							tikID, msg.Catalog.Locale,
-						),
-					},
+				@neo.LayoutAttrs(
+					neo.LayoutOpts{Gap: neo.Set(neo.GapSm)},
+					templ.Attributes{"style": "align-self:start"},
 				) {
-					{ tr.String("Reset") }
+					@neo.ButtonAttrs(
+						neo.ButtonOpts{
+							Variant:  neo.Set(neo.ButtonVariantPrimary),
+							Disabled: neo.Set(!msg.CanApply()),
+						},
+						templ.Attributes{
+							"data-on:click": action.App.ApplyDraft.POST(
+								action.App.ApplyDraft.POSTQuery(tikID, msg.Catalog.Locale),
+								NoEditorSignals,
+							),
+						},
+					) {
+						{ tr.String("[draft] Apply") }
+					}
+					@neo.ButtonAttrs(
+						neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantDanger)},
+						templ.Attributes{
+							"data-on:click": fmt.Sprintf(
+								"$resettikid='%s';$resetlocale='%s';$resetdonetikid='';"+
+									"$resetdonelocale='';$resetmodalopen=true",
+								tikID, msg.Catalog.Locale,
+							),
+						},
+					) {
+						{ tr.String("[draft] Discard") }
+					}
 				}
 			</div>
 		}
@@ -710,6 +742,51 @@ templ componentAlertDanger() {
 }
 
 // --- Modals ---
+
+// componentApplyDraftsModal confirms applying all drafts.
+templ componentApplyDraftsModal(tr toki.Reader, s SaveStatus) {
+	<div
+		id="apply-drafts-modal"
+		class="modal-overlay"
+		style="display:none"
+		data-signals:_applydrafts="false"
+		data-show="$_applydrafts"
+	>
+		@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"class": "modal-card"}) {
+			@neo.CardHeader() {
+				@neo.CardTitle() {
+					{ tr.String("Apply {# drafts}?", s.NumDrafts) }
+				}
+			}
+			@neo.CardBody() {
+				<p>{ tr.String("They replace their messages in the .arb files and the bundle.") }</p>
+				if s.NumInvalidDrafts > 0 {
+					<p>{ tr.String("{# invalid drafts stay} until you fix them.", s.NumInvalidDrafts) }</p>
+				}
+			}
+			@neo.CardFooterAttrs(templ.Attributes{"class": "modal-actions"}) {
+				@neo.ButtonAttrs(
+					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantGhost)},
+					templ.Attributes{"data-on:click": "$_applydrafts=false"},
+				) {
+					{ tr.String("Cancel") }
+				}
+				@neo.ButtonAttrs(
+					neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantPrimary)},
+					templ.Attributes{
+						"data-on:click": action.App.ApplyDrafts.POST(
+							NoEditorSignals,
+							action.WithBefore("$_applydrafts=false"),
+						),
+					},
+				) {
+					{ tr.String("Apply Drafts") }
+				}
+			}
+		}
+	</div>
+}
+
 templ componentEditorModals(tr toki.Reader) {
 	@componentResetModal(tr)
 }
@@ -726,12 +803,12 @@ templ componentResetModal(tr toki.Reader) {
 		@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{"class": "modal-card"}) {
 			@neo.CardHeader() {
 				@neo.CardTitle() {
-					{ tr.String("Reset to original?") }
+					{ tr.String("Discard the draft?") }
 				}
 			}
 			@neo.CardBody() {
 				<p>
-					{ tr.String("This will discard your changes and restore the original ICU message.") }
+					{ tr.String("The editor goes back to the original message.") }
 				</p>
 			}
 			@neo.CardFooterAttrs(templ.Attributes{"class": "modal-actions"}) {
@@ -750,7 +827,7 @@ templ componentResetModal(tr toki.Reader) {
 						),
 					},
 				) {
-					{ tr.String("Delete Change") }
+					{ tr.String("[draft] Discard") }
 				}
 			}
 		}

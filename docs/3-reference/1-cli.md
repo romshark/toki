@@ -361,7 +361,7 @@ applied 1 message
 
 ## edit
 
-`toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It writes each edit to its catalog right away and regenerates the bundle when you pause. An invalid edit waits in the `x-draft` attribute of its message until it's valid, and the bundle keeps the old message. Run it after [`toki init`](#init) created the bundle.
+`toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It saves each edit right away as a draft in the `x-draft` attribute of its message. Applying drafts, one or all at once, makes them the messages and regenerates the bundle. Run it after [`toki init`](#init) created the bundle.
 
 Under an [outdated](#changed-tiks) message, the editor shows the source message and the translation of the old TIK. **Use Previous Translation** makes that translation the message.
 

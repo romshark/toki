@@ -174,6 +174,8 @@ func WithRequestCancellationController(expr string) Option {
 var App app
 
 type app struct {
+	ApplyDraft             app_ApplyDraft
+	ApplyDrafts            app_ApplyDrafts
 	OpenNewWindow          app_OpenNewWindow
 	Regenerate             app_Regenerate
 	Repair                 app_Repair
@@ -181,6 +183,113 @@ type app struct {
 	SetLocaleOrder         app_SetLocaleOrder
 	SetSidebarWidth        app_SetSidebarWidth
 	UsePreviousTranslation app_UsePreviousTranslation
+}
+
+type app_ApplyDraft struct{}
+
+// POST references /apply-draft/
+func (app_ApplyDraft) POST(
+	query app_ApplyDraft_POSTQuery,
+	options ...Option,
+) string {
+	var (
+		tIKIDStr  string
+		localeStr string
+	)
+
+	if query.TIKID != "" {
+		tIKIDStr = url.QueryEscape(query.TIKID)
+	}
+	if query.Locale != "" {
+		localeStr = url.QueryEscape(query.Locale)
+	}
+
+	anyQuery := query.TIKID != "" ||
+		query.Locale != ""
+
+	var b strings.Builder
+	bl, al := actionexpr.BeforeAfterLen(options)
+	l := bl + len("@post('/apply-draft/'") + actionexpr.OptionsLen(options) + len(")") + al
+	if anyQuery {
+		l += len("?")
+	}
+	n := 0
+	if query.TIKID != "" {
+		if n > 0 {
+			l += len("&")
+		}
+		n++
+		l += len("t=") + len(tIKIDStr)
+	}
+	if query.Locale != "" {
+		if n > 0 {
+			l += len("&")
+		}
+		l += len("l=") + len(localeStr)
+	}
+
+	b.Grow(l)
+
+	actionexpr.WriteBefore(&b, options)
+	b.WriteString("@post('/apply-draft/")
+	if anyQuery {
+		b.WriteString("?")
+	}
+	n = 0
+	if query.TIKID != "" {
+		if n > 0 {
+			b.WriteString("&")
+		}
+		n++
+		b.WriteString("t=")
+		b.WriteString(tIKIDStr)
+	}
+	if query.Locale != "" {
+		if n > 0 {
+			b.WriteString("&")
+		}
+		b.WriteString("l=")
+		b.WriteString(localeStr)
+	}
+	b.WriteString("'")
+	actionexpr.WriteOptions(&b, options)
+	b.WriteByte(')')
+	actionexpr.WriteAfter(&b, options)
+
+	return b.String()
+}
+
+type app_ApplyDraft_POSTQuery struct {
+	TIKID  string `query:"t"`
+	Locale string `query:"l"`
+}
+
+func (app_ApplyDraft) POSTQuery(
+	vTIKID string,
+	vLocale string,
+) app_ApplyDraft_POSTQuery {
+	return app_ApplyDraft_POSTQuery{
+		TIKID:  vTIKID,
+		Locale: vLocale,
+	}
+}
+
+type app_ApplyDrafts struct{}
+
+// POST references /apply-drafts/
+func (app_ApplyDrafts) POST(options ...Option) string {
+	if len(options) == 0 {
+		return "@post('/apply-drafts/')"
+	}
+	var b strings.Builder
+	bl, al := actionexpr.BeforeAfterLen(options)
+	b.Grow(bl + len("@post('/apply-drafts/'") + actionexpr.OptionsLen(options) + len(")") + al)
+	actionexpr.WriteBefore(&b, options)
+	b.WriteString("@post('/apply-drafts/'")
+	actionexpr.WriteOptions(&b, options)
+	b.WriteByte(')')
+	actionexpr.WriteAfter(&b, options)
+	return b.String()
 }
 
 type app_OpenNewWindow struct{}

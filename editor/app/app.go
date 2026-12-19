@@ -112,8 +112,9 @@ type App struct {
 	// at the index of the TIK in tiks. Searches fill in the empty ones.
 	searchTexts []string
 
-	// unwritten holds the edited messages not yet written, as after a failure.
-	unwritten  map[*template.ICUMessage]struct{}
+	// unwritten maps edited messages not yet written
+	// to whether their active message changed.
+	unwritten  map[*template.ICUMessage]bool
 	buildPause pause
 	// notify is the dispatcher of the last edit, nil before the first.
 	notify datapages.Dispatcher[EventUpdated]
@@ -160,7 +161,7 @@ func NewApp(dir, bundlePkgPath string, env []string) *App {
 		dir:              dir,
 		bundlePkgPath:    bundlePkgPath,
 		env:              env,
-		unwritten:        make(map[*template.ICUMessage]struct{}),
+		unwritten:        make(map[*template.ICUMessage]bool),
 		buildPause:       pause{delay: 2 * time.Second},
 		hasher:           xxhash.New(),
 		icuTokenizer:     new(icumsg.Tokenizer),
@@ -207,7 +208,7 @@ func (a *App) mustRedirectToProjectDir() bool {
 // tryInitLocked writes pending edits and reloads the project.
 // On success it schedules a build, in case the last session ended before one.
 func (a *App) tryInitLocked() error {
-	_ = a.writeEditsLocked() // Failures show in the navbar.
+	_, _ = a.writeEditsLocked() // Failures show in the navbar.
 	clear(a.unwritten)
 	a.buildErr = ""
 	a.initErr = template.ProjectError{}
@@ -471,8 +472,7 @@ func (a *App) setMessageFromTab(
 	})
 }
 
-// setMessage sets the message of TIK id in locale.
-// The message counts as changed until it matches the original again.
+// setMessage sets the draft of TIK id in locale.
 func (a *App) setMessage(id, locale, newMessage string) error {
 	a.lock.Lock()
 	defer a.lock.Unlock()
@@ -511,14 +511,6 @@ func (a *App) setMessageLocked(id, locale, newMessage string) error {
 		return datapages.ErrForbidden // The TIK fully determines the message.
 	}
 
-	switch {
-	case !icuMsg.Changed:
-		icuMsg.Changed = true
-		icuMsg.MessageOriginal = icuMsg.Message
-	case newMessage == icuMsg.MessageOriginal:
-		icuMsg.Changed = false
-		icuMsg.MessageOriginal = ""
-	}
 	icuMsg.Message = newMessage
 	a.messageChangedLocked(iTIK, icuMsg, a.locales[iCatalog])
 	return nil
@@ -546,18 +538,28 @@ func (a *App) validateLocked(
 }
 
 // messageChangedLocked revalidates msg, the message in locale of a.tiks[iTIK],
-// and queues it for writing. A valid msg becomes the active message.
+// and queues it for writing.
 func (a *App) messageChangedLocked(
 	iTIK int, msg *template.ICUMessage, locale locale.Tag,
 ) {
 	a.validateLocked(msg, locale, a.tiks[iTIK].Signature)
-	if !msg.Invalid() {
-		msg.Active = msg.Message
-	}
 	if a.searchTexts != nil {
 		a.searchTexts[iTIK] = ""
 	}
-	a.unwritten[msg] = struct{}{}
+	if _, ok := a.unwritten[msg]; !ok {
+		a.unwritten[msg] = false // Only the draft changed.
+	}
+}
+
+// applyDraftLocked makes the draft of msg its active message
+// and reports whether it could.
+func (a *App) applyDraftLocked(msg *template.ICUMessage) bool {
+	if !msg.CanApply() {
+		return false
+	}
+	msg.Active = msg.Message
+	a.unwritten[msg] = true
+	return true
 }
 
 // searchLocked returns the TIKs of a.tiks, in their order, whose ID, TIK,
@@ -649,43 +651,18 @@ func (a *App) POSTReset(
 	)
 }
 
-// resetMessage restores and returns the original message of TIK id in locale.
+// resetMessage discards the draft of TIK id in locale and returns the original.
 func (a *App) resetMessage(id, locale string) (string, error) {
 	a.lock.Lock()
 	defer a.lock.Unlock()
-
-	if id == "" || locale == "" {
+	msg := a.messageLocked(id, locale)
+	if msg == nil {
 		return "", datapages.ErrBadRequest
 	}
-
-	iCatalog := slices.IndexFunc(a.catalogs, func(c *template.Catalog) bool {
-		return c.Locale == locale
-	})
-	if iCatalog == -1 {
-		return "", datapages.ErrBadRequest
+	if err := a.setMessageLocked(id, locale, msg.Active); err != nil {
+		return "", err
 	}
-	iTIK := slices.IndexFunc(a.tiks, func(t *template.TIK) bool {
-		return t.ID == id
-	})
-	if iTIK == -1 {
-		return "", datapages.ErrBadRequest
-	}
-	tk := a.tiks[iTIK]
-
-	iICUMsg := slices.IndexFunc(tk.ICU, func(m *template.ICUMessage) bool {
-		return m.Catalog == a.catalogs[iCatalog]
-	})
-	icuMsg := tk.ICU[iICUMsg]
-
-	resetValue := icuMsg.MessageOriginal
-
-	if icuMsg.Changed {
-		icuMsg.Message = icuMsg.MessageOriginal
-		icuMsg.Changed = false
-		icuMsg.MessageOriginal = ""
-		a.messageChangedLocked(iTIK, icuMsg, a.locales[iCatalog])
-	}
-	return resetValue, nil
+	return msg.Active, nil
 }
 
 // ResetSync is embedded by the pages that show ICU editors so a reset in
@@ -735,17 +712,73 @@ func (a *App) usePreviousTranslation(id, locale string) error {
 	a.lock.Lock()
 	defer a.lock.Unlock()
 
+	msg := a.messageLocked(id, locale)
+	if msg == nil || msg.PreviousMessage == "" {
+		return datapages.ErrBadRequest
+	}
+	return a.setMessageLocked(id, locale, msg.PreviousMessage)
+}
+
+// messageLocked returns the message of TIK id in locale, or nil.
+func (a *App) messageLocked(id, locale string) *template.ICUMessage {
 	tk := a.tiksByID[id]
 	if tk == nil {
-		return datapages.ErrBadRequest
+		return nil
 	}
 	i := slices.IndexFunc(tk.ICU, func(m *template.ICUMessage) bool {
 		return m.Catalog.Locale == locale
 	})
-	if i == -1 || tk.ICU[i].PreviousMessage == "" {
+	if i == -1 {
+		return nil
+	}
+	return tk.ICU[i]
+}
+
+// POSTApplyDraft is /apply-draft/{$}
+func (a *App) POSTApplyDraft(
+	r *http.Request,
+	updated datapages.Dispatcher[EventUpdated],
+	query datapages.Query[struct {
+		TIKID  string `query:"t"`
+		Locale string `query:"l"`
+	}],
+) error {
+	if err := a.applyDraft(query.Values.TIKID, query.Values.Locale); err != nil {
+		return err
+	}
+	a.save(updated)
+	return updated.Dispatch(EventUpdated{})
+}
+
+// applyDraft applies the draft of TIK id in locale.
+func (a *App) applyDraft(id, locale string) error {
+	a.lock.Lock()
+	defer a.lock.Unlock()
+	msg := a.messageLocked(id, locale)
+	if msg == nil || !a.applyDraftLocked(msg) {
 		return datapages.ErrBadRequest
 	}
-	return a.setMessageLocked(id, locale, tk.ICU[i].PreviousMessage)
+	return nil
+}
+
+// POSTApplyDrafts is /apply-drafts/{$}
+func (a *App) POSTApplyDrafts(
+	r *http.Request,
+	updated datapages.Dispatcher[EventUpdated],
+) error {
+	a.applyDrafts()
+	a.save(updated)
+	return updated.Dispatch(EventUpdated{})
+}
+
+func (a *App) applyDrafts() {
+	a.lock.Lock()
+	defer a.lock.Unlock()
+	for _, tk := range a.tiks {
+		for _, m := range tk.ICU {
+			a.applyDraftLocked(m)
+		}
+	}
 }
 
 // POSTRepair is /repair/{$}
@@ -833,7 +866,7 @@ func (a *App) buildDashboardStatsLocked(localeOrder []string) template.Dashboard
 				if localeStats[li].Locale != m.Catalog.Locale {
 					continue
 				}
-				if m.Changed {
+				if m.Draft() {
 					localeStats[li].Changed++
 					s.NumChanged++
 				}
@@ -1049,7 +1082,7 @@ func (a *App) repairCorruptLocked() error {
 
 // rebuildLocked writes pending edits, runs fix and rescans the module.
 func (a *App) rebuildLocked(fix func() error) error {
-	if err := a.writeEditsLocked(); err != nil {
+	if _, err := a.writeEditsLocked(); err != nil {
 		return err
 	}
 	a.buildLock.Lock()
@@ -1107,7 +1140,7 @@ func buildTIKForDisplay(
 			if msg.Outdated() {
 				tmplTIK.IsOutdated = true
 			}
-			if msg.Changed {
+			if msg.Draft() {
 				tmplTIK.IsChanged = true
 			}
 			tmplTIK.ICU = append(tmplTIK.ICU, msg)
@@ -1277,7 +1310,7 @@ func (a *App) tikStatusFlags(tk *template.TIK, showLocales map[string]bool) tikS
 		if m.Outdated() {
 			s.outdated = true
 		}
-		if m.Changed {
+		if m.Draft() {
 			s.changed = true
 		}
 		if m.Invalid() {

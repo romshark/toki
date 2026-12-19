@@ -50,15 +50,14 @@ func (p *pause) stop() {
 	}
 }
 
-// save writes the edits into the catalogs and schedules a build,
-// which reports to the tabs through updated.
+// save writes the edits into the catalogs and schedules a build if it wrote
+// an applied draft. Tabs learn of the build through updated.
 func (a *App) save(updated datapages.Dispatcher[EventUpdated]) {
 	a.lock.Lock()
 	defer a.lock.Unlock()
 	a.notify = updated
-	unwritten := len(a.unwritten)
-	_ = a.writeEditsLocked() // Failures show in the navbar.
-	if len(a.unwritten) < unwritten {
+	applied, _ := a.writeEditsLocked() // Failures show in the navbar.
+	if applied {
 		a.scheduleBuildLocked()
 	}
 }
@@ -119,25 +118,39 @@ func (a *App) Close() error {
 	a.lock.Lock()
 	a.closed = true
 	a.buildPause.stop()
-	err := a.writeEditsLocked()
+	_, err := a.writeEditsLocked()
 	a.lock.Unlock()
 	a.builds.Wait()
 	return err
 }
 
 func (a *App) saveStatusLocked() template.SaveStatus {
-	return template.SaveStatus{WriteErr: a.writeErr, BuildErr: a.buildErr}
+	s := template.SaveStatus{WriteErr: a.writeErr, BuildErr: a.buildErr}
+	for _, tk := range a.tiks {
+		for _, m := range tk.ICU {
+			switch {
+			case m.CanApply():
+				s.NumDrafts++
+			case m.Draft() && m.Invalid():
+				s.NumInvalidDrafts++
+			}
+		}
+	}
+	return s
 }
 
-// writeEditsLocked writes a.unwritten into the catalogs.
-// Messages it fails to write stay for the next try.
-func (a *App) writeEditsLocked() error {
+// writeEditsLocked writes a.unwritten into the catalogs, keeping what fails
+// for the next try, and reports whether it wrote an applied draft.
+func (a *App) writeEditsLocked() (applied bool, err error) {
 	if len(a.unwritten) == 0 {
-		return nil
+		return false, nil
 	}
-	byLocale := make(map[string][]*template.ICUMessage)
-	for m := range a.unwritten {
-		byLocale[m.Catalog.Locale] = append(byLocale[m.Catalog.Locale], m)
+	byLocale := make(map[string]map[*template.ICUMessage]bool)
+	for m, active := range a.unwritten {
+		if byLocale[m.Catalog.Locale] == nil {
+			byLocale[m.Catalog.Locale] = make(map[*template.ICUMessage]bool)
+		}
+		byLocale[m.Catalog.Locale][m] = active
 	}
 	var errs []error
 	for locale, msgs := range byLocale {
@@ -145,21 +158,22 @@ func (a *App) writeEditsLocked() error {
 			errs = append(errs, fmt.Errorf("writing catalog %s: %w", locale, err))
 			continue
 		}
-		for _, m := range msgs {
+		for m, active := range msgs {
+			applied = applied || active
 			delete(a.unwritten, m)
 		}
 	}
-	err := errors.Join(errs...)
+	err = errors.Join(errs...)
 	a.writeErr = ""
 	if err != nil {
 		a.writeErr = err.Error()
 	}
-	return err
+	return applied, err
 }
 
-// writeCatalogEdits writes msgs into the .arb file at path,
-// drafts as [codeparse.AttrDraft].
-func writeCatalogEdits(path string, msgs []*template.ICUMessage) error {
+// writeCatalogEdits writes the drafts of msgs into the .arb file at path,
+// and the active messages of those that msgs maps to true.
+func writeCatalogEdits(path string, msgs map[*template.ICUMessage]bool) error {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -168,19 +182,21 @@ func writeCatalogEdits(path string, msgs []*template.ICUMessage) error {
 	if err != nil {
 		return err
 	}
-	for _, m := range msgs {
+	for m, active := range msgs {
 		msg := file.Messages[m.ID]
-		if m.Draft() {
-			codeparse.SetDraft(&msg, m.Message)
-		} else {
-			codeparse.ClearDraft(&msg)
-			msg.ICUMessage = m.Message
-			if m.Message != "" {
+		if active {
+			msg.ICUMessage = m.Active
+			if m.Active != "" {
 				codeparse.ClearPrevious(&msg)
 			} else if m.PreviousMessage != "" {
 				// An earlier write may have removed it.
 				codeparse.SetPrevious(&msg, m.PreviousSource, m.PreviousMessage)
 			}
+		}
+		if m.Draft() {
+			codeparse.SetDraft(&msg, m.Message)
+		} else {
+			codeparse.ClearDraft(&msg)
 		}
 		file.Messages[m.ID] = msg
 	}

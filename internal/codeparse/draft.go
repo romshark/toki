@@ -2,8 +2,8 @@ package codeparse
 
 import "github.com/romshark/toki/internal/arb"
 
-// AttrDraft is the message attribute that holds an invalid edit
-// from the editor until it's valid.
+// AttrDraft is the message attribute that holds an unapplied edit
+// from toki edit.
 const AttrDraft = "x-draft"
 
 // Draft returns the draft of msg, if it has one.

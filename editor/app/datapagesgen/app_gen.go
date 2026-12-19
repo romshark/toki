@@ -660,6 +660,12 @@ func setupHandlers(s *Server) {
 		"POST /use-previous-translation/{$}",
 		appHandlers{s}.POSTUsePreviousTranslation)
 	s.Mux().HandleFunc(
+		"POST /apply-draft/{$}",
+		appHandlers{s}.POSTApplyDraft)
+	s.Mux().HandleFunc(
+		"POST /apply-drafts/{$}",
+		appHandlers{s}.POSTApplyDrafts)
+	s.Mux().HandleFunc(
 		"POST /repair/{$}",
 		appHandlers{s}.POSTRepair)
 	s.Mux().HandleFunc(
@@ -841,6 +847,48 @@ func (s appHandlers) POSTUsePreviousTranslation(w http.ResponseWriter, r *http.R
 	)
 	if err != nil {
 		s.httpErrIntern(w, r, nil, "handling action App.UsePreviousTranslation", err)
+		return
+	}
+}
+
+func (s appHandlers) POSTApplyDraft(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "App.ApplyDraft")
+	if !s.CheckSameOrigin(w, r) {
+		return
+	}
+
+	var query datapages.Query[struct {
+		TIKID  string `query:"t"`
+		Locale string `query:"l"`
+	}]
+	query.Values.TIKID = httpread.QueryValue(r.URL.RawQuery, "t")
+	query.Values.Locale = httpread.QueryValue(r.URL.RawQuery, "l")
+
+	dispatchUpdated := dispatcherEventUpdated{s: s.Server, ctx: r.Context()}
+	err := s.app.POSTApplyDraft(
+		r,
+		dispatchUpdated,
+		query,
+	)
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "handling action App.ApplyDraft", err)
+		return
+	}
+}
+
+func (s appHandlers) POSTApplyDrafts(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "App.ApplyDrafts")
+	if !s.CheckSameOrigin(w, r) {
+		return
+	}
+
+	dispatchUpdated := dispatcherEventUpdated{s: s.Server, ctx: r.Context()}
+	err := s.app.POSTApplyDrafts(
+		r,
+		dispatchUpdated,
+	)
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "handling action App.ApplyDrafts", err)
 		return
 	}
 }
