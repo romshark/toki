@@ -55,10 +55,34 @@ func systemLangLabel(tr toki.Reader, t locale.Tag) string {
 	return tr.String("System Default ({text})", ownLangName(t))
 }
 
-// ownLangName names language t in t itself, as Deutsch for de, which is how a
-// language picker lists it.
+// ownLangName names locale t of the editor in t itself, as Deutsch for de,
+// which is how a language picker lists it.
 func ownLangName(t locale.Tag) string {
-	return capitalize(display.Self(t))
+	return capitalize(display.Self(langNameTag(t)))
+}
+
+// langName names locale t of the editor in the language of tr,
+// as German for de in English.
+func langName(tr toki.Reader, t locale.Tag) string {
+	return capitalize(display.In(tr.Locale()).Name(langNameTag(t)))
+}
+
+// langNameTag returns t with its likely region if it has none and the editor has
+// another locale of its language, as en-US for en beside en-GB. Otherwise it returns t.
+func langNameTag(t locale.Tag) locale.Tag {
+	if t.Region() != "" {
+		return t
+	}
+	for o := range toki.Locales() {
+		if o != t && o.Language() == t.Language() {
+			r, err := locale.Parse(t.String() + "-" + t.Maximize().Region())
+			if err != nil {
+				return t
+			}
+			return r
+		}
+	}
+	return t
 }
 
 // capitalize returns s with its first letter in upper case, as languages

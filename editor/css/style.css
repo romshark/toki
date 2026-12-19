@@ -1261,6 +1261,16 @@ neo-card {
 		opacity: max(0.5, var(--contrast-more, 0));
 	}
 
+	/* Wide enough for a language in both its names on 1 line. */
+	& .lang-picker {
+		--neo-popover-max-width: 32rem;
+	}
+
+	/* A language named in the language of the editor, after its own name. */
+	& .lang-option-tr {
+		opacity: max(0.5, var(--contrast-more, 0));
+	}
+
 	& .field-label {
 		font-size: 0.75rem;
 		font-weight: 600;

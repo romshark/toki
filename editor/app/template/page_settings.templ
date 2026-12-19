@@ -120,8 +120,12 @@ templ PageSettings(
 						@componentField("lang", tr.String("Language")) {
 							// As wide as the language it shows, not as the row.
 							@neo.SelectAttrs(
-								neo.SelectOpts{Value: neo.Set(data.Lang)},
+								neo.SelectOpts{
+									Value:             neo.Set(data.Lang),
+									PopoverFitContent: neo.Set(true),
+								},
 								templ.Attributes{
+									"class":           "lang-picker",
 									"neo-align-self":  "flex-start",
 									"aria-labelledby": fieldLabelID("lang"),
 									// <neo-select> reports selection only through its own event.
@@ -134,9 +138,7 @@ templ PageSettings(
 									{ systemLangLabel(tr, data.SystemLang) }
 								}
 								for t := range toki.Locales() {
-									@neo.Option(neo.OptionOpts{Value: neo.Set(t.String())}) {
-										{ ownLangName(t) }
-									}
+									@langOption(tr, t)
 								}
 							}
 						}
@@ -342,6 +344,18 @@ templ PageSettings(
 				}
 			}
 		</div>
+	}
+}
+
+// langOption renders an option of the language picker, which names locale t
+// in itself and in the language of tr, unless the two names are the same.
+templ langOption(tr toki.Reader, t locale.Tag) {
+	{{ name, trName := ownLangName(t), langName(tr, t) }}
+	@neo.Option(neo.OptionOpts{Value: neo.Set(t.String()), Label: neo.Set(name)}) {
+		<span lang={ t.String() }>{ name }</span>
+		if trName != name {
+			<span class="lang-option-tr">{ trName }</span>
+		}
 	}
 }
 
