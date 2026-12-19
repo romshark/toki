@@ -243,6 +243,30 @@ a {
 	padding: 0;
 }
 
+/* --- Skip links --- */
+
+/* [componentSkipLinks] show only while one of them has focus. */
+.skip-links {
+	position: fixed;
+	inset-block-start: 0.5rem;
+	inset-inline-start: 0.5rem;
+	z-index: 1000;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--btn-border);
+	border-radius: 0.5rem;
+	background: Canvas;
+	box-shadow: 0 0.5rem 1.5rem oklch(0 0 0 / 0.25);
+
+	&:not(:focus-within) {
+		clip-path: inset(50%);
+	}
+}
+
+/* The targets of the skip links take focus only to start the next Tab there. */
+:is(main, .navbar, #editor-sidebar):focus {
+	outline: none;
+}
+
 /* --- Navbar --- */
 
 .navbar {

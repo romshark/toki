@@ -197,6 +197,9 @@ var catalog_it = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg1d9999c2ea243533: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Vai alla barra di navigazione")
+		},
 		msg1e94eb7cfa2c00d7: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "il parametro -l (\"")
@@ -1192,6 +1195,9 @@ var catalog_it = tokiruntime.Catalog{
 		msg5f34ba887dcde654: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Locale")
 		},
+		msg5f4f1626256f7fb1: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Vai al contenuto principale")
+		},
 		msg5fabaf8f616ed774: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "argomento ")
@@ -1377,6 +1383,9 @@ var catalog_it = tokiruntime.Catalog{
 		},
 		msg6c2c8442427f2791: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Completezza")
+		},
+		msg714a5f2c3a60b636: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Vai alla barra laterale")
 		},
 		msg720066a9309dc652: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Scrittura delle modifiche nei file .arb non riuscita. L’editor riprova dopo la prossima modifica.")

@@ -186,6 +186,7 @@ const (
 	msg1b0e9c9d7cf5f880 = `linting mode`
 	msg1b2ec9bba2cafae0 = `3. Just kidding! I tried translating your messages but I kept outputting {text}. You're welcome.`
 	msg1d6d22048f1dfbc3 = `{integer}%`
+	msg1d9999c2ea243533 = `Skip to navigation bar`
 	msg1e94eb7cfa2c00d7 = `parameter -l ("{text}") must either match DefaultLocale ("{text}") in package "{text}" or not be set at all`
 	msg20457981691d7945 = `[TIKs] Untranslated`
 	msg2085c1027cfec53d = `Motion`
@@ -285,6 +286,7 @@ const (
 	msg5edbc6e02352dbb8 = `Print the usage of a command`
 	msg5f143ec76f3275c2 = `message given more than once`
 	msg5f34ba887dcde654 = `Locales`
+	msg5f4f1626256f7fb1 = `Skip to main content`
 	msg5fabaf8f616ed774 = `argument {text}: missing options {text}`
 	msg60805665e157ae14 = `Extract texts from the source code and generate the localization bundle`
 	msg611bf0dab2e6777c = `Usage: toki {text}`
@@ -310,6 +312,7 @@ const (
 	msg6c000ea0e2788512 = `[motion] Animated`
 	msg6c0e8f51f7f708f  = `/path/to/your/project`
 	msg6c2c8442427f2791 = `Completeness`
+	msg714a5f2c3a60b636 = `Skip to sidebar`
 	msg720066a9309dc652 = `Writing your edits into the .arb files failed. The editor tries again after your next edit.`
 	msg73129e1feb194faa = `Toki is an i18n framework for Go.`
 	msg734796f4f659ec16 = `Usage:`

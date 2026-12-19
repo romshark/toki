@@ -197,7 +197,7 @@ templ componentNavbar(tr toki.Reader, breadcrumbs []Breadcrumb, saveStatus SaveS
 // componentNavbarWith is a navbar with its children at its end.
 // hasSidebar is as in [componentNavbarCore].
 templ componentNavbarWith(tr toki.Reader, breadcrumbs []Breadcrumb, hasSidebar bool) {
-	<nav class="navbar">
+	<nav id="navbar" class="navbar" tabindex="-1">
 		@componentNavbarCore(tr, breadcrumbs, hasSidebar)
 		<neo-layout
 			align-items="center"
@@ -217,7 +217,9 @@ templ componentNavbarSearch(
 	tr toki.Reader, breadcrumbs []Breadcrumb, saveStatus SaveStatus, userAgent string,
 ) {
 	<nav
+		id="navbar"
 		class="navbar"
+		tabindex="-1"
 		data-signals:_navsearch="false"
 	>
 		@neo.KeysAttrs(
@@ -365,7 +367,40 @@ templ componentMainArea(extra templ.Attributes) {
 	</neo-layout>
 }
 
+// componentMain is the <main> of a page, which [componentSkipLinks] skips to.
+// tabindex lets the skip link focus it, which makes the next Tab start there.
+templ componentMain() {
+	<main id="main" tabindex="-1">
+		{ children... }
+	</main>
+}
+
+// componentSkipLinks renders the links that the first Tab on a page reaches,
+// which skip to its <main> and, on a page with a sidebar, to the sidebar,
+// which they open, and to the navbar behind it.
+// They show only while one of them has focus.
+templ componentSkipLinks(tr toki.Reader, hasSidebar bool) {
+	<neo-layout class="skip-links" column align-items="flex-start" gap="sm">
+		@neo.Link(neo.LinkOpts{Href: neo.Set("#main")}) {
+			{ tr.String("Skip to main content") }
+		}
+		if hasSidebar {
+			@neo.LinkAttrs(neo.LinkOpts{Href: neo.Set("#" + sidebarID)}, templ.Attributes{
+				"data-on:click": "showSidebar()",
+			}) {
+				{ tr.String("Skip to sidebar") }
+			}
+			@neo.Link(neo.LinkOpts{Href: neo.Set("#navbar")}) {
+				{ tr.String("Skip to navigation bar") }
+			}
+		}
+	</neo-layout>
+}
+
 // --- Sidebar ---
+
+// sidebarID is the id of the sidebar of a page, as SIDEBAR_ID in app.ts.
+const sidebarID = "editor-sidebar"
 
 // componentSidebar renders the <neo-sidebar> host shared by every page.
 // Children supply the header/content/footer slots, which Morpheus
@@ -402,7 +437,7 @@ templ componentSidebar(ariaLabel string) {
 				Side:      neo.Set(neo.SideLeft),
 				AriaLabel: neo.Set(ariaLabel),
 			},
-			templ.Attributes{"id": "editor-sidebar"},
+			templ.Attributes{"id": sidebarID},
 		) {
 			{ children... }
 		}

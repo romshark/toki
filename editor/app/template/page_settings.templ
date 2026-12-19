@@ -65,6 +65,7 @@ templ PageSettings(
 		"data-signals:pref_ui_font_size":     strfmt.SingleQuote(data.Prefs.UIFontSize),
 		"data-signals:pref_editor_font_size": strfmt.SingleQuote(data.Prefs.EditorFontSize),
 	}) {
+		@componentSkipLinks(tr, true)
 		@componentSidebar(tr.String("Settings navigation")) {
 			@componentSidebarHeader(tr, data.IsHybrid)
 			<nav { neo.SidebarContent()... } aria-label={ tr.String("Settings navigation") }>
@@ -110,7 +111,7 @@ templ PageSettings(
 				{Label: tr.String("Dashboard"), Href: href.PageIndex()},
 				{Label: tr.String("Settings")},
 			}, saveStatus)
-			<main>
+			@componentMain() {
 				<neo-layout class="contents" column gap="md">
 					<h2 id="appearance">
 						@iconPalette()
@@ -299,7 +300,7 @@ templ PageSettings(
 						</neo-layout>
 					}
 				</neo-layout>
-			</main>
+			}
 		}
 		<div
 			class="modal-overlay"

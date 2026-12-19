@@ -9,6 +9,7 @@ import (
 
 templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 	@page("page-dashboard", nil) {
+		@componentSkipLinks(tr, true)
 		@componentSidebar(tr.String("Dashboard navigation")) {
 			@componentSidebarHeader(tr, stats.IsHybrid)
 			<nav { neo.SidebarContent()... } aria-label={ tr.String("Dashboard navigation") }>
@@ -50,7 +51,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 			@componentNavbar(tr, []Breadcrumb{
 				{Label: tr.String("Dashboard")},
 			}, stats.SaveStatus)
-			<main>
+			@componentMain() {
 				<neo-layout class="contents" column gap="md">
 					<h2 id="overview">
 						@iconLayoutDashboard()
@@ -353,7 +354,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						}
 					</div>
 				</neo-layout>
-			</main>
+			}
 		}
 	}
 }

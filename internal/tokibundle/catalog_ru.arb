@@ -141,6 +141,10 @@
 		},
 		"type": "text"
 	},
+	"msg1d9999c2ea243533": "Перейти к панели навигации",
+	"@msg1d9999c2ea243533": {
+		"type": "text"
+	},
 	"msg1e94eb7cfa2c00d7": "параметр -l («{var0}») должен совпадать с DefaultLocale («{var1}») в пакете «{var2}» или не задаваться вовсе",
 	"@msg1e94eb7cfa2c00d7": {
 		"description": "Keep -l, a flag, and DefaultLocale, a Go constant. The placeholders are the locale of the flag, the default locale of the bundle and the path of the bundle package.",
@@ -801,6 +805,10 @@
 	"@msg5f34ba887dcde654": {
 		"type": "text"
 	},
+	"msg5f4f1626256f7fb1": "Перейти к основному содержимому",
+	"@msg5f4f1626256f7fb1": {
+		"type": "text"
+	},
 	"msg5fabaf8f616ed774": "аргумент {var0}: не хватает вариантов {var1}",
 	"@msg5fabaf8f616ed774": {
 		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0, and the options its language needs in quotes, as \"few\", \"many\".",
@@ -959,6 +967,10 @@
 	},
 	"msg6c2c8442427f2791": "Полнота",
 	"@msg6c2c8442427f2791": {
+		"type": "text"
+	},
+	"msg714a5f2c3a60b636": "Перейти к боковой панели",
+	"@msg714a5f2c3a60b636": {
 		"type": "text"
 	},
 	"msg720066a9309dc652": "Не удалось записать ваши изменения в файлы .arb. Редактор попробует снова после вашего следующего изменения.",

@@ -18,6 +18,7 @@ templ PageTIKs(tr toki.Reader, data DataIndex) {
 		"data-signals:showdomains__ifmissing": initShowDomainsSignal(data),
 		"data-signals:editor__ifmissing":      InitEditorSignals(data.TIKs),
 	})) {
+		@componentSkipLinks(tr, true)
 		@componentSidebar(tr.String("Editor navigation")) {
 			@componentSidebarHeader(tr, data.IsHybrid)
 			@sidebarContent(tr, data)
@@ -28,9 +29,9 @@ templ PageTIKs(tr toki.Reader, data DataIndex) {
 				{Label: tr.String("Dashboard"), Href: href.PageIndex()},
 				{Label: tr.String("Messages")},
 			}, data.SaveStatus, data.UserAgent)
-			<main>
+			@componentMain() {
 				@TiksContentList(tr, data)
-			</main>
+			}
 		}
 		@componentEditorModals(tr)
 	}

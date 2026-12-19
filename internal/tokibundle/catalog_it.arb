@@ -5,13 +5,11 @@
 	"@@x-generator-version": "(devel)",
 	"msg106e93ad6776c89d": "Impostazioni",
 	"@msg106e93ad6776c89d": {
-		"type": "text",
-		"x-draft": "Impostazioni asd"
+		"type": "text"
 	},
 	"msg131ab78dfaf7f346": "Messaggio ICU",
 	"@msg131ab78dfaf7f346": {
-		"type": "text",
-		"x-draft": "Messaggio ICU asd"
+		"type": "text"
 	},
 	"msg131b19384b3225c0": "Creare il bundle di localizzazione",
 	"@msg131b19384b3225c0": {
@@ -141,6 +139,10 @@
 				"example": "42"
 			}
 		},
+		"type": "text"
+	},
+	"msg1d9999c2ea243533": "Vai alla barra di navigazione",
+	"@msg1d9999c2ea243533": {
 		"type": "text"
 	},
 	"msg1e94eb7cfa2c00d7": "il parametro -l (\"{var0}\") deve corrispondere a DefaultLocale (\"{var1}\") nel pacchetto \"{var2}\" oppure non essere impostato",
@@ -803,6 +805,10 @@
 	"@msg5f34ba887dcde654": {
 		"type": "text"
 	},
+	"msg5f4f1626256f7fb1": "Vai al contenuto principale",
+	"@msg5f4f1626256f7fb1": {
+		"type": "text"
+	},
 	"msg5fabaf8f616ed774": "argomento {var0}: opzioni mancanti {var1}",
 	"@msg5fabaf8f616ed774": {
 		"description": "Why toki apply rejects a translation. The placeholders are an argument, as var0, and the options its language needs in quotes, as \"few\", \"many\".",
@@ -961,6 +967,10 @@
 	},
 	"msg6c2c8442427f2791": "Completezza",
 	"@msg6c2c8442427f2791": {
+		"type": "text"
+	},
+	"msg714a5f2c3a60b636": "Vai alla barra laterale",
+	"@msg714a5f2c3a60b636": {
 		"type": "text"
 	},
 	"msg720066a9309dc652": "Scrittura delle modifiche nei file .arb non riuscita. L’editor riprova dopo la prossima modifica.",

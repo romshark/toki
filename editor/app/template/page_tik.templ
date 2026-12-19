@@ -20,6 +20,7 @@ templ PageTIK(
 		"data-signals:icumsg":            "''",
 		"data-signals:editor__ifmissing": InitEditorSignalsOne(tk),
 	})) {
+		@componentSkipLinks(tr, true)
 		@componentSidebar(tr.String("TIK navigation")) {
 			@componentSidebarHeader(tr, isHybrid)
 			@tikSidebarNav(tr, tk, closedSections)
@@ -107,7 +108,7 @@ templ tikMainArea(
 			{Label: tr.String("Messages"), Href: href.PageTIKs(href.QueryPageTIKs{})},
 			{Label: tk.ID},
 		}, saveStatus)
-		<main>
+		@componentMain() {
 			<neo-layout class="contents" column gap="md">
 				@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{
 					"class": "tik-card",
@@ -181,7 +182,7 @@ templ tikMainArea(
 					}
 				}
 			</neo-layout>
-		</main>
+		}
 	}
 }
 

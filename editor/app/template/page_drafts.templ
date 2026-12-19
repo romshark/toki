@@ -14,6 +14,7 @@ import (
 // what PageDrafts.OnUpdated morphs.
 templ PageDrafts(tr toki.Reader, data DataDrafts) {
 	@page("page-drafts", resetSignals) {
+		@componentSkipLinks(tr, false)
 		@componentMainArea(nil) {
 			// No sidebar: the page has no sections to navigate.
 			@componentNavbarWith(tr, []Breadcrumb{
@@ -39,7 +40,7 @@ templ PageDrafts(tr toki.Reader, data DataDrafts) {
 				}
 				@componentNavbarSaveErrors(tr, data.SaveStatus)
 			}
-			<main>
+			@componentMain() {
 				if len(data.Drafts) > 0 {
 					<neo-layout class="contents" column gap="md">
 						<p>{ tr.String("Your edits stay drafts until you apply them.") }</p>
@@ -58,7 +59,7 @@ templ PageDrafts(tr toki.Reader, data DataDrafts) {
 						}
 					}
 				}
-			</main>
+			}
 		}
 		@componentApplyDraftsModal(tr, data.SaveStatus.NumDrafts)
 		@componentDiscardDraftsModal(tr, data.SaveStatus.NumDrafts)

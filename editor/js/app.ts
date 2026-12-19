@@ -4,7 +4,7 @@ export {}; // Ensure this file is treated as a module.
 
 const SIDEBAR_ID = "editor-sidebar";
 
-type NeoSidebar = HTMLElement & { toggle(): void };
+type NeoSidebar = HTMLElement & { toggle(): void; show(): void };
 
 function sidebarEl(): NeoSidebar | null {
   return document.getElementById(SIDEBAR_ID) as NeoSidebar | null;
@@ -25,6 +25,12 @@ if (sessionStorage.getItem("toki-sidebar") === "false") {
 
 (window as any).toggleSidebar = function toggleSidebar() {
   sidebarEl()?.toggle();
+};
+
+// The skip link to the sidebar opens it before it moves focus there:
+// a closed sidebar's content can't take focus.
+(window as any).showSidebar = function showSidebar() {
+  sidebarEl()?.show();
 };
 
 // Persist from the component's own events rather than from the toggle
