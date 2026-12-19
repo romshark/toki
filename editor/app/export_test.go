@@ -105,7 +105,6 @@ func (a *App) BuildFilteredDataIndex(
 ) template.DataIndex {
 	a.lock.Lock()
 	defer a.lock.Unlock()
-	return a.buildFilteredDataIndex(
-		showStatuses, showLocales, showDomains, pageIdx, pageSize, searchQuery, localeOrder,
-	)
+	return a.buildFilteredDataIndex(showStatuses, showLocales, showDomains,
+		pageIdx, pageSize, searchQuery, localeOrder)
 }

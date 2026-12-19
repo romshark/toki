@@ -45,7 +45,9 @@ func (p PageDrafts) GET(
 	return template.PageDrafts(tr, p.App.dataDraftsLocked()), redirect, docAttrs, nil
 }
 
-func (p PageDrafts) StreamOpen(r *http.Request, state datapages.State[StateDrafts]) error {
+func (p PageDrafts) StreamOpen(
+	r *http.Request, state datapages.State[StateDrafts],
+) error {
 	state.Values.Reader = p.App.readerFor(r)
 	return nil
 }
@@ -59,7 +61,8 @@ func (p PageDrafts) OnUpdated(
 	if p.App.mustRedirectToProjectDir() {
 		return sse.Redirect(href.PageProjectDir())
 	}
-	return sse.PatchElement(template.PageDrafts(state.Values.Reader, p.App.dataDraftsLocked()))
+	return sse.PatchElement(
+		template.PageDrafts(state.Values.Reader, p.App.dataDraftsLocked()))
 }
 
 func (a *App) dataDraftsLocked() template.DataDrafts {

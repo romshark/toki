@@ -109,7 +109,8 @@ func TestDiscardDrafts(t *testing.T) {
 
 	a = p.start()
 	require.Equal(t, "Erste", findMessage(t, findTIK(t, a, "first"), "de").Message)
-	require.Equal(t, "Zweite {var0}", findMessage(t, findTIK(t, a, "second"), "de").Message)
+	msg := findMessage(t, findTIK(t, a, "second"), "de")
+	require.Equal(t, "Zweite {var0}", msg.Message)
 }
 
 // TestBuildAfterApply makes sure the bundle builds at startup and on apply,

@@ -152,7 +152,8 @@ func (a *App) draftsLocked() []template.TIKDrafts {
 			}
 		}
 		if drafts != nil {
-			list = append(list, template.TIKDrafts{ID: tk.ID, TIK: tk.TIK, Drafts: drafts})
+			list = append(list,
+				template.TIKDrafts{ID: tk.ID, TIK: tk.TIK, Drafts: drafts})
 		}
 	}
 	return list
