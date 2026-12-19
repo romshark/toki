@@ -81,11 +81,7 @@ templ componentNavbarSaveStatus(tr toki.Reader, s SaveStatus) {
 templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 	<!-- Desktop: burger + history nav + breadcrumbs -->
 	<neo-layout class="navbar-left navbar-desktop-only" align-items="center" gap="sm">
-		@componentIconButton(tr.String("Toggle sidebar"), templ.Attributes{
-			"data-on:click": "toggleSidebar()",
-		}) {
-			@iconMenu()
-		}
+		@componentSidebarToggle(tr)
 		@neo.ButtonGroupAttrs(neo.ButtonGroupOpts{}, templ.Attributes{
 			"data-signals:_history.canback": "!!(window.navigation&&navigation.canGoBack)",
 			"data-signals:_history.canfwd":  "!!(window.navigation&&navigation.canGoForward)",
@@ -125,11 +121,7 @@ templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 	</neo-layout>
 	<!-- Mobile: burger + page name dropdown -->
 	<neo-layout class="navbar-left navbar-mobile-only" align-items="center" gap="sm">
-		@componentIconButton(tr.String("Toggle sidebar"), templ.Attributes{
-			"data-on:click": "toggleSidebar()",
-		}) {
-			@iconMenu()
-		}
+		@componentSidebarToggle(tr)
 		// Popover rather than Menu: these rows are page navigations,
 		// so they stay native anchors. <neo-menuitem> is action-oriented
 		// (it reports a value on select) and carries no href.
@@ -164,6 +156,15 @@ templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 			</div>
 		}
 	</neo-layout>
+}
+
+// componentSidebarToggle is the burger button that opens and closes the sidebar.
+templ componentSidebarToggle(tr toki.Reader) {
+	@componentIconButton(tr.String("Toggle sidebar"), templ.Attributes{
+		"data-on:click": "toggleSidebar()",
+	}) {
+		@iconMenu()
+	}
 }
 
 templ componentNavbar(tr toki.Reader, breadcrumbs []Breadcrumb, saveStatus SaveStatus) {
@@ -267,12 +268,7 @@ templ componentNavbarSearch(
 			style="display:none"
 			data-show="$_navsearch"
 		>
-			@componentIconButton(tr.String("Close search"), templ.Attributes{
-				"id":            idNavSearchClose,
-				"data-on:click": "$_navsearch=false",
-			}) {
-				@iconX()
-			}
+			@componentSidebarToggle(tr)
 			// Escape in the search mode closes it as the button does.
 			// Its default would clear the query of the search field.
 			@neo.Keys(neo.KeysOpts{
@@ -285,9 +281,10 @@ templ componentNavbarSearch(
 				"neo-min-width": "0",
 			}) {
 				@neo.Icon("search")
+				// A plain text field: the clear button of a search field
+				// would sit beside the close button.
 				@neo.TextInputAttrs(
 					neo.TextInputOpts{
-						Type:        neo.Set(neo.TextInputTypeSearch),
 						Placeholder: neo.Set(tr.String("Search…")),
 					},
 					templ.Attributes{
@@ -298,6 +295,13 @@ templ componentNavbarSearch(
 						),
 					},
 				)
+				@neo.ButtonAttrs(neo.ButtonOpts{}, templ.Attributes{
+					"id":            idNavSearchClose,
+					"aria-label":    tr.String("Close search"),
+					"data-on:click": "$_navsearch=false",
+				}) {
+					@iconX()
+				}
 			}
 		</neo-layout>
 	</nav>
