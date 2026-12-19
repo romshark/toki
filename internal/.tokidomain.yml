@@ -15,6 +15,6 @@ description: >-
   the language: TIK, ICU message, locale, catalog, bundle, domain. Leave Toki, TIK, ICU,
   Go, file names as head.txt and .arb, commands as toki generate, flags as -l and
   argument names in angle brackets, as <command>, as they are. Use the formal form
-  of address: German "Sie", French "vous", Russian "вы", Ukrainian "ви".
+  of address: German "Sie", French "vous", Italian "Lei", Russian "вы", Ukrainian "ви".
   Log messages are short and start in lower case, as "finished":
   keep them short and lower case wherever the language allows. Help texts are sentences.

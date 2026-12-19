@@ -12,7 +12,7 @@ Releases up to v0.8.5 have their notes on
 
 #### All commands
 
-- Print the usage, the flags, the log messages and the errors in English, German, French, Russian or Ukrainian, as the locale of the terminal sets: `LANGUAGE`, then the first of `LC_ALL`, `LC_MESSAGES` and `LANG`. The locale `C` and other languages get English. `-json` output stays English, as do the details that Go, the file system and the source scan add to an error.
+- Print the usage, the flags, the log messages and the errors in American or British English, German, French, Italian, Russian or Ukrainian, as the locale of the terminal sets: `LANGUAGE`, then the first of `LC_ALL`, `LC_MESSAGES` and `LANG`. The locale `C` and other languages get English. `-json` output stays English, as do the details that Go, the file system and the source scan add to an error.
 
 #### `toki generate` and `toki lint`
 
@@ -40,7 +40,7 @@ Releases up to v0.8.5 have their notes on
 - Drag the right edge of the sidebar to resize it between 15rem and 32rem. The browser remembers the width.
 - Pick the motion of the editor in the settings: Animated, Reduced Motion, or System, which follows the reduced motion setting of the OS.
 - Pick the contrast of the editor in the settings: Standard, High Contrast, or System, which follows the contrast setting of the OS. High contrast shows dimmed text at full strength and draws borders as strong as the text.
-- Show the editor in English, German, French, Russian or Ukrainian: the language you pick in the settings, else the language of the terminal in the desktop app and the language the browser prefers with `-http`.
+- Show the editor in American or British English, German, French, Italian, Russian or Ukrainian: the language you pick in the settings, else the language of the terminal in the desktop app and the language the browser prefers with `-http`.
 - Show the source message and the translation of the old TIK under an outdated message, which Use Previous Translation makes its translation again. The Outdated filter and the dashboard count the TIKs with outdated messages.
 
 #### `toki repair`

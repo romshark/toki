@@ -154,7 +154,9 @@ func init() {
 	tokiruntime.Register(locale.MustParse(DefaultLocale),
 		catalog_de,
 		catalog_en,
+		catalog_en_gb,
 		catalog_fr,
+		catalog_it,
 		catalog_ru,
 		catalog_uk,
 	)
