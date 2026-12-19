@@ -12,7 +12,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	editorapp "github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
@@ -200,20 +199,6 @@ func TestGenerateOutdated(t *testing.T) {
 	require.Equal(t, "Hallo {var0}!", de.Messages[hello].ICUMessage)
 	require.Empty(t, de.Messages[hello].CustomAttributes)
 	require.Equal(t, "Hallo Ada!\n3 files copied.\nGespeichert\nQuit\n", run("de"))
-
-	// An edit in the editor replaces the previous translation.
-	writeFiles(t, dir, map[string]string{
-		"main.go": outdatedMain("Hello, {name}!!", "Saved!!"),
-	})
-	_, _ = runGenerate(t, dir, false)
-	hello = idOf(t, dir, "Hello, {var0}!!")
-	requirePrevious(t, dir, "de", hello, "Hello, {var0}!", "Hallo {var0}!")
-	_, err := cli.ApplyChangesAndBuild(osEnv(), dir, "tokibundle",
-		[]editorapp.BundleEdit{{Locale: "de", TIKID: hello, Message: "Hallo {var0}!!"}})
-	require.NoError(t, err)
-	de = readCatalog(t, dir, "de")
-	require.Equal(t, "Hallo {var0}!!", de.Messages[hello].ICUMessage)
-	require.Empty(t, de.Messages[hello].CustomAttributes)
 }
 
 // TestGenerateRemoved makes sure toki lint and toki generate report removed TIKs

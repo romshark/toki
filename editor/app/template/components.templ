@@ -42,18 +42,26 @@ templ componentPageCardTitle() {
 }
 
 // --- Navbar ---
-templ componentNavbarBuildBtn(tr toki.Reader, totalChanges int, canApplyChanges bool) {
-	if totalChanges > 0 {
-		@neo.Link(neo.LinkOpts{
-			Href:     neo.Set(href.PageBuildBundle()),
-			Variant:  neo.Set(neo.LinkVariantButtonPrimary),
-			Disabled: neo.Set(!canApplyChanges),
-		}) {
-			@iconSave()
-			<span class="navbar-desktop-only">{ tr.String("Build Bundle") }</span>
-			@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{"class": "badge-changed"}) {
-				{ fmtInt(tr, totalChanges) }
-			}
+
+// componentNavbarSaveStatus shows the errors of writing the catalogs
+// and building the bundle.
+templ componentNavbarSaveStatus(tr toki.Reader, s SaveStatus) {
+	if s.WriteErr != "" {
+		@componentStatusButton(tr.String("Saving failed"), neo.ButtonVariantDanger, "", iconAlertTriangle()) {
+			<p>
+				{ tr.String("Writing your edits into the .arb files failed. " +
+					"The editor tries again after your next edit.") }
+			</p>
+			<p class="status-popover-error">{ s.WriteErr }</p>
+		}
+	}
+	if s.BuildErr != "" {
+		@componentStatusButton(tr.String("Generating the bundle failed"), neo.ButtonVariantDanger, "", iconAlertTriangle()) {
+			<p>
+				{ tr.String("The .arb files have your edits, but the Go bundle doesn't. " +
+					"The editor tries again after your next edit.") }
+			</p>
+			<p class="status-popover-error">{ s.BuildErr }</p>
 		}
 	}
 }
@@ -122,8 +130,8 @@ templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 		}) {
 			@iconMenu()
 		}
-		// Popover rather than Menu: these rows are page navigations, so
-		// they stay native anchors. <neo-menuitem> is action-oriented
+		// Popover rather than Menu: these rows are page navigations,
+		// so they stay native anchors. <neo-menuitem> is action-oriented
 		// (it reports a value on select) and carries no href.
 		@neo.Popover(neo.PopoverOpts{}) {
 			@neo.ButtonAttrs(
@@ -158,9 +166,7 @@ templ componentNavbarCore(tr toki.Reader, breadcrumbs []Breadcrumb) {
 	}
 }
 
-templ componentNavbar(
-	tr toki.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
-) {
+templ componentNavbar(tr toki.Reader, breadcrumbs []Breadcrumb, saveStatus SaveStatus) {
 	<nav class="navbar">
 		@componentNavbarCore(tr, breadcrumbs)
 		@neo.LayoutAttrs(
@@ -170,17 +176,16 @@ templ componentNavbar(
 			},
 			templ.Attributes{"class": "navbar-right"},
 		) {
-			@componentNavbarBuildBtn(tr, totalChanges, canApplyChanges)
+			@componentNavbarSaveStatus(tr, saveStatus)
 		}
 	</nav>
 }
 
 // componentNavbarSearch is the navbar of the TIKs page, with its search.
-// mod+K opens the search from anywhere on the page. userAgent is as in
-// [DataIndex.UserAgent].
+// mod+K opens the search from anywhere on the page.
+// userAgent is as in [DataIndex.UserAgent].
 templ componentNavbarSearch(
-	tr toki.Reader, breadcrumbs []Breadcrumb, totalChanges int, canApplyChanges bool,
-	userAgent string,
+	tr toki.Reader, breadcrumbs []Breadcrumb, saveStatus SaveStatus, userAgent string,
 ) {
 	<nav
 		class="navbar"
@@ -214,8 +219,8 @@ templ componentNavbarSearch(
 							"data-on:input__debounce.300ms": action.PageTIKs.Filter.POST(NoEditorSignals),
 						},
 					)
-					// The hint of the shortcut gives way to the clear button of a
-					// query. The glyphs alone mean nothing to a screen reader.
+					// The hint of the shortcut gives way to the clear button of a query.
+					// The glyphs alone mean nothing to a screen reader.
 					@neo.KbdGroupAttrs(templ.Attributes{
 						"class":       "navbar-search-kbd",
 						"aria-hidden": "true",
@@ -236,7 +241,7 @@ templ componentNavbarSearch(
 				}) {
 					@iconSearch()
 				}
-				@componentNavbarBuildBtn(tr, totalChanges, canApplyChanges)
+				@componentNavbarSaveStatus(tr, saveStatus)
 			}
 		</div>
 		<!-- Mobile search mode (replaces navbar content) -->
@@ -247,8 +252,8 @@ templ componentNavbarSearch(
 			}) {
 				@iconX()
 			}
-			// Escape in the search mode closes it as the button does. Its default
-			// would clear the query of the search field.
+			// Escape in the search mode closes it as the button does.
+			// Its default would clear the query of the search field.
 			@neo.Keys(neo.KeysOpts{
 				Keys:    neo.Set("escape"),
 				For:     neo.Set(idNavSearchClose),
@@ -276,8 +281,8 @@ templ componentNavbarSearch(
 
 // --- Page shell ---
 
-// componentPageShell lays the sidebar and main area out as a row. It has
-// to be a real flex container rather than display:contents, because
+// componentPageShell lays the sidebar and main area out as a row.
+// It has to be a real flex container rather than display:contents, because
 // <neo-sidebar> picks in-flow vs overlay mode from its parent's measured
 // width and a contents box measures zero.
 templ componentPageShell() {
@@ -456,8 +461,8 @@ templ componentFilterRadio(tr toki.Reader, value, label string, count int) {
 // --- ICU message ---
 
 // componentICUMessageStatusButtons renders the status of an ICU message as
-// icon buttons, each opening a popover that explains what it means. The
-// labels match the sidebar filters that count the same states.
+// icon buttons, each opening a popover that explains what it means.
+// The labels match the sidebar filters that count the same states.
 templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 	if msg.Catalog.Default {
 		@componentStatusButton(tr.String("Default locale"), neo.ButtonVariantSecondary, "", iconCode()) {
@@ -477,12 +482,9 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 		}
 	}
 	if msg.Changed {
-		@componentStatusButton(tr.String("Unsaved change"), neo.ButtonVariantSecondary, "btn-changed", iconPencil()) {
-			<p>{ tr.String("You edited this message, and the change isn't in the bundle yet.") }</p>
-			<p>
-				{ tr.String("Build Bundle writes it to the locale's .arb file and " +
-					"regenerates the Go code. Reset restores the original message.") }
-			</p>
+		@componentStatusButton(tr.String("[message] Changed"), neo.ButtonVariantSecondary, "btn-changed", iconPencil()) {
+			<p>{ tr.String("You changed this message in this session.") }</p>
+			<p>{ tr.String("Reset restores the message it had before.") }</p>
 		}
 	}
 	if msg.Outdated() {
@@ -521,8 +523,11 @@ templ componentICUMessageStatusButtons(tr toki.Reader, msg *ICUMessage) {
 			} else {
 				<p>{ argProblemsText(tr) }</p>
 			}
-			if msg.Changed {
-				<p>{ tr.String("The bundle can't be built until you fix or reset this change.") }</p>
+			if msg.Draft() {
+				<p>
+					{ tr.String("The .arb file keeps it as a draft. " +
+						"Until it's valid, the bundle uses the message before it.") }
+				</p>
 			}
 		}
 	} else if len(msg.Problems) > 0 {
@@ -565,9 +570,9 @@ templ componentStatusButton(
 	}
 }
 
-// componentICUMessageForm renders the editor of one ICU message. onChange
-// carries the data-on:toki-change handler of an editable message: each
-// page passes its own set action, which reports the editing tab.
+// componentICUMessageForm renders the editor of one ICU message.
+// onChange carries the data-on:toki-change handler of an editable message:
+// each page passes its own set action, which reports the editing tab.
 templ componentICUMessageForm(
 	tr toki.Reader, tikID string, msg *ICUMessage, showLabel bool, onChange templ.Attributes,
 ) {
@@ -675,8 +680,8 @@ templ componentICUMessageForm(
 	}
 }
 
-// componentAlert renders a Morpheus alert with an optional leading
-// icon. Children fill the content slot, so callers compose
+// componentAlert renders a Morpheus alert with an optional leading icon.
+// Children fill the content slot, so callers compose
 // neo.AlertTitle / neo.AlertDescription as the message needs.
 templ componentAlert(variant neo.AlertVariant, role string, icon templ.Component) {
 	@neo.AlertAttrs(
@@ -754,8 +759,8 @@ templ componentResetModal(tr toki.Reader) {
 
 // --- Generic ---
 
-// componentCopy renders a copy-to-clipboard button. Morpheus's
-// <neo-clipcopy> owns the clipboard write and the transient `copied`
+// componentCopy renders a copy-to-clipboard button.
+// Morpheus's <neo-clipcopy> owns the clipboard write and the transient `copied`
 // state, so each instance stays independently scoped without signals.
 templ componentCopy(tr toki.Reader, text string) {
 	@neo.ClipcopyAttrs(
@@ -854,9 +859,9 @@ templ componentFontSectionControls() {
 	}
 }
 
-// componentFontPicker renders a font choice as a <neo-combobox>. Both the
-// listbox rows and the trigger face are rich: the sample sentence is set in
-// the font being offered, while the font's name sits underneath it in the
+// componentFontPicker renders a font choice as a <neo-combobox>.
+// Both the listbox rows and the trigger face are rich: the sample sentence is set
+// in the font being offered, while the font's name sits underneath it in the
 // interface font so the list stays readable whatever the sample looks like.
 templ componentFontPicker(
 	tr toki.Reader, signalName, label, currentValue string, fonts []FontOption,
@@ -886,8 +891,7 @@ templ componentFontPicker(
 				@neo.Option(neo.OptionOpts{Value: neo.Set(f.Value)}) {
 					// The class stays inside the marker, not on it: the kit
 					// hides [data-neo-option-trigger] in the list, and styling
-					// the marker itself would override that and render every
-					// row twice.
+					// the marker itself would override that and render every row twice.
 					@neo.OptionTrigger() {
 						@componentFontSample(f)
 					}

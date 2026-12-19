@@ -25,6 +25,10 @@
 		"description": "The heading of the list of the flags of a command.",
 		"type": "text"
 	},
+	"msg13e7fa8f5d969f77": "Reset restores the message it had before.",
+	"@msg13e7fa8f5d969f77": {
+		"type": "text"
+	},
 	"msg14706593a11fbcab": "-offset {var0} lists the next messages",
 	"@msg14706593a11fbcab": {
 		"description": "Follows the total of toki list when more messages follow. Keep -offset, a flag. The placeholder is its value, as 50.",
@@ -57,6 +61,10 @@
 	"@msg14d59dda038fd18b": {
 		"type": "text"
 	},
+	"msg14e89eb5378937b": "Messages changed in this session",
+	"@msg14e89eb5378937b": {
+		"type": "text"
+	},
 	"msg152537f908bccfab": "Preview",
 	"@msg152537f908bccfab": {
 		"type": "text"
@@ -86,8 +94,8 @@
 		},
 		"type": "text"
 	},
-	"msg1979cff996e72e6d": "The bundle can''t be built until you fix or reset this change.",
-	"@msg1979cff996e72e6d": {
+	"msg1877b547cbd6a0e1": "Scanning the module…",
+	"@msg1877b547cbd6a0e1": {
 		"type": "text"
 	},
 	"msg19973e3ad7e457d1": "no message \"{var0}\"",
@@ -401,24 +409,9 @@
 	"@msg3b87fd603b6c3c3d": {
 		"type": "text"
 	},
-	"msg3cd32ca235f7b3c2": "{var0} ms",
-	"@msg3cd32ca235f7b3c2": {
-		"description": "A duration in milliseconds, as 250 ms.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
-		"type": "text"
-	},
 	"msg3cf48f2badbce817": "prints the numbers of blank, outdated, invalid, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale",
 	"@msg3cf48f2badbce817": {
 		"description": "The usage of a flag, as -summary or -summary=domain. Keep =domain.",
-		"type": "text"
-	},
-	"msg3dc50b1c6e744453": "Bundle built successfully. The .arb files and Go code have been updated.",
-	"@msg3dc50b1c6e744453": {
 		"type": "text"
 	},
 	"msg3e5aefcfb53c85f8": "finished",
@@ -489,10 +482,6 @@
 	"@msg425cb813b1635b14": {
 		"type": "text"
 	},
-	"msg43343e9e4667b439": "Pending changes",
-	"@msg43343e9e4667b439": {
-		"type": "text"
-	},
 	"msg4369aee9fa785170": "Settings navigation",
 	"@msg4369aee9fa785170": {
 		"type": "text"
@@ -525,6 +514,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msg4531fecca664afad": "The .arb file keeps it as a draft. Until it''s valid, the bundle uses the message before it.",
+	"@msg4531fecca664afad": {
 		"type": "text"
 	},
 	"msg45d50bfd2c3eaf5e": "complete",
@@ -576,25 +569,13 @@
 		"description": "Error of toki apply.",
 		"type": "text"
 	},
-	"msg4a6a833acc1ecd24": "Unsaved",
-	"@msg4a6a833acc1ecd24": {
-		"context": "[changes]",
-		"type": "text"
-	},
 	"msg4a9e9b56b7b5a144": "Bigger",
 	"@msg4a9e9b56b7b5a144": {
 		"context": "[font size]",
 		"type": "text"
 	},
-	"msg4ae96107fb345768": "{var0, plural, one {# unsaved change} other {# unsaved changes}} ready to build.",
-	"@msg4ae96107fb345768": {
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
+	"msg4b0bb457175a56f5": "Saving failed",
+	"@msg4b0bb457175a56f5": {
 		"type": "text"
 	},
 	"msg4b0cc1621f891e62": "Invalid",
@@ -793,6 +774,10 @@
 		},
 		"type": "text"
 	},
+	"msg6120b62ac155334b": "You changed this message in this session.",
+	"@msg6120b62ac155334b": {
+		"type": "text"
+	},
 	"msg6169a384d0b21f0": "Unexpected end of the message at index {var0, number, integer}.",
 	"@msg6169a384d0b21f0": {
 		"description": "ICU syntax error. The placeholder is the byte index of the error.",
@@ -865,6 +850,11 @@
 		"description": "The status of a message with wrong arguments or options in toki list, which writes it in capitals.",
 		"type": "text"
 	},
+	"msg69a09c4929b2709a": "Changed",
+	"@msg69a09c4929b2709a": {
+		"context": "[message]",
+		"type": "text"
+	},
 	"msg69ecef84ecc0d505": "Hide All",
 	"@msg69ecef84ecc0d505": {
 		"type": "text"
@@ -913,8 +903,8 @@
 	"@msg6c2c8442427f2791": {
 		"type": "text"
 	},
-	"msg70089d99139dc154": "No unsaved changes to build.",
-	"@msg70089d99139dc154": {
+	"msg720066a9309dc652": "Writing your edits into the .arb files failed. The editor tries again after your next edit.",
+	"@msg720066a9309dc652": {
 		"type": "text"
 	},
 	"msg73129e1feb194faa": "Toki is an i18n framework for Go.",
@@ -961,17 +951,6 @@
 		"description": "The status of a message without translation in toki list, which writes it in capitals.",
 		"type": "text"
 	},
-	"msg776b39a06145f9b3": "Opening a new project will irreversibly discard {var0, plural, one {# unsaved change} other {# unsaved changes}}.",
-	"@msg776b39a06145f9b3": {
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
-		"type": "text"
-	},
 	"msg7a1ce9b99505faa": "listening",
 	"@msg7a1ce9b99505faa": {
 		"description": "Log message of toki edit -http, followed by the address it serves on.",
@@ -980,10 +959,6 @@
 	"msg7a366bd08cafc2b5": "System",
 	"@msg7a366bd08cafc2b5": {
 		"context": "[theme]",
-		"type": "text"
-	},
-	"msg7a5cb957f30600c5": "Rebuilding the index database…",
-	"@msg7a5cb957f30600c5": {
 		"type": "text"
 	},
 	"msg7a7dbfa31c4137bc": "Small",
@@ -1065,10 +1040,6 @@
 		},
 		"type": "text"
 	},
-	"msg8636124724d79890": "Unsaved change",
-	"@msg8636124724d79890": {
-		"type": "text"
-	},
 	"msg86bb6f4f6d3420fb": "No project folder selected.",
 	"@msg86bb6f4f6d3420fb": {
 		"type": "text"
@@ -1102,10 +1073,6 @@
 	"@msg88dc0aaf82cd21dc": {
 		"context": "[summary column]",
 		"description": "Column heading in the summary of toki list: messages that lack plural or select options.",
-		"type": "text"
-	},
-	"msg893d5b55fa207f2a": "Discard Changes",
-	"@msg893d5b55fa207f2a": {
 		"type": "text"
 	},
 	"msg8954af56736f60f": "Reduced Motion",
@@ -1170,10 +1137,6 @@
 	"@msg8cea9d890f95722c": {
 		"type": "text"
 	},
-	"msg8e3a3cb2dcff18e5": "Unsaved Changes",
-	"@msg8e3a3cb2dcff18e5": {
-		"type": "text"
-	},
 	"msg8e7589745d4c4773": "Next",
 	"@msg8e7589745d4c4773": {
 		"type": "text"
@@ -1215,6 +1178,10 @@
 		"description": "Usage of toki add.",
 		"type": "text"
 	},
+	"msg92f397daa138fee2": "Generating the bundle failed",
+	"@msg92f397daa138fee2": {
+		"type": "text"
+	},
 	"msg930a54fe7092702a": "Toki Project Directory",
 	"@msg930a54fe7092702a": {
 		"type": "text"
@@ -1239,6 +1206,10 @@
 	},
 	"msg996193f83bf9e69d": "Invalid ICU message",
 	"@msg996193f83bf9e69d": {
+		"type": "text"
+	},
+	"msg9a0e309d22e9fdd8": "The .arb files have your edits, but the Go bundle doesn''t. The editor tries again after your next edit.",
+	"@msg9a0e309d22e9fdd8": {
 		"type": "text"
 	},
 	"msg9a780a14b9999845": "Previous source message",
@@ -1280,10 +1251,6 @@
 	},
 	"msg9dd67af80726c6af": "Open new window",
 	"@msg9dd67af80726c6af": {
-		"type": "text"
-	},
-	"msg9ed97b2e55babc00": "Fix all invalid ICU messages before building.",
-	"@msg9ed97b2e55babc00": {
 		"type": "text"
 	},
 	"msg9eeb5ae31ed4170d": "The quick brown fox jumps over the lazy dog",
@@ -1456,17 +1423,6 @@
 		"description": "The status of a message that lacks plural or select options in toki list, which writes it in capitals.",
 		"type": "text"
 	},
-	"msgae3779b43fb4d9a5": "You have {var0, plural, one {# unsaved change} other {# unsaved changes}}. Build the bundle to update the .arb files and regenerate the Go code.",
-	"@msgae3779b43fb4d9a5": {
-		"placeholders": {
-			"var0": {
-				"type": "num",
-				"description": "cardinal plural",
-				"example": "2"
-			}
-		},
-		"type": "text"
-	},
 	"msgae9a4a462ab8e304": "2. Executing {var0}",
 	"@msgae9a4a462ab8e304": {
 		"placeholders": {
@@ -1503,10 +1459,6 @@
 	"@msgb211c288001b6d53": {
 		"type": "text"
 	},
-	"msgb2267d627659bfe5": "Build Bundle",
-	"@msgb2267d627659bfe5": {
-		"type": "text"
-	},
 	"msgb27c54df7aa26928": "Bold borders and text",
 	"@msgb27c54df7aa26928": {
 		"type": "text"
@@ -1514,17 +1466,6 @@
 	"msgb34f98155beb925a": "no locales given",
 	"@msgb34f98155beb925a": {
 		"description": "Error of toki add without the locales to add.",
-		"type": "text"
-	},
-	"msgb666cc5c311077e1": "Loading the unsaved changes failed: {var0}",
-	"@msgb666cc5c311077e1": {
-		"description": "The placeholder is an error in English.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
 		"type": "text"
 	},
 	"msgb68e325f69b747b": "Use Previous Translation",
@@ -1569,6 +1510,11 @@
 		},
 		"type": "text"
 	},
+	"msgb9836efbc3305522": "Changed",
+	"@msgb9836efbc3305522": {
+		"context": "[messages]",
+		"type": "text"
+	},
 	"msgbaa76fbd98cc212d": "Previous Page",
 	"@msgbaa76fbd98cc212d": {
 		"type": "text"
@@ -1609,16 +1555,6 @@
 	"msgbc2385db03256648": "Analyzing the source code failed: {var0}",
 	"@msgbc2385db03256648": {
 		"description": "The placeholder is an error in English.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
-		"type": "text"
-	},
-	"msgbd6bd031bcc07840": "Failed after {var0}",
-	"@msgbd6bd031bcc07840": {
 		"placeholders": {
 			"var0": {
 				"type": "String",
@@ -1709,10 +1645,6 @@
 	"@msgc6f7bae11438b0ff": {
 		"type": "text"
 	},
-	"msgc71ffb01a1ed0b55": "Building Bundle",
-	"@msgc71ffb01a1ed0b55": {
-		"type": "text"
-	},
 	"msgc7a580e00ced50c7": "Dark theme",
 	"@msgc7a580e00ced50c7": {
 		"type": "text"
@@ -1764,17 +1696,6 @@
 		"context": "[message]",
 		"type": "text"
 	},
-	"msgcce935f040e8287f": "{var0} s",
-	"@msgcce935f040e8287f": {
-		"description": "A duration in seconds, as 1.5 s.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
-		"type": "text"
-	},
 	"msgcdd6c5a4ba1ba7b8": "leaves out this many messages, with -json TIKs, at the start of the list",
 	"@msgcdd6c5a4ba1ba7b8": {
 		"description": "The usage of a flag. Keep -json, a flag.",
@@ -1824,26 +1745,12 @@
 		"context": "[theme]",
 		"type": "text"
 	},
-	"msgd40013ff9ec2cd6f": "Build Failed",
-	"@msgd40013ff9ec2cd6f": {
-		"type": "text"
-	},
 	"msgd44f0a25fe711d48": "AI Translation Service",
 	"@msgd44f0a25fe711d48": {
 		"type": "text"
 	},
 	"msgd7268c12096d4deb": "No TIKs found for this filter.",
 	"@msgd7268c12096d4deb": {
-		"type": "text"
-	},
-	"msgd8143d93376b81da": "Completed in {var0}",
-	"@msgd8143d93376b81da": {
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
 		"type": "text"
 	},
 	"msgd822f4e33c09fce9": "outdated",
@@ -1971,14 +1878,6 @@
 		},
 		"type": "text"
 	},
-	"msgec18bac997dac33f": "Writing the .arb files and generating Go code…",
-	"@msgec18bac997dac33f": {
-		"type": "text"
-	},
-	"msgecf390d54855e84e": "Build Bundle writes it to the locale''s .arb file and regenerates the Go code. Reset restores the original message.",
-	"@msgecf390d54855e84e": {
-		"type": "text"
-	},
 	"msged327f99c68bf337": "argument {var0}=\"{var1}\": \"{var2}\" is not one of {var3}",
 	"@msged327f99c68bf337": {
 		"description": "The placeholders are a flag, as status, its value, the item of the value that the flag doesn't accept and the items it accepts, as \"blank, incomplete, complete\", which stay as they are.",
@@ -2056,10 +1955,6 @@
 		},
 		"type": "text"
 	},
-	"msgf485a47ef771b266": "Go to Dashboard",
-	"@msgf485a47ef771b266": {
-		"type": "text"
-	},
 	"msgf4a57c5c895c9ebc": "This locale has no translation for this message yet. Until it has one, the bundle falls back to the default locale''s message.",
 	"@msgf4a57c5c895c9ebc": {
 		"type": "text"
@@ -2078,10 +1973,6 @@
 				"description": "arbitrary string"
 			}
 		},
-		"type": "text"
-	},
-	"msgf6c1bdee7c4a02f1": "Build Successful",
-	"@msgf6c1bdee7c4a02f1": {
 		"type": "text"
 	},
 	"msgf750d55d5e9ea48c": "Read only",
@@ -2138,10 +2029,6 @@
 		},
 		"type": "text"
 	},
-	"msgfbeb7c0885db1e6c": "You edited this message, and the change isn''t in the bundle yet.",
-	"@msgfbeb7c0885db1e6c": {
-		"type": "text"
-	},
 	"msgfc886f47a3a5fe37": "enables JSON output",
 	"@msgfc886f47a3a5fe37": {
 		"description": "The usage of a flag.",
@@ -2169,17 +2056,6 @@
 	"msgfe9b203c79e07f0d": "TIKs",
 	"@msgfe9b203c79e07f0d": {
 		"context": "[TIKs]",
-		"type": "text"
-	},
-	"msgffbbb73ebe399cfb": "Populating the index database failed: {var0}",
-	"@msgffbbb73ebe399cfb": {
-		"description": "The placeholder is an error in English. The index database is where the editor caches the scan of the project.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
 		"type": "text"
 	}
 }

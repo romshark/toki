@@ -25,7 +25,7 @@ func TestReaderFor(t *testing.T) {
 		require.Equal(t, expect, a.ReaderFor(r).Locale().String())
 	}
 
-	server := app.NewApp("", "", nil, nil)
+	server := app.NewApp("", "", nil)
 
 	// The picked language wins over the browser's.
 	f(t, server, "de", "fr-FR,fr;q=0.9", "de")
@@ -43,7 +43,7 @@ func TestReaderFor(t *testing.T) {
 
 	// The desktop app follows the language of its terminal,
 	// unless the user picks another one.
-	desktop := app.NewApp("", "", nil, nil)
+	desktop := app.NewApp("", "", nil)
 	desktop.SystemReader = uilang.Reader(locale.MustParse("uk"))
 	f(t, desktop, "", "de-DE", "uk")
 	f(t, desktop, "system", "de-DE", "uk")

@@ -49,9 +49,6 @@ func Asset(p string) string {
 	return hrefcheck.AssetPath("/static/", p)
 }
 
-// PageBuildBundle references /build-bundle/{$}
-func PageBuildBundle() string { return "/build-bundle/" }
-
 // PageError404 references /error404//{$}
 func PageError404() string { return "/error404/" }
 

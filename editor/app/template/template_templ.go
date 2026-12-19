@@ -1623,16 +1623,6 @@ func allDomainsInitial(data DataIndex, enabled bool) bool {
 	return true
 }
 
-func tikChangedCount(tk *TIK) int {
-	n := 0
-	for _, m := range tk.ICU {
-		if m.Changed {
-			n++
-		}
-	}
-	return n
-}
-
 // normalizeFilterType maps the server's filter type onto the radio value
 // the group seeds from: "all" and the empty string are the same row.
 func normalizeFilterType(t string) string {

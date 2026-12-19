@@ -31,11 +31,10 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki edit`
 
-- Add `toki edit`, a translation editor that replaces `toki webedit`. It lists the TIKs of the module with their messages in every catalog, filters them by status, locale and domain, searches them and shows where the source code uses each TIK. It validates ICU messages and their arguments while you type, writes the edits to the catalogs and regenerates the bundle. When the bundle is out of date or corrupt, it offers to run `toki generate` or `toki repair`.
+- Add `toki edit`, a translation editor that replaces `toki webedit`. It lists the TIKs of the module with their messages in every catalog, filters them by status, locale and domain, searches them and shows where the source code uses each TIK. It validates ICU messages and their arguments while you type, writes each edit to its catalog right away and regenerates the bundle when you pause. It keeps invalid edits as drafts beside the messages the bundle uses. When the bundle is out of date or corrupt, it offers to run `toki generate` or `toki repair`.
 - Open the editor as a desktop app when toki is built with cgo, which `go install` uses where a C compiler is available, as do the macOS release binaries. `-http <address>` serves it over HTTP instead. Builds without cgo, such as the release binaries for Linux and Windows, require it. `-b` sets the bundle package path.
 - Install toki on macOS with Homebrew: `brew install --cask romshark/tools/toki`.
-- Cache the scan of the module in `.toki/index.db`, together with the edits not yet written to the catalogs. Add `.toki/` to `.gitignore`.
-- Reorder the locales by dragging them in the sidebar. Every page shows them in that order, which `.toki/index.db` keeps. Until then, the default locale comes first.
+- Reorder the locales by dragging them in the sidebar. Every page shows them in that order, which the browser remembers. Until then, the default locale comes first.
 - Open the search of the messages with ⌘K on macOS and Ctrl+K elsewhere, and close it with Escape. The search field shows the shortcut, except on touch screens.
 - Collapse the Domains, Locales and Filter sections of the sidebar, and the ICU Messages and Source Occurrences sections on the page of a TIK. The browser remembers which ones you closed.
 - Drag the right edge of the sidebar to resize it between 15rem and 32rem. The browser remembers the width.
@@ -54,7 +53,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki apply`
 
-- Add `toki apply`, which checks translations, given as JSON that maps message IDs to the translations of each locale, and writes those that pass into the catalogs. It gives the reason for each message it rejects, as a missing plural option or an argument the source message lacks. The `toki-translate` skill has AI agents use it instead of editing the `.arb` files.
+- Add `toki apply`, which checks translations, given as JSON that maps message IDs to the translations of each locale, and writes those that pass into the catalogs. It gives the reason for each message it rejects, as a missing plural option or an argument the source message lacks. The `toki-translate` skill has AI agents use it instead of editing the `.arb` files. Its translations replace the drafts of `toki edit`.
 
 #### `toki help`
 

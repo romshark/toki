@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/romshark/toki"
-	editorapp "github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
@@ -1036,10 +1035,9 @@ func TestGenerateAndRunNumberLocale(t *testing.T) {
 	require.Equal(t, expect, actual)
 }
 
-// TestApplyChangesAndBuild makes sure editor builds render edited messages
-// and delete the generated files of deleted catalogs, and that a build
-// that fails leaves all files untouched.
-func TestApplyChangesAndBuild(t *testing.T) {
+// TestBuildBundle makes sure editor builds render the catalogs and delete
+// the generated files of deleted ones, and that a failed build changes no files.
+func TestBuildBundle(t *testing.T) {
 	dir := t.TempDir()
 	testmod.Init(t, dir, "tstmod")
 	writeFiles(t, dir, map[string]string{
@@ -1058,32 +1056,16 @@ func TestApplyChangesAndBuild(t *testing.T) {
 
 	runOK(t, dir, "init", "-l=en")
 	runOK(t, dir, "add", "de", "fr")
+	setMessages(t, dir, "de", map[string]string{"Hello {var0}!": "Hallo {var0}!"})
 
-	f, err := os.Open(filepath.Join(dir, "tokibundle", "catalog_de.arb"))
-	require.NoError(t, err)
-	catalog, err := arb.NewDecoder().Decode(f)
-	require.NoError(t, f.Close())
-	require.NoError(t, err)
-	require.Len(t, catalog.Messages, 1)
-	var id string
-	for k := range catalog.Messages {
-		id = k
+	build := func() error {
+		return cli.BuildBundle(osEnv(), dir, "tokibundle")
 	}
-
-	build := func(loc, message string) error {
-		_, err := cli.ApplyChangesAndBuild(osEnv(), dir, "tokibundle",
-			[]editorapp.BundleEdit{{Locale: loc, TIKID: id, Message: message}})
-		return err
-	}
-
-	ss := snapshotFiles(t, dir)
-	require.Error(t, build("de", "Hallo {var0!"))
-	ss.RequireUnchanged(t, dir)
 
 	// The source code doesn't compile, as while it's being edited.
 	writeFiles(t, dir, map[string]string{"edit.go": "package main\nfunc edit() {"})
-	ss = snapshotFiles(t, dir)
-	require.Error(t, build("de", "Hallo {var0}!"))
+	ss := snapshotFiles(t, dir)
+	require.Error(t, build())
 	ss.RequireUnchanged(t, dir)
 
 	writeFiles(t, dir, map[string]string{"edit.go": `
@@ -1092,18 +1074,12 @@ func TestApplyChangesAndBuild(t *testing.T) {
 		func edit() string { return toki.Default().String("{text}", 42) }
 	`})
 	ss = snapshotFiles(t, dir)
-	require.ErrorIs(t, build("de", "Hallo {var0}!"), cli.ErrSourceErrors)
+	require.ErrorIs(t, build(), cli.ErrSourceErrors)
 	ss.RequireUnchanged(t, dir)
 	require.NoError(t, os.Remove(filepath.Join(dir, "edit.go")))
 
-	// The catalog was deleted after the editor read it.
 	require.NoError(t, os.Remove(filepath.Join(dir, "tokibundle", "catalog_fr.arb")))
-	ss = snapshotFiles(t, dir)
-	var noCatalog *cli.NoCatalogError
-	require.ErrorAs(t, build("fr", "Bonjour {var0} !"), &noCatalog)
-	ss.RequireUnchanged(t, dir)
-
-	require.NoError(t, build("de", "Hallo {var0}!"))
+	require.NoError(t, build())
 	require.NoFileExists(t, filepath.Join(dir, "tokibundle", "catalog_fr_gen.go"))
 
 	requireGofmt(t, dir)

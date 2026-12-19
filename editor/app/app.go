@@ -1,8 +1,6 @@
 package app
 
 import (
-	"cmp"
-	"context"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -25,7 +23,6 @@ import (
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
-	"github.com/romshark/toki/editor/indexdb"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/icu"
@@ -70,15 +67,6 @@ type EventPrefsChanged struct {
 	EditorFontSize string `json:"editor_font_size"`
 }
 
-// BundleEdit describes a pending in-memory edit to an ARB message.
-// The editor collects these from user input and hands them to the
-// bundle-build orchestrator, which persists them and regenerates Go code.
-type BundleEdit struct {
-	Locale  string // BCP 47 locale tag (matches ARB locale).
-	TIKID   string // TIK message ID.
-	Message string // Updated ICU message.
-}
-
 // domainStats aggregates per-domain TIK status counts.
 type domainStats struct {
 	numTIKs, complete, incomplete, untranslated, outdated, invalid, changed int
@@ -99,12 +87,11 @@ type App struct {
 	domains  *codeparse.DomainTree
 	tiks     []*template.TIK
 	tiksByID map[string]*template.TIK
+	// catalogs and locales start with the default locale.
 	catalogs []*template.Catalog
 	locales  []locale.Tag
-	// localeOrder is the order of the locales that the user set, kept in
-	// the index DB. See [App.sortLocalesLocked].
-	localeOrder []string
-	changed     []*template.ICUMessage
+	// catalogPaths maps locales to the paths of their .arb files.
+	catalogPaths map[string]string
 	// numCorrupt is the number of native-locale messages that
 	// disagree with the TIK (needs `toki repair`)
 	numCorrupt int
@@ -118,20 +105,24 @@ type App struct {
 	// sourceErrors are populated when initErr is a source-error summary
 	sourceErrors []template.SourceError
 
-	// loading is true while the index DB is being rebuilt in the background.
+	// loading is true while the module is scanned in the background.
 	loading atomic.Bool
-
-	// indexDB is the SQLite index database. Nil if not configured.
-	indexDB *indexdb.DB
 
 	// searchTexts holds the text that a search matches each TIK by, in lower case,
 	// at the index of the TIK in tiks. Searches fill in the empty ones.
 	searchTexts []string
 
-	// Build bundle state (protected by lock).
-	building      bool
-	buildErr      string
-	buildDuration time.Duration
+	// unwritten holds the edited messages not yet written, as after a failure.
+	unwritten  map[*template.ICUMessage]struct{}
+	buildPause pause
+	// notify is the dispatcher of the last edit, nil before the first.
+	notify datapages.Dispatcher[EventUpdated]
+	// writeErr and buildErr are the errors of the last write and build.
+	writeErr, buildErr string
+	closed             bool           // See [App.Close].
+	builds             sync.WaitGroup // Running builds.
+	// buildLock serializes builds of the bundle. Take it after lock, never before.
+	buildLock sync.Mutex
 
 	// PickDirectory opens a native directory picker dialog with title.
 	// Set by the Wails runner; nil in server mode.
@@ -150,17 +141,8 @@ type App struct {
 	// Version is the Toki version string. Set by editor.Setup.
 	Version string
 
-	// ApplyChangesAndBuild persists the supplied ARB edits and regenerates
-	// the Go bundle. Set by editor.Setup. Returns the post-build scan so
-	// the editor can refresh its in-memory state. See internal/app for
-	// the actual implementation.
-	ApplyChangesAndBuild func(
-		env []string, modDir, bundlePkgPath string, edits []BundleEdit,
-	) (*codeparse.Scan, error)
-
-	// GenerateGoBundle regenerates the Go bundle from a scan produced by
-	// a prior parse. Set by editor.Setup. Used by the repair flow only.
-	GenerateGoBundle func(bundlePkgPath string, scan *codeparse.Scan) error
+	// BuildBundle regenerates the Go bundle from the catalogs. Set by editor.Setup.
+	BuildBundle func(env []string, modDir, bundlePkgPath string) error
 
 	// RepairBundle fixes corrupt native-locale entries by regenerating them
 	// from TIK source. Set by editor.Setup. Returns the number of messages
@@ -173,13 +155,13 @@ type App struct {
 	RegenerateBundle func(env []string, modDir, bundlePkgPath string) error
 }
 
-func NewApp(dir, bundlePkgPath string, env []string, db *indexdb.DB) *App {
+func NewApp(dir, bundlePkgPath string, env []string) *App {
 	return &App{
 		dir:              dir,
 		bundlePkgPath:    bundlePkgPath,
 		env:              env,
-		indexDB:          db,
-		localeOrder:      storedLocaleOrder(db),
+		unwritten:        make(map[*template.ICUMessage]struct{}),
+		buildPause:       pause{delay: 2 * time.Second},
 		hasher:           xxhash.New(),
 		icuTokenizer:     new(icumsg.Tokenizer),
 		tikParser:        tik.NewParser(tik.DefaultConfig),
@@ -187,7 +169,7 @@ func NewApp(dir, bundlePkgPath string, env []string, db *indexdb.DB) *App {
 	}
 }
 
-// IsLoading returns true while the index DB is being rebuilt.
+// IsLoading reports whether the module is being scanned.
 func (a *App) IsLoading() bool {
 	return a.loading.Load()
 }
@@ -222,20 +204,20 @@ func (a *App) mustRedirectToProjectDir() bool {
 		a.numCorrupt > 0 || a.numMissing > 0
 }
 
-// tryInitLocked resets all derived state and then tries to load the bundle:
-// the fast path restores catalogs/TIKs/messages from the index DB when the
-// project checksum + schema + toki version all match; otherwise it falls back
-// to a full codeparse-driven rebuild. Domain discovery runs in both paths.
-// Must be called with a.lock held.
+// tryInitLocked writes pending edits and reloads the project.
+// On success it schedules a build, in case the last session ended before one.
 func (a *App) tryInitLocked() error {
+	_ = a.writeEditsLocked() // Failures show in the navbar.
+	clear(a.unwritten)
+	a.buildErr = ""
 	a.initErr = template.ProjectError{}
 	a.sourceErrors = nil
-	a.changed = nil
 	a.numCorrupt = 0
 	a.numMissing = 0
 	a.tiks = nil
 	a.catalogs = nil
 	a.locales = nil
+	a.catalogPaths = nil
 	a.scan = nil
 	a.domains = nil
 
@@ -257,31 +239,13 @@ func (a *App) tryInitLocked() error {
 		})
 	}
 
-	// Check if we can use the index DB (fast path).
-	if a.indexDB != nil {
-		currentChecksum, err := indexdb.ComputeChecksum(a.dir)
-		if err == nil && currentChecksum != "" {
-			storedChecksum, dbErr := a.indexDB.GetChecksum()
-			checksumOK := dbErr == nil && storedChecksum == currentChecksum
-			schemaOK := a.indexDB.GetSchemaVersion() == indexdb.SchemaVersion
-			storedVersion := a.indexDB.GetTokiVersion()
-			versionOK := storedVersion == a.Version && storedVersion != "dev"
-			if checksumOK && schemaOK && versionOK {
-				// Fast path: checksums and schema version match, load from DB.
-				if err := a.loadFromDBLocked(); err == nil {
-					a.discoverDomainsLocked()
-					return nil
-				}
-				// Fall through to full rebuild if DB load fails.
-			}
-		}
-	}
-
-	// Slow path: full source code parse + rebuild.
-	if err := a.fullRebuildLocked(); err != nil {
+	if err := a.loadLocked(); err != nil {
 		return err
 	}
 	a.discoverDomainsLocked()
+	if !a.closed {
+		a.scheduleBuildLocked()
+	}
 	return nil
 }
 
@@ -304,8 +268,8 @@ func (a *App) discoverDomainsLocked() {
 	a.domains = domains
 }
 
-// fullRebuildLocked runs full codeparse and rebuilds the index DB.
-func (a *App) fullRebuildLocked() error {
+// loadLocked scans the module and loads its TIKs and catalogs.
+func (a *App) loadLocked() error {
 	parser := codeparse.NewParser(a.hasher, a.tikParser, a.tikICUTranslator)
 	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath)
 	if err != nil {
@@ -337,49 +301,36 @@ func (a *App) fullRebuildLocked() error {
 		})
 	}
 	a.numCorrupt, a.numMissing = a.nativeCatalogStatusCounts()
-
-	// Populate the index DB from the scan results,
-	// carrying over the unsaved edits it holds.
-	if a.indexDB != nil {
-		unsaved, err := a.indexDB.ChangedMessages()
-		if err != nil {
-			return a.failInitLocked(template.ProjectError{
-				Kind: template.ProjectErrorLoadEdits, Err: err.Error(),
-			})
-		}
-		if err := a.populateDBFromScanLocked(); err != nil {
-			return a.failInitLocked(template.ProjectError{
-				Kind: template.ProjectErrorIndex, Err: err.Error(),
-			})
-		}
-		for _, m := range unsaved {
-			// Edits that no longer apply, to TIKs gone from the source or
-			// to messages that became read-only, are dropped.
-			_ = a.setMessageLocked(m.TIKID, m.Locale, m.ICUMessage)
-		}
-	}
-
 	return nil
 }
 
 // buildTemplateDataFromScanLocked builds template data structures from a.scan.
 func (a *App) buildTemplateDataFromScanLocked() error {
 	scan := a.scan
+	defaultLocale := scan.DefaultLocale
 
-	a.locales = make([]locale.Tag, 0, scan.Catalogs.Len())
-	a.catalogs = make([]*template.Catalog, 0, scan.Catalogs.Len())
+	// The default locale first, the rest in file order.
+	scanCatalogs := slices.Collect(scan.Catalogs.SeqRead())
+	if i := slices.IndexFunc(scanCatalogs, func(c *codeparse.Catalog) bool {
+		return c.ARB.Locale == defaultLocale
+	}); i > 0 {
+		c := scanCatalogs[i]
+		copy(scanCatalogs[1:i+1], scanCatalogs[:i])
+		scanCatalogs[0] = c
+	}
+	a.locales = make([]locale.Tag, len(scanCatalogs))
+	a.catalogs = make([]*template.Catalog, len(scanCatalogs))
+	a.catalogPaths = make(map[string]string, len(scanCatalogs))
+	for i, c := range scanCatalogs {
+		a.locales[i] = c.ARB.Locale
+		a.catalogs[i] = &template.Catalog{
+			Locale:  c.ARB.Locale.String(),
+			Default: c.ARB.Locale == defaultLocale,
+		}
+		a.catalogPaths[a.catalogs[i].Locale] = c.ARBFilePath
+	}
 	a.tiks = make([]*template.TIK, 0, scan.TextIndexByID.Len())
 	a.searchTexts = nil
-
-	for cat := range scan.Catalogs.SeqRead() {
-		c := &template.Catalog{
-			Locale:  cat.ARB.Locale.String(),
-			Default: cat.ARB.Locale == scan.DefaultLocale,
-		}
-		a.catalogs = append(a.catalogs, c)
-		a.locales = append(a.locales, cat.ARB.Locale)
-	}
-	defaultLocale := scan.DefaultLocale
 
 	dirPrefix := a.dir + string(filepath.Separator)
 	for _, i := range scan.TextIndexByID.SeqRead() {
@@ -414,23 +365,26 @@ func (a *App) buildTemplateDataFromScanLocked() error {
 			ICU:         make([]*template.ICUMessage, 0, len(a.catalogs)),
 			Occurrences: occurrences,
 		}
-		for c := range scan.Catalogs.SeqRead() {
-			iCatalog := slices.Index(a.locales, c.ARB.Locale)
+		for i, c := range scanCatalogs {
 			m := c.ARB.Messages[t.IDHash]
 			isReadOnly := false
-			if c.ARB.Locale == scan.DefaultLocale {
+			if c.ARB.Locale == defaultLocale {
 				isReadOnly = tikutil.ProducesCompleteICU(defaultLocale, t.TIK)
 			}
 			previousSource, previousMessage, _ := codeparse.Previous(m)
 			tmplMsg := &template.ICUMessage{
 				ID:              t.IDHash,
-				Catalog:         a.catalogs[iCatalog],
+				Catalog:         a.catalogs[i],
 				Message:         m.ICUMessage,
+				Active:          m.ICUMessage,
 				IsReadOnly:      isReadOnly,
 				PreviousSource:  previousSource,
 				PreviousMessage: previousMessage,
 			}
-			a.validateLocked(tmplMsg, a.locales[iCatalog], sig)
+			if draft, ok := codeparse.Draft(m); ok {
+				tmplMsg.Message = draft
+			}
+			a.validateLocked(tmplMsg, a.locales[i], sig)
 			tmplTIK.ICU = append(tmplTIK.ICU, tmplMsg)
 		}
 		a.tiks = append(a.tiks, tmplTIK)
@@ -438,7 +392,6 @@ func (a *App) buildTemplateDataFromScanLocked() error {
 	sort.Slice(a.tiks, func(i, j int) bool {
 		return a.tiks[i].ID < a.tiks[j].ID
 	})
-	a.sortLocalesLocked()
 	a.tiksByID = make(map[string]*template.TIK, len(a.tiks))
 	for _, tk := range a.tiks {
 		a.tiksByID[tk.ID] = tk
@@ -446,239 +399,11 @@ func (a *App) buildTemplateDataFromScanLocked() error {
 	return nil
 }
 
-// populateDBFromScanLocked saves the current scan data into the index DB.
-func (a *App) populateDBFromScanLocked() error {
-	db := a.indexDB
-
-	if err := db.BeginTx(); err != nil {
-		return err
-	}
-	defer func() { _ = db.Rollback() }()
-
-	if err := db.Clear(); err != nil {
-		return err
-	}
-
-	// Save catalogs.
-	for i, c := range a.catalogs {
-		var messagesCorrupt, messagesMissing int
-		if a.scan != nil {
-			for sc := range a.scan.Catalogs.SeqRead() {
-				if sc.ARB.Locale == a.locales[i] {
-					messagesCorrupt = int(sc.MessagesCorrupt.Load())
-					messagesMissing = int(sc.MessagesMissing.Load())
-					break
-				}
-			}
-		}
-		if err := db.InsertCatalog(indexdb.Catalog{
-			Locale:          c.Locale,
-			IsDefault:       c.Default,
-			MessagesCorrupt: messagesCorrupt,
-			MessagesMissing: messagesMissing,
-		}); err != nil {
-			return fmt.Errorf("inserting catalog %s: %w", c.Locale, err)
-		}
-	}
-
-	// Save TIKs and messages.
-	for _, tk := range a.tiks {
-		if err := db.InsertTIK(indexdb.TIK{
-			ID:          tk.ID,
-			Raw:         tk.TIK,
-			Description: tk.Description,
-			Domain:      tk.Domain,
-		}); err != nil {
-			return fmt.Errorf("inserting TIK %s: %w", tk.ID, err)
-		}
-		for _, o := range tk.Occurrences {
-			if err := db.InsertOccurrence(indexdb.Occurrence{
-				TIKID:  tk.ID,
-				File:   o.DisplayFile,
-				Line:   o.Line,
-				Column: o.Column,
-			}); err != nil {
-				return fmt.Errorf("inserting occurrence of TIK %s: %w", tk.ID, err)
-			}
-		}
-		for _, msg := range tk.ICU {
-			if err := db.InsertMessage(indexdb.Message{
-				TIKID:              tk.ID,
-				Locale:             msg.Catalog.Locale,
-				ICUMessage:         msg.Message,
-				OriginalICUMessage: msg.Message,
-				IsReadOnly:         msg.IsReadOnly,
-				PreviousSource:     msg.PreviousSource,
-				PreviousMessage:    msg.PreviousMessage,
-			}); err != nil {
-				return fmt.Errorf("inserting message %s/%s: %w",
-					tk.ID, msg.Catalog.Locale, err)
-			}
-		}
-	}
-
-	// Store checksum.
-	checksum, err := indexdb.ComputeChecksum(a.dir)
-	if err != nil {
-		return fmt.Errorf("computing checksum: %w", err)
-	}
-	if err := db.SetChecksum(checksum); err != nil {
-		return err
-	}
-	if err := db.SetSchemaVersion(indexdb.SchemaVersion); err != nil {
-		return err
-	}
-	if err := db.SetTokiVersion(a.Version); err != nil {
-		return err
-	}
-
-	return db.Commit()
-}
-
-// loadFromDBLocked loads catalogs, TIKs and messages from the index DB
-// into in-memory template structures. This is the fast path that avoids
-// the expensive codeparse step.
-func (a *App) loadFromDBLocked() error {
-	db := a.indexDB
-
-	dbCatalogs, err := db.LoadCatalogs()
-	if err != nil {
-		return err
-	}
-	if len(dbCatalogs) == 0 {
-		return errors.New("no catalogs in index DB")
-	}
-
-	dbTIKs, err := db.LoadTIKs()
-	if err != nil {
-		return err
-	}
-
-	dbMessages, err := db.LoadMessages()
-	if err != nil {
-		return err
-	}
-
-	dbOccurrences, err := db.LoadOccurrences()
-	if err != nil {
-		return err
-	}
-
-	// Build catalog map for quick lookup.
-	a.catalogs = make([]*template.Catalog, 0, len(dbCatalogs))
-	a.locales = make([]locale.Tag, 0, len(dbCatalogs))
-	catalogMap := make(map[string]*template.Catalog, len(dbCatalogs))
-	for _, dc := range dbCatalogs {
-		tag := locale.MustParse(dc.Locale)
-		c := &template.Catalog{
-			Locale:  dc.Locale,
-			Default: dc.IsDefault,
-		}
-		if dc.IsDefault {
-			a.numCorrupt = dc.MessagesCorrupt
-			a.numMissing = dc.MessagesMissing
-		}
-		a.catalogs = append(a.catalogs, c)
-		a.locales = append(a.locales, tag)
-		catalogMap[dc.Locale] = c
-	}
-
-	// Group messages by TIK ID.
-	msgsByTIK := make(map[string][]indexdb.Message, len(dbTIKs))
-	for _, m := range dbMessages {
-		msgsByTIK[m.TIKID] = append(msgsByTIK[m.TIKID], m)
-	}
-
-	// Group occurrences by TIK ID.
-	occurrencesByTIK := make(map[string][]template.SourceOccurrence, len(dbTIKs))
-	for _, o := range dbOccurrences {
-		file := o.File
-		if !filepath.IsAbs(file) {
-			file = filepath.Join(a.dir, file)
-		}
-		occurrencesByTIK[o.TIKID] = append(occurrencesByTIK[o.TIKID],
-			template.SourceOccurrence{
-				File:        file,
-				DisplayFile: o.File,
-				Line:        o.Line,
-				Column:      o.Column,
-			})
-	}
-
-	// Build TIKs.
-	a.tiks = make([]*template.TIK, 0, len(dbTIKs))
-	a.searchTexts = nil
-	for _, dt := range dbTIKs {
-		parsed, err := a.tikParser.Parse(dt.Raw)
-		if err != nil {
-			return fmt.Errorf("parsing TIK %q: %w", dt.Raw, err)
-		}
-		sig, err := icu.TIKSignature(a.tikICUTranslator, parsed)
-		if err != nil {
-			return err
-		}
-		tmplTIK := &template.TIK{
-			ID:          dt.ID,
-			TIK:         dt.Raw,
-			Signature:   sig,
-			Description: dt.Description,
-			Domain:      dt.Domain,
-			ICU:         make([]*template.ICUMessage, 0, len(a.catalogs)),
-			Occurrences: occurrencesByTIK[dt.ID],
-		}
-		for _, dm := range msgsByTIK[dt.ID] {
-			cat := catalogMap[dm.Locale]
-			if cat == nil {
-				continue
-			}
-			changed := dm.ICUMessage != dm.OriginalICUMessage
-			tmplMsg := &template.ICUMessage{
-				ID:              dt.ID,
-				Catalog:         cat,
-				Message:         dm.ICUMessage,
-				IsReadOnly:      dm.IsReadOnly,
-				Changed:         changed,
-				PreviousSource:  dm.PreviousSource,
-				PreviousMessage: dm.PreviousMessage,
-			}
-			if changed {
-				tmplMsg.MessageOriginal = dm.OriginalICUMessage
-				a.changed = append(a.changed, tmplMsg)
-			}
-			a.validateLocked(tmplMsg, a.icuLocaleByLocale(dm.Locale), sig)
-			tmplTIK.ICU = append(tmplTIK.ICU, tmplMsg)
-		}
-		a.tiks = append(a.tiks, tmplTIK)
-	}
-
-	// TIKs are already sorted by ID from the DB query.
-	a.sortLocalesLocked()
-	a.tiksByID = make(map[string]*template.TIK, len(a.tiks))
-	for _, tk := range a.tiks {
-		a.tiksByID[tk.ID] = tk
-	}
-	return nil
-}
-
+// SetDir opens the project in dir.
 func (a *App) SetDir(dir string) error {
 	a.lock.Lock()
 	defer a.lock.Unlock()
-
-	// Close the old DB and open a new one for the new directory.
-	if a.indexDB != nil {
-		_ = a.indexDB.Close()
-		a.indexDB = nil
-	}
 	a.dir = dir
-	if dir != "" {
-		dbPath := filepath.Join(dir, ".toki", "index.db")
-		db, err := indexdb.Open(dbPath)
-		if err == nil {
-			a.indexDB = db
-		}
-	}
-	a.localeOrder = storedLocaleOrder(a.indexDB)
-
 	return a.tryInitLocked()
 }
 
@@ -739,14 +464,15 @@ func (a *App) setMessageFromTab(
 	if err := a.setMessage(id, locale, newMessage); err != nil {
 		return err
 	}
+	a.save(updated)
 	return updated.Dispatch(EventUpdated{
 		SourceStateID: stateID,
 		ChangedEditor: template.EditorID(id, locale),
 	})
 }
 
-// setMessage replaces the ICU message of TIK id in locale, revalidates it
-// and tracks it as a pending change until it matches the original again.
+// setMessage sets the message of TIK id in locale.
+// The message counts as changed until it matches the original again.
 func (a *App) setMessage(id, locale, newMessage string) error {
 	a.lock.Lock()
 	defer a.lock.Unlock()
@@ -785,32 +511,21 @@ func (a *App) setMessageLocked(id, locale, newMessage string) error {
 		return datapages.ErrForbidden // The TIK fully determines the message.
 	}
 
-	if icuMsg.Changed {
-		if newMessage == icuMsg.MessageOriginal {
-			icuMsg.Message = newMessage
-			icuMsg.Changed = false
-			icuMsg.MessageOriginal = ""
-			a.changed = slices.DeleteFunc(
-				a.changed, func(m *template.ICUMessage) bool {
-					return m == icuMsg
-				})
-		} else {
-			icuMsg.Message = newMessage
-		}
-	} else {
+	switch {
+	case !icuMsg.Changed:
 		icuMsg.Changed = true
 		icuMsg.MessageOriginal = icuMsg.Message
-		icuMsg.Message = newMessage
-		a.changed = append(a.changed, icuMsg)
+	case newMessage == icuMsg.MessageOriginal:
+		icuMsg.Changed = false
+		icuMsg.MessageOriginal = ""
 	}
-	a.validateLocked(icuMsg, a.locales[iCatalog], tk.Signature)
-
-	a.messageChangedLocked(iTIK, icuMsg)
+	icuMsg.Message = newMessage
+	a.messageChangedLocked(iTIK, icuMsg, a.locales[iCatalog])
 	return nil
 }
 
-// validateLocked sets the syntax error and the problems of msg, a message
-// in locale with signature sig. Caller holds a.lock.
+// validateLocked sets the syntax error and the problems of msg,
+// a message in locale with signature sig. Caller holds a.lock.
 func (a *App) validateLocked(
 	msg *template.ICUMessage, locale locale.Tag, sig icu.Signature,
 ) {
@@ -830,15 +545,19 @@ func (a *App) validateLocked(
 	msg.ArgProblems = sig.Check(icu.Args(msg.Message, a.icuTokBuffer))
 }
 
-// messageChangedLocked drops the search text of the TIK at index iTIK of a.tiks
-// after its message msg changed, and stores msg in the index DB, best-effort.
-func (a *App) messageChangedLocked(iTIK int, msg *template.ICUMessage) {
+// messageChangedLocked revalidates msg, the message in locale of a.tiks[iTIK],
+// and queues it for writing. A valid msg becomes the active message.
+func (a *App) messageChangedLocked(
+	iTIK int, msg *template.ICUMessage, locale locale.Tag,
+) {
+	a.validateLocked(msg, locale, a.tiks[iTIK].Signature)
+	if !msg.Invalid() {
+		msg.Active = msg.Message
+	}
 	if a.searchTexts != nil {
 		a.searchTexts[iTIK] = ""
 	}
-	if a.indexDB != nil {
-		_ = a.indexDB.UpdateMessage(a.tiks[iTIK].ID, msg.Catalog.Locale, msg.Message)
-	}
+	a.unwritten[msg] = struct{}{}
 }
 
 // searchLocked returns the TIKs of a.tiks, in their order, whose ID, TIK,
@@ -918,6 +637,7 @@ func (a *App) POSTReset(
 	if err != nil {
 		return err
 	}
+	a.save(updated)
 	return errors.Join(
 		updated.Dispatch(EventUpdated{}),
 		reset.Dispatch(EventReset{
@@ -929,8 +649,7 @@ func (a *App) POSTReset(
 	)
 }
 
-// resetMessage discards the pending change of TIK id in locale and
-// returns the original message it restored.
+// resetMessage restores and returns the original message of TIK id in locale.
 func (a *App) resetMessage(id, locale string) (string, error) {
 	a.lock.Lock()
 	defer a.lock.Unlock()
@@ -964,11 +683,7 @@ func (a *App) resetMessage(id, locale string) (string, error) {
 		icuMsg.Message = icuMsg.MessageOriginal
 		icuMsg.Changed = false
 		icuMsg.MessageOriginal = ""
-		a.validateLocked(icuMsg, a.locales[iCatalog], tk.Signature)
-		a.changed = slices.DeleteFunc(a.changed, func(m *template.ICUMessage) bool {
-			return m == icuMsg
-		})
-		a.messageChangedLocked(iTIK, icuMsg)
+		a.messageChangedLocked(iTIK, icuMsg, a.locales[iCatalog])
 	}
 	return resetValue, nil
 }
@@ -996,7 +711,7 @@ func (ResetSync) OnReset(event EventReset, sse datapages.SSE) error {
 
 // POSTUsePreviousTranslation is /use-previous-translation/{$}
 //
-// It sets an outdated message to its previous translation, as an unsaved change.
+// It sets an outdated message to its previous translation.
 func (a *App) POSTUsePreviousTranslation(
 	r *http.Request,
 	updated datapages.Dispatcher[EventUpdated],
@@ -1009,6 +724,7 @@ func (a *App) POSTUsePreviousTranslation(
 	if err != nil {
 		return err
 	}
+	a.save(updated)
 	// No SourceStateID: the editor of the acting tab updates too.
 	return updated.Dispatch(EventUpdated{})
 }
@@ -1064,32 +780,6 @@ func (a *App) POSTRegenerate(
 	return toDashboard(updated)
 }
 
-// POSTSetLocaleOrder is /set-locale-order/{$}
-//
-// The sortable locale lists of the sidebars send the IDs of their items
-// in their new order.
-func (a *App) POSTSetLocaleOrder(
-	r *http.Request,
-	updated datapages.Dispatcher[EventUpdated],
-	signals datapages.Signals[struct {
-		LocaleOrder []string `json:"localeorder"`
-	}],
-) error {
-	order := make([]string, len(signals.Values.LocaleOrder))
-	for i, id := range signals.Values.LocaleOrder {
-		locale, ok := template.LocaleOfOrderItemID(id)
-		if !ok {
-			return datapages.ErrBadRequest
-		}
-		order[i] = locale
-	}
-	changed, err := a.setLocaleOrder(order)
-	if err != nil || !changed {
-		return err
-	}
-	return updated.Dispatch(EventUpdated{})
-}
-
 // toDashboard notifies every tab that the bundle changed and sends the
 // client to the dashboard, which forwards it to the project-dir page
 // while the bundle still needs attention.
@@ -1114,28 +804,21 @@ func (a *App) POSTOpenNewWindow(r *http.Request) error {
 	return nil
 }
 
-// clearBuildResultLocked clears stale build results so the build-bundle
-// page doesn't show an old result when revisited later.
-func (a *App) clearBuildResultLocked() {
-	if !a.building {
-		a.buildDuration = 0
-		a.buildErr = ""
-	}
-}
-
-func (a *App) buildDashboardStats() template.DashboardStats {
+// buildDashboardStatsLocked returns the dashboard statistics,
+// with the locales sorted by localeOrder.
+func (a *App) buildDashboardStatsLocked(localeOrder []string) template.DashboardStats {
 	s := template.DashboardStats{
-		IsHybrid:        a.OpenNewWindow != nil,
-		Dir:             a.dir,
-		NumTIKs:         len(a.tiks),
-		NumLocales:      len(a.catalogs),
-		TotalChanges:    len(a.changed),
-		CanApplyChanges: a.canApplyChangesLocked(),
+		IsHybrid:   a.OpenNewWindow != nil,
+		Dir:        a.dir,
+		NumTIKs:    len(a.tiks),
+		NumLocales: len(a.catalogs),
+		SaveStatus: a.saveStatusLocked(),
 	}
 
 	// Build per-locale stats.
-	localeStats := make([]template.LocaleStats, len(a.catalogs))
-	for i, c := range a.catalogs {
+	catalogs := a.orderedCatalogsLocked(localeOrder)
+	localeStats := make([]template.LocaleStats, len(catalogs))
+	for i, c := range catalogs {
 		localeStats[i] = template.LocaleStats{
 			Locale:  c.Locale,
 			Default: c.Default,
@@ -1152,6 +835,7 @@ func (a *App) buildDashboardStats() template.DashboardStats {
 				}
 				if m.Changed {
 					localeStats[li].Changed++
+					s.NumChanged++
 				}
 				switch {
 				case m.Outdated():
@@ -1262,180 +946,6 @@ func (p PageError404) GET(r *http.Request) (
 	return template.PageNotFound(tr), documentAttrs(tr), nil
 }
 
-// startBuildBundleLocked kicks off the bundle build in a background goroutine.
-// Must be called with lock held. The goroutine acquires lock itself for the heavy work.
-// updated is captured from StreamOpen and notifies SSE streams when the build
-// starts and completes. The build goroutine outlives the triggering request,
-// hence it publishes through ctx, which must not be canceled with the request.
-func (a *App) startBuildBundleLocked(
-	ctx context.Context, updated datapages.Dispatcher[EventUpdated],
-) {
-	a.building = true
-	a.buildErr = ""
-	a.buildDuration = 0
-
-	// Snapshot what we need before releasing the lock.
-	changed := make([]*template.ICUMessage, len(a.changed))
-	copy(changed, a.changed)
-
-	// Notify all SSE streams so clients on other pages redirect
-	// to the build-bundle page.
-	_ = updated.DispatchCtx(ctx, EventUpdated{})
-
-	go a.runBuildBundle(ctx, changed, updated)
-}
-
-func (a *App) runBuildBundle(
-	ctx context.Context,
-	changed []*template.ICUMessage,
-	updated datapages.Dispatcher[EventUpdated],
-) {
-	start := time.Now()
-
-	a.lock.Lock()
-	defer a.lock.Unlock()
-	defer func() {
-		// Outside of a request, a panic would end the editor.
-		if r := recover(); r != nil {
-			a.buildErr = fmt.Sprint(r)
-		}
-		a.building = false
-		a.buildDuration = time.Since(start)
-		// Notify SSE streams so the build-bundle page updates.
-		_ = updated.DispatchCtx(ctx, EventUpdated{})
-	}()
-
-	if err := a.doBuildBundleLocked(changed); err != nil {
-		a.buildErr = err.Error()
-	}
-}
-
-// doBuildBundleLocked persists pending edits and rebuilds the bundle
-// via the ApplyChangesAndBuild callback, then refreshes the editor's
-// in-memory state from the returned scan. Caller holds lock.
-func (a *App) doBuildBundleLocked(changed []*template.ICUMessage) error {
-	edits := make([]BundleEdit, len(changed))
-	for i, c := range changed {
-		edits[i] = BundleEdit{
-			Locale:  c.Catalog.Locale,
-			TIKID:   c.ID,
-			Message: c.Message,
-		}
-	}
-	scan, err := a.ApplyChangesAndBuild(a.env, a.dir, a.bundlePkgPath, edits)
-	if err != nil {
-		return err
-	}
-
-	a.initErr = template.ProjectError{}
-	a.changed = nil
-	a.scan = scan
-	if err := a.buildTemplateDataFromScanLocked(); err != nil {
-		return err
-	}
-	a.numCorrupt, a.numMissing = a.nativeCatalogStatusCounts()
-
-	if a.indexDB != nil {
-		if err := a.populateDBFromScanLocked(); err != nil {
-			return fmt.Errorf("populating index DB: %w", err)
-		}
-	}
-	return nil
-}
-
-// Helper methods on App (must be called with lock held).
-
-// storedLocaleOrder returns the order of the locales kept in db. Without
-// a db or a readable order, it returns nil, which keeps the default order.
-func storedLocaleOrder(db *indexdb.DB) []string {
-	if db == nil {
-		return nil
-	}
-	order, err := db.GetLocaleOrder()
-	if err != nil {
-		return nil
-	}
-	return order
-}
-
-// copyTIK returns a copy of tk with its own list of messages, which a page
-// renders after it releases the App lock.
-func copyTIK(tk *template.TIK) *template.TIK {
-	c := *tk
-	c.ICU = slices.Clone(tk.ICU)
-	return &c
-}
-
-// sortLocalesLocked orders the catalogs and the messages of every TIK by
-// a.localeOrder. The locales it doesn't list follow it, the default locale
-// first and the others in their current order.
-func (a *App) sortLocalesLocked() {
-	rank := func(c *template.Catalog) int {
-		if i := slices.Index(a.localeOrder, c.Locale); i != -1 {
-			return i
-		}
-		if c.Default {
-			return len(a.localeOrder)
-		}
-		return len(a.localeOrder) + 1
-	}
-	perm := make([]int, len(a.catalogs))
-	for i := range perm {
-		perm[i] = i
-	}
-	slices.SortStableFunc(perm, func(i, j int) int {
-		return cmp.Compare(rank(a.catalogs[i]), rank(a.catalogs[j]))
-	})
-
-	// New slices, as a page may still render the old ones.
-	catalogs := make([]*template.Catalog, len(perm))
-	locales := make([]locale.Tag, len(perm))
-	position := make(map[*template.Catalog]int, len(perm))
-	for to, from := range perm {
-		catalogs[to], locales[to] = a.catalogs[from], a.locales[from]
-		position[catalogs[to]] = to
-	}
-	a.catalogs, a.locales = catalogs, locales
-	for _, tk := range a.tiks {
-		slices.SortStableFunc(tk.ICU, func(x, y *template.ICUMessage) int {
-			return cmp.Compare(position[x.Catalog], position[y.Catalog])
-		})
-	}
-}
-
-// setLocaleOrder sets the order of the locales, which must list each
-// locale once, and reports whether the order changed.
-func (a *App) setLocaleOrder(order []string) (changed bool, err error) {
-	a.lock.Lock()
-	defer a.lock.Unlock()
-
-	if len(order) != len(a.catalogs) {
-		return false, datapages.ErrBadRequest
-	}
-	for i, locale := range order {
-		known := slices.ContainsFunc(a.catalogs, func(c *template.Catalog) bool {
-			return c.Locale == locale
-		})
-		if !known || slices.Contains(order[:i], locale) {
-			return false, datapages.ErrBadRequest
-		}
-	}
-	if slices.EqualFunc(order, a.catalogs, func(l string, c *template.Catalog) bool {
-		return l == c.Locale
-	}) {
-		return false, nil
-	}
-
-	if a.indexDB != nil {
-		if err := a.indexDB.SetLocaleOrder(order); err != nil {
-			return false, fmt.Errorf("saving locale order: %w", err)
-		}
-	}
-	a.localeOrder = order
-	a.sortLocalesLocked()
-	return true, nil
-}
-
 func serializeShownSignal(m map[string]bool) string {
 	if m == nil {
 		return ""
@@ -1522,49 +1032,30 @@ func (a *App) regenerateLocked() error {
 		return errors.New(
 			"regenerate is not available: no RegenerateBundle callback configured")
 	}
-	if err := a.RegenerateBundle(a.env, a.dir, a.bundlePkgPath); err != nil {
-		return err
-	}
-
-	// Re-parse to rebuild in-memory state from the regenerated bundle.
-	parser := codeparse.NewParser(a.hasher, a.tikParser, a.tikICUTranslator)
-	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath)
-	if err != nil {
-		return fmt.Errorf("re-parsing after regenerate: %w", err)
-	}
-	a.scan = scan
-	a.changed = nil
-	if err := a.buildTemplateDataFromScanLocked(); err != nil {
-		return err
-	}
-	a.numCorrupt, a.numMissing = a.nativeCatalogStatusCounts()
-
-	if a.indexDB != nil {
-		if err := a.populateDBFromScanLocked(); err != nil {
-			return fmt.Errorf("populating index DB: %w", err)
-		}
-	}
-	return nil
+	return a.rebuildLocked(func() error {
+		return a.RegenerateBundle(a.env, a.dir, a.bundlePkgPath)
+	})
 }
 
 func (a *App) repairCorruptLocked() error {
-	// Snapshot existing user changes before repair rebuilds state.
-	type savedChange struct {
-		tikID, locale, message string
-	}
-	var userChanges []savedChange
-	for _, c := range a.changed {
-		userChanges = append(userChanges, savedChange{
-			tikID:   c.ID,
-			locale:  c.Catalog.Locale,
-			message: c.Message,
-		})
-	}
-
 	if a.RepairBundle == nil {
 		return errors.New("repair is not available: no RepairBundle callback configured")
 	}
-	if _, err := a.RepairBundle(a.env, a.dir, a.bundlePkgPath); err != nil {
+	return a.rebuildLocked(func() error {
+		_, err := a.RepairBundle(a.env, a.dir, a.bundlePkgPath)
+		return err
+	})
+}
+
+// rebuildLocked writes pending edits, runs fix and rescans the module.
+func (a *App) rebuildLocked(fix func() error) error {
+	if err := a.writeEditsLocked(); err != nil {
+		return err
+	}
+	a.buildLock.Lock()
+	err := fix()
+	a.buildLock.Unlock()
+	if err != nil {
 		return err
 	}
 
@@ -1572,53 +1063,29 @@ func (a *App) repairCorruptLocked() error {
 	parser := codeparse.NewParser(a.hasher, a.tikParser, a.tikICUTranslator)
 	scan, err := parser.Parse(a.env, a.dir, "./...", a.bundlePkgPath)
 	if err != nil {
-		return fmt.Errorf("re-parsing after repair: %w", err)
+		return fmt.Errorf("re-parsing: %w", err)
 	}
 	a.scan = scan
-	a.changed = nil
 	if err := a.buildTemplateDataFromScanLocked(); err != nil {
 		return err
 	}
 	a.numCorrupt, a.numMissing = a.nativeCatalogStatusCounts()
-
-	if a.indexDB != nil {
-		if err := a.populateDBFromScanLocked(); err != nil {
-			return fmt.Errorf("populating index DB: %w", err)
-		}
-	}
-
-	// Restore user changes that were not part of the repair.
-	for _, sc := range userChanges {
-		// Edits that no longer apply, to TIKs gone from the source or
-		// to messages that became read-only, are dropped.
-		_ = a.setMessageLocked(sc.tikID, sc.locale, sc.message)
-	}
-
 	return nil
 }
 
-func (a *App) canApplyChangesLocked() bool {
-	for _, c := range a.changed {
-		if c.Invalid() {
-			return false
-		}
-	}
-	return true
-}
-
-// buildTIKForDisplay builds a TIK for display, filtering by shown locales.
-// Reads cached validation results from the ICUMessage (set at load/edit time).
-func (a *App) buildTIKForDisplay(
-	tk *template.TIK, showLocales map[string]bool,
+// buildTIKForDisplay returns tk with the messages of the shown locales,
+// in the order of catalogs.
+func buildTIKForDisplay(
+	tk *template.TIK, catalogs []*template.Catalog, showLocales map[string]bool,
 ) template.TIK {
 	tmplTIK := template.TIK{
 		ID:          tk.ID,
 		TIK:         tk.TIK,
 		Description: tk.Description,
 		Domain:      tk.Domain,
-		ICU:         make([]*template.ICUMessage, 0, len(a.catalogs)),
+		ICU:         make([]*template.ICUMessage, 0, len(catalogs)),
 	}
-	for _, c := range a.catalogs {
+	for _, c := range catalogs {
 		if showLocales != nil {
 			if shown, ok := showLocales[c.Locale]; !ok || !shown {
 				continue
@@ -1654,29 +1121,27 @@ func (a *App) buildTIKForDisplay(
 	return tmplTIK
 }
 
-// buildFilteredDataIndex builds a DataIndex with server-side filtering
-// and pagination. Only TIKs within the current page get full ICU
-// validation; the rest are just counted for filter stats.
+// buildFilteredDataIndex builds a DataIndex with server-side filtering and pagination.
+// Only TIKs within the current page get full ICU validation;
+// the rest are just counted for filter stats.
 //
 // When searchQuery has words, only the TIKs that contain all of them are filtered.
+// The locales are sorted by localeOrder.
 func (a *App) buildFilteredDataIndex(
 	filterType string, showLocales, showDomains map[string]bool,
-	pageIdx, pageSize int, searchQuery string,
+	pageIdx, pageSize int, searchQuery string, localeOrder []string,
 ) template.DataIndex {
 	data := template.DataIndex{
-		IsHybrid:        a.OpenNewWindow != nil,
-		Dir:             a.dir,
-		ShownLocales:    showLocales,
-		ShownDomains:    showDomains,
-		FilterType:      filterType,
-		CanApplyChanges: a.canApplyChangesLocked(),
-		TotalChanges:    len(a.changed),
-		PageSize:        template.NormalizePageSize(pageSize),
-		SearchQuery:     searchQuery,
+		IsHybrid:     a.OpenNewWindow != nil,
+		Dir:          a.dir,
+		Catalogs:     a.orderedCatalogsLocked(localeOrder),
+		ShownLocales: showLocales,
+		ShownDomains: showDomains,
+		FilterType:   filterType,
+		SaveStatus:   a.saveStatusLocked(),
+		PageSize:     template.NormalizePageSize(pageSize),
+		SearchQuery:  searchQuery,
 	}
-
-	// A copy, as the page renders after the App lock is released.
-	data.Catalogs = slices.Clone(a.catalogs)
 
 	// Populate domain filters.
 	if a.domains != nil {
@@ -1779,7 +1244,7 @@ func (a *App) buildFilterDataIndex(
 
 	// Build full TIKs only for the current page.
 	for _, idx := range filtered[start:end] {
-		tk := a.buildTIKForDisplay(candidates[idx], showLocales)
+		tk := buildTIKForDisplay(candidates[idx], data.Catalogs, showLocales)
 		data.TIKs = append(data.TIKs, tk)
 	}
 
@@ -1824,21 +1289,8 @@ func (a *App) tikStatusFlags(tk *template.TIK, showLocales map[string]bool) tikS
 	return s
 }
 
-func (a *App) icuLocaleByLocale(name string) locale.Tag {
-	for i, c := range a.catalogs {
-		if c.Locale == name {
-			return a.locales[i]
-		}
-	}
-	return locale.Root
-}
-
 func (a *App) buildDomainData() template.DataDomains {
-	data := template.DataDomains{
-		Dir:             a.dir,
-		TotalChanges:    len(a.changed),
-		CanApplyChanges: a.canApplyChangesLocked(),
-	}
+	data := template.DataDomains{Dir: a.dir}
 
 	if a.domains == nil {
 		return data

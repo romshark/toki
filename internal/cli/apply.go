@@ -192,7 +192,9 @@ func applyMessages(
 		}
 		report.Applied++
 		msg := c.ARB.Messages[m.ID]
-		if msg.ICUMessage == m.Message {
+		// The translation replaces the editor's draft.
+		hadDraft := codeparse.ClearDraft(&msg)
+		if msg.ICUMessage == m.Message && !hadDraft {
 			continue
 		}
 		msg.ICUMessage, msg.ICUMessageTokens, msg.ICUMessageError = m.Message, tokens, nil

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/romshark/morpheus/neo"
 
@@ -186,8 +185,8 @@ type DashboardStats struct {
 	NativeLocale    LocaleStats
 	Locales         []LocaleStats
 	Domains         []DomainInfo
-	TotalChanges    int
-	CanApplyChanges bool
+	SaveStatus      SaveStatus
+	NumChanged      int
 	NumComplete     int
 	NumIncomplete   int
 	NumUntranslated int
@@ -205,7 +204,7 @@ type LocaleStats struct {
 	Untranslated int     // TIKs with no translation for this locale
 	Outdated     int     // TIKs with an outdated translation for this locale
 	Invalid      int     // TIKs with ICU errors for this locale
-	Changed      int     // messages with unsaved edits
+	Changed      int     // messages changed in this session
 	Completeness float64 // 0.0–1.0
 }
 
@@ -254,8 +253,7 @@ type DataIndex struct {
 	NumComplete     int
 	NumIncomplete   int
 	NumInvalid      int
-	TotalChanges    int
-	CanApplyChanges bool
+	SaveStatus      SaveStatus
 	SearchQuery     string
 }
 
@@ -291,9 +289,12 @@ type ICUMessage struct {
 	Problems []icu.Problem
 	// ArgProblems lists the arguments the message uses but its TIK doesn't give,
 	// and those it lacks.
-	ArgProblems     []icu.ArgProblem
-	Message         string
-	Error           *ICUError // nil when the message is valid.
+	ArgProblems []icu.ArgProblem
+	Message     string
+	// Active is the message the bundle uses. Message differs when it's a draft.
+	Active string
+	Error  *ICUError // nil when the message is valid.
+	// MessageOriginal is the message before this session's changes.
 	MessageOriginal string
 	Catalog         *Catalog
 	Changed         bool
@@ -305,8 +306,11 @@ type ICUMessage struct {
 }
 
 // Invalid reports whether m isn't valid ICU or has argument problems,
-// which keep the editor from building the bundle with it.
+// which keep the bundle from using it.
 func (m *ICUMessage) Invalid() bool { return m.Error != nil || len(m.ArgProblems) > 0 }
+
+// Draft reports whether the catalog keeps m as a draft until it's valid.
+func (m *ICUMessage) Draft() bool { return m.Message != m.Active }
 
 // Untranslated reports whether m has no translation, not even a previous one.
 func (m *ICUMessage) Untranslated() bool {
@@ -363,12 +367,10 @@ type SourceError struct {
 	Err  string
 }
 
-// BuildBundleState holds the current state for the build-bundle page.
-type BuildBundleState struct {
-	Building     bool
-	Err          string
-	Duration     time.Duration
-	TotalChanges int
+// SaveStatus holds the errors of the last catalog write and bundle build.
+type SaveStatus struct {
+	WriteErr string
+	BuildErr string
 }
 
 // DomainInfo holds display data for a single TIK domain.
@@ -392,9 +394,7 @@ type DomainInfo struct {
 
 // DataDomains holds data for the /domains/ page.
 type DataDomains struct {
-	Dir             string
-	Domains         []DomainInfo
-	TotalDomains    int
-	TotalChanges    int
-	CanApplyChanges bool
+	Dir          string
+	Domains      []DomainInfo
+	TotalDomains int
 }

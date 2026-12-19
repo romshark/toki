@@ -1,8 +1,8 @@
 package app
 
 import (
-	"context"
 	"net/http"
+	"time"
 
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/template"
@@ -13,68 +13,75 @@ import (
 var (
 	DomainSignalKey        = domainSignalKey
 	NormalizeDomainsSignal = normalizeDomainsSignal
+	ReadLocaleOrder        = readLocaleOrder
+	CopyTIK                = copyTIK
 )
 
 func (a *App) ReaderFor(r *http.Request) toki.Reader { return a.readerFor(r) }
 
 func (a *App) TIKs() []*template.TIK { return a.tiks }
 
-func (a *App) Catalogs() []*template.Catalog { return a.catalogs }
-
-func (a *App) SetLocaleOrder(order []string) (changed bool, err error) {
-	return a.setLocaleOrder(order)
-}
-
 func (a *App) NumMissing() int { return a.numMissing }
 
-func (a *App) Changed() []*template.ICUMessage { return a.changed }
-
-func (a *App) CanApplyChanges() bool { return a.canApplyChangesLocked() }
-
-// BuildBundle builds the unsaved edits and returns the state of the build.
-func (a *App) BuildBundle() template.BuildBundleState {
-	a.runBuildBundle(context.Background(), a.changed, noDispatcher{})
-	a.lock.Lock()
-	defer a.lock.Unlock()
-	return a.buildBundleStateLocked()
-}
-
-// noDispatcher drops the events.
-type noDispatcher struct{}
-
-func (noDispatcher) Dispatch(EventUpdated) error { return nil }
-
-func (noDispatcher) DispatchCtx(context.Context, EventUpdated) error { return nil }
-
-// LoadedFromIndexDB reports whether the last init took the fast path,
-// which restores state without scanning the source.
-func (a *App) LoadedFromIndexDB() bool { return a.scan == nil }
+// The edits save as in the handlers, notifying no tabs.
 
 func (a *App) SetMessage(id, locale, message string) error {
-	return a.setMessage(id, locale, message)
+	if err := a.setMessage(id, locale, message); err != nil {
+		return err
+	}
+	a.save(nil)
+	return nil
 }
 
 func (a *App) ResetMessage(id, locale string) (string, error) {
-	return a.resetMessage(id, locale)
+	resetValue, err := a.resetMessage(id, locale)
+	if err != nil {
+		return "", err
+	}
+	a.save(nil)
+	return resetValue, nil
 }
 
 func (a *App) UsePreviousTranslation(id, locale string) error {
-	return a.usePreviousTranslation(id, locale)
+	if err := a.usePreviousTranslation(id, locale); err != nil {
+		return err
+	}
+	a.save(nil)
+	return nil
 }
 
-func (a *App) BuildDashboardStats() template.DashboardStats {
+func (a *App) SetBuildPause(d time.Duration) { a.buildPause.delay = d }
+
+// RunBuild builds the bundle now.
+func (a *App) RunBuild() { a.buildBundle() }
+
+func (a *App) SaveStatus() template.SaveStatus {
 	a.lock.Lock()
 	defer a.lock.Unlock()
-	return a.buildDashboardStats()
+	return a.saveStatusLocked()
+}
+
+func (a *App) IsLocaleOrder(order []string) bool { return a.isLocaleOrder(order) }
+
+func (a *App) OrderedCatalogs(order []string) []*template.Catalog {
+	a.lock.Lock()
+	defer a.lock.Unlock()
+	return a.orderedCatalogsLocked(order)
+}
+
+func (a *App) BuildDashboardStats(localeOrder []string) template.DashboardStats {
+	a.lock.Lock()
+	defer a.lock.Unlock()
+	return a.buildDashboardStatsLocked(localeOrder)
 }
 
 func (a *App) BuildFilteredDataIndex(
 	filterType string, showLocales, showDomains map[string]bool,
-	pageIdx, pageSize int, searchQuery string,
+	pageIdx, pageSize int, searchQuery string, localeOrder []string,
 ) template.DataIndex {
 	a.lock.Lock()
 	defer a.lock.Unlock()
 	return a.buildFilteredDataIndex(
-		filterType, showLocales, showDomains, pageIdx, pageSize, searchQuery,
+		filterType, showLocales, showDomains, pageIdx, pageSize, searchQuery, localeOrder,
 	)
 }

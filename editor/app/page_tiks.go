@@ -27,6 +27,7 @@ type StateTIKs struct {
 	PageIdx     int // 0-based
 	PageSize    int
 	Reader      toki.Reader // Renders the text of the tab.
+	LocaleOrder []string    // See [readLocaleOrder].
 }
 
 func (p PageTIKs) GET(
@@ -60,13 +61,6 @@ func (p PageTIKs) GET(
 	p.App.lock.Lock()
 	defer p.App.lock.Unlock()
 
-	if p.App.building {
-		redirect.URL = href.PageBuildBundle()
-		return
-	}
-
-	p.App.clearBuildResultLocked()
-
 	if p.App.mustRedirectToProjectDir() {
 		redirect.URL = href.PageProjectDir()
 		return
@@ -77,7 +71,7 @@ func (p PageTIKs) GET(
 		q.Filter, parseLocalesParam(q.Locales), parseDomainsParam(q.Domains),
 		// URL is 1-based, internal is 0-based
 		max(q.Page-1, 0),
-		q.PageSize, q.Search)
+		q.PageSize, q.Search, readLocaleOrder(r))
 	data.ClosedSections = readClosedSections(r)
 	data.UserAgent = r.UserAgent()
 	body = template.PageTIKs(tr, data)
@@ -118,9 +112,10 @@ func (p PageTIKs) StreamOpen(
 		ShowDomains: normalizeDomainsSignal(s.ShowDomains),
 		SearchQuery: s.SearchQuery,
 		// signal is 1-based, internal is 0-based
-		PageIdx:  max(s.Page-1, 0),
-		PageSize: template.NormalizePageSize(s.PageSize),
-		Reader:   p.App.readerFor(r),
+		PageIdx:     max(s.Page-1, 0),
+		PageSize:    template.NormalizePageSize(s.PageSize),
+		Reader:      p.App.readerFor(r),
+		LocaleOrder: readLocaleOrder(r),
 	}
 	return nil
 }
@@ -131,30 +126,40 @@ func (p PageTIKs) OnUpdated(
 	state datapages.State[StateTIKs],
 	stateID string,
 ) error {
-	p.App.lock.Lock()
-	defer p.App.lock.Unlock()
-
-	if p.App.building {
-		return sse.Redirect(href.PageBuildBundle())
-	}
-
-	if p.App.mustRedirectToProjectDir() {
-		return sse.Redirect(href.PageProjectDir())
-	}
-
-	// If this tab triggered the change, leave the changed editor's signal
-	// alone so that in-progress typing is never overwritten by its own
-	// stale echo.
+	// If this tab triggered the change, leave the changed editor's signal alone
+	// so that in-progress typing is never overwritten by its own stale echo.
 	var exclude string
 	if event.SourceStateID == stateID {
 		exclude = event.ChangedEditor
 	}
-	return p.renderLocked(sse, state.Values, exclude)
+	return p.update(sse, state.Values, exclude)
 }
 
-// tiksSignals are the signals the server owns on the TIKs page. It patches
-// them before every render so the URL, the pagination and the editors
-// follow the view state.
+func (p PageTIKs) OnLocaleOrderChanged(
+	event EventLocaleOrderChanged, sse datapages.SSE, state datapages.State[StateTIKs],
+) error {
+	state.Values.LocaleOrder = event.Order
+	if err := setLocaleOrderCookie(sse, event.Order); err != nil {
+		return err
+	}
+	return p.update(sse, state.Values, "")
+}
+
+// update renders the page, or redirects to the project-dir page while
+// the bundle needs attention.
+func (p PageTIKs) update(sse datapages.SSE, vs *StateTIKs, excludeEditor string) error {
+	p.App.lock.Lock()
+	defer p.App.lock.Unlock()
+
+	if p.App.mustRedirectToProjectDir() {
+		return sse.Redirect(href.PageProjectDir())
+	}
+	return p.renderLocked(sse, vs, excludeEditor)
+}
+
+// tiksSignals are the signals the server owns on the TIKs page.
+// It patches them before every render so the URL, the pagination
+// and the editors follow the view state.
 type tiksSignals struct {
 	ShowLocales  map[string]bool              `json:"showlocales"`
 	ShowDomains  map[string]bool              `json:"showdomains"`
@@ -165,15 +170,15 @@ type tiksSignals struct {
 	Editor       map[string]map[string]string `json:"editor"`
 }
 
-// renderLocked patches the whole TIKs page rendered from the tab's view
-// state. excludeEditor names the editor whose signal is left alone
-// (see [editorSignalsFor]). Caller holds the App lock.
+// renderLocked patches the whole TIKs page rendered from the tab's view state.
+// excludeEditor names the editor whose signal is left alone (see [editorSignalsFor]).
+// Caller holds the App lock.
 func (p PageTIKs) renderLocked(
 	sse datapages.SSE, vs *StateTIKs, excludeEditor string,
 ) error {
 	data := p.App.buildFilteredDataIndex(
 		vs.FilterType, vs.ShowLocales, vs.ShowDomains,
-		vs.PageIdx, vs.PageSize, vs.SearchQuery)
+		vs.PageIdx, vs.PageSize, vs.SearchQuery, vs.LocaleOrder)
 	// The build may have clamped the page index or normalized the page
 	// size, keep the state in sync.
 	vs.PageIdx = data.PageIdx

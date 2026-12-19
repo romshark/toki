@@ -6,7 +6,6 @@ import (
 	"github.com/romshark/datapages"
 
 	"github.com/romshark/toki"
-	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
 )
 
@@ -25,11 +24,8 @@ func (p PageSettings) GET(
 	err error,
 ) {
 	p.App.lock.Lock()
-	building := p.App.building
+	saveStatus := p.App.saveStatusLocked()
 	p.App.lock.Unlock()
-	if building {
-		return nil, datapages.Redirect{URL: href.PageBuildBundle()}, nil, nil
-	}
 
 	tr := p.App.readerFor(r)
 	// Sample text of the interface font picker. Write a pangram of your
@@ -107,7 +103,7 @@ func (p PageSettings) GET(
 			"  other {You have # new messages}\n}",
 		ServerURL: serverURL(r),
 	}
-	page := template.PageSettings(tr, p.App.Version, data)
+	page := template.PageSettings(tr, p.App.Version, saveStatus, data)
 	return page, redirect, documentAttrs(tr), nil
 }
 

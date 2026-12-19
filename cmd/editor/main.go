@@ -21,8 +21,7 @@ func main() {
 
 	a, s, err := editor.Setup(
 		dir, *bundlePkg, cli.Version, os.Environ(),
-		cli.GenerateBundle, cli.ApplyChangesAndBuild, cli.RepairBundle,
-		cli.RegenerateBundle)
+		cli.BuildBundle, cli.RepairBundle, cli.RegenerateBundle)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "setting up editor: %v\n", err)
 		os.Exit(1)

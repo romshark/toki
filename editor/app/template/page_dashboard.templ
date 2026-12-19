@@ -49,7 +49,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 		@componentMainArea(nil) {
 			@componentNavbar(tr, []Breadcrumb{
 				{Label: tr.String("Dashboard")},
-			}, stats.TotalChanges, stats.CanApplyChanges)
+			}, stats.SaveStatus)
 			<main>
 				<div class="contents">
 					<h2 id="overview">
@@ -168,15 +168,17 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							@componentStatLinkCard() {
 								@neo.CardHeader() {
 									<span class="dashboard-stat-value">
-										{ fmtInt(tr, stats.TotalChanges) }
+										{ fmtInt(tr, stats.NumChanged) }
 									</span>
 									<span class="dashboard-stat-label">
 										@iconPencil()
-										{ tr.String("[changes] Unsaved") }
+										{ tr.String("[messages] Changed") }
 									</span>
 								}
 								@neo.CardBody() {
-									<p class="dashboard-stat-desc">{ tr.String("Pending changes") }</p>
+									<p class="dashboard-stat-desc">
+										{ tr.String("Messages changed in this session") }
+									</p>
 								}
 							}
 						</a>
@@ -269,38 +271,6 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 							}
 						</a>
 					</div>
-					if stats.TotalChanges > 0 {
-						@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{
-							"class": "build-bundle-card",
-						}) {
-							@neo.CardHeader() {
-								<h3>
-									@iconSave()
-									{ tr.String("Build Bundle") }
-								</h3>
-							}
-							@neo.CardBody() {
-								<p>
-									{ tr.String("You have {# unsaved changes}. " +
-										"Build the bundle to update the .arb files and regenerate the Go code.",
-										stats.TotalChanges) }
-								</p>
-								@neo.Link(neo.LinkOpts{
-									Href:     neo.Set(href.PageBuildBundle()),
-									Variant:  neo.Set(neo.LinkVariantButtonPrimary),
-									Disabled: neo.Set(!stats.CanApplyChanges),
-								}) {
-									@iconSave()
-									{ tr.String("Build Bundle") }
-								}
-								if !stats.CanApplyChanges {
-									@componentAlertDanger() {
-										{ tr.String("Fix all invalid ICU messages before building.") }
-									}
-								}
-							}
-						}
-					}
 					if len(stats.Domains) > 0 {
 						<h2 id="domains">
 							@iconHierarchy()
@@ -376,7 +346,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 											}
 											if ls.Changed > 0 {
 												<div class="locale-stat-row">
-													<span>{ tr.String("[changes] Unsaved") }</span>
+													<span>{ tr.String("[messages] Changed") }</span>
 													@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
 														"class": "badge-changed",
 													}) {
@@ -480,7 +450,7 @@ templ dashboardDomainCard(tr toki.Reader, d DomainInfo) {
 						class="domain-stat"
 					>
 						@componentDomainStat(
-							fmtInt(tr, d.NumChanged), tr.String("[changes] Unsaved"), iconPencil(),
+							fmtInt(tr, d.NumChanged), tr.String("[TIKs] Changed"), iconPencil(),
 						)
 					</a>
 				}

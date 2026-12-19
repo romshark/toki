@@ -12,6 +12,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/romshark/toki/editor/app"
+	"github.com/romshark/toki/internal/log"
 )
 
 // windowCascadeOffset is the pixel offset for new windows relative to
@@ -41,7 +42,12 @@ func RunHybridApp(a *app.App, s datapages.Server) error {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
-		OnShutdown: func() { serverCancel() },
+		OnShutdown: func() {
+			serverCancel()
+			if err := a.Close(); err != nil {
+				log.Error("writing edits", err)
+			}
+		},
 	})
 
 	a.PickDirectory = func(title string) (string, error) {

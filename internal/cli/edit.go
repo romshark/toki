@@ -46,7 +46,7 @@ func (e *Edit) Run(
 	}
 
 	a, s, err := editor.Setup(dir, *bundlePkg, Version, env,
-		GenerateBundle, ApplyChangesAndBuild, RepairBundle, RegenerateBundle)
+		BuildBundle, RepairBundle, RegenerateBundle)
 	if err != nil {
 		return fmt.Errorf("setting up editor: %w", err)
 	}
@@ -54,7 +54,7 @@ func (e *Edit) Run(
 	if *httpAddr != "" {
 		// Log message of toki edit -http, followed by the address it serves on.
 		log.Info(tr.String("listening"), slog.String("host", *httpAddr))
-		os.Exit(editor.RunServer(s, *httpAddr))
+		os.Exit(editor.RunServer(a, s, *httpAddr))
 		return nil
 	}
 

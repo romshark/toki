@@ -142,7 +142,7 @@ body {
 	--neo-button-secondary-active-bg: color-mix(in srgb, var(--page-fg) 20%, transparent);
 }
 
-/* Colors of unsaved changes. */
+/* Colors of changed messages. */
 :root {
 	--changed: oklch(0.75 0.15 70);
 	--changed-foreground: oklch(0.2 0 0);
@@ -180,6 +180,12 @@ neo-button.btn-changed {
 
 	& p {
 		margin: 0;
+	}
+
+	/* Errors may hold long paths. */
+	& .status-popover-error {
+		font-family: var(--font-editor);
+		overflow-wrap: anywhere;
 	}
 }
 
@@ -611,8 +617,7 @@ neo-radio-group {
 #page-settings,
 #page-not-found,
 #page-project-dir,
-#page-loading,
-#page-build-bundle {
+#page-loading {
 	inline-size: 100%;
 	block-size: 100%;
 }
@@ -1026,33 +1031,6 @@ neo-card {
 }
 
 .loading-hint {
-	font-size: 0.875rem;
-	opacity: max(0.6, var(--contrast-more, 0));
-}
-
-/* --- Build Bundle --- */
-
-.build-bundle-card [data-neo-card-body] {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-	align-items: flex-start;
-}
-
-.build-result {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 1rem;
-	padding: 1rem 0;
-	text-align: center;
-}
-
-.build-result neo-alert {
-	align-self: stretch;
-}
-
-.build-duration {
 	font-size: 0.875rem;
 	opacity: max(0.6, var(--contrast-more, 0));
 }

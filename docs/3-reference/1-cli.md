@@ -295,7 +295,7 @@ toki list -json=id,source -locale ru -limit 2
 
 ## apply
 
-`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. Run it after `toki generate`.
+`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. Its translations replace the [drafts](#edit) of `toki edit`. Run it after `toki generate`.
 
 ```sh
 toki apply <<'EOF'
@@ -361,9 +361,9 @@ applied 1 message
 
 ## edit
 
-`toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog, validates ICU messages while you type, writes the edits to the catalogs and regenerates the bundle. Run it after [`toki init`](#init) created the bundle.
+`toki edit` opens the translation editor. It lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It writes each edit to its catalog right away and regenerates the bundle when you pause. An invalid edit waits in the `x-draft` attribute of its message until it's valid, and the bundle keeps the old message. Run it after [`toki init`](#init) created the bundle.
 
-Under an [outdated](#changed-tiks) message, the editor shows the source message and the translation of the old TIK. **Use Previous Translation** makes that translation the message, which the next bundle build writes to the catalog.
+Under an [outdated](#changed-tiks) message, the editor shows the source message and the translation of the old TIK. **Use Previous Translation** makes that translation the message.
 
 | Flag | What it does |
 | --- | --- |
@@ -374,9 +374,6 @@ The desktop app needs a toki built with cgo, which `go install` and `go run` use
 
 > [!WARNING]
 > The editor has no authentication: anyone who reaches `addr` can change your catalogs. Serve it on a loopback address, as `127.0.0.1:8080`.
-
-> [!TIP]
-> The editor caches the scan of the module in `.toki/index.db`, together with the edits not yet written to the catalogs. Add `.toki/` to `.gitignore`. Some platforms, such as Linux and Windows on ARM, lack this cache: there, the editor scans the module at each start and keeps the unwritten edits only while it runs.
 
 ## repair
 

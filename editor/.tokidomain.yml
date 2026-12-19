@@ -19,4 +19,4 @@ description: >-
   Write labels of buttons and headings as short as the source. The context of
   a message, as [TIKs], tells what it is about: [TIKs] labels a number of TIKs,
   [TIK] the status of 1 TIK, [message] the status of 1 ICU message and
-  [changes] a number of unsaved changes.
+  [messages] a number of ICU messages.

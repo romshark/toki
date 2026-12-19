@@ -21,7 +21,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/romshark/toki"
-	editorapp "github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/internal/agentskills"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/codeparse"
@@ -850,74 +849,22 @@ func GenerateBundle(bundlePkgPath string, scan *codeparse.Scan) error {
 	return generateGoBundle(bundlePkgPath, scan, headTxtLines, false)
 }
 
-// ApplyChangesAndBuild parses the source, applies the ARB message edits,
-// writes the updated .arb files to disk and regenerates the Go bundle.
-// Returns the post-build scan so callers (the editor) can refresh their
-// in-memory state. Returns an error without touching any files if the source
-// doesn't parse or contains errors, or if an edit isn't a valid ICU message
-// or has no catalog of its locale.
-//
-// modDir is the absolute path to the Go module root.
-// bundlePkgPath is the bundle package path relative to modDir (e.g. "tokibundle").
-func ApplyChangesAndBuild(
-	env []string, modDir, bundlePkgPath string, edits []editorapp.BundleEdit,
-) (*codeparse.Scan, error) {
-	// Generation renders messages from their tokens, not their text.
-	var tokenizer icumsg.Tokenizer
-	editTokens := make([][]icumsg.Token, len(edits))
-	for i, e := range edits {
-		tag, err := locale.Parse(e.Locale)
-		if err != nil {
-			return nil, fmt.Errorf("parsing locale of edit %q: %w", e.TIKID, err)
-		}
-		editTokens[i], err = tokenizer.Tokenize(tag, nil, e.Message)
-		if err != nil {
-			return nil, fmt.Errorf("parsing edited message %q (%s): %w",
-				e.TIKID, e.Locale, err)
-		}
-	}
-
-	// Parse source (reads current .arb files from disk).
-	parser := codeparse.NewParser(
-		xxhash.New(),
-		tik.NewParser(tik.DefaultConfig),
-		tik.NewICUTranslator(tik.DefaultConfig),
-	)
-	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath)
+// BuildBundle regenerates the Go bundle in bundlePkgPath, relative to modDir,
+// from the catalogs. Source errors and [checkBundle] errors change no files.
+func BuildBundle(env []string, modDir, bundlePkgPath string) error {
+	parser := codeparse.NewParser(xxhash.New(),
+		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
+	scan, err := parser.Parse(env, modDir, ".", bundlePkgPath)
 	if err != nil {
-		return nil, fmt.Errorf("analyzing source: %w", err)
+		return fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
 	}
 	if scan.SourceErrors.Len() > 0 {
-		return nil, ErrSourceErrors
+		return ErrSourceErrors
 	}
-
-	catalogs := make(map[string]*codeparse.Catalog, scan.Catalogs.Len())
-	for c := range scan.Catalogs.Seq() {
-		catalogs[c.ARB.Locale.String()] = c
+	if _, err := checkBundle(scan); err != nil {
+		return err
 	}
-	var changed []*codeparse.Catalog
-	for i, e := range edits {
-		c := catalogs[e.Locale]
-		if c == nil {
-			return nil, &NoCatalogError{Locale: e.Locale}
-		}
-		msg := c.ARB.Messages[e.TIKID]
-		msg.ICUMessage = e.Message
-		msg.ICUMessageTokens = editTokens[i]
-		msg.ICUMessageError = nil
-		if e.Message != "" {
-			codeparse.ClearPrevious(&msg)
-		}
-		c.ARB.Messages[e.TIKID] = msg
-		if !slices.Contains(changed, c) {
-			changed = append(changed, c)
-		}
-	}
-	err = saveCatalogs(filepath.Join(modDir, bundlePkgPath), scan, changed)
-	if err != nil {
-		return nil, err
-	}
-	return scan, nil
+	return GenerateBundle(filepath.Join(modDir, bundlePkgPath), scan)
 }
 
 // goFile is a generated Go file.

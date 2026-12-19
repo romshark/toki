@@ -52,7 +52,9 @@ type DataSettingsPreview struct {
 	ServerURL string
 }
 
-templ PageSettings(tr toki.Reader, version string, data DataSettingsPreview) {
+templ PageSettings(
+	tr toki.Reader, version string, saveStatus SaveStatus, data DataSettingsPreview,
+) {
 	@page("page-settings", templ.Attributes{
 		"data-signals:_ZWdnMQ":               "false",
 		"data-signals:pref_theme":            strfmt.SingleQuote(data.Prefs.Theme),
@@ -105,7 +107,7 @@ templ PageSettings(tr toki.Reader, version string, data DataSettingsPreview) {
 			@componentNavbar(tr, []Breadcrumb{
 				{Label: tr.String("Dashboard"), Href: href.PageIndex()},
 				{Label: tr.String("Settings")},
-			}, 0, false)
+			}, saveStatus)
 			<main>
 				<div class="contents">
 					<h2 id="appearance">
@@ -241,7 +243,7 @@ templ PageSettings(tr toki.Reader, version string, data DataSettingsPreview) {
 															neo.BadgeOpts{},
 															templ.Attributes{
 																"class": "badge-changed",
-																"title": tr.String("Unsaved change"),
+																"title": tr.String("[message] Changed"),
 															},
 														) {
 															@iconPencil()

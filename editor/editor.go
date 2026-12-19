@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 
 	"github.com/romshark/datapages"
@@ -16,8 +15,6 @@ import (
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/editor/app/datapagesgen"
 	"github.com/romshark/toki/editor/app/datapagesgen/assets"
-	"github.com/romshark/toki/editor/indexdb"
-	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/log"
 )
 
@@ -32,18 +29,12 @@ func noBFCache(next http.Handler) http.Handler {
 	})
 }
 
-// GenerateBundleFunc generates Go code from a scan.
-type GenerateBundleFunc func(bundlePkgPath string, scan *codeparse.Scan) error
-
-// ApplyChangesAndBuildFunc persists the supplied ARB edits and regenerates
-// the Go bundle, returning the post-build scan.
-type ApplyChangesAndBuildFunc func(
-	env []string, modDir, bundlePkgPath string, edits []app.BundleEdit,
-) (*codeparse.Scan, error)
+// BuildBundleFunc regenerates the Go bundle from the catalogs.
+type BuildBundleFunc func(env []string, modDir, bundlePkgPath string) error
 
 // RepairBundleFunc fixes corrupt native-locale entries by regenerating them
-// from TIK source. Returns the number of messages repaired (0 if the bundle
-// is already consistent).
+// from TIK source. Returns the number of messages repaired
+// (0 if the bundle is already consistent).
 type RepairBundleFunc func(env []string, modDir, bundlePkgPath string) (int, error)
 
 // RegenerateBundleFunc runs `toki generate` programmatically — adds missing
@@ -53,31 +44,18 @@ type RegenerateBundleFunc func(env []string, modDir, bundlePkgPath string) error
 // Setup creates the App and datapages Server for the given directory.
 func Setup(
 	dir, bundlePkgPath, version string, env []string,
-	generateBundle GenerateBundleFunc,
-	applyChangesAndBuild ApplyChangesAndBuildFunc,
+	buildBundle BuildBundleFunc,
 	repairBundle RepairBundleFunc,
 	regenerateBundle RegenerateBundleFunc,
 ) (*app.App, datapages.Server, error) {
-	// Open or create the index database.
-	var db *indexdb.DB
-	if dir != "" {
-		dbPath := filepath.Join(dir, ".toki", "index.db")
-		var err error
-		db, err = indexdb.Open(dbPath)
-		if err != nil {
-			log.Error("opening index database", err)
-		}
-	}
-
-	a := app.NewApp(dir, bundlePkgPath, env, db)
+	a := app.NewApp(dir, bundlePkgPath, env)
 	a.Version = version
-	a.GenerateGoBundle = generateBundle
-	a.ApplyChangesAndBuild = applyChangesAndBuild
+	a.BuildBundle = buildBundle
 	a.RepairBundle = repairBundle
 	a.RegenerateBundle = regenerateBundle
 
 	// Start initialization asynchronously so the server can show
-	// a loading screen while the index DB is being rebuilt.
+	// a loading screen while it scans the module.
 	a.SetLoading(true)
 	go func() {
 		defer a.SetLoading(false)
@@ -102,14 +80,18 @@ func Setup(
 	return a, s, nil
 }
 
-// RunServer starts the HTTP server on the given address and blocks until interrupted.
-func RunServer(s datapages.Server, host string) int {
+// RunServer serves s on host until interrupted, then closes a.
+func RunServer(a *app.App, s datapages.Server, host string) int {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
 	err := s.ListenAndServe(ctx, host)
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Error("listening and serving HTTP", err)
+		return 1
+	}
+	if err := a.Close(); err != nil {
+		log.Error("writing edits", err)
 		return 1
 	}
 	return 0

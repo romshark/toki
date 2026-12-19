@@ -25,13 +25,12 @@ func main() {
 	}
 	log.SetWriter(os.Stderr, os.Environ(), false)
 
-	_, s, err := editor.Setup(
+	a, s, err := editor.Setup(
 		dir, *bundlePkg, cli.Version, os.Environ(),
-		cli.GenerateBundle, cli.ApplyChangesAndBuild, cli.RepairBundle,
-		cli.RegenerateBundle)
+		cli.BuildBundle, cli.RepairBundle, cli.RegenerateBundle)
 	if err != nil {
 		log.Error("setting up editor", err)
 		os.Exit(1)
 	}
-	os.Exit(editor.RunServer(s, *server))
+	os.Exit(editor.RunServer(a, s, *server))
 }

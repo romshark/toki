@@ -22,7 +22,8 @@ type StateTIK struct {
 	// TIKID is the TIK the tab shows, taken from the page URL.
 	TIKID string
 	// Reader renders the text of the tab.
-	Reader toki.Reader
+	Reader      toki.Reader
+	LocaleOrder []string // See [readLocaleOrder].
 }
 
 func (p PageTIK) GET(
@@ -51,32 +52,27 @@ func (p PageTIK) GET(
 	p.App.lock.Lock()
 	defer p.App.lock.Unlock()
 
-	if p.App.building {
-		redirect.URL = href.PageBuildBundle()
-		return
-	}
-
-	p.App.clearBuildResultLocked()
-
 	if p.App.mustRedirectToProjectDir() {
 		redirect.URL = href.PageProjectDir()
 		return
 	}
 
-	tk := p.App.tikCopyLocked(path.Values.ID)
+	tk := p.App.tikCopyLocked(path.Values.ID, readLocaleOrder(r))
 	if tk == nil {
 		err = datapages.ErrNotFound
 		return
 	}
-	body = template.PageTIK(tr, tk, p.App.OpenNewWindow != nil, readClosedSections(r))
+	body = template.PageTIK(tr, tk, p.App.saveStatusLocked(),
+		p.App.OpenNewWindow != nil, readClosedSections(r))
 	return
 }
 
-func (p PageTIK) StreamOpen(
-	r *http.Request, state datapages.State[StateTIK],
-) error {
-	state.Values.TIKID = r.PathValue("id")
-	state.Values.Reader = p.App.readerFor(r)
+func (p PageTIK) StreamOpen(r *http.Request, state datapages.State[StateTIK]) error {
+	*state.Values = StateTIK{
+		TIKID:       r.PathValue("id"),
+		Reader:      p.App.readerFor(r),
+		LocaleOrder: readLocaleOrder(r),
+	}
 	return nil
 }
 
@@ -86,37 +82,46 @@ func (p PageTIK) OnUpdated(
 	state datapages.State[StateTIK],
 	stateID string,
 ) error {
+	var exclude string
+	if event.SourceStateID == stateID {
+		exclude = event.ChangedEditor
+	}
+	return p.render(sse, state.Values, exclude)
+}
+
+func (p PageTIK) OnLocaleOrderChanged(
+	event EventLocaleOrderChanged, sse datapages.SSE, state datapages.State[StateTIK],
+) error {
+	state.Values.LocaleOrder = event.Order
+	if err := setLocaleOrderCookie(sse, event.Order); err != nil {
+		return err
+	}
+	return p.render(sse, state.Values, "")
+}
+
+// render patches the page, leaving the signal of excludeEditor alone.
+func (p PageTIK) render(sse datapages.SSE, s *StateTIK, excludeEditor string) error {
 	p.App.lock.Lock()
 	defer p.App.lock.Unlock()
-
-	if p.App.building {
-		return sse.Redirect(href.PageBuildBundle())
-	}
 
 	if p.App.mustRedirectToProjectDir() {
 		return sse.Redirect(href.PageProjectDir())
 	}
 
-	tk := p.App.tikCopyLocked(state.Values.TIKID)
+	tk := p.App.tikCopyLocked(s.TIKID, s.LocaleOrder)
 	if tk == nil {
 		return nil
 	}
 
-	var exclude string
-	if event.SourceStateID == stateID {
-		exclude = event.ChangedEditor
-	}
-
 	// Signals first: the morph's data-attr:value bindings read them.
 	if err := sse.PatchSignals(editorSignals{
-		Editor: editorSignalsFor([]template.TIK{*tk}, exclude),
+		Editor: editorSignalsFor([]template.TIK{*tk}, excludeEditor),
 	}); err != nil {
 		return err
 	}
 	// nil closed sections leave each section as the user set it.
-	return sse.PatchElement(
-		template.PageTIK(state.Values.Reader, tk, p.App.OpenNewWindow != nil, nil),
-	)
+	return sse.PatchElement(template.PageTIK(
+		s.Reader, tk, p.App.saveStatusLocked(), p.App.OpenNewWindow != nil, nil))
 }
 
 // POSTSet is /tik/{id}/set/{$}
@@ -159,12 +164,11 @@ func (PageTIK) POSTSetSectionOpen(
 	return setSectionOpen(sse, signals.Values.Section, signals.Values.Open)
 }
 
-// tikCopyLocked returns a copy of TIK id, or nil when there is no such TIK.
-// Caller holds the App lock.
-func (a *App) tikCopyLocked(id string) *template.TIK {
+// tikCopyLocked returns a [copyTIK] of TIK id, or nil if there is none.
+func (a *App) tikCopyLocked(id string, localeOrder []string) *template.TIK {
 	tk := a.tiksByID[id]
 	if tk == nil {
 		return nil
 	}
-	return copyTIK(tk)
+	return copyTIK(tk, localeOrder)
 }

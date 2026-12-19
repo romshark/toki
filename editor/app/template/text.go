@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -35,19 +34,6 @@ func fmtPercent(tr toki.Reader, ratio float64) string {
 	}
 	s, _ := f.FormatFloat(ratio)
 	return s
-}
-
-// FmtDuration formats d for the language of tr.
-func FmtDuration(tr toki.Reader, d time.Duration) string {
-	f := number.Decimal(tr.Locale())
-	if d < time.Second {
-		ms, _ := f.FormatInt(d.Milliseconds())
-		// A duration in milliseconds, as 250 ms.
-		return tr.String("{text} ms", ms)
-	}
-	sec, _ := f.WithFractionDigits(1, 1).FormatFloat(d.Seconds())
-	// A duration in seconds, as 1.5 s.
-	return tr.String("{text} s", sec)
 }
 
 // localeName names the locale id in the language of tr, as German for de in English.
@@ -222,10 +208,6 @@ const (
 	// ProjectErrorSource means the source code has errors, which the
 	// source errors of the project list.
 	ProjectErrorSource
-	// ProjectErrorLoadEdits means loading the unsaved edits failed with Err.
-	ProjectErrorLoadEdits
-	// ProjectErrorIndex means populating the index DB failed with Err.
-	ProjectErrorIndex
 )
 
 // ProjectError is why the editor can't load a project.
@@ -248,10 +230,6 @@ func (e ProjectError) Error() string {
 		return "analyzing source: " + e.Err
 	case ProjectErrorSource:
 		return "source code contains errors"
-	case ProjectErrorLoadEdits:
-		return "loading unsaved edits: " + e.Err
-	case ProjectErrorIndex:
-		return "populating index DB: " + e.Err
 	}
 	return ""
 }
@@ -272,13 +250,6 @@ func projectErrorText(tr toki.Reader, e ProjectError) string {
 		return tr.String("Analyzing the source code failed: {text}", e.Err)
 	case ProjectErrorSource:
 		return tr.String("The source code contains errors.")
-	case ProjectErrorLoadEdits:
-		// The placeholder is an error in English.
-		return tr.String("Loading the unsaved changes failed: {text}", e.Err)
-	case ProjectErrorIndex:
-		// The placeholder is an error in English. The index database is
-		// where the editor caches the scan of the project.
-		return tr.String("Populating the index database failed: {text}", e.Err)
 	}
 	return ""
 }

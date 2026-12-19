@@ -12,7 +12,10 @@ import (
 
 // PageTIK renders the whole page of one TIK. It is both the GET body and
 // what PageTIK.OnUpdated morphs. closedSections is as in [DataIndex.ClosedSections].
-templ PageTIK(tr toki.Reader, tk *TIK, isHybrid bool, closedSections map[string]bool) {
+templ PageTIK(
+	tr toki.Reader, tk *TIK, saveStatus SaveStatus, isHybrid bool,
+	closedSections map[string]bool,
+) {
 	@page("page-tik", templ.Attributes{
 		"data-signals:icumsg":            "''",
 		"data-signals:resettikid":        "''",
@@ -26,7 +29,7 @@ templ PageTIK(tr toki.Reader, tk *TIK, isHybrid bool, closedSections map[string]
 			@componentSidebarHeader(tr, isHybrid)
 			@tikSidebarNav(tr, tk, closedSections)
 		}
-		@tikMainArea(tr, tk, closedSections)
+		@tikMainArea(tr, tk, saveStatus, closedSections)
 		@componentEditorModals(tr)
 	}
 }
@@ -76,7 +79,7 @@ templ tikSidebarNav(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 							if msg.Changed {
 								@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
 									"class": "badge-changed",
-									"title": tr.String("Unsaved change"),
+									"title": tr.String("[message] Changed"),
 								}) {
 									@iconPencil()
 								}
@@ -105,13 +108,15 @@ templ tikSidebarNav(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
 	</nav>
 }
 
-templ tikMainArea(tr toki.Reader, tk *TIK, closedSections map[string]bool) {
+templ tikMainArea(
+	tr toki.Reader, tk *TIK, saveStatus SaveStatus, closedSections map[string]bool,
+) {
 	@componentMainArea(templ.Attributes{"id": "tik-main-area"}) {
 		@componentNavbar(tr, []Breadcrumb{
 			{Label: tr.String("Dashboard"), Href: href.PageIndex()},
 			{Label: tr.String("Messages"), Href: href.PageTIKs(href.QueryPageTIKs{})},
 			{Label: tk.ID},
-		}, tikChangedCount(tk), true)
+		}, saveStatus)
 		<main>
 			<div class="contents">
 				@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{

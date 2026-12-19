@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,13 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cvilsmeier/sqinn-go/v2/prebuilt"
 	"github.com/romshark/datapages"
 	"github.com/romshark/icumsg"
 	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/editor/app/template"
-	"github.com/romshark/toki/editor/indexdb"
 	"github.com/romshark/toki/internal/arb"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
@@ -28,104 +28,149 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestTryInitIndexDB makes sure editor starts restore the full state from the
-// index DB and rescan the source after it changed.
-func TestTryInitIndexDB(t *testing.T) {
+// TestWriteEdits makes sure edits reach the catalogs, invalid ones as drafts,
+// and load on the next start.
+func TestWriteEdits(t *testing.T) {
 	p := newProject(t, "first")
-	requireUnsavedEdit := func(a *app.App) {
+	catalogPath := filepath.Join(p.dir, "tokibundle", "catalog_de.arb")
+	require.NoError(t, os.Chmod(catalogPath, 0o600))
+	requireCatalog := func(id, message, draft string) {
 		t.Helper()
-		require.Len(t, a.Changed(), 1)
-		require.Equal(t, "de", a.Changed()[0].Catalog.Locale)
-		require.Equal(t, "Erste", a.Changed()[0].Message)
+		msg := p.catalog("de").Messages[id]
+		require.Equal(t, message, msg.ICUMessage)
+		d, ok := codeparse.Draft(msg)
+		require.Equal(t, draft != "", ok)
+		require.Equal(t, draft, d)
 	}
 
 	a := p.start()
-	require.False(t, a.LoadedFromIndexDB())
-	occurrences := findTIK(t, a, "first").Occurrences
-	require.Len(t, occurrences, 1)
-	require.Equal(t, "main.go", occurrences[0].DisplayFile)
-	require.NoError(t, a.SetMessage(findTIK(t, a, "first").ID, "de", "Erste"))
-
-	// Unchanged project.
-	a = p.start()
-	require.True(t, a.LoadedFromIndexDB())
-	require.Equal(t, occurrences, findTIK(t, a, "first").Occurrences)
-	requireUnsavedEdit(a)
-
-	// A TIK added to the source without regenerating the bundle.
-	p.writeMain("first", "second")
-	a = p.start()
-	require.False(t, a.LoadedFromIndexDB())
-	require.Len(t, a.TIKs(), 2)
-	require.Equal(t, 1, a.NumMissing())
-	requireUnsavedEdit(a)
+	id := findTIK(t, a, "first").ID
+	require.NoError(t, a.SetMessage(id, "de", "Erste"))
+	requireCatalog(id, "Erste", "")
+	info, err := os.Stat(catalogPath)
+	require.NoError(t, err)
+	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 
 	a = p.start()
-	require.True(t, a.LoadedFromIndexDB())
-	require.Len(t, a.TIKs(), 2)
-	require.Equal(t, 1, a.NumMissing())
-	require.Len(t, findTIK(t, a, "second").Occurrences, 1)
-	requireUnsavedEdit(a)
+	msg := findMessage(t, findTIK(t, a, "first"), "de")
+	require.Equal(t, "Erste", msg.Message)
+	require.False(t, msg.Changed)
+
+	require.NoError(t, a.SetMessage(id, "de", "Erste {var0}"))
+	require.True(t, msg.Invalid())
+	require.True(t, msg.Draft())
+	requireCatalog(id, "Erste", "Erste {var0}")
+
+	a = p.start()
+	msg = findMessage(t, findTIK(t, a, "first"), "de")
+	require.Equal(t, "Erste {var0}", msg.Message)
+	require.Equal(t, "Erste", msg.Active)
+	require.True(t, msg.Draft())
+	require.Equal(t, []icu.ArgProblem{{Arg: icu.Arg{Name: "var0"}}}, msg.ArgProblems)
+
+	require.NoError(t, a.SetMessage(id, "de", "Zweite"))
+	require.False(t, msg.Draft())
+	requireCatalog(id, "Zweite", "")
+
+	// A translation that toki apply applies replaces the draft.
+	require.NoError(t, a.SetMessage(id, "de", "{Zweite"))
+	requireCatalog(id, "Zweite", "{Zweite")
+	p.toki(fmt.Sprintf(`{%q: {"de": "Dritte"}}`, id), "apply")
+	requireCatalog(id, "Dritte", "")
 }
 
-// TestSetLocaleOrder makes sure the order of the locales that the user sets
-// orders the catalogs and the messages of every TIK, survives a restart and
-// must list each locale once.
-func TestSetLocaleOrder(t *testing.T) {
-	p := newProject(t, "first", "second")
-	requireOrder := func(a *app.App, want ...string) {
+// TestBuildAfterEdit makes sure the editor builds after loading a project
+// and after an edit.
+func TestBuildAfterEdit(t *testing.T) {
+	p := newProject(t, "first")
+	a := app.NewApp(p.dir, "tokibundle", env)
+	a.SetBuildPause(time.Millisecond)
+	builds := make(chan string, 2)
+	a.BuildBundle = func(_ []string, dir, _ string) error {
+		builds <- dir
+		return nil
+	}
+	t.Cleanup(func() { require.NoError(t, a.Close()) })
+	requireBuild := func() {
 		t.Helper()
-		var catalogs []string
-		for _, c := range a.Catalogs() {
-			catalogs = append(catalogs, c.Locale)
-		}
-		require.Equal(t, want, catalogs)
-		for _, tk := range a.TIKs() {
-			var messages []string
-			for _, m := range tk.ICU {
-				messages = append(messages, m.Catalog.Locale)
-			}
-			require.Equal(t, want, messages, tk.TIK)
+		select {
+		case dir := <-builds:
+			require.Equal(t, p.dir, dir)
+		case <-time.After(10 * time.Second):
+			t.Fatal("no build")
 		}
 	}
 
+	require.NoError(t, a.TryInit())
+	requireBuild()
+
+	id := findTIK(t, a, "first").ID
+	require.NoError(t, a.SetMessage(id, "de", "Erste"))
+	require.Equal(t, "Erste", p.catalog("de").Messages[id].ICUMessage)
+	requireBuild()
+}
+
+// TestLocaleOrder makes sure the cookie's order sorts the catalogs and
+// messages, and that an order must list each locale once.
+func TestLocaleOrder(t *testing.T) {
+	p := newProject(t, "first", "second")
 	a := p.start()
-	requireOrder(a, "en", "de") // The default locale first.
+	locales := func(catalogs []*template.Catalog) (l []string) {
+		for _, c := range catalogs {
+			l = append(l, c.Locale)
+		}
+		return l
+	}
+	messageLocales := func(tk *template.TIK) (l []string) {
+		for _, m := range tk.ICU {
+			l = append(l, m.Catalog.Locale)
+		}
+		return l
+	}
 
-	changed, err := a.SetLocaleOrder([]string{"de", "en"})
-	require.NoError(t, err)
-	require.True(t, changed)
-	requireOrder(a, "de", "en")
+	// The default locale first, and the locales the order lacks last.
+	require.Equal(t, []string{"en", "de"}, locales(a.OrderedCatalogs(nil)))
+	require.Equal(t, []string{"de", "en"}, locales(a.OrderedCatalogs([]string{"de"})))
 
-	changed, err = a.SetLocaleOrder([]string{"de", "en"})
-	require.NoError(t, err)
-	require.False(t, changed)
+	order := []string{"de", "en"}
+	require.True(t, a.IsLocaleOrder(order))
+	tk := findTIK(t, a, "first")
+	require.Equal(t, order, messageLocales(app.CopyTIK(tk, order)))
+	require.Equal(t, []string{"en", "de"}, messageLocales(tk))
+	data := a.BuildFilteredDataIndex("", nil, nil, 0, 10, "", order)
+	require.Equal(t, order, locales(data.Catalogs))
+	for _, tk := range data.TIKs {
+		require.Equal(t, order, messageLocales(&tk), tk.TIK)
+	}
+	var stats []string
+	for _, ls := range a.BuildDashboardStats(order).Locales {
+		stats = append(stats, ls.Locale)
+	}
+	require.Equal(t, order, stats)
 
 	for _, order := range [][]string{
 		{"de"}, {"de", "de"}, {"de", "fr"}, {"de", "en", "fr"},
 	} {
-		_, err := a.SetLocaleOrder(order)
-		require.ErrorIs(t, err, datapages.ErrBadRequest, order)
+		require.False(t, a.IsLocaleOrder(order), order)
 	}
-	requireOrder(a, "de", "en")
 
-	a = p.start()
-	require.True(t, a.LoadedFromIndexDB())
-	requireOrder(a, "de", "en")
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	require.Nil(t, app.ReadLocaleOrder(r))
+	r.AddCookie(&http.Cookie{Name: "toki-locale-order", Value: "de.en"})
+	require.Equal(t, order, app.ReadLocaleOrder(r))
 }
 
 // TestBuildBundlePanic makes sure a build that panics fails
 // instead of ending the editor.
 func TestBuildBundlePanic(t *testing.T) {
-	a := app.NewApp(t.TempDir(), "tokibundle", env, nil)
-	a.ApplyChangesAndBuild = func(
-		[]string, string, string, []app.BundleEdit,
-	) (*codeparse.Scan, error) {
-		panic("broken")
-	}
-	state := a.BuildBundle()
-	require.False(t, state.Building)
-	require.Equal(t, "broken", state.Err)
+	a := app.NewApp(t.TempDir(), "tokibundle", env)
+	a.BuildBundle = func([]string, string, string) error { panic("broken") }
+	a.RunBuild()
+	require.Equal(t, "panic: broken", a.SaveStatus().BuildErr)
+
+	a.BuildBundle = func([]string, string, string) error { return nil }
+	a.RunBuild()
+	require.Empty(t, a.SaveStatus().BuildErr)
 }
 
 // TestSetMessageReadOnly makes sure the server rejects edits of messages
@@ -142,31 +187,7 @@ func TestSetMessageReadOnly(t *testing.T) {
 	err := a.SetMessage(tk.ID, "en", "changed")
 	require.ErrorIs(t, err, datapages.ErrForbidden)
 	require.Equal(t, "first", tk.ICU[i].Message)
-	require.Empty(t, a.Changed())
-}
-
-// TestArgProblems makes sure a message with an argument that its TIK doesn't
-// have is invalid, after a start from the index DB too,
-// and keeps the changes from being applied.
-func TestArgProblems(t *testing.T) {
-	p := newProject(t, "first")
-	a := p.start()
-	id := findTIK(t, a, "first").ID
-	require.NoError(t, a.SetMessage(id, "de", "Erste {var0}"))
-
-	for _, a := range []*app.App{a, p.start()} {
-		require.Len(t, a.Changed(), 1)
-		msg := a.Changed()[0]
-		require.True(t, msg.Invalid())
-		require.Equal(t, []icu.ArgProblem{{Arg: icu.Arg{Name: "var0"}}}, msg.ArgProblems)
-		require.False(t, a.CanApplyChanges())
-	}
-
-	a = p.start()
-	require.True(t, a.LoadedFromIndexDB())
-	require.NoError(t, a.SetMessage(id, "de", "Erste"))
-	require.False(t, a.Changed()[0].Invalid())
-	require.True(t, a.CanApplyChanges())
+	require.False(t, tk.ICU[i].Changed)
 }
 
 // TestBrokenCatalogMessages makes sure the editor opens catalogs with options
@@ -209,18 +230,21 @@ func TestBrokenCatalogMessages(t *testing.T) {
 	require.True(t, goodbye.Invalid())
 }
 
+// catalog reads the catalog of loc.
+func (p *project) catalog(loc string) *arb.File {
+	p.t.Helper()
+	f, err := os.Open(filepath.Join(p.dir, "tokibundle", "catalog_"+loc+".arb"))
+	require.NoError(p.t, err)
+	defer func() { _ = f.Close() }()
+	catalog, err := arb.NewDecoder().Decode(f)
+	require.NoError(p.t, err)
+	return catalog
+}
+
 // setMessages writes messages, keyed by their en message, into the catalog of loc.
 func (p *project) setMessages(loc string, messages map[string]string) {
 	p.t.Helper()
-	read := func(loc string) *arb.File {
-		f, err := os.Open(filepath.Join(p.dir, "tokibundle", "catalog_"+loc+".arb"))
-		require.NoError(p.t, err)
-		defer func() { _ = f.Close() }()
-		catalog, err := arb.NewDecoder().Decode(f)
-		require.NoError(p.t, err)
-		return catalog
-	}
-	en, catalog := read("en"), read(loc)
+	en, catalog := p.catalog("en"), p.catalog(loc)
 	for id, msg := range en.Messages {
 		if value, ok := messages[msg.ICUMessage]; ok {
 			delete(messages, msg.ICUMessage)
@@ -239,7 +263,7 @@ func (p *project) setMessages(loc string, messages map[string]string) {
 // searchTIKs returns the TIKs of the first page that a search of query lists.
 func searchTIKs(t *testing.T, a *app.App, query string) (tiks []string) {
 	t.Helper()
-	for _, tk := range a.BuildFilteredDataIndex("", nil, nil, 0, 10, query).TIKs {
+	for _, tk := range a.BuildFilteredDataIndex("", nil, nil, 0, 10, query, nil).TIKs {
 		tiks = append(tiks, tk.TIK)
 	}
 	return tiks
@@ -262,18 +286,14 @@ func TestSearchFollowsEdits(t *testing.T) {
 
 	p.setMessages("de", map[string]string{"first": "Erstens"})
 	require.NoError(t, a.TryInit())
-	require.False(t, a.LoadedFromIndexDB())
 	require.Equal(t, []string{"first"}, searchTIKs(t, a, "Erstens"))
 }
 
-// TestSearchWithoutIndexDB makes sure search works without the index DB,
-// which needs a sqinn binary that sqinn-go lacks for some platforms.
-// A search ignores case and lists the TIKs that contain all of its words
-// in the order of the list.
-func TestSearchWithoutIndexDB(t *testing.T) {
+// TestSearch makes sure a search ignores case and lists, in order,
+// the TIKs that contain all of its words.
+func TestSearch(t *testing.T) {
 	p := newProject(t, "Apple pie", "apple tart", "Banana")
-	a := app.NewApp(p.dir, "tokibundle", env, nil)
-	require.NoError(t, a.TryInit())
+	a := p.start()
 
 	var apples []string
 	for _, tk := range a.TIKs() {
@@ -297,7 +317,7 @@ func TestSearchFiltersAndPages(t *testing.T) {
 	) (pageIdxShown int, tiks []string) {
 		t.Helper()
 		data := a.BuildFilteredDataIndex(
-			filterType, nil, showDomains, pageIdx, 10, "apple",
+			filterType, nil, showDomains, pageIdx, 10, "apple", nil,
 		)
 		for _, tk := range data.TIKs {
 			tiks = append(tiks, tk.TIK)
@@ -317,7 +337,7 @@ func TestSearchFiltersAndPages(t *testing.T) {
 }
 
 // TestOutdatedMessage makes sure the editor counts, filters and shows outdated
-// messages, also from the index DB, and restores their previous translation.
+// messages and restores their previous translation, on disk too.
 func TestOutdatedMessage(t *testing.T) {
 	p := newProject(t, "Hello world")
 	oldID := findTIK(t, p.start(), "Hello world").ID
@@ -326,58 +346,62 @@ func TestOutdatedMessage(t *testing.T) {
 	p.toki("", "generate")
 
 	a := p.start()
-	require.False(t, a.LoadedFromIndexDB())
-	for _, a := range []*app.App{a, p.start()} {
-		tk := findTIK(t, a, "Hello world!")
-		msg := findMessage(t, tk, "de")
-		require.True(t, msg.Outdated())
-		require.False(t, msg.Untranslated())
-		require.Equal(t, "Hello world", msg.PreviousSource)
-		require.Equal(t, "Hallo Welt", msg.PreviousMessage)
+	tk := findTIK(t, a, "Hello world!")
+	msg := findMessage(t, tk, "de")
+	require.True(t, msg.Outdated())
+	require.False(t, msg.Untranslated())
+	require.Equal(t, "Hello world", msg.PreviousSource)
+	require.Equal(t, "Hallo Welt", msg.PreviousMessage)
 
-		data := a.BuildFilteredDataIndex("outdated", nil, nil, 0, 10, "")
-		require.Equal(t, 1, data.NumOutdated)
-		require.Zero(t, data.NumUntranslated)
-		require.Zero(t, data.NumComplete)
-		require.Len(t, data.TIKs, 1)
-		require.True(t, data.TIKs[0].IsOutdated)
-		require.False(t, data.TIKs[0].IsComplete)
+	data := a.BuildFilteredDataIndex("outdated", nil, nil, 0, 10, "", nil)
+	require.Equal(t, 1, data.NumOutdated)
+	require.Zero(t, data.NumUntranslated)
+	require.Zero(t, data.NumComplete)
+	require.Len(t, data.TIKs, 1)
+	require.True(t, data.TIKs[0].IsOutdated)
+	require.False(t, data.TIKs[0].IsComplete)
 
-		stats := a.BuildDashboardStats()
-		require.Equal(t, 1, stats.NumOutdated)
-		require.Zero(t, stats.NumComplete)
-		i := slices.IndexFunc(stats.Locales, func(ls template.LocaleStats) bool {
-			return ls.Locale == "de"
-		})
-		require.Equal(t, 1, stats.Locales[i].Outdated)
-		require.Zero(t, stats.Locales[i].Untranslated)
+	stats := a.BuildDashboardStats(nil)
+	require.Equal(t, 1, stats.NumOutdated)
+	require.Zero(t, stats.NumComplete)
+	i := slices.IndexFunc(stats.Locales, func(ls template.LocaleStats) bool {
+		return ls.Locale == "de"
+	})
+	require.Equal(t, 1, stats.Locales[i].Outdated)
+	require.Zero(t, stats.Locales[i].Untranslated)
 
-		var page strings.Builder
-		require.NoError(t, template.PageTIK(toki.Default(), tk, false, nil).
+	var page strings.Builder
+	require.NoError(t,
+		template.PageTIK(toki.Default(), tk, template.SaveStatus{}, false, nil).
 			Render(t.Context(), &page))
-		require.Contains(t, page.String(), "Hallo Welt")
-		require.Contains(t, page.String(),
-			"/use-previous-translation/?t="+tk.ID+"&amp;l=de")
-	}
+	require.Contains(t, page.String(), "Hallo Welt")
+	require.Contains(t, page.String(),
+		"/use-previous-translation/?t="+tk.ID+"&amp;l=de")
 
-	a = p.start()
-	require.True(t, a.LoadedFromIndexDB())
-	id := findTIK(t, a, "Hello world!").ID
+	id := tk.ID
 	require.ErrorIs(t, a.UsePreviousTranslation(id, "en"), datapages.ErrBadRequest)
 	require.ErrorIs(t, a.UsePreviousTranslation(oldID, "de"), datapages.ErrBadRequest)
 
 	require.NoError(t, a.UsePreviousTranslation(id, "de"))
-	msg := findMessage(t, findTIK(t, a, "Hello world!"), "de")
 	require.Equal(t, "Hallo Welt", msg.Message)
 	require.True(t, msg.Changed)
 	require.False(t, msg.Outdated())
-	data := a.BuildFilteredDataIndex("complete", nil, nil, 0, 10, "")
+	data = a.BuildFilteredDataIndex("complete", nil, nil, 0, 10, "", nil)
 	require.Equal(t, 1, data.NumComplete)
+	de := p.catalog("de").Messages[id]
+	require.Equal(t, "Hallo Welt", de.ICUMessage)
+	_, _, ok := codeparse.Previous(de)
+	require.False(t, ok)
 
 	_, err := a.ResetMessage(id, "de")
 	require.NoError(t, err)
 	require.True(t, msg.Outdated())
-	require.Empty(t, a.Changed())
+	require.False(t, msg.Changed)
+	de = p.catalog("de").Messages[id]
+	require.Empty(t, de.ICUMessage)
+	source, previous, _ := codeparse.Previous(de)
+	require.Equal(t, "Hello world", source)
+	require.Equal(t, "Hallo Welt", previous)
 }
 
 // TestDomainSignalKey makes sure domain signal keys are identifiers
@@ -403,7 +427,6 @@ func TestDomainSignalKey(t *testing.T) {
 type project struct {
 	t   *testing.T
 	dir string
-	db  *indexdb.DB // Index DB of the last start.
 }
 
 // "-mod=mod" lets the scan add the bundle's imports to go.mod.
@@ -414,11 +437,6 @@ var env = append(os.Environ(), "GOFLAGS=-mod=mod")
 func newProject(t *testing.T, tiks ...string) *project {
 	t.Helper()
 	p := &project{t: t, dir: t.TempDir()}
-	t.Cleanup(func() {
-		if p.db != nil {
-			_ = p.db.Close()
-		}
-	})
 
 	testmod.Init(t, p.dir, "tstmod")
 	p.writeMain(tiks...)
@@ -460,22 +478,11 @@ func (p *project) toki(stdin string, args ...string) {
 	require.Zero(p.t, exitCode)
 }
 
-// start simulates an editor start, closing the index DB of the previous one.
-// It skips the test where sqinn-go has no sqinn binary for the index DB.
+// start starts an editor, which the test closes at its end.
 func (p *project) start() *app.App {
 	p.t.Helper()
-	if p.db != nil {
-		require.NoError(p.t, p.db.Close())
-	}
-	sqinnDir, _, err := prebuilt.Extract()
-	if err != nil {
-		p.t.Skipf("no sqinn binary for this platform: %v", err)
-	}
-	require.NoError(p.t, os.RemoveAll(sqinnDir))
-	p.db, err = indexdb.Open(filepath.Join(p.dir, ".toki", "index.db"))
-	require.NoError(p.t, err)
-	a := app.NewApp(p.dir, "tokibundle", env, p.db)
-	a.Version = "test" // The index DB is ignored for "dev".
+	a := app.NewApp(p.dir, "tokibundle", env)
+	p.t.Cleanup(func() { require.NoError(p.t, a.Close()) })
 	require.NoError(p.t, a.TryInit())
 	return a
 }

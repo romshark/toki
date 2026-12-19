@@ -30,11 +30,6 @@ func (p PageProjectDir) GET(r *http.Request) (
 	p.App.lock.Lock()
 	defer p.App.lock.Unlock()
 
-	if p.App.building {
-		redirect.URL = href.PageBuildBundle()
-		return
-	}
-
 	tr := p.App.readerFor(r)
 	body, docAttrs = p.pageLocked(tr), documentAttrs(tr)
 	return
@@ -52,10 +47,6 @@ func (p PageProjectDir) OnUpdated(
 ) error {
 	p.App.lock.Lock()
 	defer p.App.lock.Unlock()
-
-	if p.App.building {
-		return sse.Redirect(href.PageBuildBundle())
-	}
 	return sse.PatchElement(p.pageLocked(state.Values.Reader))
 }
 
@@ -67,7 +58,6 @@ func (p PageProjectDir) pageLocked(tr toki.Reader) datapages.Component {
 		p.App.dir,
 		p.App.initErr,
 		p.App.repairErr,
-		len(p.App.changed),
 		p.App.numCorrupt,
 		p.App.numMissing,
 		p.App.sourceErrors,
