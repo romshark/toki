@@ -955,9 +955,11 @@ main {
 	--status-fg: var(--danger-fg);
 }
 
-/* Narrow screens scroll the tables, not the page. */
+/* Narrow screens scroll the tables, not the page.
+   The negative margin lets the tint of a hovered row reach past its text. */
 .dashboard-table-scroll {
 	overflow-x: auto;
+	margin-inline: -0.75rem;
 }
 
 .dashboard-table {
@@ -971,9 +973,6 @@ main {
 		text-align: start;
 		vertical-align: middle;
 		white-space: nowrap;
-
-		&:first-child { padding-inline-start: 0; }
-		&:last-child { padding-inline-end: 0; }
 	}
 
 	& thead th {
@@ -987,7 +986,13 @@ main {
 		border-block-start: 1px solid var(--btn-border);
 	}
 
+	& tbody tr:hover {
+		background: color-mix(in srgb, var(--page-fg) 4%, transparent);
+	}
+
 	& tbody th {
+		/* --depth is the depth of a sub-domain. */
+		padding-inline-start: calc(0.75rem + var(--depth, 0) * 1.25rem);
 		font-weight: normal;
 
 		& a {

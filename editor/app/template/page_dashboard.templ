@@ -339,10 +339,7 @@ templ dashboardLocaleRow(tr toki.Reader, ls LocaleStats) {
 templ dashboardDomainRows(tr toki.Reader, root string, d DomainInfo, depth int) {
 	{{ domains := domainsParam(d) }}
 	<tr>
-		<th
-			scope="row"
-			style={ fmt.Sprintf("padding-inline-start:%.2frem", float64(depth)*1.25) }
-		>
+		<th scope="row" style={ fmt.Sprintf("--depth:%d", depth) }>
 			<neo-layout align-items="center" gap="sm">
 				<a href={ href.PageTIKs(href.QueryPageTIKs{Domains: domains}) }>
 					<strong>{ d.Name }</strong>
