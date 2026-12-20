@@ -511,8 +511,27 @@ func (app_UsePreviousTranslation) POSTQuery(
 var PageProjectDir pageProjectDir
 
 type pageProjectDir struct {
-	Open pageProjectDir_Open
-	Pick pageProjectDir_Pick
+	Check pageProjectDir_Check
+	Open  pageProjectDir_Open
+	Pick  pageProjectDir_Pick
+}
+
+type pageProjectDir_Check struct{}
+
+// POST references /project-dir/check/
+func (pageProjectDir_Check) POST(options ...Option) string {
+	if len(options) == 0 {
+		return "@post('/project-dir/check/')"
+	}
+	var b strings.Builder
+	bl, al := actionexpr.BeforeAfterLen(options)
+	b.Grow(bl + len("@post('/project-dir/check/'") + actionexpr.OptionsLen(options) + len(")") + al)
+	actionexpr.WriteBefore(&b, options)
+	b.WriteString("@post('/project-dir/check/'")
+	actionexpr.WriteOptions(&b, options)
+	b.WriteByte(')')
+	actionexpr.WriteAfter(&b, options)
+	return b.String()
 }
 
 type pageProjectDir_Open struct{}

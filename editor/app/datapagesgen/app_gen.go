@@ -188,8 +188,8 @@ type Server struct {
 	// stateInstancesStateIndex maps a Datapages-Instance id to the live slot.
 	stateInstancesStateIndex stateStore[stateSlotStateIndex]
 
-	// stateInstancesStateLang maps a Datapages-Instance id to the live slot.
-	stateInstancesStateLang stateStore[stateSlotStateLang]
+	// stateInstancesStateProjectDir maps a Datapages-Instance id to the live slot.
+	stateInstancesStateProjectDir stateStore[stateSlotStateProjectDir]
 
 	// stateInstancesStateTIK maps a Datapages-Instance id to the live slot.
 	stateInstancesStateTIK stateStore[stateSlotStateTIK]
@@ -536,49 +536,49 @@ func (slot *stateSlotStateIndex) releaseLocked(s *Server, id string) {
 	s.ReleaseStateInstance()
 }
 
-// stateSlotStateLang belongs to 1 stream and is never reused.
+// stateSlotStateProjectDir belongs to 1 stream and is never reused.
 // A reconnect allocates a new slot and state value.
-type stateSlotStateLang struct {
-	state *dpapp.StateLang
+type stateSlotStateProjectDir struct {
+	state *dpapp.StateProjectDir
 	mu    sync.Mutex // serializes all stateful handler calls on this instance
 	dead  bool
 }
 
-// allocateStateLang reserves capacity and registers state before the stream opens.
+// allocateStateProjectDir reserves capacity and registers state before the stream opens.
 // It returns the slot locked, which makes an action that finds it wait
 // until the stream has initialized the state and unlocks it.
 // It returns nil at the instance limit. id must pass [wellFormedStateInstanceID].
-func (s *Server) allocateStateLang(id string) *stateSlotStateLang {
+func (s *Server) allocateStateProjectDir(id string) *stateSlotStateProjectDir {
 	if !s.ReserveStateInstance() {
 		return nil
 	}
-	slot := &stateSlotStateLang{state: new(dpapp.StateLang)}
+	slot := &stateSlotStateProjectDir{state: new(dpapp.StateProjectDir)}
 	slot.mu.Lock()
-	s.stateInstancesStateLang.Store(id, slot)
+	s.stateInstancesStateProjectDir.Store(id, slot)
 	return slot
 }
 
-func (s *Server) lookupStateLang(id string) (*stateSlotStateLang, bool) {
-	return s.stateInstancesStateLang.Load(id)
+func (s *Server) lookupStateProjectDir(id string) (*stateSlotStateProjectDir, bool) {
+	return s.stateInstancesStateProjectDir.Load(id)
 }
 
-// releaseStateLang drops state and capacity exactly once.
+// releaseStateProjectDir drops state and capacity exactly once.
 // Passing slot preserves a replacement registered
 // under the same id while an older stream closes.
-func (s *Server) releaseStateLang(id string, slot *stateSlotStateLang) {
+func (s *Server) releaseStateProjectDir(id string, slot *stateSlotStateProjectDir) {
 	slot.mu.Lock()
 	defer slot.mu.Unlock()
 	slot.releaseLocked(s, id)
 }
 
-// releaseLocked is [Server.releaseStateLang] for a caller that holds slot.mu.
-func (slot *stateSlotStateLang) releaseLocked(s *Server, id string) {
+// releaseLocked is [Server.releaseStateProjectDir] for a caller that holds slot.mu.
+func (slot *stateSlotStateProjectDir) releaseLocked(s *Server, id string) {
 	if slot.dead {
 		return
 	}
 	slot.dead = true
 	slot.state = nil
-	s.stateInstancesStateLang.CompareAndDelete(id, slot)
+	s.stateInstancesStateProjectDir.CompareAndDelete(id, slot)
 	s.ReleaseStateInstance()
 }
 
@@ -745,6 +745,9 @@ func setupHandlers(s *Server) {
 	s.Mux().HandleFunc(
 		"POST /set-sidebar-width/{$}",
 		appHandlers{s}.POSTSetSidebarWidth)
+	s.Mux().HandleFunc(
+		"POST /project-dir/check/{$}",
+		pageProjectDirHandlers{s}.POSTCheck)
 	s.Mux().HandleFunc(
 		"POST /project-dir/pick/{$}",
 		pageProjectDirHandlers{s}.POSTPick)
@@ -1544,7 +1547,7 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 		http.Error(w, http.StatusText(http.StatusConflict), http.StatusConflict)
 		return
 	}
-	slot := s.allocateStateLang(instanceID)
+	slot := s.allocateStateProjectDir(instanceID)
 	if slot == nil {
 		w.Header().Set("Retry-After", "5")
 		http.Error(w,
@@ -1552,7 +1555,7 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 			http.StatusServiceUnavailable)
 		return
 	}
-	defer s.releaseStateLang(instanceID, slot)
+	defer s.releaseStateProjectDir(instanceID, slot)
 	// Actions on this instance wait until StreamOpen returns. A stream that
 	// doesn't open drops the state first, and a waiting action answers 409.
 	slotLocked := true
@@ -1583,11 +1586,11 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 			defer s.recoverPanicInto(&err, "PageProjectDir.StreamOpen")
 			return p.StreamOpen(
 				r,
-				datapages.State[dpapp.StateLang]{Values: slot.state},
+				datapages.State[dpapp.StateProjectDir]{Values: slot.state},
 			)
 		},
 		func(streamID datapages.StreamID) {
-			s.releaseStateLang(instanceID, slot)
+			s.releaseStateProjectDir(instanceID, slot)
 		},
 		func(
 			streamID datapages.StreamID,
@@ -1616,7 +1619,7 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 						if err := p.OnUpdated(
 							eventUpdated,
 							sse,
-							datapages.State[dpapp.StateLang]{Values: slot.state},
+							datapages.State[dpapp.StateProjectDir]{Values: slot.state},
 						); err != nil {
 							s.LogErr("handling PageProjectDir.OnUpdated", err)
 						}
@@ -1662,15 +1665,53 @@ func (s pageProjectDirHandlers) GETStream(w http.ResponseWriter, r *http.Request
 		})
 }
 
+func (s pageProjectDirHandlers) POSTCheck(
+	w http.ResponseWriter, r *http.Request,
+) {
+	defer s.recoverPanic(w, r, nil, "PageProjectDir.Check")
+	if !s.CheckDatastarRequest(w, r) {
+		return
+	}
+	httpserve.LimitRequestBody(w, r, s.BodySizeLimit())
+	var signals datapages.Signals[dpapp.FolderSignals]
+	if err := dpsse.ReadSignals(r, &signals.Values); err != nil {
+		s.HTTPErrBad(w, "reading signals", err)
+		return
+	}
+
+	sse := s.OpenSSE(w, r)
+	defer sse.Close()
+	defer s.recoverPanic(w, r, sse, "PageProjectDir.Check")
+	p := dpapp.PageProjectDir{
+		App: s.app,
+		PrefsSync: dpapp.PrefsSync{
+			App: s.app,
+		},
+	}
+	err := p.POSTCheck(
+		r,
+		sse,
+		signals,
+	)
+	if err != nil {
+		s.httpErrIntern(w, r, sse, "handling action PageProjectDir.Check", err)
+		return
+	}
+}
+
 func (s pageProjectDirHandlers) POSTPick(
 	w http.ResponseWriter, r *http.Request,
 ) {
 	defer s.recoverPanic(w, r, nil, "PageProjectDir.Pick")
-	if !s.CheckSameOrigin(w, r) {
+	if !s.CheckDatastarRequest(w, r) {
 		return
 	}
 
 	dispatchUpdated := dispatcherEventUpdated{s: s.Server, ctx: r.Context()}
+
+	sse := s.OpenSSE(w, r)
+	defer sse.Close()
+	defer s.recoverPanic(w, r, sse, "PageProjectDir.Pick")
 	p := dpapp.PageProjectDir{
 		App: s.app,
 		PrefsSync: dpapp.PrefsSync{
@@ -1679,13 +1720,17 @@ func (s pageProjectDirHandlers) POSTPick(
 	}
 	redirect, err := p.POSTPick(
 		r,
+		sse,
 		dispatchUpdated,
 	)
 	if err != nil {
-		s.httpErrIntern(w, r, nil, "handling action PageProjectDir.Pick", err)
+		s.httpErrIntern(w, r, sse, "handling action PageProjectDir.Pick", err)
 		return
 	}
-	if httpserve.Redirect(w, r, redirect) {
+	if redirect.URL != "" {
+		if err := sse.Redirect(redirect.URL); err != nil {
+			s.httpErrIntern(w, r, sse, "redirecting", err)
+		}
 		return
 	}
 }
@@ -1698,15 +1743,17 @@ func (s pageProjectDirHandlers) POSTOpen(
 		return
 	}
 	httpserve.LimitRequestBody(w, r, s.BodySizeLimit())
-	var signals datapages.Signals[struct {
-		Folder string `json:"folder"`
-	}]
+	var signals datapages.Signals[dpapp.FolderSignals]
 	if err := dpsse.ReadSignals(r, &signals.Values); err != nil {
 		s.HTTPErrBad(w, "reading signals", err)
 		return
 	}
 
 	dispatchUpdated := dispatcherEventUpdated{s: s.Server, ctx: r.Context()}
+
+	sse := s.OpenSSE(w, r)
+	defer sse.Close()
+	defer s.recoverPanic(w, r, sse, "PageProjectDir.Open")
 	p := dpapp.PageProjectDir{
 		App: s.app,
 		PrefsSync: dpapp.PrefsSync{
@@ -1715,14 +1762,18 @@ func (s pageProjectDirHandlers) POSTOpen(
 	}
 	redirect, err := p.POSTOpen(
 		r,
+		sse,
 		signals,
 		dispatchUpdated,
 	)
 	if err != nil {
-		s.httpErrIntern(w, r, nil, "handling action PageProjectDir.Open", err)
+		s.httpErrIntern(w, r, sse, "handling action PageProjectDir.Open", err)
 		return
 	}
-	if httpserve.Redirect(w, r, redirect) {
+	if redirect.URL != "" {
+		if err := sse.Redirect(redirect.URL); err != nil {
+			s.httpErrIntern(w, r, sse, "redirecting", err)
+		}
 		return
 	}
 }

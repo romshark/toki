@@ -15,7 +15,15 @@ var (
 	NormalizeDomainsSignal = normalizeDomainsSignal
 	ReadLocaleOrder        = readLocaleOrder
 	CopyTIK                = copyTIK
+
+	ReadRecentProjects        = readRecentProjects
+	RecentProjects            = recentProjects
+	RecentProjectsCookieValue = recentProjectsCookieValue
 )
+
+func (a *App) CheckProject(dir string) template.ProjectCheck {
+	return a.checkProject(dir)
+}
 
 func (a *App) ReaderFor(r *http.Request) toki.Reader { return a.readerFor(r) }
 

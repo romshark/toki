@@ -199,6 +199,65 @@ func TestLocaleOrder(t *testing.T) {
 	require.Equal(t, order, app.ReadLocaleOrder(r))
 }
 
+// TestCheckProject makes sure the project page finds the first thing
+// that keeps a folder from opening.
+func TestCheckProject(t *testing.T) {
+	dir := t.TempDir()
+	a := app.NewApp("", "internal/tokibundle", env)
+	require.Equal(t, template.ProjectCheck{}, a.CheckProject(""))
+
+	missing := filepath.Join(dir, "missing")
+	require.Equal(t, template.ProjectCheck{
+		Dir: missing, Problem: template.CheckNoFolder, Bundle: "internal/tokibundle",
+	}, a.CheckProject(missing))
+	require.Equal(t, template.ProjectCheck{
+		Dir: dir, Problem: template.CheckNoModule, Bundle: "internal/tokibundle",
+	}, a.CheckProject(dir))
+
+	write := func(name, content string) {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+	}
+	write("go.mod", "module example.com/shop\n")
+	require.Equal(t, template.ProjectCheck{
+		Dir:         dir,
+		Problem:     template.CheckNoBundle,
+		Module:      "example.com/shop",
+		Bundle:      "internal/tokibundle",
+		InitCommand: "toki init -b internal/tokibundle",
+	}, a.CheckProject(dir))
+	require.Equal(t, "toki init",
+		app.NewApp("", "tokibundle", env).CheckProject(dir).InitCommand)
+
+	write("internal/tokibundle/"+app.MainBundleFileGo, "package tokibundle\n")
+	write("internal/tokibundle/catalog_en.arb", "{}")
+	write("internal/tokibundle/catalog_de.arb", "{}")
+	require.Equal(t, template.ProjectCheck{
+		Dir:        dir,
+		Module:     "example.com/shop",
+		Bundle:     "internal/tokibundle",
+		NumLocales: 2,
+	}, a.CheckProject(dir))
+}
+
+// TestRecentProjects makes sure the cookie keeps any path,
+// each once and at most 5.
+func TestRecentProjects(t *testing.T) {
+	recent := app.RecentProjects([]string{
+		"/a b/c&d", "/e", "/a b/c&d", "/f;g", "/h", "/i", "/j",
+	})
+	require.Equal(t, []string{"/a b/c&d", "/e", "/f;g", "/h", "/i"}, recent)
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	require.Nil(t, app.ReadRecentProjects(r))
+	r.AddCookie(&http.Cookie{
+		Name: "toki-recent-projects", Value: app.RecentProjectsCookieValue(recent),
+	})
+	require.Equal(t, recent, app.ReadRecentProjects(r))
+}
+
 // TestBuildBundlePanic makes sure a build that panics fails
 // instead of ending the editor.
 func TestBuildBundlePanic(t *testing.T) {

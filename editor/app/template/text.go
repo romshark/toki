@@ -277,3 +277,75 @@ func projectErrorText(tr toki.Reader, e ProjectError) string {
 	}
 	return ""
 }
+
+// CheckProblem is the first thing that keeps a folder from opening as a project.
+type CheckProblem uint8
+
+const (
+	CheckOK       CheckProblem = iota
+	CheckNoFolder              // The folder doesn't exist.
+	CheckNoModule              // The folder has no go.mod.
+	CheckNoBundle              // The module has no Toki bundle.
+)
+
+// ProjectCheck is what the project page finds in a folder before it opens it.
+type ProjectCheck struct {
+	Dir        string // The folder, "" for none.
+	Problem    CheckProblem
+	Module     string // The module path of its go.mod.
+	Bundle     string // The package path of the bundle in the module.
+	NumLocales int    // The catalogs of the bundle.
+	// InitCommand creates the bundle, with Problem [CheckNoBundle].
+	InitCommand string
+}
+
+// checkLine is a finding of a [ProjectCheck].
+type checkLine struct {
+	OK   bool
+	Text string // With codeMark in place of Code, unless Code is "".
+	Code string
+}
+
+// checkLines lists what c found in the language of tr, up to its problem.
+// They show under the folder that the user types on the project page.
+func checkLines(tr toki.Reader, c ProjectCheck) []checkLine {
+	switch c.Problem {
+	case CheckNoFolder:
+		// Finding in the folder that the user types on the project page.
+		return []checkLine{{Text: tr.String("Folder not found")}}
+	case CheckNoModule:
+		// Finding in the folder that the user types on the project page.
+		// Keep go.mod, the name of a file.
+		return []checkLine{{Text: tr.String("No go.mod in this folder")}}
+	}
+	lines := []checkLine{{
+		OK: true,
+		// Finding in the folder that the user types on the project page.
+		// The placeholder is the path of a Go module, as example.com/shop.
+		Text: tr.String("Go module {text}", codeMark),
+		Code: c.Module,
+	}}
+	if c.Problem == CheckNoBundle {
+		return append(lines, checkLine{
+			// Finding in the folder that the user types on the project page.
+			// The placeholder is the path of a package, as internal/tokibundle.
+			Text: tr.String("No Toki bundle in {text}", codeMark),
+			Code: c.Bundle,
+		})
+	}
+	return append(lines,
+		checkLine{
+			OK: true,
+			// Finding in the folder that the user types on the project page.
+			// The placeholder is the path of a package, as internal/tokibundle.
+			Text: tr.String("Toki bundle in {text}", codeMark),
+			Code: c.Bundle,
+		},
+		checkLine{
+			OK: true,
+			// Finding in the folder that the user types on the project page:
+			// the number of the catalogs of its bundle.
+			Text: tr.String("{# locales}", c.NumLocales),
+		},
+	)
+}

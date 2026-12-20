@@ -17,13 +17,6 @@ import (
 // picked on the settings page.
 const langCookie = "toki-lang"
 
-// StateLang is the per-tab state of the pages whose event handlers need
-// nothing but the language of the tab.
-type StateLang struct {
-	// Reader renders the text of the tab. StreamOpen sets it.
-	Reader toki.Reader
-}
-
 // EventLangChanged is "editor.lang_changed"
 //
 // Dispatched when a tab changes the interface language so every open tab

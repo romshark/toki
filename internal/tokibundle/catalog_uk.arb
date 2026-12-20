@@ -7,6 +7,17 @@
 	"@msg106e93ad6776c89d": {
 		"type": "text"
 	},
+	"msg122eb09aa8834b05": "Бандл Toki в {var0}",
+	"@msg122eb09aa8834b05": {
+		"description": "Finding in the folder that the user types on the project page. The placeholder is the path of a package, as internal/tokibundle.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg131ab78dfaf7f346": "Повідомлення ICU",
 	"@msg131ab78dfaf7f346": {
 		"type": "text"
@@ -192,9 +203,24 @@
 	"@msg2135dd122d53583": {
 		"type": "text"
 	},
+	"msg215a5ad2f7ddc111": "Виконайте команду в цій теці й знову відкрийте її.",
+	"@msg215a5ad2f7ddc111": {
+		"type": "text"
+	},
 	"msg22789c2c0596bec3": "невідома команда «{var0}», виконайте «toki help», щоб побачити список команд",
 	"@msg22789c2c0596bec3": {
 		"description": "The placeholder is the command that toki doesn't have. Keep toki help, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
+	"msg22a4a375752e4b79": "Немає бандла Toki в {var0}",
+	"@msg22a4a375752e4b79": {
+		"description": "Finding in the folder that the user types on the project page. The placeholder is the path of a package, as internal/tokibundle.",
 		"placeholders": {
 			"var0": {
 				"type": "String",
@@ -444,10 +470,6 @@
 		"context": "[draft]",
 		"type": "text"
 	},
-	"msg37fdd91cab02382b": "Виберіть теку, що містить бандл Toki.",
-	"@msg37fdd91cab02382b": {
-		"type": "text"
-	},
 	"msg38658ea1ee574ac5": "Показати всі",
 	"@msg38658ea1ee574ac5": {
 		"type": "text"
@@ -484,6 +506,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msg3f01829c779e85b1": "Перевіряйте й перекладайте тексти проєкту на Go.",
+	"@msg3f01829c779e85b1": {
 		"type": "text"
 	},
 	"msg3f2f70ad832b8318": "показує лише повідомлення каталогів цих локалей BCP 47 через кому",
@@ -604,6 +630,18 @@
 		},
 		"type": "text"
 	},
+	"msg478d2b898f142d80": "{var0, plural, one {# локаль} few {# локалі} many {# локалей} other {# локалі}}",
+	"@msg478d2b898f142d80": {
+		"description": "Finding in the folder that the user types on the project page: the number of the catalogs of its bundle.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
 	"msg47b6749375b0a12d": "Закрити пошук",
 	"@msg47b6749375b0a12d": {
 		"type": "text"
@@ -657,10 +695,6 @@
 	},
 	"msg4c21742c7da76d56": "Статусів не знайдено",
 	"@msg4c21742c7da76d56": {
-		"type": "text"
-	},
-	"msg4d6c5cf2b3db4a32": "Відкрити проєкт",
-	"@msg4d6c5cf2b3db4a32": {
 		"type": "text"
 	},
 	"msg4eb8d8aba50d5cfb": "Команди:",
@@ -771,6 +805,11 @@
 	},
 	"msg5661383d64cdd621": "Видалити всі",
 	"@msg5661383d64cdd621": {
+		"type": "text"
+	},
+	"msg58513f6d4dd04ed4": "У цій теці немає go.mod",
+	"@msg58513f6d4dd04ed4": {
+		"description": "Finding in the folder that the user types on the project page. Keep go.mod, the name of a file.",
 		"type": "text"
 	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}}",
@@ -951,6 +990,10 @@
 	"@msg6a45ce589847ac96": {
 		"type": "text"
 	},
+	"msg6a99ad4af65d3253": "Відкрити проєкт",
+	"@msg6a99ad4af65d3253": {
+		"type": "text"
+	},
 	"msg6b1d423c5db0ea36": "Усього",
 	"@msg6b1d423c5db0ea36": {
 		"context": "[summary row]",
@@ -987,6 +1030,27 @@
 	},
 	"msg6d384c6605ada68d": "Бандл повний і коректний.",
 	"@msg6d384c6605ada68d": {
+		"type": "text"
+	},
+	"msg6d54f90eaf3ff906": "Новий проєкт? Виконайте {var0} у його теці.",
+	"@msg6d54f90eaf3ff906": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
+	"msg70d7d6e5f3a9f09b": "Модуль Go {var0}",
+	"@msg70d7d6e5f3a9f09b": {
+		"description": "Finding in the folder that the user types on the project page. The placeholder is the path of a Go module, as example.com/shop.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg714a5f2c3a60b636": "Перейти до бічної панелі",
@@ -1291,12 +1355,13 @@
 	"@msg92f397daa138fee2": {
 		"type": "text"
 	},
-	"msg930a54fe7092702a": "Тека проєкту Toki",
-	"@msg930a54fe7092702a": {
-		"type": "text"
-	},
 	"msg943b9be1d97d1050": "Пошук…",
 	"@msg943b9be1d97d1050": {
+		"type": "text"
+	},
+	"msg95d0245fbb817bce": "Відкрити",
+	"@msg95d0245fbb817bce": {
+		"context": "[project]",
 		"type": "text"
 	},
 	"msg96b07b3aa8550333": "Системний",
@@ -1415,6 +1480,11 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msga418df1045734e8d": "Теку не знайдено",
+	"@msga418df1045734e8d": {
+		"description": "Finding in the folder that the user types on the project page.",
 		"type": "text"
 	},
 	"msga4a5052981991492": "Сторінка {var0}",
@@ -1574,10 +1644,6 @@
 	"msgb728917a150cc32e": "каталоги містять некоректні повідомлення",
 	"@msgb728917a150cc32e": {
 		"description": "Error of toki generate and toki lint after the log listed the messages.",
-		"type": "text"
-	},
-	"msgb85423fbc0a4908e": "Вибрати теку…",
-	"@msgb85423fbc0a4908e": {
 		"type": "text"
 	},
 	"msgb8b97743a6cc6e40": "Неприпустимий зсув у позиції {var0, number, integer}.",
@@ -1757,6 +1823,10 @@
 	},
 	"msgc7a580e00ced50c7": "Темна тема",
 	"@msgc7a580e00ced50c7": {
+		"type": "text"
+	},
+	"msgc8084beac2740dc8": "Огляд…",
+	"@msgc8084beac2740dc8": {
 		"type": "text"
 	},
 	"msgc82cabcaa8af9543": "Видалити чернетку?",
@@ -2166,6 +2236,11 @@
 	"msgf87a3efab662f70": "показує лише повідомлення з цими статусами через кому: blank, outdated, invalid, incomplete, complete",
 	"@msgf87a3efab662f70": {
 		"description": "The usage of a flag. Keep blank, outdated, invalid, incomplete and complete, its values.",
+		"type": "text"
+	},
+	"msgf91abdaa6d3ee685": "Нещодавні",
+	"@msgf91abdaa6d3ee685": {
+		"context": "[projects]",
 		"type": "text"
 	},
 	"msgf9de86316817f08": "TIK у вихідному коді написані в цій локалі. Інші локалі використовують її повідомлення там, де в них немає перекладу.",

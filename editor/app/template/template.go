@@ -40,6 +40,12 @@ const LangSystem = "system"
 // renders. Pass it as the argument of the TIK's placeholder for the code.
 const codeMark = "￼"
 
+// jsString quotes s as a JavaScript string for a Datastar expression.
+func jsString(s string) string {
+	b, _ := json.Marshal(s) // A string always marshals.
+	return string(b)
+}
+
 // EditorID is the element id of the <toki-editor> editing the message of
 // TIK tikID in locale.
 func EditorID(tikID, locale string) string {
@@ -504,6 +510,19 @@ type SourceError struct {
 	Line int
 	Col  int
 	Err  string
+}
+
+// DataProjectDir holds what the project page shows.
+type DataProjectDir struct {
+	Dir          string // The folder of the open project, "" for none.
+	ProjectErr   ProjectError
+	RepairErr    string
+	NumCorrupt   int
+	NumMissing   int
+	SourceErrors []SourceError
+	IsHybrid     bool           // The desktop app, which can pick a folder in a dialog.
+	Check        ProjectCheck   // What Dir holds.
+	Recent       []ProjectCheck // The projects opened before, the last one first.
 }
 
 // SaveStatus counts the drafts and holds the last write and build errors.

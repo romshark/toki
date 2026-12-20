@@ -7,6 +7,17 @@
 	"@msg106e93ad6776c89d": {
 		"type": "text"
 	},
+	"msg122eb09aa8834b05": "Toki bundle in {var0}",
+	"@msg122eb09aa8834b05": {
+		"description": "Finding in the folder that the user types on the project page. The placeholder is the path of a package, as internal/tokibundle.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg131ab78dfaf7f346": "ICU Message",
 	"@msg131ab78dfaf7f346": {
 		"type": "text"
@@ -192,9 +203,24 @@
 	"@msg2135dd122d53583": {
 		"type": "text"
 	},
+	"msg215a5ad2f7ddc111": "Run it in this folder, then open it again.",
+	"@msg215a5ad2f7ddc111": {
+		"type": "text"
+	},
 	"msg22789c2c0596bec3": "unknown command \"{var0}\", run ''toki help'' for a list of commands",
 	"@msg22789c2c0596bec3": {
 		"description": "The placeholder is the command that toki doesn't have. Keep toki help, a command.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
+	"msg22a4a375752e4b79": "No Toki bundle in {var0}",
+	"@msg22a4a375752e4b79": {
+		"description": "Finding in the folder that the user types on the project page. The placeholder is the path of a package, as internal/tokibundle.",
 		"placeholders": {
 			"var0": {
 				"type": "String",
@@ -444,10 +470,6 @@
 		"context": "[draft]",
 		"type": "text"
 	},
-	"msg37fdd91cab02382b": "Select a folder that contains a Toki bundle.",
-	"@msg37fdd91cab02382b": {
-		"type": "text"
-	},
 	"msg38658ea1ee574ac5": "Show All",
 	"@msg38658ea1ee574ac5": {
 		"type": "text"
@@ -484,6 +506,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msg3f01829c779e85b1": "Review and translate the texts of a Go project.",
+	"@msg3f01829c779e85b1": {
 		"type": "text"
 	},
 	"msg3f2f70ad832b8318": "lists only the messages of the catalogues of these comma-separated BCP 47 locales",
@@ -604,6 +630,18 @@
 		},
 		"type": "text"
 	},
+	"msg478d2b898f142d80": "{var0, plural, one {# locale} other {# locales}}",
+	"@msg478d2b898f142d80": {
+		"description": "Finding in the folder that the user types on the project page: the number of the catalogs of its bundle.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
+		"type": "text"
+	},
 	"msg47b6749375b0a12d": "Close search",
 	"@msg47b6749375b0a12d": {
 		"type": "text"
@@ -657,10 +695,6 @@
 	},
 	"msg4c21742c7da76d56": "No statuses found",
 	"@msg4c21742c7da76d56": {
-		"type": "text"
-	},
-	"msg4d6c5cf2b3db4a32": "Open Project",
-	"@msg4d6c5cf2b3db4a32": {
 		"type": "text"
 	},
 	"msg4eb8d8aba50d5cfb": "Commands:",
@@ -771,6 +805,11 @@
 	},
 	"msg5661383d64cdd621": "Discard All",
 	"@msg5661383d64cdd621": {
+		"type": "text"
+	},
+	"msg58513f6d4dd04ed4": "No go.mod in this folder",
+	"@msg58513f6d4dd04ed4": {
+		"description": "Finding in the folder that the user types on the project page. Keep go.mod, the name of a file.",
 		"type": "text"
 	},
 	"msg59c6af848dac10a8": "{var0, plural, one {# message} other {# messages}}",
@@ -951,6 +990,10 @@
 	"@msg6a45ce589847ac96": {
 		"type": "text"
 	},
+	"msg6a99ad4af65d3253": "Open a Project",
+	"@msg6a99ad4af65d3253": {
+		"type": "text"
+	},
 	"msg6b1d423c5db0ea36": "Total",
 	"@msg6b1d423c5db0ea36": {
 		"context": "[summary row]",
@@ -987,6 +1030,27 @@
 	},
 	"msg6d384c6605ada68d": "The bundle is complete and correct.",
 	"@msg6d384c6605ada68d": {
+		"type": "text"
+	},
+	"msg6d54f90eaf3ff906": "New project? Run {var0} in its folder.",
+	"@msg6d54f90eaf3ff906": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
+	"msg70d7d6e5f3a9f09b": "Go module {var0}",
+	"@msg70d7d6e5f3a9f09b": {
+		"description": "Finding in the folder that the user types on the project page. The placeholder is the path of a Go module, as example.com/shop.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg714a5f2c3a60b636": "Skip to sidebar",
@@ -1291,12 +1355,13 @@
 	"@msg92f397daa138fee2": {
 		"type": "text"
 	},
-	"msg930a54fe7092702a": "Toki Project Directory",
-	"@msg930a54fe7092702a": {
-		"type": "text"
-	},
 	"msg943b9be1d97d1050": "Search…",
 	"@msg943b9be1d97d1050": {
+		"type": "text"
+	},
+	"msg95d0245fbb817bce": "Open",
+	"@msg95d0245fbb817bce": {
+		"context": "[project]",
 		"type": "text"
 	},
 	"msg96b07b3aa8550333": "System",
@@ -1415,6 +1480,11 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msga418df1045734e8d": "Folder not found",
+	"@msga418df1045734e8d": {
+		"description": "Finding in the folder that the user types on the project page.",
 		"type": "text"
 	},
 	"msga4a5052981991492": "Page {var0}",
@@ -1574,10 +1644,6 @@
 	"msgb728917a150cc32e": "catalogues contain invalid messages",
 	"@msgb728917a150cc32e": {
 		"description": "Error of toki generate and toki lint after the log listed the messages.",
-		"type": "text"
-	},
-	"msgb85423fbc0a4908e": "Browse for folder…",
-	"@msgb85423fbc0a4908e": {
 		"type": "text"
 	},
 	"msgb8b97743a6cc6e40": "Invalid offset at index {var0, number, integer}.",
@@ -1757,6 +1823,10 @@
 	},
 	"msgc7a580e00ced50c7": "Dark theme",
 	"@msgc7a580e00ced50c7": {
+		"type": "text"
+	},
+	"msgc8084beac2740dc8": "Browse…",
+	"@msgc8084beac2740dc8": {
 		"type": "text"
 	},
 	"msgc82cabcaa8af9543": "Discard the draft?",
@@ -2166,6 +2236,11 @@
 	"msgf87a3efab662f70": "lists only the messages with these comma-separated statuses: blank, outdated, invalid, incomplete, complete",
 	"@msgf87a3efab662f70": {
 		"description": "The usage of a flag. Keep blank, outdated, invalid, incomplete and complete, its values.",
+		"type": "text"
+	},
+	"msgf91abdaa6d3ee685": "Recent",
+	"@msgf91abdaa6d3ee685": {
+		"context": "[projects]",
 		"type": "text"
 	},
 	"msgf9de86316817f08": "The TIKs in the source code are written in this locale. Other locales fall back to its messages wherever they have no translation.",

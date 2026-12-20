@@ -209,7 +209,203 @@ neo-button:is(.btn-changed, .btn-to-translate) {
 	& neo-card {
 		max-width: 32rem;
 		width: 100%;
+
+		&.welcome {
+			max-width: 54rem;
+		}
 	}
+}
+
+/* The project page: the brand beside the folder field. The brand panel
+   stays dark in both themes. */
+.welcome {
+	--neo-card-padding: 1.75rem;
+	--neo-card-horizontal-media-width: 44%;
+	--neo-card-horizontal-body-min-width: 13rem;
+	--brand-bg: oklch(0.21 0.006 286);
+	--brand-fg: oklch(0.985 0 0);
+	--brand-muted: oklch(0.705 0.015 286);
+	--brand-code-bg: oklch(0.274 0.006 286);
+
+	& code {
+		font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+		font-size: 0.875em;
+		padding: 0.0625rem 0.375rem;
+		border-radius: 0.25rem;
+		background: color-mix(in srgb, currentColor 10%, transparent);
+		white-space: nowrap;
+	}
+
+	/* A horizontal card pads only its footer at the bottom, and Morpheus's
+	   padding of the body outranks a rule for it. */
+	& .welcome-body {
+		padding-bottom: var(--neo-card-padding);
+	}
+}
+
+.dark .welcome {
+	--brand-bg: oklch(0.141 0.005 286);
+}
+
+.welcome-brand {
+	background: var(--brand-bg);
+	color: var(--brand-fg);
+}
+
+.welcome-brand-content {
+	block-size: 100%;
+	padding: var(--neo-card-padding);
+
+	& h1 {
+		margin: 0;
+		font-size: 1.5rem;
+		font-weight: 750;
+		letter-spacing: -0.01em;
+	}
+
+	& p {
+		margin: 0;
+		color: var(--brand-muted);
+	}
+
+	& code {
+		background: var(--brand-code-bg);
+		color: var(--brand-fg);
+	}
+}
+
+.welcome-logo {
+	display: grid;
+	place-items: center;
+	inline-size: 2.5rem;
+	block-size: 2.5rem;
+	margin-block-end: 0.25rem;
+	border-radius: 0.625rem;
+	background: var(--brand-fg);
+	color: var(--brand-bg);
+	font-size: 1.25rem;
+	font-weight: 800;
+}
+
+.welcome-hint {
+	font-size: 0.875rem;
+	color: var(--brand-muted);
+
+	& svg {
+		flex: none;
+		margin-block-start: calc((1lh - 1rem) / 2);
+	}
+}
+
+/* The field takes the row and leaves the buttons a line of their own
+   when it gets too narrow. */
+.folder-field {
+	flex: 1 1 16rem;
+	min-inline-size: 0;
+}
+
+/* What the typed folder holds, as [ProjectCheckResult] renders it. */
+.project-check {
+	font-size: 0.875rem;
+
+	& p {
+		margin: 0;
+		color: var(--muted);
+	}
+}
+
+.check-line {
+	& svg {
+		flex: none;
+		/* Centers the 1rem icon on the first line. */
+		margin-block-start: calc((1lh - 1rem) / 2);
+		color: var(--complete);
+	}
+
+	&.check-fail svg {
+		color: var(--danger-bg);
+	}
+}
+
+.init-command {
+	padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+	border-radius: var(--page-radius, 0.5rem);
+	background: color-mix(in srgb, var(--page-fg) 6%, transparent);
+
+	& > svg {
+		flex: none;
+		color: var(--muted);
+	}
+
+	& code {
+		padding: 0;
+		background: none;
+	}
+}
+
+.recent-projects {
+	& h3 {
+		margin: 0 0 0.5rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	& ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border: 1px solid var(--btn-border);
+		border-radius: var(--page-radius, 0.5rem);
+		overflow: hidden;
+	}
+
+	& li + li {
+		border-top: 1px solid var(--btn-border);
+	}
+}
+
+neo-button.recent-project {
+	inline-size: 100%;
+	block-size: auto;
+	justify-content: flex-start;
+	gap: 0.75rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: 0;
+	text-align: start;
+	font-weight: normal;
+
+	& > neo-icon {
+		flex: none;
+		color: var(--muted);
+	}
+
+	& .check-line {
+		min-inline-size: 0;
+		font-size: 0.75rem;
+		line-height: 1.4;
+		color: var(--muted);
+	}
+}
+
+.recent-project-name {
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.recent-project-path {
+	font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+	font-size: 0.75rem;
+	line-height: 1.4;
+	color: var(--muted);
+}
+
+.recent-project-meta {
+	flex: none;
+	font-size: 0.75rem;
+	color: var(--muted);
 }
 
 .folder-picker {
@@ -219,13 +415,6 @@ neo-button:is(.btn-changed, .btn-to-translate) {
 		overflow: hidden;
 		word-break: break-word;
 	}
-}
-
-.folder-pick-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	padding-inline: 0.75rem;
 }
 
 /* Anchors have no disabled attribute. */
