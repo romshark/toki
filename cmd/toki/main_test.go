@@ -229,6 +229,28 @@ func TestNoBundle(t *testing.T) {
 	}
 }
 
+// TestAnalyzingSourceErr makes sure the commands that scan the source code
+// fail with [cli.ErrAnalyzingSource] when it doesn't load.
+func TestAnalyzingSourceErr(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	runOK(t, dir, "init", "-l=en")
+	writeFiles(t, dir, map[string]string{"main.go": "this file is broken"})
+	for _, command := range [][]string{
+		{"generate"}, {"lint"}, {"list"}, {"apply"}, {"repair"},
+	} {
+		t.Run(command[0], func(t *testing.T) {
+			stdin := strings.NewReader(`{"msg0": {"en": "Hello"}}`)
+			runInDir(t, dir, func() {
+				res, exitCode := cli.Run(append([]string{"toki"}, command...),
+					osEnv(), english, stdin, io.Discard, io.Discard, TimeNow)
+				require.ErrorIs(t, res.Err, cli.ErrAnalyzingSource)
+				require.Equal(t, 1, exitCode)
+			})
+		})
+	}
+}
+
 func TestNoModule(t *testing.T) {
 	dir := t.TempDir()
 	commands := [][]string{

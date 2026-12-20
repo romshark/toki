@@ -69,7 +69,7 @@ func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 	)
 	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath)
 	if err != nil {
-		return 0, fmt.Errorf("analyzing source: %w", err)
+		return 0, fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
 	}
 	if scan.DefaultLocale == locale.Root {
 		return 0, ErrNoBundle
