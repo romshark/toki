@@ -107,20 +107,21 @@ func TestDiscoverDomainsNoDomainFiles(t *testing.T) {
 	require.Nil(t, dt.ForDir(root))
 }
 
-func TestDiscoverDomainsErrEmptyName(t *testing.T) {
-	root := t.TempDir()
-	writeDomainFile(t, root, "name: \"\"\ndescription: bad\n")
-
-	_, err := codeparse.DiscoverDomains(root)
-	require.ErrorIs(t, err, codeparse.ErrDomainNameEmpty)
-}
-
-func TestDiscoverDomainsErrInvalidYAML(t *testing.T) {
-	root := t.TempDir()
-	writeDomainFile(t, root, "{{invalid yaml")
-
-	_, err := codeparse.DiscoverDomains(root)
-	require.ErrorIs(t, err, codeparse.ErrDomainFileInvalid)
+func TestDiscoverDomainsErr(t *testing.T) {
+	for _, tt := range []struct {
+		name, file string
+		expect     error
+	}{
+		{"empty name", "name: \"\"\ndescription: bad\n", codeparse.ErrDomainNameEmpty},
+		{"invalid YAML", "{{invalid yaml", codeparse.ErrDomainFileInvalid},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeDomainFile(t, root, tt.file)
+			_, err := codeparse.DiscoverDomains(root)
+			require.ErrorIs(t, err, tt.expect)
+		})
+	}
 }
 
 func TestDomainPathNil(t *testing.T) {

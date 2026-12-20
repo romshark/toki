@@ -489,6 +489,37 @@ INCOMPLETE en msgac94a9aad2b4b43 main.go:15:33:
 		require.Zero(t, exitCode)
 		require.Equal(t, test.want, stdout, "toki list %q", test.args)
 	}
+
+	// FORCE_COLOR colors the output, which isn't written to a terminal,
+	// and NO_COLOR keeps it plain.
+	stdout, r, exitCode := runListEnv(t, dir, []string{"FORCE_COLOR=1"},
+		"-locale", "ru")
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.Equal(t, listTextRU, ansiEscape.ReplaceAllString(stdout, ""))
+	for _, colored := range []string{
+		"\x1b[1madmin/admin.go:5:43:\x1b[",
+		"\x1b[36mru\x1b[",
+		"\x1b[2mmsg7557f99a9b87579e\x1b[",
+		"\x1b[31mBLANK\x1b[",
+		"\x1b[33mINCOMPLETE\x1b[",
+		"\x1b[33mmissing options \x1b[",
+		"\x1b[35m\"few\"\x1b[",
+		"\x1b[33m, \x1b[",
+		"\x1b[35m\"many\"\x1b[",
+		"\x1b[1m3 messages to translate\x1b[",
+	} {
+		require.Contains(t, stdout, colored)
+	}
+
+	stdout, _, _ = runListEnv(t, dir, []string{"FORCE_COLOR=1"},
+		"-locale", "de", "-status", "complete")
+	require.Equal(t, listTextDE, ansiEscape.ReplaceAllString(stdout, ""))
+	require.Contains(t, stdout, "\x1b[32mCOMPLETE\x1b[")
+
+	stdout, _, _ = runListEnv(t, dir, []string{"FORCE_COLOR=1", "NO_COLOR=1"},
+		"-locale", "ru")
+	require.Equal(t, listTextRU, stdout)
 }
 
 // TestListInvalid makes sure toki list lists messages with wrong arguments,
@@ -634,40 +665,6 @@ func TestListDefaultLimit(t *testing.T) {
 	require.True(t, strings.HasSuffix(stdout, "\n51 messages to translate\n"))
 }
 
-// TestListTextColor makes sure FORCE_COLOR colors the output of toki list,
-// which isn't written to a terminal, and NO_COLOR keeps it plain.
-func TestListTextColor(t *testing.T) {
-	dir := listModule(t)
-	stdout, r, exitCode := runListEnv(t, dir, []string{"FORCE_COLOR=1"},
-		"-locale", "ru")
-	require.NoError(t, r.Err)
-	require.Zero(t, exitCode)
-	require.Equal(t, listTextRU, ansiEscape.ReplaceAllString(stdout, ""))
-	for _, colored := range []string{
-		"\x1b[1madmin/admin.go:5:43:\x1b[",
-		"\x1b[36mru\x1b[",
-		"\x1b[2mmsg7557f99a9b87579e\x1b[",
-		"\x1b[31mBLANK\x1b[",
-		"\x1b[33mINCOMPLETE\x1b[",
-		"\x1b[33mmissing options \x1b[",
-		"\x1b[35m\"few\"\x1b[",
-		"\x1b[33m, \x1b[",
-		"\x1b[35m\"many\"\x1b[",
-		"\x1b[1m3 messages to translate\x1b[",
-	} {
-		require.Contains(t, stdout, colored)
-	}
-
-	stdout, _, _ = runListEnv(t, dir, []string{"FORCE_COLOR=1"},
-		"-locale", "de", "-status", "complete")
-	require.Equal(t, listTextDE, ansiEscape.ReplaceAllString(stdout, ""))
-	require.Contains(t, stdout, "\x1b[32mCOMPLETE\x1b[")
-
-	stdout, _, _ = runListEnv(t, dir, []string{"FORCE_COLOR=1", "NO_COLOR=1"},
-		"-locale", "ru")
-	require.Equal(t, listTextRU, stdout)
-}
-
 func TestListFormat(t *testing.T) {
 	dir := listModule(t)
 	list := func(t *testing.T, args ...string) (stdout, stderr string) {
@@ -706,12 +703,9 @@ msgac94a9aad2b4b43 |tstmod|complete||main.go:15:33
 
 	stdout, _ = list(t, "-locale", "de", "-limit", "1", "-format", "{position} {oops")
 	require.Equal(t, "admin/admin.go:5:43 {oops\n", stdout, "{ without } is text")
-}
 
-// TestListFormatColor makes sure FORCE_COLOR colors the fields of -format
-// as the default output does, but not its text.
-func TestListFormatColor(t *testing.T) {
-	dir := listModule(t)
+	// FORCE_COLOR colors the fields of -format as the default output does,
+	// but not its text.
 	args := []string{
 		"-locale", "ru", "-limit", "2",
 		"-format", "{status} {locale} {id:q} {position} | {missing} | {text}",

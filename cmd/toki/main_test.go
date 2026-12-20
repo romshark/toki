@@ -32,45 +32,29 @@ import (
 )
 
 func TestVersion(t *testing.T) {
-	var stderr, stdout bytes.Buffer
-
-	res, exitCode := cli.Run(
-		[]string{"toki", "version"}, osEnv(), english, nil, &stderr, &stdout, TimeNow,
-	)
-	require.Equal(t, 0, exitCode)
-	require.Zero(t, res)
-
-	require.Empty(t, stderr.String())
-	require.Contains(t, stdout.String(), "Toki "+cli.Version)
-	require.Contains(t, stdout.String(), runtime.Version())
-	require.NotContains(t, stdout.String(), "\ndep\t")
-}
-
-func TestVersionFull(t *testing.T) {
-	var stderr, stdout bytes.Buffer
-
-	res, exitCode := cli.Run(
-		[]string{"toki", "version", "-full"}, osEnv(), english, nil,
-		&stderr, &stdout, TimeNow,
-	)
-	require.Equal(t, 0, exitCode)
-	require.Zero(t, res)
-
-	require.Empty(t, stderr.String())
-	require.Contains(t, stdout.String(), "Toki "+cli.Version)
-	require.Contains(t, stdout.String(), "\ndep\tgithub.com/stretchr/testify")
-}
-
-func TestVersionFlag(t *testing.T) {
-	for _, arg := range []string{"-version", "--version"} {
-		t.Run(arg, func(t *testing.T) {
+	for _, tt := range []struct {
+		args []string
+		full bool // Lists the dependencies.
+	}{
+		{[]string{"version"}, false},
+		{[]string{"version", "-full"}, true},
+		{[]string{"-version"}, false},
+		{[]string{"--version"}, false},
+	} {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
 			var stderr, stdout bytes.Buffer
-			res, exitCode := cli.Run(
-				[]string{"toki", arg}, osEnv(), english, nil, &stderr, &stdout, TimeNow,
-			)
+			res, exitCode := cli.Run(append([]string{"toki"}, tt.args...),
+				osEnv(), english, nil, &stderr, &stdout, TimeNow)
 			require.Equal(t, 0, exitCode)
 			require.Zero(t, res)
+			require.Empty(t, stderr.String())
 			require.Contains(t, stdout.String(), "Toki "+cli.Version)
+			require.Contains(t, stdout.String(), runtime.Version())
+			if tt.full {
+				require.Contains(t, stdout.String(), "\ndep\tgithub.com/stretchr/testify")
+			} else {
+				require.NotContains(t, stdout.String(), "\ndep\t")
+			}
 		})
 	}
 }
@@ -124,6 +108,21 @@ func TestHelp(t *testing.T) {
 			})
 		}
 	}
+
+	// The usage follows the reader of Run.
+	t.Run("in German", func(t *testing.T) {
+		var stderr, stdout bytes.Buffer
+		res, exitCode := cli.Run(
+			[]string{"toki", "help", "generate"}, osEnv(),
+			uilang.Reader(locale.MustParse("de")), nil, &stderr, &stdout, TimeNow,
+		)
+		require.NoError(t, res.Err)
+		require.Zero(t, exitCode)
+		require.Empty(t, stderr.String())
+		require.True(t, strings.HasPrefix(stdout.String(), "Verwendung: toki generate"),
+			"unexpected usage: %q", stdout.String())
+		require.NotContains(t, stdout.String(), "(default ")
+	})
 }
 
 func TestRenderTIK(t *testing.T) {
@@ -141,21 +140,6 @@ func TestRenderTIK(t *testing.T) {
 		toki.String{Value: "Ada", Gender: toki.GenderFemale})
 	f(t, "{n} stays", `\{n\} stays`)
 	f(t, "missing: ", "missing: {text}")
-}
-
-// TestHelpLanguage makes sure that the usage follows the reader of Run.
-func TestHelpLanguage(t *testing.T) {
-	var stderr, stdout bytes.Buffer
-	res, exitCode := cli.Run(
-		[]string{"toki", "help", "generate"}, osEnv(),
-		uilang.Reader(locale.MustParse("de")), nil, &stderr, &stdout, TimeNow,
-	)
-	require.NoError(t, res.Err)
-	require.Zero(t, exitCode)
-	require.Empty(t, stderr.String())
-	require.True(t, strings.HasPrefix(stdout.String(), "Verwendung: toki generate"),
-		"unexpected usage: %q", stdout.String())
-	require.NotContains(t, stdout.String(), "(default ")
 }
 
 func TestCLIArgsErr(t *testing.T) {
@@ -277,7 +261,7 @@ func TestNoModule(t *testing.T) {
 }
 
 // TestInit makes sure `toki init` requires -l to create the bundle and leaves an
-// existing one as it is.
+// existing bundle and domain file as they are.
 func TestInit(t *testing.T) {
 	run := func(t *testing.T, dir string, args ...string) (cli.Result, int) {
 		t.Helper()
@@ -317,6 +301,17 @@ func TestInit(t *testing.T) {
 		require.ErrorAs(t, r.Err, &mismatch)
 		require.Equal(t, 1, exitCode)
 		ss.RequireUnchanged(t, dir)
+	})
+
+	t.Run("existing domain file", func(t *testing.T) {
+		dir := t.TempDir()
+		testmod.Init(t, dir, ModName)
+		const domain = "name: custom\ndescription: my custom domain"
+		writeFiles(t, dir, map[string]string{".tokidomain.yml": domain})
+		runOK(t, dir, "init", "-l=en")
+		content, err := os.ReadFile(filepath.Join(dir, ".tokidomain.yml"))
+		require.NoError(t, err)
+		require.Equal(t, domain, string(content))
 	})
 }
 
@@ -394,6 +389,8 @@ func TestGenerateAndRun(t *testing.T) {
 				r, _ := toki.Match(locale.MustParse("en"))
 				fmt.Println(r.String("just text"))
 				fmt.Println(r.String("It's okay!")) // Escaping single quote.
+				fmt.Println(r.String("Run \x60toki generate\x60 first"))
+				fmt.Println(r.String("first line\nsecond line"))
 				_, _ = r.Write(os.Stdout, "write to stdout writer")
 
 				fmt.Println(r.String("text: {text}", "something"))
@@ -446,6 +443,11 @@ func TestGenerateAndRun(t *testing.T) {
 
 	runOK(t, dir, "init", "-l=en")
 
+	// A TIK with a line break stays a raw string literal.
+	bundle, err := os.ReadFile(filepath.Join(dir, "tokibundle", "bundle_gen.go"))
+	require.NoError(t, err)
+	require.Contains(t, string(bundle), "= `first line\nsecond line`\n")
+
 	requireGofmt(t, dir)
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
@@ -455,6 +457,9 @@ func TestGenerateAndRun(t *testing.T) {
 	expect := strings.ReplaceAll(stripLeadingSpaces(strings.TrimSpace(`
 		just text
 		It's okay!
+		Run `+"`toki generate`"+` first
+		first line
+		second line
 		write to stdout writertext: something
 		texts: 0|1|2|3|4|5|6|7|8|9|10
 		number: 3.142
@@ -605,59 +610,6 @@ func TestGenerateAndRunNoTranslationFallback(t *testing.T) {
 	`))
 	actual := stripLeadingSpaces(strings.TrimSpace(string(out)))
 	require.Equal(t, expect, actual)
-}
-
-// TestGenerateAndRunBacktick makes sure TIKs containing backticks generate valid Go.
-func TestGenerateAndRunBacktick(t *testing.T) {
-	dir := t.TempDir()
-	testmod.Init(t, dir, "tstmod")
-	writeFiles(t, dir, map[string]string{
-		"main.go": `
-			package main
-			import "fmt"
-			import "github.com/romshark/toki"
-			import _ "tstmod/tokibundle"
-			import "github.com/romshark/cldr/locale"
-			func main() {
-				r, _ := toki.Match(locale.MustParse("en"))
-				fmt.Println(r.String("Run \x60toki generate\x60 first"))
-			}
-		`,
-	})
-	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
-
-	requireGofmt(t, dir)
-	cmd := exec.Command("go", "run", ".")
-	cmd.Dir = dir
-	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, "output: %q", string(out))
-	require.Equal(t, "Run `toki generate` first", strings.TrimSpace(string(out)))
-}
-
-// TestGenerateMultiLineTIK makes sure multi-line TIKs
-// stay readable raw strings in the generated bundle.
-func TestGenerateMultiLineTIK(t *testing.T) {
-	dir := t.TempDir()
-	testmod.Init(t, dir, "tstmod")
-	writeFiles(t, dir, map[string]string{
-		"main.go": `
-			package main
-			import "fmt"
-			import "github.com/romshark/toki"
-			import _ "tstmod/tokibundle"
-			import "github.com/romshark/cldr/locale"
-			func main() {
-				r, _ := toki.Match(locale.MustParse("en"))
-				fmt.Println(r.String("first line\nsecond line"))
-			}
-		`,
-	})
-	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
-
-	bundle, err := os.ReadFile(filepath.Join(dir, "tokibundle", "bundle_gen.go"))
-	require.NoError(t, err)
-	require.Contains(t, string(bundle), "= `first line\nsecond line`\n")
-	requireGofmt(t, dir)
 }
 
 // TestGenerateHeadTxt makes sure the lines of head.txt start the generated files
@@ -2115,25 +2067,6 @@ func TestGenerateSourceErrorPosition(t *testing.T) {
 		require.Equal(t, "cmd/app/main.go", e.File)
 		require.NotZero(t, e.Column)
 	}
-}
-
-// TestGenerateDomainFileNotOverwritten verifies that an existing .tokidomain.yml file
-// is preserved when running `toki generate` again.
-func TestGenerateDomainFileNotOverwritten(t *testing.T) {
-	dir := t.TempDir()
-	testmod.Init(t, dir, "tstmod")
-
-	customDomain := "name: custom\ndescription: my custom domain"
-	writeFiles(t, dir, map[string]string{
-		".tokidomain.yml": customDomain,
-	})
-
-	runOK(t, dir, "init", "-l=en")
-
-	// Verify .tokidomain.yml was not overwritten.
-	content, err := os.ReadFile(filepath.Join(dir, ".tokidomain.yml"))
-	require.NoError(t, err)
-	require.Equal(t, customDomain, string(content))
 }
 
 // TestInitAISkills makes sure `toki init` writes the skills for AI coding agents
