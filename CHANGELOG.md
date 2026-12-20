@@ -157,6 +157,7 @@ Run `toki generate` to apply these.
 - Delete the generated Go file of a catalog whose `.arb` file was deleted. It stayed in the bundle package.
 - Reject a catalog whose file name isn't the one Toki writes for its locale, like `catalog_pt-BR.arb` for `catalog_pt_br.arb`. Toki created a second catalog with that name, and `toki generate` deleted the translations added to it.
 - Stop deleting generated files in the subfolders of the bundle package when the version of Toki changes.
+- Write the version of Toki into the bundle and the catalogs as `v1.2.3` from the release binaries and Homebrew too. They wrote `1.2.3`, and every `toki generate` of a `go install` build rewrote all generated files and catalogs, and the other way around.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Stop panicking with `-json` on errors that stop the source scan.
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.

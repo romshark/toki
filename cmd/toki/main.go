@@ -11,7 +11,7 @@ import (
 	"github.com/romshark/toki/internal/uilang"
 )
 
-// Set by goreleaser via -ldflags -X.
+// Set by goreleaser via -ldflags -X, with version as the tag, as v1.2.3.
 var version, commit, date string
 
 func main() {

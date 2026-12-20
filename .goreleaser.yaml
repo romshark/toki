@@ -21,7 +21,8 @@ builds:
     main: ./cmd/toki
     ldflags:
       - -s -w
-      - -X main.version={{.Version}}
+      # The tag, as v1.2.3, like the module version of go install.
+      - -X main.version={{.Tag}}
       - -X main.commit={{.ShortCommit}}
       - -X main.date={{.Date}}
     env:

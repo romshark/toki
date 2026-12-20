@@ -40,6 +40,7 @@ var (
 )
 
 var (
+	// Version is the version of Toki, as "v1.2.3".
 	Version = "dev"
 	Commit  = ""
 	Date    = ""
@@ -373,7 +374,7 @@ func defaultValue(f *flag.Flag) string {
 // printVersion prints the version of Toki and Go to w. With full it adds the
 // build information, including the module dependencies.
 func printVersion(w io.Writer, full bool) {
-	_, _ = fmt.Fprintf(w, "Toki %s\n", versionTag())
+	_, _ = fmt.Fprintf(w, "Toki %s\n", Version)
 	if Commit != "" {
 		_, _ = fmt.Fprintf(w, "commit: %s\n", Commit)
 	}
@@ -390,20 +391,12 @@ func printVersion(w io.Writer, full bool) {
 	}
 }
 
-// versionTag returns Version with the "v" that goreleaser leaves out.
-func versionTag() string {
-	if len(Version) > 0 && Version[0] >= '0' && Version[0] <= '9' {
-		return "v" + Version
-	}
-	return Version
-}
-
 // releaseVersion returns the release of this build, as "v1.2.3",
 // or "" for a build that isn't a release, such as one from a pseudo-version.
 func releaseVersion() string {
-	v := versionTag()
-	if !semver.IsValid(v) || semver.Build(v) != "" || module.IsPseudoVersion(v) {
+	if !semver.IsValid(Version) || semver.Build(Version) != "" ||
+		module.IsPseudoVersion(Version) {
 		return ""
 	}
-	return v
+	return Version
 }
