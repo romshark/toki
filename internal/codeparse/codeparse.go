@@ -619,7 +619,10 @@ func (p *Parser) collectTexts(
 			scan.FilesTraversed.Add(1)
 			var fileDomain *Domain
 			if scan.Domains != nil {
-				fileDomain = scan.Domains.ForDir(filepath.Dir(filePath))
+				// cgo compiles a copy in the build cache.
+				// Its //line directive names the source file.
+				src := fset.Position(file.Package).Filename
+				fileDomain = scan.Domains.ForDir(filepath.Dir(src))
 			}
 			var codeStarts map[int]token.Pos // Computed at the first TIK.
 			for _, decl := range file.Decls {

@@ -1454,6 +1454,27 @@ func TestGenerate(t *testing.T) {
 			},
 		},
 		{
+			// Without cgo, go list leaves out native.go.
+			name: "same TIK in a cgo file and another file of its domain",
+			setup: Setup{
+				InitGoMod: true, InitBundle: true,
+				Files: map[string]string{
+					"ui/.tokidomain.yml": "name: ui",
+					"ui/menu.go": `
+						package ui
+						import "github.com/romshark/toki"
+						func MenuOpen(r toki.Reader) string { return r.String("Open") }
+					`,
+					"ui/native.go": `
+						package ui
+						import "C"
+						import "github.com/romshark/toki"
+						func NativeOpen(r toki.Reader) string { return r.String("Open") }
+					`,
+				},
+			},
+		},
+		{
 			name: "same TIK at multiple call sites with ignored spaces",
 			setup: Setup{
 				InitGoMod: true, InitBundle: true,
