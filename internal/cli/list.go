@@ -84,6 +84,7 @@ var listFields = []listField{
 	{"column", func(m listMessage) string { return strconv.Itoa(m.first.Column) }},
 	{"text", func(m listMessage) string { return cmp.Or(m.Message, m.Source) }},
 	{"message", func(m listMessage) string { return m.Message }},
+	{"draft", func(m listMessage) string { return m.Draft }},
 	{"errors", func(m listMessage) string {
 		return strings.Join(m.Errors.texts(), "; ")
 	}},
@@ -179,7 +180,9 @@ type tikFields struct {
 type messageFields struct {
 	Status string `json:"status,omitempty"`
 	// Message is the translation, or the previous one when outdated.
-	Message string    `json:"message,omitempty"`
+	Message string `json:"message,omitempty"`
+	// Draft is the edit of toki edit that isn't applied yet.
+	Draft   string    `json:"draft,omitempty"`
 	Errors  errorList `json:"errors,omitempty"`  // Why Message is invalid.
 	Missing []string  `json:"missing,omitempty"` // Plural and select options.
 	// PreviousSource is the source message that Message translates when outdated.
@@ -414,7 +417,7 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 			"after -, as -status"))
 	// The usage of a flag.
 	matchFlag := fs.String("match", "", tr.String(
-		"lists only the messages whose source or translation matches "+
+		"lists only the messages whose source, translation or draft matches "+
 			"this regular expression"))
 	// The usage of a flag. Keep -json, a flag.
 	offset := fs.Uint("offset", 0, tr.String(
@@ -726,7 +729,8 @@ func (opts listOptions) selectsPosition(pos token.Position) bool {
 // selects reports whether opts selects the status and text of m.
 func (opts listOptions) selects(m listMessage) bool {
 	return slices.Contains(opts.statuses, m.Status) && (opts.match == nil ||
-		opts.match.MatchString(m.Source) || opts.match.MatchString(m.Message))
+		opts.match.MatchString(m.Source) || opts.match.MatchString(m.Message) ||
+		m.Draft != "" && opts.match.MatchString(m.Draft))
 }
 
 // selectMessages returns the messages of scan that opts selects, sorted,
@@ -839,6 +843,7 @@ func selectMessages(
 func newMessageFields(
 	loc locale.Tag, msg, source arb.Message, sig icu.Signature,
 ) (f messageFields) {
+	f.Draft, _ = codeparse.Draft(msg)
 	if msg.ICUMessage == "" {
 		f.Status = statusBlank
 		if previous, message, ok := codeparse.Previous(msg); ok {
@@ -1006,6 +1011,13 @@ func printList(
 		if len(m.Missing) > 0 {
 			b.WriteString("  ")
 			writeMissing(tr, &b, m.Missing, incomplete, option)
+			b.WriteByte('\n')
+		}
+		if m.Draft != "" {
+			b.WriteString("  ")
+			// Line of toki list under a message with an edit of toki edit
+			// that isn't applied yet: the edit, quoted as it is.
+			b.WriteString(tr.String("draft: {text}", strconv.Quote(m.Draft)))
 			b.WriteByte('\n')
 		}
 	}

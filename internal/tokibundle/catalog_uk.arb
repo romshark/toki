@@ -646,6 +646,17 @@
 	"@msg47b6749375b0a12d": {
 		"type": "text"
 	},
+	"msg485c5b486c4b6852": "чернетка: {var0}",
+	"@msg485c5b486c4b6852": {
+		"description": "Line of toki list under a message with an edit of toki edit that isn't applied yet: the edit, quoted as it is.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg4874f214657f527e": "Контраст",
 	"@msg4874f214657f527e": {
 		"type": "text"
@@ -731,11 +742,6 @@
 	},
 	"msg506954b2288eb0cd": "Скинути всі фільтри",
 	"@msg506954b2288eb0cd": {
-		"type": "text"
-	},
-	"msg507468ed0f8cfc12": "показує лише повідомлення, вихідний текст або переклад яких відповідає цьому регулярному виразу",
-	"@msg507468ed0f8cfc12": {
-		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msg50bd6bb7747f5287": "Змінені",
@@ -1979,6 +1985,11 @@
 	},
 	"msgdb9e97e55102cc7b": "Повідомлення повернеться до початкового.",
 	"@msgdb9e97e55102cc7b": {
+		"type": "text"
+	},
+	"msgdba2f215dbfd5090": "показує лише повідомлення, вихідний текст, переклад або чернетка яких відповідає цьому регулярному виразу",
+	"@msgdba2f215dbfd5090": {
+		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgdcc594cd388f93e7": "TIK не має аргументу {var0}. Використовуйте {var1}.",

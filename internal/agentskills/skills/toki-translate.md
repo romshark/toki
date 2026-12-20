@@ -53,6 +53,7 @@ toki list{{.Flags}} -json -limit 20
 - `domains` describes the domains of the listed TIKs.
 - `messages` holds the messages to do by locale. Their `status` is `blank`, `outdated`, `invalid` or `incomplete`.
 - An incomplete message has its value in `message` and the options it lacks in `missing`. An invalid message has its value in `message` and why in `errors`. An outdated message has the translation of the old TIK in `message` and the source message of the old TIK in `previous-source`.
+- `draft` holds an edit that a person made in `toki edit` and hasn't applied, which may be unfinished or invalid. Build on it where it fits. `toki apply` leaves it for the person to apply or discard, unless your translation equals it.
 - `plural-options` and `selectordinal-options` list the options a blank or outdated message needs for its `plural` and `selectordinal` arguments.
 
 To add languages, run `toki add{{.Flags}} <locales>` with BCP 47 locales, as `toki add{{.Flags}} de pt-BR`. It creates their catalogs with every message blank. To remove a language, delete its `.arb` file and run `toki generate{{.Flags}}`.

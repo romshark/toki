@@ -111,7 +111,7 @@ locale: "de"
 | `-path paths` | Lists only the TIKs called in these comma-separated files and directories of the module, relative to the current directory or absolute. |
 | `-id ids` | Lists only the messages with these comma-separated IDs. |
 | `-status statuses` | Lists only these comma-separated statuses: `blank`, `outdated`, `invalid`, `incomplete` or `complete`. Default: `blank,outdated,invalid,incomplete`. |
-| `-match regexp` | Lists only the messages whose source or translation matches the [regular expression](https://pkg.go.dev/regexp/syntax). |
+| `-match regexp` | Lists only the messages whose source, translation or [draft](#edit) matches the [regular expression](https://pkg.go.dev/regexp/syntax). |
 | `-sort keys` | Sorts by these comma-separated keys: `locale`, `position` of the first call, `id`, `domain` or `status`. A `-` reverses a key, as `-status`. Ties fall back to `locale`, then `position`. Default: `locale,position`. |
 | `-offset n` | Skips the first `n` messages, with `-json` TIKs. |
 | `-limit n` | Lists at most `n` messages, with `-json` TIKs, `0` for all. Default: `50`. |
@@ -122,7 +122,7 @@ locale: "de"
 
 `-summary` and `-json` also take their value after a space, as `-json id,source`.
 
-Each message gets a line with its status, locale, ID and first position, then its text, its errors and the options it lacks, indented:
+Each message gets a line with its status, locale, ID and first position, then its text, its errors, the options it lacks and its [draft](#edit), indented:
 
 ```
 BLANK ru msgbe2fefc496f64dfb cmd/app/copy.go:42:15:
@@ -130,6 +130,7 @@ BLANK ru msgbe2fefc496f64dfb cmd/app/copy.go:42:15:
 INCOMPLETE ru msg4a7f2c9e81d05b36 cmd/app/lines.go:7:9:
   "{var0, plural, one {# строка} other {# строки}}"
   missing options "few", "many"
+  draft: "{var0, plural, one {# строка} few {# строки} many {# строк} other {# строки}}"
 OUTDATED ru msg7d20c4e9a1b85f36 cmd/app/net.go:18:9:
   "Не удалось подключиться к {var0}."
   source changed: "Couldn't conect to {var0}." → "Couldn't connect to {var0}."
@@ -161,7 +162,7 @@ incomplete msg4a7f2c9e81d05b36 | cmd/app/lines.go:7  {var0, plural, one {# Zeile
 
 | Field | What it holds |
 | --- | --- |
-| `{status}`, `{locale}`, `{id}`, `{message}`, `{source}`, `{previous-source}`, `{description}`, `{context}`, `{domain}` | As in [JSON](#json). `{status}` is always English. |
+| `{status}`, `{locale}`, `{id}`, `{message}`, `{draft}`, `{source}`, `{previous-source}`, `{description}`, `{context}`, `{domain}` | As in [JSON](#json). `{status}` is always English. |
 | `{missing}`, `{positions}`, `{plural-options}`, `{selectordinal-options}` | As in [JSON](#json), joined by `, `. |
 | `{errors}` | As in [JSON](#json), joined by `; `. |
 | `{position}` | The first call, as `file:line:column`. |
@@ -270,6 +271,7 @@ toki list -json -locale de,ru -limit 2
 | `messages` | The selected messages of the TIK by locale, with these fields. |
 | `status` | `blank`, `outdated`, `invalid`, `incomplete` or `complete`. |
 | `message` | The translation, for an outdated message the translation of the old TIK. |
+| `draft` | The edit of [`toki edit`](#edit) that isn't applied yet, which may be unfinished or invalid. |
 | `errors` | Why an invalid message is invalid, in English. |
 | `missing` | The options that an incomplete message lacks. |
 | `previous-source` | The message of the old TIK in the default locale, which the `message` of an outdated message translates. |

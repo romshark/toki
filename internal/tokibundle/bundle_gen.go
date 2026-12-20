@@ -254,6 +254,7 @@ const (
 	msg47463dd161059ba9 = `Usage: toki {text} [flags]`
 	msg478d2b898f142d80 = `{# locales}`
 	msg47b6749375b0a12d = `Close search`
+	msg485c5b486c4b6852 = `draft: {text}`
 	msg4874f214657f527e = `Contrast`
 	msg4907ef145d92562  = `missing option {text}`
 	msg49302ee4a0e443c  = `TIK navigation`
@@ -270,7 +271,6 @@ const (
 	msg4fcee5ca9678e971 = `Overview`
 	msg500a558f970dfafd = `go.mod not found in the current directory or any parent directory`
 	msg506954b2288eb0cd = `Reset All Filters`
-	msg507468ed0f8cfc12 = `lists only the messages whose source or translation matches this regular expression`
 	msg50bd6bb7747f5287 = `[TIKs] Changed`
 	msg50eb55593ab533b5 = `the TIK fully determines this message, change the TIK in the source code`
 	msg52084bebd5eaf26e = `[TIKs] Complete`
@@ -465,6 +465,7 @@ const (
 	msgd964795aeee4644c = `Go to Messages`
 	msgdb17cbf25369678b = `Theme`
 	msgdb9e97e55102cc7b = `The message goes back to the original.`
+	msgdba2f215dbfd5090 = `lists only the messages whose source, translation or draft matches this regular expression`
 	msgdcc594cd388f93e7 = `The TIK has no argument {text}. Use {text}.`
 	msgdcd1bf48bd862cc3 = `Applying the drafts replaces their messages in the .arb files and the bundle.`
 	msgdd2635266015180  = `[TIKs] All`

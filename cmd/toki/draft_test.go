@@ -94,3 +94,24 @@ func TestGenerateDrafts(t *testing.T) {
 	require.Contains(t, stderr, "[WARN] removed TIK: its translations are deleted\n"+
 		fmt.Sprintf("id: %q\n", saved)+`locales: "ru"`)
 }
+
+// TestListDraft makes sure toki list shows drafts and matches them.
+func TestListDraft(t *testing.T) {
+	dir, ids := applyModule(t)
+	setMessages(t, dir, "de", map[string]string{enHello: "Hallo {var0}!"})
+	setDraft(t, dir, "de", ids[enHello], "Hallo, {var0}!")
+	setDraft(t, dir, "de", ids[enSaved], "Gespeichert")
+
+	stdout, r, _ := runList(t, dir, "-locale", "de", "-id", ids[enSaved])
+	require.NoError(t, r.Err)
+	require.Contains(t, stdout, "\n  \"Saved\"\n  draft: \"Gespeichert\"\n")
+
+	stdout, _, _ = runList(t, dir, "-locale", "de", "-json=id,draft",
+		"-status", "complete", "-match", "Hallo, ")
+	require.JSONEq(t, fmt.Sprintf(`{"total": 1, "tiks": [{"id": %q,
+		"messages": {"de": {"draft": "Hallo, {var0}!"}}}]}`, ids[enHello]), stdout)
+
+	stdout, _, _ = runList(t, dir, "-locale", "de", "-format", "{id} {draft}",
+		"-match", "^Gespeichert$")
+	require.Equal(t, ids[enSaved]+" Gespeichert\n", stdout)
+}

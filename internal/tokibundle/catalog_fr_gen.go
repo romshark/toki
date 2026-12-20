@@ -1080,6 +1080,23 @@ var catalog_fr = tokiruntime.Catalog{
 		msg47b6749375b0a12d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Fermer la recherche")
 		},
+		msg485c5b486c4b6852: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "brouillon : ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg4874f214657f527e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Contraste")
 		},
@@ -1157,9 +1174,6 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg506954b2288eb0cd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Réinitialiser tous les filtres")
-		},
-		msg507468ed0f8cfc12: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "liste uniquement les messages dont la source ou la traduction correspond à cette expression régulière")
 		},
 		msg50bd6bb7747f5287: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Modifiés")
@@ -2837,6 +2851,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msgdb9e97e55102cc7b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Le message revient à l’original.")
+		},
+		msgdba2f215dbfd5090: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "liste uniquement les messages dont la source, la traduction ou le brouillon correspond à cette expression régulière")
 		},
 		msgdcc594cd388f93e7: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
