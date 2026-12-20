@@ -665,12 +665,19 @@ func TestGenerateHeadTxt(t *testing.T) {
 		require.True(t, strings.HasPrefix(string(src), start), "%s:\n%s", name, src)
 	}
 
+	// Regenerating the bundle from the editor changes nothing.
+	ss := snapshotFiles(t, dir)
+	require.NoError(t, cli.BuildBundle(osEnv(), dir, "tokibundle"))
+	ss.RequireUnchanged(t, dir)
+
 	require.NoError(t, os.WriteFile(head, []byte("Copyright\n\x00"), 0o644))
 	runInDir(t, dir, func() {
 		res, _ := cli.Run([]string{"toki", "generate"},
 			osEnv(), english, nil, io.Discard, io.Discard, TimeNow)
 		require.EqualError(t, res.Err, "head.txt line 2: invalid character")
 	})
+	require.EqualError(t, cli.BuildBundle(osEnv(), dir, "tokibundle"),
+		"head.txt line 2: invalid character")
 }
 
 // TestGenerateAndRunSelectOrdinal makes sure selectordinal messages

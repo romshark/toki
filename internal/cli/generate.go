@@ -218,8 +218,11 @@ func (g *Generate) run(
 		return result
 	}
 
-	headTxt, err := readHeadTxt(tr, bundleDir)
-	if err != nil {
+	headTxt, err := readHeadTxt(bundleDir)
+	if errors.Is(err, os.ErrNotExist) {
+		// Log message. Keep head.txt, the name of a file.
+		log.Warn(tr.String("head.txt not found"))
+	} else if err != nil {
 		result.Err = err
 		return result
 	}
@@ -842,12 +845,11 @@ func RegenerateBundle(env []string, modDir, bundlePkgPath string) error {
 // It reads head.txt from the bundle directory, generates the Go bundle
 // and per-locale catalog files and deletes the stale ones.
 func GenerateBundle(bundlePkgPath string, scan *codeparse.Scan) error {
-	headTxtPath := filepath.Join(bundlePkgPath, "head.txt")
-	var headTxtLines []string
-	if fc, err := os.ReadFile(headTxtPath); err == nil && len(fc) > 0 {
-		headTxtLines = strings.Split(string(fc), "\n")
+	headTxt, err := readHeadTxt(bundlePkgPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
 	}
-	return generateGoBundle(bundlePkgPath, scan, headTxtLines, false)
+	return generateGoBundle(bundlePkgPath, scan, headTxt, false)
 }
 
 // BuildBundle regenerates the Go bundle in bundlePkgPath, relative to modDir,
@@ -942,15 +944,11 @@ func writeGoFiles(bundlePkgPath string, files []goFile) error {
 	return nil
 }
 
-// readHeadTxt reads the lines of the head.txt file in bundleDir,
-// logging in the language of tr if there's none.
-func readHeadTxt(tr toki.Reader, bundleDir string) ([]string, error) {
+// readHeadTxt reads the lines of the head.txt file in bundleDir.
+// Without the file, it returns an error that matches [os.ErrNotExist].
+func readHeadTxt(bundleDir string) ([]string, error) {
 	fc, err := os.ReadFile(filepath.Join(bundleDir, "head.txt"))
 	switch {
-	case errors.Is(err, os.ErrNotExist):
-		// Log message. Keep head.txt, the name of a file.
-		log.Warn(tr.String("head.txt not found"))
-		return nil, nil
 	case err != nil:
 		return nil, fmt.Errorf("reading head.txt: %w", err)
 	case len(fc) == 0:
