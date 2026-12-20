@@ -160,6 +160,7 @@ Run `toki generate` to apply these.
 - Write the version of Toki into generated files as `v1.2.3` from release binaries and Homebrew too, instead of `1.2.3`. Mixed with `go install` builds, each run rewrote every generated file and catalog.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Stop panicking with `-json` on errors that stop the source scan.
+- Reject arguments passed as a slice literal with keys, as `[]any{0: n}...`, with "can't unpack composite literal" instead of panicking.
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
 - Name an invalid select option in the report of `-v`, as "neutral". It showed the option with its message.
 - Log the locale and ID of a message with a syntax error or a plural or select option that isn't allowed, as `few` in German. It stopped every command with an error that didn't name the message.

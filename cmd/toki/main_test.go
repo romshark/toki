@@ -2648,6 +2648,28 @@ func TestGenerateErrSource(t *testing.T) {
 			},
 		},
 		{
+			// A key may reorder or skip arguments.
+			name: "ERR keyed composite literal",
+			setup: Setup{
+				InitGoMod: true, InitBundle: true,
+				FilesAfterInit: map[string]string{
+					"main.go": `
+					package main
+					import "github.com/romshark/toki"
+					import _ "tstmod/tokibundle"
+					func main() {
+						print(toki.Default().String("{# items}", []any{0: 3}...))
+					}
+					`,
+				},
+			},
+			expectSrcErrs: []SourceError{
+				{"main.go:5:35", func(tt require.TestingT, err error, i ...any) {
+					require.ErrorIs(tt, err, codeparse.ErrCantUnpackCompositeLiteral)
+				}},
+			},
+		},
+		{
 			name: "ERR main package uses TIKs without importing the bundle",
 			setup: Setup{
 				InitGoMod: true, InitBundle: true,

@@ -983,6 +983,11 @@ func iterArgs(call *ast.CallExpr, argOffset int) (iter.Seq[ast.Expr], error) {
 		if !ok {
 			return nil, ErrCantUnpackCompositeLiteral
 		}
+		// A key may reorder or skip arguments.
+		isKeyed := func(e ast.Expr) bool { _, ok := e.(*ast.KeyValueExpr); return ok }
+		if slices.ContainsFunc(compositeLit.Elts, isKeyed) {
+			return nil, ErrCantUnpackCompositeLiteral
+		}
 		return func(yield func(ast.Expr) bool) {
 			for _, e := range compositeLit.Elts {
 				// each elt is an ast.Expr, could be an identifier, call, etc.
@@ -1023,7 +1028,7 @@ func hashDomainChain(hash *xxhash.Digest, d *Domain) {
 func isString(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok bool) {
 	tv, found := pkg.TypesInfo.Types[expr]
 	if !found || tv.Type == nil {
-		return tv.Type.String(), false
+		return "", false
 	}
 
 	if b, ok := tv.Type.Underlying().(*types.Basic); ok && b.Kind() == types.String {
@@ -1057,7 +1062,7 @@ func isTokiTypeArg(
 func isInteger(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok bool) {
 	tv, ok := pkg.TypesInfo.Types[expr]
 	if !ok || tv.Type == nil {
-		return tv.Type.String(), false
+		return "", false
 	}
 
 	switch t := tv.Type.Underlying().(type) {
@@ -1075,7 +1080,7 @@ func isInteger(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok 
 func isFloat(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok bool) {
 	tv, ok := pkg.TypesInfo.Types[expr]
 	if !ok || tv.Type == nil {
-		return tv.Type.String(), false
+		return "", false
 	}
 
 	switch t := tv.Type.Underlying().(type) {
@@ -1091,7 +1096,7 @@ func isFloat(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok bo
 func isNumeric(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok bool) {
 	tv, ok := pkg.TypesInfo.Types[expr]
 	if !ok || tv.Type == nil {
-		return tv.Type.String(), false
+		return "", false
 	}
 
 	switch t := tv.Type.Underlying().(type) {
@@ -1109,7 +1114,7 @@ func isNumeric(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok 
 func isTime(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok bool) {
 	tv, found := pkg.TypesInfo.Types[expr]
 	if !found || tv.Type == nil {
-		return tv.Type.String(), false
+		return "", false
 	}
 
 	named, ok := tv.Type.(*types.Named)
