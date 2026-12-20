@@ -15,7 +15,7 @@ processor implementation.
 extracts localized texts and generates a localization bundle.
 Package `github.com/romshark/toki` reads the localized texts. The main package
 imports the bundle package, which makes its catalogs available to package `toki`.
-`toki edit` opens an editor in the browser for comfortable manual translation editing.
+`toki edit` opens a translation editor in the browser.
 
 ## Documentation
 

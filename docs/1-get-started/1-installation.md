@@ -28,13 +28,13 @@ The [releases](https://github.com/romshark/toki/releases) hold binaries for Linu
 
 ## The desktop editor
 
-[`toki edit`](../3-reference/1-cli.md#edit) opens the editor in the browser. The editor is also a desktop app, a program of its own that needs cgo:
+[`toki edit`](../3-reference/1-cli.md#edit) opens the editor in the browser. The desktop app is a separate program:
 
 ```sh
 go install github.com/romshark/toki/cmd/editor@latest
 ```
 
-Run `editor` in the module. On Linux, it needs the development packages of GTK 4 and WebKitGTK 6.0, as `libgtk-4-dev` and `libwebkitgtk-6.0-dev` on Debian and Ubuntu.
+Run `editor` in your module. Building it needs a C compiler and, on Linux, the GTK 4 and WebKitGTK 6.0 development packages: `libgtk-4-dev` and `libwebkitgtk-6.0-dev` on Debian and Ubuntu.
 
 ## Check the installation
 

@@ -13,7 +13,7 @@ Toki is an i18n framework for Go and a Textual Internationalization Key ([TIK](h
 
 [app-resource-bundle (.arb)](https://github.com/google/app-resource-bundle) files are used as intermediate translation storage for [ICU messages](https://unicode-org.github.io/icu/userguide/format_parse/messages/) generated from TIKs extracted from the source code.
 
-`toki edit` opens an editor in the browser for comfortable manual translation editing.
+`toki edit` opens a translation editor in the browser.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/editor-dark.webp">

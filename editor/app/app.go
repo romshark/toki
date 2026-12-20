@@ -144,10 +144,9 @@ type App struct {
 	// local server. Set by the Wails runner; nil in server mode.
 	OpenNewWindow func()
 
-	// SystemReader renders the text of the desktop app in the language of
-	// the terminal that started it, unless the user picks another language.
-	// Set by the desktop app before it serves. Nil in server mode, where the
-	// languages each browser accepts decide.
+	// SystemReader, set by the desktop app, renders its text in the language
+	// of the terminal that started it until the user picks one.
+	// Nil in server mode, where the languages each browser accepts decide.
 	SystemReader toki.Reader
 
 	// Version is the Toki version string. Set by editor.Setup.

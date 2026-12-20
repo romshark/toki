@@ -40,7 +40,7 @@ var (
 )
 
 var (
-	// Version is the version of Toki, as "v1.2.3".
+	// Version is the version of Toki, such as "v1.2.3".
 	Version = "dev"
 	Commit  = ""
 	Date    = ""

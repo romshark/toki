@@ -40,16 +40,16 @@ func (e *Edit) Run(
 		return err
 	}
 
-	a, s, err := editor.Setup(dir, *bundlePkg, Version, env,
+	host := *httpAddr
+	if host == "" {
+		host = "127.0.0.1:0"
+	}
+	a, s, err := editor.Setup(dir, *bundlePkg, Version, host, env,
 		BuildBundle, RepairBundle, RegenerateBundle)
 	if err != nil {
 		return fmt.Errorf("setting up editor: %w", err)
 	}
 
-	host := *httpAddr
-	if host == "" {
-		host = "127.0.0.1:0" // A port that the OS picks.
-	}
 	os.Exit(editor.RunServer(a, s, host, func(addr string) {
 		url := "http://" + addr
 		// Log message of toki edit, followed by the URL of the editor.
@@ -61,9 +61,8 @@ func (e *Edit) Run(
 	return nil
 }
 
-// openBrowser opens url with the command in BROWSER of env, else with the opener
-// of the OS, and logs a warning in the language of tr if it fails.
-// On Linux and BSD, it opens none without a display.
+// openBrowser opens url with $BROWSER or the OS default and logs a warning on failure.
+// On Linux and BSD, it needs a display.
 func openBrowser(tr toki.Reader, env []string, url string) {
 	name := environ.Lookup(env, "BROWSER")
 	var args []string
@@ -81,7 +80,7 @@ func openBrowser(tr toki.Reader, env []string, url string) {
 	}
 	cmd := exec.Command(name, append(args, url)...)
 	cmd.Env = env
-	// A browser that BROWSER names may run until it's closed.
+	// $BROWSER may block until the browser closes.
 	go func() {
 		err := cmd.Run()
 		if err != nil {

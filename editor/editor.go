@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -32,6 +33,34 @@ func noBFCache(next http.Handler) http.Handler {
 	})
 }
 
+// hostCheck rejects requests for hosts that [allowedHost] denies,
+// which blocks DNS rebinding.
+func hostCheck(listen string) func(http.Handler) http.Handler {
+	listenHost, _, _ := net.SplitHostPort(listen)
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !allowedHost(r.Host, listenHost) {
+				http.Error(w, "host not allowed", http.StatusForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// allowedHost reports whether host, the Host of a request, is an IP address,
+// localhost, a subdomain of localhost or listenHost.
+func allowedHost(host, listenHost string) bool {
+	name := host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		name = h
+	}
+	name = strings.TrimSuffix(strings.ToLower(name), ".")
+	return net.ParseIP(strings.Trim(name, "[]")) != nil ||
+		name == "localhost" || strings.HasSuffix(name, ".localhost") ||
+		name != "" && strings.EqualFold(name, listenHost)
+}
+
 // BuildBundleFunc regenerates the Go bundle from the catalogs.
 type BuildBundleFunc func(env []string, modDir, bundlePkgPath string) error
 
@@ -44,9 +73,10 @@ type RepairBundleFunc func(env []string, modDir, bundlePkgPath string) (int, err
 // native ARB entries and regenerates the Go bundle.
 type RegenerateBundleFunc func(env []string, modDir, bundlePkgPath string) error
 
-// Setup creates the App and datapages Server for the given directory.
+// Setup creates the App and datapages Server for the given directory,
+// to be served on listen.
 func Setup(
-	dir, bundlePkgPath, version string, env []string,
+	dir, bundlePkgPath, version, listen string, env []string,
 	buildBundle BuildBundleFunc,
 	repairBundle RepairBundleFunc,
 	regenerateBundle RegenerateBundleFunc,
@@ -82,7 +112,7 @@ func Setup(
 		// Self-hosted: the editor must work offline. It loads Datastar after
 		// Morpheus, which data-bind on Morpheus elements needs.
 		datapages.WithDatastarJS(assets.Path("datastar-morpheus.js")),
-		datapages.WithMiddleware(noBFCache),
+		datapages.WithMiddleware(hostCheck(listen), noBFCache),
 	)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating server: %w", err)
@@ -91,9 +121,8 @@ func Setup(
 }
 
 // Listen serves s on host until ctx is done. Once s accepts connections,
-// it returns the address s bound, as 127.0.0.1:52417 for 127.0.0.1:0,
-// and a channel that receives the error of ListenAndServe.
-// ListenAndServe binds before it serves and reports the bound address through Addr.
+// it returns the bound address and a channel with the error of
+// [datapages.Server.ListenAndServe].
 func Listen(
 	ctx context.Context, s datapages.Server, host string,
 ) (addr string, served <-chan error, err error) {
@@ -115,7 +144,7 @@ func Listen(
 }
 
 // RunServer serves s on host until interrupted, then closes a.
-// Once s accepts connections, it calls listening with the address s bound.
+// It calls listening with the bound address once s accepts connections.
 func RunServer(
 	a *app.App, s datapages.Server, host string, listening func(addr string),
 ) int {

@@ -32,7 +32,7 @@ Releases up to v0.8.5 have their notes on
 #### `toki edit`
 
 - Add `toki edit`, a translation editor that replaces `toki webedit`. It lists the TIKs of the module with their messages in every catalog, filters them by status, locale and domain, searches them and shows where the source code uses each TIK. It validates ICU messages and their arguments while you type and keeps edits as drafts until you apply them, one or all at once, which regenerates the bundle. When the bundle is out of date or corrupt, it offers to run `toki generate` or `toki repair`.
-- Open the editor in the browser, served on a port of `127.0.0.1` that the OS picks or on the address of `-http <address>`. `-browser=false` only serves it. `-b` sets the bundle package path.
+- Open the editor in the browser. `-http <address>` sets the address it serves on, and `-b` the bundle package path.
 - Install toki on macOS with Homebrew: `brew install --cask romshark/tools/toki`.
 - Reorder the locales by dragging them in the sidebar. Every page shows them in that order, which the browser remembers. Until then, the default locale comes first.
 - Open the search of the messages with ⌘K on macOS and Ctrl+K elsewhere, and close it with Escape. The search field shows the shortcut, except on touch screens.
@@ -157,7 +157,7 @@ Run `toki generate` to apply these.
 - Delete the generated Go file of a catalog whose `.arb` file was deleted. It stayed in the bundle package.
 - Reject a catalog whose file name isn't the one Toki writes for its locale, like `catalog_pt-BR.arb` for `catalog_pt_br.arb`. Toki created a second catalog with that name, and `toki generate` deleted the translations added to it.
 - Stop deleting generated files in the subfolders of the bundle package when the version of Toki changes.
-- Write the version of Toki into the bundle and the catalogs as `v1.2.3` from the release binaries and Homebrew too. They wrote `1.2.3`, and every `toki generate` of a `go install` build rewrote all generated files and catalogs, and the other way around.
+- Write the version of Toki into generated files as `v1.2.3` from release binaries and Homebrew too, instead of `1.2.3`. Mixed with `go install` builds, each run rewrote every generated file and catalog.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Stop panicking with `-json` on errors that stop the source scan.
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.

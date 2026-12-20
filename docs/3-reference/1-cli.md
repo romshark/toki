@@ -363,7 +363,7 @@ applied 1 message
 
 ## edit
 
-`toki edit` serves the translation editor on a port of `127.0.0.1` that the OS picks and opens it in the browser: the one that the command in `BROWSER` opens, else the default browser of the OS. On Linux, it opens one only in a graphical session. The editor lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It saves each edit right away as a draft in the `x-draft` attribute of its message. Applying drafts, one or all at once, makes them the messages and regenerates the bundle. Run it after [`toki init`](#init) created the bundle.
+`toki edit` serves the translation editor on a free port of `127.0.0.1` and opens it in the browser that `BROWSER` names, or in the default one. The editor lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It saves each edit right away as a draft in the `x-draft` attribute of its message. Applying drafts, one or all at once, makes them the messages and regenerates the bundle. Run it after [`toki init`](#init) created the bundle.
 
 Under an [outdated](#changed-tiks) message, the editor shows the source message and the translation of the old TIK. **Use Previous Translation** makes that translation the message.
 
@@ -374,7 +374,7 @@ Under an [outdated](#changed-tiks) message, the editor shows the source message 
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 
 > [!WARNING]
-> The editor has no authentication: anyone who reaches `addr` can change your catalogs. Serve it on a loopback address, as `127.0.0.1:8080`.
+> The editor has no authentication: anyone who reaches `addr` can change your catalogs. Serve it on a loopback address, as `127.0.0.1:8080`. It answers only requests for an IP address, `localhost` or the host of `addr`, to block DNS rebinding.
 
 ## repair
 
@@ -400,7 +400,7 @@ Toki prints its usage, its log messages and its errors in American or British En
 LANG=de_DE.UTF-8 toki help
 ```
 
-The editor that `toki edit` opens shows the language you pick in its settings. Until you pick one, it follows the language the browser prefers.
+The editor shows the language you pick in its settings, else the one your browser prefers.
 
 ## Color
 

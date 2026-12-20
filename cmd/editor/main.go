@@ -1,6 +1,5 @@
-// Editor is the translation editor of Toki as a desktop app. Wails needs cgo,
-// and `import "C"` leaves the package out of builds without it.
-// On Linux, it also needs the development packages of GTK 4 and WebKitGTK 6.0.
+// Editor runs the Toki editor as a desktop app. It needs cgo and, on Linux,
+// the GTK 4 and WebKitGTK 6.0 development packages.
 package main
 
 /*
@@ -10,8 +9,8 @@ package main
 #ifdef __APPLE__
 #import <Cocoa/Cocoa.h>
 
-// disableAutomaticWindowTabbing keeps macOS from merging a new window
-// into a tab of the window in fullscreen.
+// disableAutomaticWindowTabbing keeps macOS from opening a new window
+// as a tab of a fullscreen one.
 static void disableAutomaticWindowTabbing() {
 	[NSWindow setAllowsAutomaticWindowTabbing:NO];
 }
@@ -39,8 +38,9 @@ import (
 	"github.com/romshark/toki/internal/uilang"
 )
 
-// windowCascadeOffset is the pixel offset of a new window from the current one,
-// like the cascade placement of the OS.
+const listen = "127.0.0.1:0"
+
+// windowCascadeOffset offsets a new window from the current one, in pixels.
 const windowCascadeOffset = 32
 
 func main() {
@@ -52,7 +52,7 @@ func main() {
 	log.SetWriter(os.Stderr, env, false)
 
 	a, s, err := editor.Setup(
-		dir, *bundlePkg, cli.Version, env,
+		dir, *bundlePkg, cli.Version, listen, env,
 		cli.BuildBundle, cli.RepairBundle, cli.RegenerateBundle)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "setting up editor: %v\n", err)
@@ -67,14 +67,13 @@ func main() {
 	}
 }
 
-// run launches the editor as a native Wails desktop app backed by
-// a local HTTP server on an ephemeral 127.0.0.1 port. Returns when the
-// webview window closes or the server fails to start.
+// run serves the editor on listen and shows it in a Wails window.
+// It returns once the app quits.
 func run(a *app.App, s datapages.Server) error {
 	serverCtx, serverCancel := context.WithCancel(context.Background())
 	defer serverCancel()
 
-	addr, _, err := editor.Listen(serverCtx, s, "127.0.0.1:0")
+	addr, _, err := editor.Listen(serverCtx, s, listen)
 	if err != nil {
 		return fmt.Errorf("server failed to start: %w", err)
 	}

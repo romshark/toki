@@ -26,7 +26,7 @@ func main() {
 	log.SetWriter(os.Stderr, os.Environ(), false)
 
 	a, s, err := editor.Setup(
-		dir, *bundlePkg, cli.Version, os.Environ(),
+		dir, *bundlePkg, cli.Version, *server, os.Environ(),
 		cli.BuildBundle, cli.RepairBundle, cli.RegenerateBundle)
 	if err != nil {
 		log.Error("setting up editor", err)
