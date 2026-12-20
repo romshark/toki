@@ -621,6 +621,7 @@ func (p *Parser) collectTexts(
 			if scan.Domains != nil {
 				fileDomain = scan.Domains.ForDir(filepath.Dir(filePath))
 			}
+			var codeStarts map[int]token.Pos // Computed at the first TIK.
 			for _, decl := range file.Decls {
 				ast.Inspect(decl, func(node ast.Node) bool {
 					call, ok := node.(*ast.CallExpr)
@@ -673,7 +674,10 @@ func (p *Parser) collectTexts(
 						return false
 					}
 
-					comment := strings.Join(findLeadingComments(fset, file, call), " ")
+					if codeStarts == nil {
+						codeStarts = lineCodeStarts(fset, file)
+					}
+					comment := leadingComment(fset, file, codeStarts, call)
 
 					id := HashMessage(p.hasher, fileDomain, tikVal.Raw)
 					log.Verbose(funcType,
@@ -1168,27 +1172,48 @@ func RelPosition(dir string, pos token.Position) token.Position {
 	return pos
 }
 
-func findLeadingComments(fset *token.FileSet, file *ast.File, call ast.Expr) []string {
-	pos := call.Pos()
-	var lines []string
-	isImmediatelyAbove := func(commentEnd token.Pos) bool {
-		end := fset.Position(commentEnd)
-		start := fset.Position(pos)
-		return start.Line == end.Line+1
-	}
+// leadingComment returns the text of the comment group of file that ends on
+// the line above call and starts a line, without directives such as //go:.
+// codeStarts are the [lineCodeStarts] of file.
+func leadingComment(
+	fset *token.FileSet, file *ast.File, codeStarts map[int]token.Pos, call ast.Expr,
+) string {
+	line := fset.Position(call.Pos()).Line
 	for _, cg := range file.Comments {
-		if cg.End() >= pos {
-			continue // Only care about comments strictly before.
+		if cg.Pos() >= call.Pos() {
+			break
 		}
-		if isImmediatelyAbove(cg.End()) {
-			for _, c := range cg.List {
-				s := strings.TrimPrefix(c.Text, "//")
-				s = strings.TrimSpace(s)
-				lines = append(lines, s)
-			}
+		if fset.Position(cg.End()).Line != line-1 {
+			continue
+		}
+		start, ok := codeStarts[fset.Position(cg.Pos()).Line]
+		if ok && start < cg.Pos() {
+			return "" // The comment of the code before it on its line.
+		}
+		return strings.Join(strings.Fields(cg.Text()), " ")
+	}
+	return ""
+}
+
+// lineCodeStarts returns the position of the first code on each line of file.
+func lineCodeStarts(fset *token.FileSet, file *ast.File) map[int]token.Pos {
+	starts := make(map[int]token.Pos)
+	add := func(p token.Pos) {
+		line := fset.Position(p).Line
+		if s, ok := starts[line]; !ok || p < s {
+			starts[line] = p
 		}
 	}
-	return lines
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch n.(type) {
+		case nil, *ast.CommentGroup:
+			return false
+		}
+		add(n.Pos())
+		add(n.End() - 1) // A closing bracket.
+		return true
+	})
+	return starts
 }
 
 func forFileInDir(dir string, fn func(fileName string) error) error {

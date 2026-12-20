@@ -163,6 +163,7 @@ Run `toki generate` to apply these.
 - Reject arguments passed as a slice literal with keys, as `[]any{0: n}...`, with "can't unpack composite literal" instead of panicking.
 - Accept an alias of `time.Time`, as `type T = time.Time`, for a date or time placeholder. It failed with "arg 0 must be time.Time".
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
+- Take a description only from a comment that starts the line above a TIK, without `/* */` and directives such as `//nolint:`. The trailing comment of the line above became the description of the TIK below.
 - Name an invalid select option in the report of `-v`, as "neutral". It showed the option with its message.
 - Log the locale and ID of a message with a syntax error or a plural or select option that isn't allowed, as `few` in German. It stopped every command with an error that didn't name the message.
 - Write the placeholder metadata of a message to every catalog, with a type for `{integer}` and `{number}`. Translated catalogs left it out for messages added after their creation, which editors such as ARB Editor for VS Code flag as undefined placeholders.
