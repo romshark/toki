@@ -30,6 +30,13 @@ builds:
     goos: [darwin, linux, windows]
     goarch: [amd64, arm64]
 
+archives:
+  - formats: [tar.gz]
+    # Explorer opens zip files, not tar.gz.
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
 # Used only when GoReleaser runs without --release-notes.
 changelog:
   sort: asc

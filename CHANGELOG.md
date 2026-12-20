@@ -69,6 +69,7 @@ Releases up to v0.8.5 have their notes on
 
 - Move the command to `github.com/romshark/toki/cmd/toki`, which makes `github.com/romshark/toki` the package that reads the texts. Install it with `go install github.com/romshark/toki/cmd/toki@latest`, or run it with `go run github.com/romshark/toki/cmd/toki@latest`.
 - Run in any directory of the module: toki finds it by the nearest `go.mod` up from the current directory, and `-b` is relative to it. A `//go:generate toki generate` directive works in any package.
+- Pack the Windows binaries of a release in `.zip` archives, which Explorer opens, instead of `.tar.gz`.
 
 #### `toki generate` and `toki lint`
 
