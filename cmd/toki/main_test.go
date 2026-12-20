@@ -914,15 +914,19 @@ func TestGenerateAndRunPluralExactAndOffset(t *testing.T) {
 				for _, n := range []int{0, 1, 2, 3} {
 					fmt.Println(r.String("{# people} liked this", n))
 				}
+				// Below the offset, an unsigned argument gives a negative number too.
+				fmt.Println(r.String("{# more}", 0), r.String("{# more}", uint(0)))
 			}
 		`,
 	})
 
 	_ = initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
-	setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_en.arb"),
-		"{var0, plural, offset:1 "+
-			"=0 {Nobody liked this} =1 {You liked this} "+
-			"one {You and # other liked this} other {You and # others liked this}}")
+	setMessages(t, dir, "en", map[string]string{
+		"{var0, plural, other {# people}} liked this": "{var0, plural, offset:1 " +
+			"=0 {Nobody liked this} =1 {You liked this} " +
+			"one {You and # other liked this} other {You and # others liked this}}",
+		"{var0, plural, other {# more}}": "{var0, plural, offset:1 other {# more}}",
+	})
 	runOK(t, dir, "generate")
 
 	requireGofmt(t, dir)
@@ -935,6 +939,7 @@ func TestGenerateAndRunPluralExactAndOffset(t *testing.T) {
 		You liked this
 		You and 1 other liked this
 		You and 2 others liked this
+		-1 more -1 more
 	`))
 	actual := stripLeadingSpaces(strings.TrimSpace(string(out)))
 	require.Equal(t, expect, actual)

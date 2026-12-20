@@ -109,6 +109,9 @@ func subtract(v any, amount uint64) any {
 		return r.Int() - int64(amount)
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
 		reflect.Uintptr:
+		if u := r.Uint(); u < amount {
+			return -int64(amount - u) // Unsigned subtraction would wrap around.
+		}
 		return r.Uint() - amount
 	case reflect.Float32:
 		return float32(r.Float()) - float32(amount)

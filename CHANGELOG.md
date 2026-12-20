@@ -178,6 +178,7 @@ Run `toki generate` to apply these.
 - Render placeholders numbered 10 and above with their own argument. `{var10}` rendered argument 1.
 - Pick the option of a `selectordinal` by the ordinal plural rules. English rendered 2 as "2th" instead of "2nd".
 - Support exact `=n` plural options and plural offsets. `=n` options were ignored, and the plural category didn't subtract the offset.
+- Render `#` as a negative number when the offset of a plural is larger than its unsigned argument. `uint(0)` with `offset:1` rendered 18446744073709551615 instead of -1.
 - Unescape apostrophes in catalog messages like ICU does. "He's here" rendered as "Hes here".
 - Generate valid Go for TIKs that contain a backtick. Generation failed with a formatting error.
 - Render a translation that selects on the gender of a `{name}`, as `{var0_gender, select, ...}`, or on its value. The bundle panicked with "interface conversion: interface {} is tokibundle.String, not string".
