@@ -161,6 +161,7 @@ Run `toki generate` to apply these.
 - Write the version of Toki into generated files as `v1.2.3` from release binaries and Homebrew too, instead of `1.2.3`. Mixed with `go install` builds, each run rewrote every generated file and catalog.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Stop panicking with `-json` on errors that stop the source scan.
+- Count every use of a TIK in `tiks` of `-json` and `tiks.total` of `-stat`. They counted each TIK once and always equaled `tiks-unique`.
 - Reject arguments passed as a slice literal with keys, as `[]any{0: n}...`, with "can't unpack composite literal" instead of panicking.
 - Accept an alias of `time.Time`, as `type T = time.Time`, for a date or time placeholder. It failed with "arg 0 must be time.Time".
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.

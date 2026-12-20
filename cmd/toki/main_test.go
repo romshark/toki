@@ -1714,7 +1714,10 @@ func TestStat(t *testing.T) {
 			import "fmt"
 			import "github.com/romshark/toki"
 			import _ "tstmod/tokibundle"
-			func main() { fmt.Println(toki.Default().String("{# files}", 2)) }
+			func main() {
+				r := toki.Default()
+				fmt.Println(r.String("{# files}", 2), r.String("{# files}", 3))
+			}
 		`,
 	})
 	initBundle(t, dir, locale.MustParse("en"), "tokibundle", io.Discard, io.Discard)
@@ -1740,6 +1743,7 @@ func TestStat(t *testing.T) {
 			stderr, err = run(t, "-stat")
 			require.NoError(t, err)
 			require.Contains(t, stderr, "[INFO] finished\n")
+			require.Contains(t, stderr, "tiks.total: 2\ntiks.unique: 1\n")
 			require.Contains(t, stderr, "catalog_en.arb: [completeness=0.00%]\n")
 
 			// English lacks the "one" option of the plural.

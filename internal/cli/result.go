@@ -65,7 +65,7 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 	data := ResultJSON{
 		StringCalls:    r.Scan.StringCalls.Load(),
 		WriteCalls:     r.Scan.WriteCalls.Load(),
-		TIKs:           r.Scan.Texts.Len(),
+		TIKs:           tikUses(r.Scan),
 		TIKsUnique:     r.Scan.TextIndexByID.Len(),
 		TIKsNew:        len(r.NewTexts),
 		TIKsChanged:    r.ChangedTIKs,
@@ -100,6 +100,14 @@ func (r Result) mustPrintJSON(stdout io.Writer) {
 	if err := encodeJSON(stdout, data); err != nil {
 		panic(fmt.Errorf("encoding JSON to stdout: %w", err))
 	}
+}
+
+// tikUses returns the number of calls that use a TIK in the source code of scan.
+func tikUses(scan *codeparse.Scan) (n int) {
+	for t := range scan.Texts.SeqRead() {
+		n += len(t.Positions)
+	}
+	return n
 }
 
 // logReader returns the reader for logs: English in JSON mode, for programs, else tr.
@@ -156,7 +164,7 @@ func (r Result) Print(tr toki.Reader, stdout io.Writer) {
 	}
 
 	fields := []any{
-		slog.Int("tiks.total", r.Scan.Texts.Len()),
+		slog.Int("tiks.total", tikUses(r.Scan)),
 		slog.Int("tiks.unique", r.Scan.TextIndexByID.Len()),
 		slog.Int("tiks.new", len(r.NewTexts)),
 		slog.Int("tiks.changed", r.ChangedTIKs),
