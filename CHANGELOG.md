@@ -161,6 +161,7 @@ Run `toki generate` to apply these.
 - Return the error when writing a catalog fails partway instead of reporting success for a truncated `.arb` file.
 - Stop panicking with `-json` on errors that stop the source scan.
 - Reject arguments passed as a slice literal with keys, as `[]any{0: n}...`, with "can't unpack composite literal" instead of panicking.
+- Accept an alias of `time.Time`, as `type T = time.Time`, for a date or time placeholder. It failed with "arg 0 must be time.Time".
 - Update the descriptions in the catalogs when the comments above a TIK change. They kept the comment from when the TIK was added, and only the one above its first call.
 - Name an invalid select option in the report of `-v`, as "neutral". It showed the option with its message.
 - Log the locale and ID of a message with a syntax error or a plural or select option that isn't allowed, as `few` in German. It stopped every command with an error that didn't name the message.

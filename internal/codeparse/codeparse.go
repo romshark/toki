@@ -1117,7 +1117,7 @@ func isTime(pkg *packages.Package, expr ast.Expr) (actualTypeName string, ok boo
 		return "", false
 	}
 
-	named, ok := tv.Type.(*types.Named)
+	named, ok := types.Unalias(tv.Type).(*types.Named)
 	if !ok {
 		return tv.Type.String(), false
 	}

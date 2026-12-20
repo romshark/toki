@@ -365,6 +365,7 @@ func TestGenerateAndRun(t *testing.T) {
 			)
 			type count int
 			type ratio float64
+			type moment = time.Time
 			func main() {
 				r, _ := toki.Match(locale.MustParse("en"))
 				fmt.Println(r.String("just text"))
@@ -409,6 +410,7 @@ func TestGenerateAndRun(t *testing.T) {
 				fmt.Println(r.String("time-long: {time-long}", tm))
 				fmt.Println(r.String("time-medium: {time-medium}", tm))
 				fmt.Println(r.String("time-short: {time-short}", tm))
+				fmt.Println(r.String("alias: {date-short}", moment(tm)))
 
 				fmt.Println(r.String("currency: {currency}",
 					toki.Currency{Amount: 3.99, Type: currency.USD}))
@@ -460,6 +462,7 @@ func TestGenerateAndRun(t *testing.T) {
 		time-long: 10:11:12 AM UTC
 		time-medium: 10:11:12 AM
 		time-short: 10:11 AM
+		alias: 7/14/25
 		currency: $3.99
 		currency: ¥1,234
 	`)), " AM", "\u202fAM")
