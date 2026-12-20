@@ -258,6 +258,17 @@ func TestRecentProjects(t *testing.T) {
 	require.Equal(t, recent, app.ReadRecentProjects(r))
 }
 
+// TestReadUIPrefs makes sure the editor takes only valid preferences
+// from the cookies, which any page on localhost can set.
+func TestReadUIPrefs(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(&http.Cookie{Name: "toki-theme", Value: "x'+alert(1)+'"})
+	r.AddCookie(&http.Cookie{Name: "toki-motion", Value: "reduced"})
+	p := app.ReadUIPrefs(r)
+	require.Equal(t, "system", p.Theme)
+	require.Equal(t, "reduced", p.Motion)
+}
+
 // TestBuildBundlePanic makes sure a build that panics fails
 // instead of ending the editor.
 func TestBuildBundlePanic(t *testing.T) {

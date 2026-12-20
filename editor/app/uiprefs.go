@@ -123,28 +123,27 @@ func (p UIPrefs) SidebarWidthCSS() string {
 	return strconv.Itoa(p.SidebarWidth) + "px"
 }
 
+// ReadUIPrefs returns the preferences in the cookies of r, with the default
+// for each that is missing or invalid. Any page on localhost, whatever its port,
+// can set these cookies.
 func ReadUIPrefs(r *http.Request) UIPrefs {
 	p := uiPrefsDefaults
-	if c, err := r.Cookie("toki-theme"); err == nil && c.Value != "" {
-		p.Theme = c.Value
-	}
-	if c, err := r.Cookie("toki-motion"); err == nil && c.Value != "" {
-		p.Motion = c.Value
-	}
-	if c, err := r.Cookie("toki-contrast"); err == nil && c.Value != "" {
-		p.Contrast = c.Value
-	}
-	if c, err := r.Cookie("toki-ui-font"); err == nil && c.Value != "" {
-		p.UIFont = c.Value
-	}
-	if c, err := r.Cookie("toki-editor-font"); err == nil && c.Value != "" {
-		p.EditorFont = c.Value
-	}
-	if c, err := r.Cookie("toki-ui-font-size"); err == nil && c.Value != "" {
-		p.UIFontSize = c.Value
-	}
-	if c, err := r.Cookie("toki-editor-font-size"); err == nil && c.Value != "" {
-		p.EditorFontSize = c.Value
+	for _, pref := range []struct {
+		cookie string
+		value  *string
+	}{
+		{"toki-theme", &p.Theme},
+		{"toki-motion", &p.Motion},
+		{"toki-contrast", &p.Contrast},
+		{"toki-ui-font", &p.UIFont},
+		{"toki-editor-font", &p.EditorFont},
+		{"toki-ui-font-size", &p.UIFontSize},
+		{"toki-editor-font-size", &p.EditorFontSize},
+	} {
+		c, err := r.Cookie(pref.cookie)
+		if err == nil && isValidUIPref(pref.cookie, c.Value) {
+			*pref.value = c.Value
+		}
 	}
 	if c, err := r.Cookie(sidebarWidthCookie); err == nil {
 		w, err := strconv.Atoi(c.Value)

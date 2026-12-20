@@ -3,13 +3,12 @@ package strfmt
 
 import "strings"
 
+// jsEscaper escapes what would end a JavaScript string in single quotes.
+var jsEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`, "\n", `\n`, "\r", `\r`)
+
+// SingleQuote returns s as a JavaScript string in single quotes.
 func SingleQuote(s string) string {
-	var b strings.Builder
-	b.Grow(len(s) + 2)
-	b.WriteByte('\'')
-	b.WriteString(s)
-	b.WriteByte('\'')
-	return b.String()
+	return "'" + jsEscaper.Replace(s) + "'"
 }
 
 // Bool returns "true" or "false".
