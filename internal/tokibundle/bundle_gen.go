@@ -515,6 +515,7 @@ const (
 	msgfbdbc333f54f8353 = `Hello, {text}!
 The page "{text}" you asked for doesn't exist.
 Want to go back, or to the dashboard?`
+	msgfc4bad5375eba58f = `the input continues after the JSON object`
 	msgfc886f47a3a5fe37 = `enables JSON output`
 	msgfd3cd464ae4055da = `Argument {text} has the invalid select option {text}.`
 	msgfe0d41bfee6caad7 = `Go back`

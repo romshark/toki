@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
@@ -127,31 +128,42 @@ func readMessages(stdin io.Reader, name string) ([]translation, error) {
 		defer func() { _ = f.Close() }()
 		r = f
 	}
-	var in map[string]json.RawMessage
-	err := json.NewDecoder(r).Decode(&in)
-	if err != nil && !errors.Is(err, io.EOF) {
+	dec := json.NewDecoder(r)
+	in, err := readObject[json.RawMessage](dec)
+	if errors.Is(err, io.EOF) {
+		return nil, ErrNoMessages
+	} else if err != nil {
 		return nil, err
 	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return nil, ErrTrailingInput
+	}
+	list := slices.ContainsFunc(in, func(m member[json.RawMessage]) bool {
+		return m.name == "tiks"
+	})
 	var messages []translation
-	if raw, ok := in["tiks"]; ok {
-		var tiks []listTIK
-		if err := json.Unmarshal(raw, &tiks); err != nil {
-			return nil, err
+	for _, m := range in {
+		if list {
+			if m.name != "tiks" {
+				continue
+			}
+			var tiks []listTIK
+			if err := json.Unmarshal(m.value, &tiks); err != nil {
+				return nil, err
+			}
+			for _, t := range tiks {
+				for loc, tm := range t.Messages {
+					messages = append(messages, translation{loc, t.ID, tm.Message})
+				}
+			}
+			continue
 		}
-		for _, t := range tiks {
-			for loc, m := range t.Messages {
-				messages = append(messages, translation{loc, t.ID, m.Message})
-			}
+		byLocale, err := readObject[string](json.NewDecoder(bytes.NewReader(m.value)))
+		if err != nil {
+			return nil, fmt.Errorf("message %q: %w", m.name, err)
 		}
-	} else {
-		for id, raw := range in {
-			var byLocale map[string]string
-			if err := json.Unmarshal(raw, &byLocale); err != nil {
-				return nil, fmt.Errorf("message %q: %w", id, err)
-			}
-			for loc, message := range byLocale {
-				messages = append(messages, translation{loc, id, message})
-			}
+		for _, l := range byLocale {
+			messages = append(messages, translation{l.name, m.name, l.value})
 		}
 	}
 	if len(messages) == 0 {
@@ -162,6 +174,41 @@ func readMessages(stdin io.Reader, name string) ([]translation, error) {
 		return cmp.Or(strings.Compare(a.ID, b.ID), strings.Compare(a.Locale, b.Locale))
 	})
 	return messages, nil
+}
+
+// member is a member of a JSON object.
+type member[V any] struct {
+	name  string
+	value V
+}
+
+// readObject reads the members of a JSON object from dec. Unlike a map, it keeps
+// a repeated name, which [applyMessages] rejects as a message given twice.
+func readObject[V any](dec *json.Decoder) ([]member[V], error) {
+	t, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	if t != json.Delim('{') {
+		return nil, errors.New("not a JSON object")
+	}
+	var members []member[V]
+	for dec.More() {
+		t, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		m := member[V]{name: t.(string)}
+		if err := dec.Decode(&m.value); err != nil {
+			return nil, err
+		}
+		members = append(members, m)
+	}
+	_, err = dec.Token() // The closing brace.
+	if errors.Is(err, io.EOF) {
+		return nil, io.ErrUnexpectedEOF
+	}
+	return members, err
 }
 
 // applyMessages puts the messages that pass [checkMessage] into the catalogs of scan

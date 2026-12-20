@@ -54,6 +54,7 @@ func TestErrorTextEnglish(t *testing.T) {
 		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, &UnexpectedArgError{Arg: "b.json"}),
 		fmt.Errorf("%w: %w", ErrReadingMessages, errors.New("unexpected EOF")),
 		fmt.Errorf("%w: %w", ErrReadingMessages, ErrNoMessages),
+		fmt.Errorf("%w: %w", ErrReadingMessages, ErrTrailingInput),
 		ErrEmptyMessage,
 		ErrDuplicateMessage,
 		ErrDeterminedMessage,

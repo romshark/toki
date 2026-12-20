@@ -3150,6 +3150,9 @@ var catalog_de = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msgfc4bad5375eba58f: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "die Eingabe geht nach dem JSON-Objekt weiter")
+		},
 		msgfc886f47a3a5fe37: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "aktiviert die JSON-Ausgabe")
 		},

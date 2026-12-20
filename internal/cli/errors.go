@@ -110,8 +110,11 @@ func (e *UnexpectedArgError) Error() string {
 	return fmt.Sprintf("unexpected argument %q", e.Arg)
 }
 
-// ErrNoMessages is the error of an input of toki apply without messages.
-var ErrNoMessages = errors.New("the input has no messages")
+// Errors of the input of toki apply.
+var (
+	ErrNoMessages    = errors.New("the input has no messages")
+	ErrTrailingInput = errors.New("the input continues after the JSON object")
+)
 
 // Why toki apply rejects a message, besides [NoCatalogError]
 // and the error types that follow.
@@ -314,6 +317,9 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.Is(err, ErrNoMessages):
 		// Error of toki apply.
 		return tr.String("the input has no messages")
+	case errors.Is(err, ErrTrailingInput):
+		// Error of toki apply, as for 2 JSON objects one after the other.
+		return tr.String("the input continues after the JSON object")
 	case errors.Is(err, ErrEmptyMessage):
 		// Why toki apply rejects a message.
 		return tr.String("empty message")

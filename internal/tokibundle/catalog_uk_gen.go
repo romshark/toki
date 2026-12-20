@@ -3580,6 +3580,9 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msgfc4bad5375eba58f: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "вхідні дані тривають після об’єкта JSON")
+		},
 		msgfc886f47a3a5fe37: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "вмикає вивід у JSON")
 		},

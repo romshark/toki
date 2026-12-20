@@ -2304,6 +2304,11 @@
 		},
 		"type": "text"
 	},
+	"msgfc4bad5375eba58f": "вхідні дані тривають після об’єкта JSON",
+	"@msgfc4bad5375eba58f": {
+		"description": "Error of toki apply, as for 2 JSON objects one after the other.",
+		"type": "text"
+	},
 	"msgfc886f47a3a5fe37": "вмикає вивід у JSON",
 	"@msgfc886f47a3a5fe37": {
 		"description": "The usage of a flag.",

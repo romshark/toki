@@ -301,23 +301,32 @@ func TestApplyRejects(t *testing.T) {
 		})
 	}
 
-	// A TIK listed twice.
-	stdout, _, r, exitCode := runApply(t, dir, listInput(t,
-		[3]string{"ru", hello, "Привет, {var0}!"},
-		[3]string{"ru", hello, "Здравствуйте, {var0}!"},
-	), "-json")
-	require.Equal(t, 1, exitCode)
-	require.Equal(t, &cli.RejectedError{Rejected: 2}, r.Err)
-	require.JSONEq(t, fmt.Sprintf(`{"applied": 0, "rejected": [
-		{"locale": "ru", "id": %[1]q, "message": "Привет, {var0}!",
-			"errors": ["message given more than once"]},
-		{"locale": "ru", "id": %[1]q, "message": "Здравствуйте, {var0}!",
-			"errors": ["message given more than once"]}
-	]}`, hello), stdout)
+	// A message given twice: in 2 TIKs of a list, under an ID given twice
+	// and under a locale given twice.
+	for _, input := range []string{
+		listInput(t,
+			[3]string{"ru", hello, "Привет, {var0}!"},
+			[3]string{"ru", hello, "Здравствуйте, {var0}!"},
+		),
+		fmt.Sprintf(`{%[1]q: {"ru": "Привет, {var0}!"},
+			%[1]q: {"ru": "Здравствуйте, {var0}!"}}`, hello),
+		fmt.Sprintf(`{%q: {"ru": "Привет, {var0}!", "ru": "Здравствуйте, {var0}!"}}`,
+			hello),
+	} {
+		stdout, _, r, exitCode := runApply(t, dir, input, "-json")
+		require.Equal(t, 1, exitCode)
+		require.Equal(t, &cli.RejectedError{Rejected: 2}, r.Err)
+		require.JSONEq(t, fmt.Sprintf(`{"applied": 0, "rejected": [
+			{"locale": "ru", "id": %[1]q, "message": "Привет, {var0}!",
+				"errors": ["message given more than once"]},
+			{"locale": "ru", "id": %[1]q, "message": "Здравствуйте, {var0}!",
+				"errors": ["message given more than once"]}
+		]}`, hello), stdout)
+	}
 	ss.RequireUnchanged(t, dir)
 
 	// The other messages of the input go into the catalogs.
-	_, _, r, exitCode = runApply(t, dir, applyInput(t,
+	_, _, r, exitCode := runApply(t, dir, applyInput(t,
 		[3]string{"de", hello, "Hallo {var5}!"},
 		[3]string{"de", saved, "Gespeichert"},
 	))
@@ -326,6 +335,16 @@ func TestApplyRejects(t *testing.T) {
 	de := readCatalog(t, dir, "de")
 	require.Empty(t, de.Messages[hello].ICUMessage)
 	require.Equal(t, "Gespeichert", de.Messages[saved].ICUMessage)
+
+	// An ID given twice with a locale each applies both.
+	_, _, r, exitCode = runApply(t, dir, fmt.Sprintf(
+		`{%[1]q: {"de": "Hallo {var0}!"}, %[1]q: {"ru": "Привет, {var0}!"}}`, hello))
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	require.Equal(t, "Hallo {var0}!",
+		readCatalog(t, dir, "de").Messages[hello].ICUMessage)
+	require.Equal(t, "Привет, {var0}!",
+		readCatalog(t, dir, "ru").Messages[hello].ICUMessage)
 }
 
 func TestApplyText(t *testing.T) {
@@ -360,6 +379,11 @@ func TestApplyErr(t *testing.T) {
 		{"no locales", `{"msg0": {}}`, nil, cli.ErrNoMessages, 1},
 		{"no TIKs", `{"total": 0, "tiks": []}`, nil, cli.ErrNoMessages, 1},
 		{"message without locale", `{"msg0": "Hallo"}`, nil, cli.ErrReadingMessages, 1},
+		{"unterminated", `{"msg0": {"de": "Hallo"}`, nil, cli.ErrReadingMessages, 1},
+		{
+			"trailing input", `{"msg0": {"de": "Hallo"}} {"msg1": {"de": "Hallo"}}`,
+			nil, cli.ErrTrailingInput, 1,
+		},
 		{"no file", "", []string{"missing.json"}, os.ErrNotExist, 1},
 		{"too many files", "", []string{"a.json", "b.json"}, cli.ErrInvalidCLIArgs, 2},
 	} {
