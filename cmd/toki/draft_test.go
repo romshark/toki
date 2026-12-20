@@ -53,6 +53,16 @@ func TestApplyDraft(t *testing.T) {
 	require.Empty(t, readCatalog(t, dir, "de").Messages[saved].CustomAttributes)
 }
 
+// TestAddDraft makes sure toki add leaves the drafts of the default locale out
+// of the catalogs it adds.
+func TestAddDraft(t *testing.T) {
+	dir, ids := applyModule(t)
+	setDraft(t, dir, "en", ids[enFiles],
+		"{var0, plural, one {# file} other {# files}} copied.")
+	runOK(t, dir, "add", "fr")
+	require.Empty(t, readCatalog(t, dir, "fr").Messages[ids[enFiles]].CustomAttributes)
+}
+
 // TestGenerateDrafts makes sure a changed TIK keeps the drafts of the TIK
 // it replaces, and that toki generate warns about the drafts of a removed TIK.
 func TestGenerateDrafts(t *testing.T) {

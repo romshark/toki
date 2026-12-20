@@ -617,6 +617,7 @@ func addCatalogs(
 			m.ICUMessage = ""
 			m.ICUMessageTokens = nil
 			m.ICUMessageError = nil
+			codeparse.ClearDraft(m)
 		})
 		newFile.Locale = l
 		newFile.LastModified = now
