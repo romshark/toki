@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -50,4 +51,36 @@ func TestApplyDraft(t *testing.T) {
 	_, _, r, _ = runApply(t, dir, applyInput(t, [3]string{"de", saved, "Gesichert"}))
 	require.NoError(t, r.Err)
 	require.Empty(t, readCatalog(t, dir, "de").Messages[saved].CustomAttributes)
+}
+
+// TestGenerateDrafts makes sure a changed TIK keeps the drafts of the TIK
+// it replaces, and that toki generate warns about the drafts of a removed TIK.
+func TestGenerateDrafts(t *testing.T) {
+	dir, ids := applyModule(t)
+	setMessages(t, dir, "de", map[string]string{enHello: "Hallo {var0}!"})
+	setDraft(t, dir, "de", ids[enHello], "Hallo, {var0}!")
+	setDraft(t, dir, "ru", ids[enSaved], "Сохранено")
+
+	writeFiles(t, dir, map[string]string{
+		"main.go": outdatedMain("Hello, {name}!", "Saved!"),
+	})
+	stderr, r := runGenerate(t, dir, false)
+	require.Equal(t, 2, r.ChangedTIKs)
+	require.Contains(t, stderr, `locales: "ru"`+"\n"+`position: "main.go:17:14"`)
+	hello, saved := idOf(t, dir, "Hello, {var0}!"), idOf(t, dir, "Saved!")
+	require.Equal(t, map[string]any{
+		codeparse.AttrPreviousSource:  enHello,
+		codeparse.AttrPreviousMessage: "Hallo {var0}!",
+		codeparse.AttrDraft:           "Hallo, {var0}!",
+	}, readCatalog(t, dir, "de").Messages[hello].CustomAttributes)
+	require.Equal(t, map[string]any{codeparse.AttrDraft: "Сохранено"},
+		readCatalog(t, dir, "ru").Messages[saved].CustomAttributes)
+
+	// Quit is too unlike Saved! to keep its draft.
+	writeFiles(t, dir, map[string]string{
+		"main.go": outdatedMain("Hello, {name}!", "Quit"),
+	})
+	stderr, _ = runGenerate(t, dir, false)
+	require.Contains(t, stderr, "[WARN] removed TIK: its translations are deleted\n"+
+		fmt.Sprintf("id: %q\n", saved)+`locales: "ru"`)
 }

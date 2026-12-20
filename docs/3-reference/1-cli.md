@@ -66,7 +66,7 @@ Toki scans the packages that the current build configuration includes. TIKs in f
 
 ### Changed TIKs
 
-A changed TIK gets a new message ID. `toki generate` removes the message of the old TIK from every catalog and adds a message for the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain, the new message keeps the translations of the old one as outdated. The bundle falls back to the default locale for an outdated message, as for a blank one, until [`toki apply`](#apply) or [`toki edit`](#edit) confirms or replaces its translation. Both commands log each changed TIK:
+A changed TIK gets a new message ID. `toki generate` removes the message of the old TIK from every catalog and adds a message for the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain, the new message keeps the [drafts](#edit) of the old one and its translations as outdated. The bundle falls back to the default locale for an outdated message, as for a blank one, until [`toki apply`](#apply) or [`toki edit`](#edit) confirms or replaces its translation. Both commands log each changed TIK:
 
 ```
 [INFO] changed TIK: its translations are outdated
@@ -78,7 +78,7 @@ source: "Couldn't connect to {var0}."
 
 Only the TIKs that one run removes and adds pair up, each with the removed TIK of the most similar text. Toki compares the source messages without their ICU syntax and the plural and select options that a TIK doesn't write. Their similarity is 1 minus their edit distance by the length of the longer one, and it takes at least 0.5 to pair them. When a run removes and adds so many TIKs that comparing each with each would take more than about a second, only TIKs of equal text pair.
 
-A removed TIK that no new TIK replaces takes its translations along. Both commands log each such TIK with the locales whose translations `toki generate` deletes:
+A removed TIK that no new TIK replaces takes its translations and [drafts](#edit) along. Both commands log each such TIK with the locales whose translations or drafts `toki generate` deletes:
 
 ```
 [WARN] removed TIK: its translations are deleted

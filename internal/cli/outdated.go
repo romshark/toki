@@ -19,18 +19,18 @@ const minSimilarity = 0.5
 // Beyond it, only TIKs of equal text pair.
 const maxComparisons = 1_000_000
 
-// changedTIK is a new TIK whose messages keep the translations
-// of the TIK it replaced as outdated.
+// changedTIK is a new TIK whose messages keep the drafts of the TIK it replaced
+// and its translations as outdated.
 type changedTIK struct {
 	text           codeparse.Text
 	previousID     string   // ID of the replaced TIK.
 	previousSource string   // Source message of the replaced TIK.
-	locales        []string // Catalogs with outdated messages.
+	locales        []string // Catalogs with outdated messages or drafts.
 }
 
 // keepChangedTranslations pairs added with the TIKs gone from scan, which native
 // still holds, and keeps the translations of each removed TIK as outdated
-// in the messages of the TIK that replaced it.
+// in the messages of the TIK that replaced it, together with their drafts.
 func keepChangedTranslations(
 	scan *codeparse.Scan, native *arb.File, added []codeparse.Text,
 ) []changedTIK {
@@ -56,13 +56,19 @@ func keepChangedTranslations(
 			old := catalog.ARB.Messages[p.removed]
 			source, message := c.previousSource, old.ICUMessage
 			if message == "" {
-				// The removed TIK was outdated too.
-				var ok bool
-				if source, message, ok = codeparse.Previous(old); !ok {
-					continue
-				}
+				// The removed TIK was outdated too, or has only a draft.
+				source, message, _ = codeparse.Previous(old)
 			}
-			codeparse.SetPrevious(&msg, source, message)
+			draft, hasDraft := codeparse.Draft(old)
+			if message == "" && !hasDraft {
+				continue
+			}
+			if message != "" {
+				codeparse.SetPrevious(&msg, source, message)
+			}
+			if hasDraft {
+				codeparse.SetDraft(&msg, draft)
+			}
 			catalog.ARB.Messages[p.text.IDHash] = msg
 			c.locales = append(c.locales, catalog.ARB.Locale.String())
 		}
@@ -73,7 +79,7 @@ func keepChangedTranslations(
 }
 
 // translatedLocales returns the sorted locales, besides native's, that translate
-// message id, if only as outdated. It returns nil for none.
+// message id, if only as outdated or in a draft. It returns nil for none.
 func translatedLocales(scan *codeparse.Scan, native *arb.File, id string) []string {
 	var locales []string
 	for c := range scan.Catalogs.SeqRead() {
@@ -81,7 +87,9 @@ func translatedLocales(scan *codeparse.Scan, native *arb.File, id string) []stri
 			continue
 		}
 		msg := c.ARB.Messages[id]
-		if _, _, outdated := codeparse.Previous(msg); msg.ICUMessage != "" || outdated {
+		_, _, outdated := codeparse.Previous(msg)
+		_, draft := codeparse.Draft(msg)
+		if msg.ICUMessage != "" || outdated || draft {
 			locales = append(locales, c.ARB.Locale.String())
 		}
 	}
