@@ -1365,6 +1365,38 @@ func TestGenerate(t *testing.T) {
 			},
 		},
 		{
+			name: "bundle imported through a package that main imports",
+			setup: Setup{
+				InitGoMod: true, InitBundle: true,
+				FilesAfterInit: map[string]string{
+					"main.go": `
+						package main
+						import "tstmod/i18n"
+						func main() { print(i18n.Reader().String("translated")) }
+					`,
+					"i18n/i18n.go": `
+						package i18n
+						import "github.com/romshark/toki"
+						import _ "tstmod/tokibundle"
+						func Reader() toki.Reader { return toki.Default() }
+					`,
+				},
+			},
+			expectFiles: map[string]string{
+				"tokibundle/catalog_en.arb": fmt.Sprintf(`{
+					"@@locale": "en",
+					"@@last_modified": %q,
+					"@@x-generator": "github.com/romshark/toki",
+					"@@x-generator-version": %q,
+					"msg9d21e6c2519b8be9": "translated",
+					"@msg9d21e6c2519b8be9": {
+						"type": "text"
+					}
+				}`,
+					TimeNow.Format(time.RFC3339), cli.Version),
+			},
+		},
+		{
 			// Generation fills empty native messages from their TIKs,
 			// which completes the catalog.
 			name: "require completeness with empty native message",

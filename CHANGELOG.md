@@ -16,7 +16,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki generate` and `toki lint`
 
-- Report a main package that uses TIKs, in its own files or through the packages it imports, without importing the bundle package: "package main uses TIKs but doesn't import the bundle package". Tests may leave it out.
+- Report a main package that uses TIKs without importing the bundle package, each in its own files or through the packages it imports: "package main uses TIKs but doesn't import the bundle package". Tests may leave it out.
 - Keep the translations of a changed TIK as outdated instead of deleting them, when the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain. The bundle treats an outdated message as blank until `toki apply` or `toki edit` confirms or replaces its translation. `toki list` lists it with the source message of the old TIK.
 - Warn about each removed TIK that takes translations along, with the locales that lose one: "removed TIK: its translations are deleted". `toki lint` previews them without deleting anything, and `-json` lists every removed TIK in `removed`.
 

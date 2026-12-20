@@ -744,8 +744,8 @@ func (p *Parser) collectTexts(
 	return filesWithTIKs
 }
 
-// checkBundleImports reports each main package that uses TIKs, itself or
-// through its imports, without importing bundlePath. Tests are exempt.
+// checkBundleImports reports each main package that uses TIKs without importing
+// bundlePath, each directly or through its imports. Tests are exempt.
 func checkBundleImports(
 	fset *token.FileSet, pkgs []*packages.Package, bundlePath string,
 	filesWithTIKs map[string]struct{}, scan *Scan,
@@ -756,32 +756,43 @@ func checkBundleImports(
 	for _, pkg := range pkgs {
 		byID[pkg.ID] = pkg
 	}
-	usesTIKs := make(map[*packages.Package]bool)
-	var visit func(pkg *packages.Package) bool
-	visit = func(pkg *packages.Package) bool {
-		if uses, ok := usesTIKs[pkg]; ok {
-			return uses
+	// reaches returns whether has holds for a package or any it imports.
+	reaches := func(has func(*packages.Package) bool) func(*packages.Package) bool {
+		memo := make(map[*packages.Package]bool)
+		var visit func(pkg *packages.Package) bool
+		visit = func(pkg *packages.Package) bool {
+			if r, ok := memo[pkg]; ok {
+				return r
+			}
+			r := has(pkg)
+			for _, imported := range pkg.Imports {
+				if r {
+					break
+				}
+				if loaded, ok := byID[imported.ID]; ok {
+					r = visit(loaded)
+				}
+			}
+			memo[pkg] = r
+			return r
 		}
-		uses := slices.ContainsFunc(pkg.CompiledGoFiles, func(file string) bool {
+		return visit
+	}
+	usesTIKs := reaches(func(pkg *packages.Package) bool {
+		return slices.ContainsFunc(pkg.CompiledGoFiles, func(file string) bool {
 			_, ok := filesWithTIKs[file]
 			return ok
 		})
-		for _, imported := range pkg.Imports {
-			if uses {
-				break
-			}
-			if loaded, ok := byID[imported.ID]; ok {
-				uses = visit(loaded)
-			}
-		}
-		usesTIKs[pkg] = uses
-		return uses
-	}
+	})
+	importsBundle := reaches(func(pkg *packages.Package) bool {
+		_, ok := pkg.Imports[bundlePath]
+		return ok
+	})
 	for _, pkg := range pkgs {
 		if pkg.Name != "main" || isPkgTest(pkg) || len(pkg.Syntax) == 0 {
 			continue
 		}
-		if _, ok := pkg.Imports[bundlePath]; ok || !visit(pkg) {
+		if !usesTIKs(pkg) || importsBundle(pkg) {
 			continue
 		}
 		scan.SourceErrors.Append(SourceError{
