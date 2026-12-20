@@ -116,9 +116,6 @@ var catalog_de = tokiruntime.Catalog{
 		msg156db178e404bc4c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Entwürfe")
 		},
-		msg16c05bb087b0b37e: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "stellt den Editor unter dieser Adresse über HTTP bereit, statt die Desktop-App zu öffnen")
-		},
 		msg174ae5f53bcbbdfc: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Nachrichten")
 		},
@@ -534,9 +531,6 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Schriftarten durchsuchen")
-		},
-		msg2ec8c497281774f7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "dieser Build von toki wurde ohne cgo kompiliert; die native Desktop-App ist nicht verfügbar: Führen Sie stattdessen `toki edit -http <addr>` aus")
 		},
 		msg305577765802b8a6: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Entwürfe ansehen")
@@ -1938,6 +1932,9 @@ var catalog_de = tokiruntime.Catalog{
 		msga0537653566e20c1: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Sprache")
 		},
+		msga0631f7162d7124e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Öffnen des Browsers")
+		},
 		msga079c5e3c3345559: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "gibt die Zusammenfassung der TIKs und Kataloge aus")
 		},
@@ -2298,6 +2295,9 @@ var catalog_de = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msgbc11ab60e9d43900: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "stellt den Editor unter dieser Adresse bereit statt auf einem freien Port von 127.0.0.1")
 		},
 		msgbc2385db03256648: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -3069,6 +3069,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msgf9de86316817f08: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Die TIKs im Quellcode sind in dieser Locale geschrieben. Andere Locales greifen auf ihre Nachrichten zurück, wo ihnen eine Übersetzung fehlt.")
+		},
+		msgf9dfd716e7f4d41c: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "öffnet den Editor im Browser")
 		},
 		msgf9e75503e2da22bd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Verwerfen")

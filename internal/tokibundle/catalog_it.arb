@@ -76,11 +76,6 @@
 	"@msg156db178e404bc4c": {
 		"type": "text"
 	},
-	"msg16c05bb087b0b37e": "serve l’editor via HTTP a questo indirizzo invece di aprire l’app desktop",
-	"@msg16c05bb087b0b37e": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msg174ae5f53bcbbdfc": "Messaggi",
 	"@msg174ae5f53bcbbdfc": {
 		"type": "text"
@@ -359,11 +354,6 @@
 	},
 	"msg2ea44ad2d907465d": "Cerca caratteri",
 	"@msg2ea44ad2d907465d": {
-		"type": "text"
-	},
-	"msg2ec8c497281774f7": "questa build di toki è stata compilata senza cgo; l’app desktop nativa non è disponibile: eseguire invece `toki edit -http \u003caddr\u003e`",
-	"@msg2ec8c497281774f7": {
-		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
 	"msg305577765802b8a6": "Visualizza bozze",
@@ -1130,7 +1120,7 @@
 	},
 	"msg7a1ce9b99505faa": "in ascolto",
 	"@msg7a1ce9b99505faa": {
-		"description": "Log message of toki edit -http, followed by the address it serves on.",
+		"description": "Log message of toki edit, followed by the URL of the editor.",
 		"type": "text"
 	},
 	"msg7a366bd08cafc2b5": "Sistema",
@@ -1444,6 +1434,11 @@
 	"@msga0537653566e20c1": {
 		"type": "text"
 	},
+	"msga0631f7162d7124e": "apertura del browser",
+	"@msga0631f7162d7124e": {
+		"description": "Log message of toki edit, followed by the error.",
+		"type": "text"
+	},
 	"msga079c5e3c3345559": "stampa il riepilogo dei TIK e dei cataloghi",
 	"@msga079c5e3c3345559": {
 		"description": "The usage of a flag.",
@@ -1724,6 +1719,11 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msgbc11ab60e9d43900": "serve l’editor a questo indirizzo invece che su una porta libera di 127.0.0.1",
+	"@msgbc11ab60e9d43900": {
+		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgbc2385db03256648": "Analisi del codice sorgente non riuscita: {var0}",
@@ -2256,6 +2256,11 @@
 	},
 	"msgf9de86316817f08": "I TIK del codice sorgente sono scritti in questo locale. Gli altri locale ripiegano sui suoi messaggi dove non hanno una traduzione.",
 	"@msgf9de86316817f08": {
+		"type": "text"
+	},
+	"msgf9dfd716e7f4d41c": "apre l’editor nel browser",
+	"@msgf9dfd716e7f4d41c": {
+		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgf9e75503e2da22bd": "Scarta",

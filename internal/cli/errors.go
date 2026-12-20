@@ -308,11 +308,6 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.As(err, &noDomain):
 		// The placeholder is the name of a domain, as toki.cli.
 		return tr.String("no domain \"{text}\"", noDomain.Domain)
-	case errors.Is(err, ErrDesktopUnavailable):
-		// Keep cgo, the Go feature, and toki edit -http <addr>, a command.
-		return tr.String("this build of toki was compiled without cgo; " +
-			"the native desktop app is unavailable: " +
-			"run `toki edit -http <addr>` instead")
 	case errors.As(err, &unexpectedArg):
 		// The placeholder is a command line argument that the command doesn't take.
 		return tr.String("unexpected argument \"{text}\"", unexpectedArg.Arg)

@@ -28,14 +28,13 @@ The [releases](https://github.com/romshark/toki/releases) hold binaries for Linu
 
 ## The desktop editor
 
-`toki edit` opens the editor as a desktop app in builds with cgo: Homebrew's, the macOS release binaries, and `go install` or `go run` where a C compiler is available. The other builds, such as the release binaries for Linux and Windows, serve the editor over HTTP with [`-http`](../3-reference/1-cli.md#edit).
+[`toki edit`](../3-reference/1-cli.md#edit) opens the editor in the browser. The editor is also a desktop app, a program of its own that needs cgo:
 
-> [!IMPORTANT]
-> On Linux, a build with cgo needs the development packages of GTK 4 and WebKitGTK 6.0, as `libgtk-4-dev` and `libwebkitgtk-6.0-dev` on Debian and Ubuntu. Without them, `go install` and `go run` fail. Build without cgo instead, and serve the editor with `-http`:
->
-> ```sh
-> CGO_ENABLED=0 go install github.com/romshark/toki/cmd/toki@latest
-> ```
+```sh
+go install github.com/romshark/toki/cmd/editor@latest
+```
+
+Run `editor` in the module. On Linux, it needs the development packages of GTK 4 and WebKitGTK 6.0, as `libgtk-4-dev` and `libwebkitgtk-6.0-dev` on Debian and Ubuntu.
 
 ## Check the installation
 

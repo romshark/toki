@@ -116,9 +116,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg156db178e404bc4c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Чернетки")
 		},
-		msg16c05bb087b0b37e: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "роздає редактор через HTTP за цією адресою замість відкриття десктопного застосунку")
-		},
 		msg174ae5f53bcbbdfc: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Повідомлення")
 		},
@@ -578,9 +575,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Пошук шрифтів")
-		},
-		msg2ec8c497281774f7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "цю збірку toki скомпільовано без cgo; нативний десктопний застосунок недоступний: натомість виконайте `toki edit -http <addr>`")
 		},
 		msg305577765802b8a6: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Переглянути чернетки")
@@ -2197,6 +2191,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msga0537653566e20c1: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Мова")
 		},
+		msga0631f7162d7124e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "відкриття браузера")
+		},
 		msga079c5e3c3345559: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "виводить зведення TIK і каталогів")
 		},
@@ -2552,6 +2549,9 @@ var catalog_uk = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msgbc11ab60e9d43900: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "роздає редактор за цією адресою замість вільного порту 127.0.0.1")
 		},
 		msgbc2385db03256648: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -3477,6 +3477,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgf9de86316817f08: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "TIK у вихідному коді написані в цій локалі. Інші локалі використовують її повідомлення там, де в них немає перекладу.")
+		},
+		msgf9dfd716e7f4d41c: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "відкриває редактор у браузері")
 		},
 		msgf9e75503e2da22bd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Видалити")

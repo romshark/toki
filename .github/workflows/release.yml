@@ -13,9 +13,7 @@ permissions:
 
 jobs:
   goreleaser:
-    # macOS, not Linux: the darwin build needs cgo for the desktop app of
-    # `toki edit`, and cgo builds for macOS only on macOS.
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7

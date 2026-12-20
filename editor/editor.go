@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"time"
 
 	"github.com/romshark/datapages"
 	"github.com/romshark/datapages/modules/messaging"
@@ -89,12 +90,43 @@ func Setup(
 	return a, s, nil
 }
 
+// Listen serves s on host until ctx is done. Once s accepts connections,
+// it returns the address s bound, as 127.0.0.1:52417 for 127.0.0.1:0,
+// and a channel that receives the error of ListenAndServe.
+// ListenAndServe binds before it serves and reports the bound address through Addr.
+func Listen(
+	ctx context.Context, s datapages.Server, host string,
+) (addr string, served <-chan error, err error) {
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- s.ListenAndServe(ctx, host) }()
+
+	tick := time.NewTicker(time.Millisecond)
+	defer tick.Stop()
+	for {
+		if addr := s.Addr(); addr != "" {
+			return addr, serveErr, nil
+		}
+		select {
+		case err := <-serveErr:
+			return "", nil, err
+		case <-tick.C:
+		}
+	}
+}
+
 // RunServer serves s on host until interrupted, then closes a.
-func RunServer(a *app.App, s datapages.Server, host string) int {
+// Once s accepts connections, it calls listening with the address s bound.
+func RunServer(
+	a *app.App, s datapages.Server, host string, listening func(addr string),
+) int {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
-	err := s.ListenAndServe(ctx, host)
+	addr, served, err := Listen(ctx, s, host)
+	if err == nil {
+		listening(addr)
+		err = <-served
+	}
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Error("listening and serving HTTP", err)
 		return 1

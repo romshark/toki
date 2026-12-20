@@ -146,7 +146,7 @@ type App struct {
 
 	// SystemReader renders the text of the desktop app in the language of
 	// the terminal that started it, unless the user picks another language.
-	// Set by `toki edit` before it serves. Nil in server mode, where the
+	// Set by the desktop app before it serves. Nil in server mode, where the
 	// languages each browser accepts decide.
 	SystemReader toki.Reader
 

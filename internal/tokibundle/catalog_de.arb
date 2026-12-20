@@ -76,11 +76,6 @@
 	"@msg156db178e404bc4c": {
 		"type": "text"
 	},
-	"msg16c05bb087b0b37e": "stellt den Editor unter dieser Adresse über HTTP bereit, statt die Desktop-App zu öffnen",
-	"@msg16c05bb087b0b37e": {
-		"description": "The usage of a flag.",
-		"type": "text"
-	},
 	"msg174ae5f53bcbbdfc": "Nachrichten",
 	"@msg174ae5f53bcbbdfc": {
 		"type": "text"
@@ -359,11 +354,6 @@
 	},
 	"msg2ea44ad2d907465d": "Schriftarten durchsuchen",
 	"@msg2ea44ad2d907465d": {
-		"type": "text"
-	},
-	"msg2ec8c497281774f7": "dieser Build von toki wurde ohne cgo kompiliert; die native Desktop-App ist nicht verfügbar: Führen Sie stattdessen `toki edit -http \u003caddr\u003e` aus",
-	"@msg2ec8c497281774f7": {
-		"description": "Keep cgo, the Go feature, and toki edit -http \u003caddr\u003e, a command.",
 		"type": "text"
 	},
 	"msg305577765802b8a6": "Entwürfe ansehen",
@@ -1130,7 +1120,7 @@
 	},
 	"msg7a1ce9b99505faa": "wartet auf Verbindungen",
 	"@msg7a1ce9b99505faa": {
-		"description": "Log message of toki edit -http, followed by the address it serves on.",
+		"description": "Log message of toki edit, followed by the URL of the editor.",
 		"type": "text"
 	},
 	"msg7a366bd08cafc2b5": "System",
@@ -1444,6 +1434,11 @@
 	"@msga0537653566e20c1": {
 		"type": "text"
 	},
+	"msga0631f7162d7124e": "Öffnen des Browsers",
+	"@msga0631f7162d7124e": {
+		"description": "Log message of toki edit, followed by the error.",
+		"type": "text"
+	},
 	"msga079c5e3c3345559": "gibt die Zusammenfassung der TIKs und Kataloge aus",
 	"@msga079c5e3c3345559": {
 		"description": "The usage of a flag.",
@@ -1724,6 +1719,11 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msgbc11ab60e9d43900": "stellt den Editor unter dieser Adresse bereit statt auf einem freien Port von 127.0.0.1",
+	"@msgbc11ab60e9d43900": {
+		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgbc2385db03256648": "Analyse des Quellcodes fehlgeschlagen: {var0}",
@@ -2256,6 +2256,11 @@
 	},
 	"msgf9de86316817f08": "Die TIKs im Quellcode sind in dieser Locale geschrieben. Andere Locales greifen auf ihre Nachrichten zurück, wo ihnen eine Übersetzung fehlt.",
 	"@msgf9de86316817f08": {
+		"type": "text"
+	},
+	"msgf9dfd716e7f4d41c": "öffnet den Editor im Browser",
+	"@msgf9dfd716e7f4d41c": {
+		"description": "The usage of a flag.",
 		"type": "text"
 	},
 	"msgf9e75503e2da22bd": "Verwerfen",

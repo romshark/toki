@@ -51,7 +51,6 @@ func TestErrorTextEnglish(t *testing.T) {
 		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, &FlagValueError{
 			Flag: "match", Value: "(", Err: errors.New("missing closing )"),
 		}),
-		ErrDesktopUnavailable,
 		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, &UnexpectedArgError{Arg: "b.json"}),
 		fmt.Errorf("%w: %w", ErrReadingMessages, errors.New("unexpected EOF")),
 		fmt.Errorf("%w: %w", ErrReadingMessages, ErrNoMessages),

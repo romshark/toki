@@ -16,10 +16,7 @@ before:
     - go generate ./...
 
 builds:
-  # The desktop app of `toki edit` needs cgo, and cgo builds for macOS only on
-  # macOS. The release workflow runs on a macOS runner for this build.
-  - &build
-    id: toki-darwin
+  - id: toki
     binary: toki
     main: ./cmd/toki
     ldflags:
@@ -28,17 +25,9 @@ builds:
       - -X main.commit={{.ShortCommit}}
       - -X main.date={{.Date}}
     env:
-      - CGO_ENABLED=1
-    goos: [darwin]
-    goarch: [amd64, arm64]
-
-  # Without cgo, these cross-compile on the macOS runner and need no system libraries.
-  # Their `toki edit` needs -server.
-  - <<: *build
-    id: toki
-    env:
       - CGO_ENABLED=0
-    goos: [linux, windows]
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
 
 # Used only when GoReleaser runs without --release-notes.
 changelog:

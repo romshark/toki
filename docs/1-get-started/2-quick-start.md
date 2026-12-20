@@ -6,7 +6,7 @@ suggested: true
 
 This guide internationalizes a small example program. To start with a Go module of your own, skip to [Create a bundle](#create-a-bundle) and run the commands in your module.
 
-You need Go 1.27.5 or later. On Linux, check the [requirements of the desktop editor](1-installation.md#the-desktop-editor) first.
+You need Go 1.27.5 or later.
 
 ## The example program
 
@@ -108,7 +108,7 @@ You can also make it a bit better by adding a special case for `0`:
 > The double apostrophe `''` is not a typo. It's [ICU's escape for a single quote](https://unicode-org.github.io/icu/userguide/format_parse/messages/#quotingescaping).
 
 > [!TIP]
-> Use `toki edit` to open the native desktop editor for translations, or `toki edit -http <addr>` to serve it over HTTP.
+> Use `toki edit` to edit the translations in the browser.
 
 After editing the catalog files, rerun the generator to update your bundle:
 

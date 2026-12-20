@@ -32,5 +32,5 @@ func main() {
 		log.Error("setting up editor", err)
 		os.Exit(1)
 	}
-	os.Exit(editor.RunServer(a, s, *server))
+	os.Exit(editor.RunServer(a, s, *server, func(string) {}))
 }
