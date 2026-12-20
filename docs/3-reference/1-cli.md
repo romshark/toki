@@ -295,7 +295,7 @@ toki list -json=id,source -locale ru -limit 2
 
 ## apply
 
-`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. Its translations replace the [drafts](#edit) of `toki edit`. Run it after `toki generate`.
+`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. It leaves the [drafts](#edit) of `toki edit` for their authors to apply or discard, except a draft equal to its translation, which it deletes. Run it after `toki generate`.
 
 ```sh
 toki apply <<'EOF'

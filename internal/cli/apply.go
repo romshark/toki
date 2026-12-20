@@ -192,9 +192,14 @@ func applyMessages(
 		}
 		report.Applied++
 		msg := c.ARB.Messages[m.ID]
-		// The translation replaces the editor's draft.
-		hadDraft := codeparse.ClearDraft(&msg)
-		if msg.ICUMessage == m.Message && !hadDraft {
+		// A draft of toki edit stays for its author to apply or discard
+		// unless the translation equals it.
+		draft, hasDraft := codeparse.Draft(msg)
+		draftApplied := hasDraft && draft == m.Message
+		if draftApplied {
+			codeparse.ClearDraft(&msg)
+		}
+		if msg.ICUMessage == m.Message && !draftApplied {
 			continue
 		}
 		msg.ICUMessage, msg.ICUMessageTokens, msg.ICUMessageError = m.Message, tokens, nil

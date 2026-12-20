@@ -53,7 +53,7 @@ Releases up to v0.8.5 have their notes on
 
 #### `toki apply`
 
-- Add `toki apply`, which checks translations, given as JSON that maps message IDs to the translations of each locale, and writes those that pass into the catalogs. It gives the reason for each message it rejects, as a missing plural option or an argument the source message lacks. The `toki-translate` skill has AI agents use it instead of editing the `.arb` files. Its translations replace the drafts of `toki edit`.
+- Add `toki apply`, which checks translations, given as JSON that maps message IDs to the translations of each locale, and writes those that pass into the catalogs. It gives the reason for each message it rejects, as a missing plural option or an argument the source message lacks. The `toki-translate` skill has AI agents use it instead of editing the `.arb` files. It leaves the drafts of `toki edit` for their authors to apply or discard.
 
 #### `toki help`
 

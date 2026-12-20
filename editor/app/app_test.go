@@ -84,11 +84,11 @@ func TestDrafts(t *testing.T) {
 	a.ApplyDrafts()
 	requireCatalog(id, "Zweite", "")
 
-	// A translation that toki apply applies replaces the draft.
+	// toki apply keeps the draft unless its translation equals it.
 	require.NoError(t, a.SetMessage(id, "de", "Dritte?"))
 	requireCatalog(id, "Zweite", "Dritte?")
 	p.toki(fmt.Sprintf(`{%q: {"de": "Dritte"}}`, id), "apply")
-	requireCatalog(id, "Dritte", "")
+	requireCatalog(id, "Dritte", "Dritte?")
 }
 
 // TestDiscardDrafts makes sure discarding the drafts restores their messages
