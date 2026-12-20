@@ -17,7 +17,7 @@ Releases up to v0.8.5 have their notes on
 #### `toki generate` and `toki lint`
 
 - Report a main package that uses TIKs, in its own files or through the packages it imports, without importing the bundle package: "package main uses TIKs but doesn't import the bundle package". Tests may leave it out.
-- Keep the translations of a changed TIK as outdated instead of deleting them, when the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain. The bundle falls back to the default locale for an outdated message until `toki apply` or `toki edit` confirms or replaces its translation. `toki list` lists it with the source message of the old TIK.
+- Keep the translations of a changed TIK as outdated instead of deleting them, when the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain. The bundle treats an outdated message as blank until `toki apply` or `toki edit` confirms or replaces its translation. `toki list` lists it with the source message of the old TIK.
 - Warn about each removed TIK that takes translations along, with the locales that lose one: "removed TIK: its translations are deleted". `toki lint` previews them without deleting anything, and `-json` lists every removed TIK in `removed`.
 
 #### `toki init`
@@ -106,6 +106,7 @@ Run `toki generate` to apply these.
 - Write the numbers of `{integer}`, `{number}` and `#` in the decimal format of the locale instead of as Go formats them, such as `1,234.5` in English and `1.234,5` in German. `{number}` rounds to 3 fraction digits, as `3.142` for 3.1415912. A plural picks its option by its number as written.
 - Write dates, times and currency amounts by the data of CLDR 49 instead of CLDR 36, such as `10:11 AM` instead of `10:11 am` in English. A currency amount has the fraction digits of its currency, such as `¥1,234` instead of `¥1,234.00`.
 - Return the reader of the default locale from `toki.Match` when no locale matches, instead of the reader of the first catalog.
+- Render a blank message with the message of the nearest parent locale by CLDR that has one, as `en` for `en-GB` or `es` for `es-MX`, by the plural rules and formats of its own locale, before the default locale. With German as the default locale, a blank message of `en-GB` rendered in German even with a catalog of `en`.
 
 #### `toki version`
 

@@ -66,7 +66,7 @@ Toki scans the packages that the current build configuration includes. TIKs in f
 
 ### Changed TIKs
 
-A changed TIK gets a new message ID. `toki generate` removes the message of the old TIK from every catalog and adds a message for the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain, the new message keeps the [drafts](#edit) of the old one and its translations as outdated. The bundle falls back to the default locale for an outdated message, as for a blank one, until [`toki apply`](#apply) or [`toki edit`](#edit) confirms or replaces its translation. Both commands log each changed TIK:
+A changed TIK gets a new message ID. `toki generate` removes the message of the old TIK from every catalog and adds a message for the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain, the new message keeps the [drafts](#edit) of the old one and its translations as outdated. The bundle treats an outdated message as [blank](../2-guide/2-bundle-files.md#editing-translations) until [`toki apply`](#apply) or [`toki edit`](#edit) confirms or replaces its translation. Both commands log each changed TIK:
 
 ```
 [INFO] changed TIK: its translations are outdated

@@ -22,6 +22,10 @@
 
 You may edit every message in the catalogs of other locales than the default one.
 
+The bundle renders a blank message with the message of the nearest [parent locale] that has one, as `en` for `en-GB` or `es` for `es-MX`, by the plural rules and formats of its own locale. Without one, it renders the message of the default locale.
+
+[parent locale]: https://www.unicode.org/reports/tr35/#Parent_Locales
+
 An [outdated](../3-reference/1-cli.md#changed-tiks) message is blank, with the translation of the TIK that its TIK replaced in `x-previous-message` and the source message of that TIK in `x-previous-source`. When you write a translation into the message, `toki generate` removes them.
 
 In the catalog of the default locale, the TIK determines most messages. You may edit only messages that the TIK leaves incomplete, as English plurals that need a `one` option besides `other`. Change any other message through its TIK in the source code. Keep the placeholder metadata of each message as Toki writes it.

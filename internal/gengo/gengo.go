@@ -85,18 +85,20 @@ type Message struct {
 	ICUTokens []icumsg.Token
 }
 
-// newMsgIter yields the messages of the catalog of locale in scan
-// that have a TIK, sorted by ID.
-func newMsgIter(scan *codeparse.Scan, locale locale.Tag) iter.Seq[Message] {
-	var cat *codeparse.Catalog
-	for c := range scan.Catalogs.SeqRead() {
-		if c.ARB.Locale == locale {
-			cat = c
-			break
-		}
-	}
+// newMsgIter yields the messages of the catalog of l in scan that have a TIK,
+// sorted by ID. A blank message takes the message of the nearest
+// [locale.Tag.Parent] locale whose catalog has one, as en for en-GB.
+func newMsgIter(scan *codeparse.Scan, l locale.Tag) iter.Seq[Message] {
+	cat := catalogOf(scan, l)
 	if cat == nil {
 		return func(yield func(Message) bool) {}
+	}
+	var parents []*codeparse.Catalog // Nearest first.
+	for p := l; p != locale.Root; {
+		p = p.Parent()
+		if c := catalogOf(scan, p); c != nil {
+			parents = append(parents, c)
+		}
 	}
 	return func(yield func(Message) bool) {
 		sorted := slices.Sorted(maps.Keys(cat.ARB.Messages))
@@ -106,6 +108,9 @@ func newMsgIter(scan *codeparse.Scan, locale locale.Tag) iter.Seq[Message] {
 				continue // A message whose TIK is gone, which only toki generate deletes.
 			}
 			m := cat.ARB.Messages[msgID]
+			for j := 0; m.ICUMessage == "" && j < len(parents); j++ {
+				m = parents[j].ARB.Messages[msgID]
+			}
 			txt := scan.Texts.At(i)
 			if !yield(Message{
 				ID:        txt.IDHash,
@@ -117,6 +122,16 @@ func newMsgIter(scan *codeparse.Scan, locale locale.Tag) iter.Seq[Message] {
 			}
 		}
 	}
+}
+
+// catalogOf returns the catalog of l in scan, or nil.
+func catalogOf(scan *codeparse.Scan, l locale.Tag) *codeparse.Catalog {
+	for c := range scan.Catalogs.SeqRead() {
+		if c.ARB.Locale == l {
+			return c
+		}
+	}
+	return nil
 }
 
 //go:embed template.go.txt

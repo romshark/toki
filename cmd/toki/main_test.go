@@ -1035,6 +1035,56 @@ func TestGenerateAndRunNumberLocale(t *testing.T) {
 	require.Equal(t, expect, actual)
 }
 
+// TestGenerateAndRunParentLocale makes sure a blank message takes the message
+// of the nearest parent locale, written by the rules of its own locale.
+func TestGenerateAndRunParentLocale(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, "tstmod")
+	writeFiles(t, dir, map[string]string{
+		"main.go": `
+			package main
+			import "fmt"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
+			import "github.com/romshark/cldr/locale"
+			func main() {
+				for _, l := range []string{"de", "de-CH", "pt", "pt-PT", "es-MX"} {
+					r, _ := toki.Match(locale.MustParse(l))
+					fmt.Println(r.String("{number} for {# files}", 1234.5, 0))
+				}
+			}
+		`,
+	})
+
+	runOK(t, dir, "init", "-l=en")
+	runOK(t, dir, "add", "de", "de-CH", "pt", "pt-PT", "es", "es-MX")
+	bundle := filepath.Join(dir, "tokibundle")
+	setOnlyMessage(t, filepath.Join(bundle, "catalog_de.arb"),
+		"{var0, number} für {var1, plural, one {# Datei} other {# Dateien}}")
+	setOnlyMessage(t, filepath.Join(bundle, "catalog_pt.arb"),
+		"{var0, number} para {var1, plural, one {# arquivo} other {# arquivos}}")
+	setOnlyMessage(t, filepath.Join(bundle, "catalog_es.arb"),
+		"{var0, number} para {var1, plural, one {# archivo} other {# archivos}}")
+	runOK(t, dir, "generate")
+
+	requireGofmt(t, dir)
+	cmd := exec.Command("go", "run", ".")
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "output: %q", string(out))
+	// pt-PT takes the plural option other for 0, which pt writes as one.
+	// es-MX inherits from es through es-419, which has no catalog.
+	expect := stripLeadingSpaces(strings.TrimSpace(`
+		1.234,5 für 0 Dateien
+		1'234.5 für 0 Dateien
+		1.234,5 para 0 arquivo
+		1234,5 para 0 arquivos
+		1,234.5 para 0 archivos
+	`))
+	actual := stripLeadingSpaces(strings.TrimSpace(string(out)))
+	require.Equal(t, expect, actual)
+}
+
 // TestBuildBundle makes sure editor builds render the catalogs and delete
 // the generated files of deleted ones, and that a failed build changes no files.
 func TestBuildBundle(t *testing.T) {
