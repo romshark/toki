@@ -22,6 +22,7 @@ import (
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/gengo"
+	"github.com/romshark/toki/internal/log"
 	"github.com/romshark/toki/internal/testmod"
 	"github.com/romshark/toki/internal/uilang"
 
@@ -1148,6 +1149,21 @@ func TestBuildBundle(t *testing.T) {
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, "output: %q", string(out))
 	require.Equal(t, "Hallo Welt!", strings.TrimSpace(string(out)))
+}
+
+// TestRegenerateBundleLog makes sure the log of the editor
+// works as before after [cli.RegenerateBundle], which runs quietly.
+func TestRegenerateBundleLog(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, "tstmod")
+	runOK(t, dir, "init", "-l=en")
+
+	t.Cleanup(log.Save())
+	var b bytes.Buffer
+	log.SetWriter(&b, nil, false)
+	require.NoError(t, cli.RegenerateBundle(osEnv(), dir, "tokibundle"))
+	log.Info("after regenerate")
+	require.Contains(t, b.String(), "after regenerate")
 }
 
 // TestGenerateCrossCompile makes sure the generated bundle

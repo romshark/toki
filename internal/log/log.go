@@ -43,6 +43,15 @@ func SetWriter(stderr io.Writer, env []string, jsonMode bool) {
 
 var logger atomic.Value
 
+// Save returns a function that restores the writer and the mode of the log.
+func Save() (restore func()) {
+	l, m := getLogger(), mode.Load()
+	return func() {
+		logger.Store(l)
+		mode.Store(m)
+	}
+}
+
 func getLogger() *slog.Logger {
 	l, ok := logger.Load().(*slog.Logger)
 	if ok {

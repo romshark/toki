@@ -836,6 +836,8 @@ func RegenerateBundle(env []string, modDir, bundlePkgPath string) error {
 		BundlePkgPath: bundlePkgPath, QuietMode: true,
 	}
 	// The run writes nothing: its error goes to the editor.
+	// The editor keeps logging as before.
+	defer log.Save()()
 	r := newGenerate().run(conf, op{}, modDir, env, toki.Default(),
 		io.Discard, time.Now())
 	return r.Err
