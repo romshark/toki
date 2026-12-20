@@ -32,7 +32,7 @@ func TestErrorTextEnglish(t *testing.T) {
 		fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
 			&config.LocaleFlagError{Flag: "locale", Value: "und"}),
 		fmt.Errorf("%w: %w", ErrAnalyzingSource, errors.New("loading packages")),
-		ErrMissingLocaleParam,
+		fmt.Errorf("%w: %w", ErrInvalidCLIArgs, ErrMissingLocaleParam),
 		ErrSourceErrors,
 		ErrBundleIncomplete,
 		ErrBundleOutdated,

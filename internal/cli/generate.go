@@ -121,7 +121,7 @@ func (g *Generate) Init(
 	case err != nil:
 		return Result{Err: err}
 	case defaultLocale == locale.Root && flagLocale == locale.Root:
-		return Result{Err: ErrMissingLocaleParam}
+		return Result{Err: fmt.Errorf("%w: %w", ErrInvalidCLIArgs, ErrMissingLocaleParam)}
 	case defaultLocale == locale.Root:
 		defaultLocale = flagLocale
 		conf := &config.ConfigGenerate{BundlePkgPath: *bundlePkg}

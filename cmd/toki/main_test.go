@@ -272,8 +272,9 @@ func TestInit(t *testing.T) {
 		dir := t.TempDir()
 		testmod.Init(t, dir, ModName)
 		r, exitCode := run(t, dir)
+		require.ErrorIs(t, r.Err, cli.ErrInvalidCLIArgs)
 		require.ErrorIs(t, r.Err, cli.ErrMissingLocaleParam)
-		require.Equal(t, 1, exitCode)
+		require.Equal(t, 2, exitCode)
 		require.NoDirExists(t, filepath.Join(dir, "tokibundle"))
 	})
 
