@@ -46,8 +46,8 @@ github.com/romshark/datapages v0.11.9 h1:fsAb6PKAvQ0SlVPXQMoQQLh/wlBwWqcyTvyybYx
 github.com/romshark/datapages v0.11.9/go.mod h1:iQ67+omqTEagJa6x0qQlyvL2l0K99yXlJLFAW5QUCOY=
 github.com/romshark/icumsg v0.8.0 h1:RP33qkk9OhQ89/GYomGy8IgYUlpO+wsp+7E6n97DLyE=
 github.com/romshark/icumsg v0.8.0/go.mod h1:78VzirPM5ZD+khCrM147G7DUIj8CAC5m1jmR0/5klOI=
-github.com/romshark/morpheus v0.10.0 h1:ZSMsaNA2R5sfLPAcP+HNzjp3e9VMObwCD2BlKbqsBHo=
-github.com/romshark/morpheus v0.10.0/go.mod h1:ea+Y2jWXtdRM2gWTAE3EpAQLgbR+Pn0+cTryGZOUqeY=
+github.com/romshark/morpheus v0.11.0 h1:0KpmDwVZsMQI1owpnZ9gqw0dzR6qV9G34hOlHkTUpr4=
+github.com/romshark/morpheus v0.11.0/go.mod h1:ea+Y2jWXtdRM2gWTAE3EpAQLgbR+Pn0+cTryGZOUqeY=
 github.com/romshark/tik/tik-go v0.10.0 h1:9zwTnBdqRZ0IOZHJRWCvaeeTHKNZ4pZ+04u3rmozHFI=
 github.com/romshark/tik/tik-go v0.10.0/go.mod h1:9szH0CsLcuML+k+iXEEPc6t227XRinjPBPKmOxlUwN0=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=

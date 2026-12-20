@@ -633,6 +633,16 @@ templ componentStatusButton(
 	}
 }
 
+// componentICUList puts the ICU messages of a TIK side by side in a row that
+// scrolls, each in a <li class="icu-message">.
+templ componentICUList() {
+	@neo.ScrollerAttrs(neo.ScrollerOpts{}, templ.Attributes{"class": "icu-scroller"}) {
+		<ol class="icu-list" data-neo-scroller-items>
+			{ children... }
+		</ol>
+	}
+}
+
 // componentICUMessageForm renders the editor of one ICU message.
 // onChange carries the data-on:toki-change handler of an editable message:
 // each page passes its own set action, which reports the editing tab.

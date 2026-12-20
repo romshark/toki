@@ -1101,19 +1101,22 @@ main {
 	}
 }
 
-.icu-list {
-	display: flex;
-	flex-wrap: nowrap;
-	overflow-x: auto;
-	overflow-y: visible;
-	gap: 1rem;
-	list-style: none;
-	/* The inline padding of <ol> would push the last locale out of the card
-	   instead of scrolling. overflow-x clips vertically too: the top padding
-	   leaves room for a hovered button, which lifts, and the rest for the focus
-	   ring of a control at the edge, which the margins keep out of the layout. */
+/* [componentICUList]. The scroller clips its items: its top padding leaves
+   room for a hovered button, which lifts, and the rest for the focus ring of
+   a control at an edge, which the margins keep out of the layout. */
+.icu-scroller {
+	--neo-scroller-padding: 0.25rem 4px 4px;
 	margin: 0 -4px -4px;
-	padding: 0.25rem 4px 4px;
+}
+
+.icu-list {
+	/* The scroller sizes its items to their content: the list fills it. */
+	flex: 1 0 auto;
+	align-items: stretch;
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 
 .icu-message {
@@ -1121,6 +1124,8 @@ main {
 	display: flex;
 	flex-direction: column;
 	min-inline-size: 16rem;
+	/* Keeps a long message from widening its column beyond its share. */
+	contain: inline-size;
 
 	& + & {
 		border-inline-start: 1px solid var(--btn-border, oklch(0 0 0 / 0.1));

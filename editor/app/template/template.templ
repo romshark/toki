@@ -393,7 +393,7 @@ templ TikSectionFull(tr toki.Reader, tik TIK) {
 					}
 				}
 				if len(tik.ICU) > 0 {
-					<ol class="icu-list">
+					@componentICUList() {
 						for _, msg := range tik.ICU {
 							<li class="icu-message">
 								@componentICUMessageForm(tr, tik.ID, msg, true, templ.Attributes{
@@ -405,7 +405,7 @@ templ TikSectionFull(tr toki.Reader, tik TIK) {
 								})
 							</li>
 						}
-					</ol>
+					}
 				}
 			}
 		}

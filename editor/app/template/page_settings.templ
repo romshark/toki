@@ -226,7 +226,7 @@ templ PageSettings(
 												readonly
 											></toki-editor>
 										}
-										<ol class="icu-list">
+										@componentICUList() {
 											<li class="icu-message">
 												<div class="icu-form">
 													<neo-layout class="icu-form-label" wrap align-items="center" gap="sm">
@@ -267,7 +267,7 @@ templ PageSettings(
 													></toki-editor>
 												</div>
 											</li>
-										</ol>
+										}
 									}
 								}
 							}
