@@ -82,12 +82,26 @@ var fontFamilies = map[string]string{
 	"mono-courier":  "Courier New, Courier, monospace",
 }
 
-var fontSizes = map[string]string{
-	"very-small": "0.8rem",
-	"small":      "0.9rem",
-	"default":    "1rem",
-	"big":        "1.1rem",
-	"bigger":     "1.25rem",
+// fontSizes are the steps of the font size preferences, from the smallest.
+var fontSizes = []struct {
+	name string
+	rem  float64
+}{
+	{"very-small", 0.8},
+	{"small", 0.9},
+	{"default", 1},
+	{"big", 1.1},
+	{"bigger", 1.25},
+}
+
+// fontSizeCSS returns the CSS font-size of the step name, or "" for none.
+func fontSizeCSS(name string) string {
+	for _, s := range fontSizes {
+		if s.name == name {
+			return strconv.FormatFloat(s.rem, 'g', -1, 64) + "rem"
+		}
+	}
+	return ""
 }
 
 // IsDark returns true if the dark class should be applied.
@@ -110,10 +124,10 @@ func (p UIPrefs) UIFontFamily() string { return fontFamilies[p.UIFont] }
 func (p UIPrefs) EditorFontFamily() string { return fontFamilies[p.EditorFont] }
 
 // UIFontSizeCSS returns the CSS font-size for the UI.
-func (p UIPrefs) UIFontSizeCSS() string { return fontSizes[p.UIFontSize] }
+func (p UIPrefs) UIFontSizeCSS() string { return fontSizeCSS(p.UIFontSize) }
 
 // EditorFontSizeCSS returns the CSS font-size for the editor.
-func (p UIPrefs) EditorFontSizeCSS() string { return fontSizes[p.EditorFontSize] }
+func (p UIPrefs) EditorFontSizeCSS() string { return fontSizeCSS(p.EditorFontSize) }
 
 // SidebarWidthCSS returns the CSS width of the sidebar, "" for the default.
 func (p UIPrefs) SidebarWidthCSS() string {
@@ -175,8 +189,7 @@ func isValidUIPref(name, value string) bool {
 		_, ok := fontFamilies[value]
 		return ok
 	case "toki-ui-font-size", "toki-editor-font-size":
-		_, ok := fontSizes[value]
-		return ok
+		return fontSizeCSS(value) != ""
 	}
 	return false
 }

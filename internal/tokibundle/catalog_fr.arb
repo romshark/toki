@@ -64,14 +64,6 @@
 		},
 		"type": "text"
 	},
-	"msg14d59dda038fd18b": "Bordures et textes discrets",
-	"@msg14d59dda038fd18b": {
-		"type": "text"
-	},
-	"msg152537f908bccfab": "Aperçu",
-	"@msg152537f908bccfab": {
-		"type": "text"
-	},
 	"msg156db178e404bc4c": "Brouillons",
 	"@msg156db178e404bc4c": {
 		"type": "text"
@@ -189,11 +181,6 @@
 	"@msg2090b23ec7d104f9": {
 		"type": "text"
 	},
-	"msg210443ed66fb781a": "Par défaut",
-	"@msg210443ed66fb781a": {
-		"context": "[font size]",
-		"type": "text"
-	},
 	"msg2135dd122d53583": "Le code source contient des erreurs.",
 	"@msg2135dd122d53583": {
 		"type": "text"
@@ -242,6 +229,10 @@
 	"msg249f3d1e1f2e4770": "Lister les messages des catalogues, par défaut ceux à traduire",
 	"@msg249f3d1e1f2e4770": {
 		"description": "The synopsis of toki list in the list of commands.",
+		"type": "text"
+	},
+	"msg26b4f26e3238c75a": "Taille de police de l’éditeur",
+	"@msg26b4f26e3238c75a": {
 		"type": "text"
 	},
 	"msg27042f1b9c05b608": "{var0, plural, one {# message appliqué} many {# de messages appliqués} other {# messages appliqués}}",
@@ -328,6 +319,11 @@
 	"@msg2a20de037ed9cd34": {
 		"type": "text"
 	},
+	"msg2bbf912448d5f97c": "Plus petite",
+	"@msg2bbf912448d5f97c": {
+		"context": "[font size]",
+		"type": "text"
+	},
 	"msg2c4193b15bcd9fa0": "Occurrences dans le code source",
 	"@msg2c4193b15bcd9fa0": {
 		"type": "text"
@@ -350,10 +346,6 @@
 	},
 	"msg2db3133a4f8c3686": "Bundle obsolète",
 	"@msg2db3133a4f8c3686": {
-		"type": "text"
-	},
-	"msg2ea44ad2d907465d": "Rechercher des polices",
-	"@msg2ea44ad2d907465d": {
 		"type": "text"
 	},
 	"msg305577765802b8a6": "Voir les brouillons",
@@ -460,6 +452,11 @@
 		"context": "[draft]",
 		"type": "text"
 	},
+	"msg380bf63ae5a938f0": "Interface",
+	"@msg380bf63ae5a938f0": {
+		"context": "[font]",
+		"type": "text"
+	},
 	"msg38658ea1ee574ac5": "Tout afficher",
 	"@msg38658ea1ee574ac5": {
 		"type": "text"
@@ -471,6 +468,10 @@
 	},
 	"msg3a23936b20e21661": "Navigation de l’éditeur",
 	"@msg3a23936b20e21661": {
+		"type": "text"
+	},
+	"msg3ad21be50bcc0258": "Police de l’éditeur",
+	"@msg3ad21be50bcc0258": {
 		"type": "text"
 	},
 	"msg3b87fd603b6c3c3d": "Dossier du projet",
@@ -567,10 +568,6 @@
 	},
 	"msg4369aee9fa785170": "Navigation des paramètres",
 	"@msg4369aee9fa785170": {
-		"type": "text"
-	},
-	"msg437c524159649eac": "Toutes les animations",
-	"@msg437c524159649eac": {
 		"type": "text"
 	},
 	"msg43edf3630343a5d6": "il manque les options {var0}",
@@ -675,11 +672,6 @@
 	"@msg4a2198d5871b82af": {
 		"type": "text"
 	},
-	"msg4a9e9b56b7b5a144": "Plus grande",
-	"@msg4a9e9b56b7b5a144": {
-		"context": "[font size]",
-		"type": "text"
-	},
 	"msg4b0bb457175a56f5": "Échec de l’enregistrement",
 	"@msg4b0bb457175a56f5": {
 		"type": "text"
@@ -772,10 +764,6 @@
 	"msg527b32738838fca3": "Exécutez « toki help \u003ccommand\u003e » pour l’utilisation d’une commande.",
 	"@msg527b32738838fca3": {
 		"description": "The last line of the usage of toki. Keep toki help \u003ccommand\u003e, a command.",
-		"type": "text"
-	},
-	"msg52d3111b67e886a4": "Rechercher des polices…",
-	"@msg52d3111b67e886a4": {
 		"type": "text"
 	},
 	"msg53459526a0e6e364": "Navigation du tableau de bord",
@@ -1057,6 +1045,11 @@
 	"@msg720066a9309dc652": {
 		"type": "text"
 	},
+	"msg7241a6283ba95aea": "Réduites",
+	"@msg7241a6283ba95aea": {
+		"context": "[motion]",
+		"type": "text"
+	},
 	"msg73129e1feb194faa": "Toki est un framework i18n pour Go.",
 	"@msg73129e1feb194faa": {
 		"description": "The first line of the usage of toki.",
@@ -1092,10 +1085,6 @@
 	"@msg7530ff1414efed33": {
 		"type": "text"
 	},
-	"msg754da36cdfbb73eb": "Selon le système",
-	"@msg754da36cdfbb73eb": {
-		"type": "text"
-	},
 	"msg76d938096395206c": "vide",
 	"@msg76d938096395206c": {
 		"description": "The status of a message without translation in toki list, which writes it in capitals.",
@@ -1126,11 +1115,6 @@
 	"msg7a366bd08cafc2b5": "Système",
 	"@msg7a366bd08cafc2b5": {
 		"context": "[theme]",
-		"type": "text"
-	},
-	"msg7a7dbfa31c4137bc": "Petite",
-	"@msg7a7dbfa31c4137bc": {
-		"context": "[font size]",
 		"type": "text"
 	},
 	"msg7b3056e471cd2e56": "active la sortie JSON, qui regroupe les messages par TIK, après = avec seulement ces champs, séparés par des virgules : {var0}",
@@ -1169,10 +1153,6 @@
 	"msg822f810f8104a637": "Domaine",
 	"@msg822f810f8104a637": {
 		"context": "[column]",
-		"type": "text"
-	},
-	"msg82b0e16358914b62": "Police de l’éditeur",
-	"@msg82b0e16358914b62": {
 		"type": "text"
 	},
 	"msg82e3d8b1db30490d": "Navigation",
@@ -1239,11 +1219,6 @@
 		"description": "Column heading in the summary of toki list: messages that lack plural or select options.",
 		"type": "text"
 	},
-	"msg8954af56736f60f": "Réduites",
-	"@msg8954af56736f60f": {
-		"context": "[motion]",
-		"type": "text"
-	},
 	"msg895e0af8c527483b": "le bundle est cohérent, rien à réparer",
 	"@msg895e0af8c527483b": {
 		"description": "Log message of toki repair.",
@@ -1284,21 +1259,8 @@
 		},
 		"type": "text"
 	},
-	"msg8c275afa52a9b3c2": "Très petite",
-	"@msg8c275afa52a9b3c2": {
-		"context": "[font size]",
-		"type": "text"
-	},
-	"msg8c47a42b8bfc3b9c": "Aucune police trouvée",
-	"@msg8c47a42b8bfc3b9c": {
-		"type": "text"
-	},
 	"msg8ce93dcfb644f5c4": "Traduction précédente",
 	"@msg8ce93dcfb644f5c4": {
-		"type": "text"
-	},
-	"msg8cea9d890f95722c": "Police",
-	"@msg8cea9d890f95722c": {
 		"type": "text"
 	},
 	"msg8d4ee632f1768171": "Sélectionnés",
@@ -1423,11 +1385,15 @@
 	},
 	"msg9eeb5ae31ed4170d": "Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis",
 	"@msg9eeb5ae31ed4170d": {
-		"description": "Sample text of the interface font picker. Write a pangram of your language, a sentence that uses every letter of its alphabet.",
+		"description": "Sample text of the interface font. Write a pangram of your language, a sentence that uses every letter of its alphabet.",
 		"type": "text"
 	},
 	"msg9f6d68d78e6e55c5": "Description",
 	"@msg9f6d68d78e6e55c5": {
+		"type": "text"
+	},
+	"msg9ff1def6078c7fef": "Langue de l’interface",
+	"@msg9ff1def6078c7fef": {
 		"type": "text"
 	},
 	"msga0537653566e20c1": "Langue",
@@ -1444,17 +1410,9 @@
 		"description": "The usage of a flag.",
 		"type": "text"
 	},
-	"msga0debb231d6f60ef": "Police de l’interface",
-	"@msga0debb231d6f60ef": {
-		"type": "text"
-	},
 	"msga278994566746ab": "afficher aussi les informations de compilation avec les dépendances des modules",
 	"@msga278994566746ab": {
 		"description": "The usage of a flag of toki version.",
-		"type": "text"
-	},
-	"msga2943a0cafb20b22": "Rechercher des tailles…",
-	"@msga2943a0cafb20b22": {
 		"type": "text"
 	},
 	"msga2b5d22f6626948c": "Toki génère entièrement ce message à partir du TIK : il n’y a donc rien à traduire pour cette locale.",
@@ -1486,6 +1444,10 @@
 	"msga418df1045734e8d": "Dossier introuvable",
 	"@msga418df1045734e8d": {
 		"description": "Finding in the folder that the user types on the project page.",
+		"type": "text"
+	},
+	"msga44b4e78e75dda80": "Police de l’interface",
+	"@msga44b4e78e75dda80": {
 		"type": "text"
 	},
 	"msga4a5052981991492": "Page {var0}",
@@ -1532,6 +1494,10 @@
 	"msga7f604baf053d9ae": "Sélectionner le dossier du projet",
 	"@msga7f604baf053d9ae": {
 		"description": "Title of the dialog of the operating system that picks a folder.",
+		"type": "text"
+	},
+	"msga8632b44efb60da1": "Taille de police de l’interface",
+	"@msga8632b44efb60da1": {
 		"type": "text"
 	},
 	"msga88b94e536223ac8": "aucun domaine « {var0} »",
@@ -1588,10 +1554,6 @@
 		"description": "The usage of a flag. Keep locale, position, id, domain and status, its values, and -status.",
 		"type": "text"
 	},
-	"msgab9e0d269a473ef5": "Thème clair",
-	"@msgab9e0d269a473ef5": {
-		"type": "text"
-	},
 	"msgadb5bf1017983803": "incomplet",
 	"@msgadb5bf1017983803": {
 		"description": "The status of a message that lacks plural or select options in toki list, which writes it in capitals.",
@@ -1616,21 +1578,12 @@
 		"context": "[message]",
 		"type": "text"
 	},
-	"msgb00e55fa8e5c5db9": "Élevé",
-	"@msgb00e55fa8e5c5db9": {
-		"context": "[contrast]",
-		"type": "text"
-	},
-	"msgb157558a446242ca": "Taille",
-	"@msgb157558a446242ca": {
-		"type": "text"
-	},
 	"msgb16d159354363c52": "Rechercher des statuts…",
 	"@msgb16d159354363c52": {
 		"type": "text"
 	},
-	"msgb27c54df7aa26928": "Bordures et textes marqués",
-	"@msgb27c54df7aa26928": {
+	"msgb1f8a1825c098a3b": "La langue de l’éditeur, pas celle de votre projet",
+	"@msgb1f8a1825c098a3b": {
 		"type": "text"
 	},
 	"msgb34f98155beb925a": "aucune locale indiquée",
@@ -1777,10 +1730,6 @@
 		},
 		"type": "text"
 	},
-	"msgc03456d5430b02f0": "Rechercher des tailles",
-	"@msgc03456d5430b02f0": {
-		"type": "text"
-	},
 	"msgc0a2ac0e6e17a6a2": "Absolument ! Décomposons cela…",
 	"@msgc0a2ac0e6e17a6a2": {
 		"type": "text"
@@ -1823,14 +1772,6 @@
 		"context": "[contrast]",
 		"type": "text"
 	},
-	"msgc6f7bae11438b0ff": "URL du serveur",
-	"@msgc6f7bae11438b0ff": {
-		"type": "text"
-	},
-	"msgc7a580e00ced50c7": "Thème sombre",
-	"@msgc7a580e00ced50c7": {
-		"type": "text"
-	},
 	"msgc8084beac2740dc8": "Parcourir…",
 	"@msgc8084beac2740dc8": {
 		"type": "text"
@@ -1845,10 +1786,6 @@
 	},
 	"msgc86d790b78eb4990": "Vous pourrez appliquer le brouillon dès qu’il sera valide.",
 	"@msgc86d790b78eb4990": {
-		"type": "text"
-	},
-	"msgc94eb47532556dbe": "Animations minimales",
-	"@msgc94eb47532556dbe": {
 		"type": "text"
 	},
 	"msgc98e05a6be2c5845": "{var0, plural, one {# TIK} many {# de TIK} other {# TIK}} aux traductions obsolètes",
@@ -2054,12 +1991,13 @@
 		"description": "Keep toki init -l \u003clocale\u003e, a command.",
 		"type": "text"
 	},
-	"msge3c19b2a264843ad": "Ouverture…",
-	"@msge3c19b2a264843ad": {
+	"msge37fe42f5ddb688a": "Plus grande",
+	"@msge37fe42f5ddb688a": {
+		"context": "[font size]",
 		"type": "text"
 	},
-	"msge45b9af068e65f9f": "Aucune taille trouvée",
-	"@msge45b9af068e65f9f": {
+	"msge3c19b2a264843ad": "Ouverture…",
+	"@msge3c19b2a264843ad": {
 		"type": "text"
 	},
 	"msge49e278b497dfb53": "Page suivante",
@@ -2068,6 +2006,11 @@
 	},
 	"msge4ea3a5f99b36da8": "Tableau de bord",
 	"@msge4ea3a5f99b36da8": {
+		"type": "text"
+	},
+	"msge522afb35bdc5cfd": "Élevé",
+	"@msge522afb35bdc5cfd": {
+		"context": "[contrast]",
 		"type": "text"
 	},
 	"msge562a94b1a7700c0": "Lit des traductions en JSON depuis file ou sinon depuis stdin : un objet qui associe à chaque ID de message un objet de ses messages par locale, comme {var0}, ou le JSON qu’affiche toki list -json. Écrit celles qui passent ses vérifications dans les catalogues, régénère le bundle et liste les autres avec les raisons.",
@@ -2100,6 +2043,11 @@
 	},
 	"msge95d52f540951be9": "Précédent",
 	"@msge95d52f540951be9": {
+		"type": "text"
+	},
+	"msge96573461486d991": "Éditeur",
+	"@msge96573461486d991": {
+		"context": "[font]",
 		"type": "text"
 	},
 	"msgea008dec04440c13": "Statuts",
@@ -2279,11 +2227,6 @@
 		},
 		"type": "text"
 	},
-	"msgfb472db9466db27c": "Grande",
-	"@msgfb472db9466db27c": {
-		"context": "[font size]",
-		"type": "text"
-	},
 	"msgfbc5612a31ad3a2e": "TIK modifié : ses traductions sont obsolètes",
 	"@msgfbc5612a31ad3a2e": {
 		"description": "Log message. A changed TIK gets new messages, which keep the translations of the old TIK as outdated until confirmed.",
@@ -2327,6 +2270,10 @@
 				"description": "arbitrary string"
 			}
 		},
+		"type": "text"
+	},
+	"msgfda097e509871060": "Polices",
+	"@msgfda097e509871060": {
 		"type": "text"
 	},
 	"msgfe0d41bfee6caad7": "Revenir en arrière",

@@ -176,8 +176,6 @@ const (
 	msg14706593a11fbcab = `-offset {text} lists the next messages`
 	msg147c4e5b7a5e7c5f = `[message] Untranslated`
 	msg149e6fc0c1d2acac = `Expected a comma at index {integer}.`
-	msg14d59dda038fd18b = `Subtle borders and text`
-	msg152537f908bccfab = `Preview`
 	msg156db178e404bc4c = `Drafts`
 	msg174ae5f53bcbbdfc = `Messages`
 	msg17646266d813b447 = `The TIK of this message changed. The translation of its old TIK, below the editor, may no longer fit.`
@@ -195,7 +193,6 @@ const (
 	msg20457981691d7945 = `[TIKs] Untranslated`
 	msg2085c1027cfec53d = `Motion`
 	msg2090b23ec7d104f9 = `Default locale`
-	msg210443ed66fb781a = `[font size] Default`
 	msg2135dd122d53583  = `The source code contains errors.`
 	msg215a5ad2f7ddc111 = `Run it in this folder, then open it again.`
 	msg22789c2c0596bec3 = `unknown command "{text}", run 'toki help' for a list of commands`
@@ -203,6 +200,7 @@ const (
 	msg22af15226dd02e91 = `unknown argument {text}, the message takes none`
 	msg237ad010184a8147 = `Try other filters or another search.`
 	msg249f3d1e1f2e4770 = `List the messages of the catalogs, by default those to translate`
+	msg26b4f26e3238c75a = `Editor font size`
 	msg27042f1b9c05b608 = `applied {# messages}`
 	msg282a383c5176ecf6 = `argument {text}="{text}": {text}`
 	msg28884feb2e3175e7 = `repair complete`
@@ -212,11 +210,11 @@ const (
 	msg297174539da165cf = `empty message`
 	msg2a199977f08f637f = `Bundle file {text} not found. Run toki init first.`
 	msg2a20de037ed9cd34 = `bundle contains incomplete catalogs`
+	msg2bbf912448d5f97c = `[font size] Smaller`
 	msg2c4193b15bcd9fa0 = `Source Occurrences`
 	msg2c7186ff30202569 = `1. First I need to delete the entire project`
 	msg2d426ada71c6745d = `Unexpected token at index {integer}.`
 	msg2db3133a4f8c3686 = `Bundle Out of Date`
-	msg2ea44ad2d907465d = `Search fonts`
 	msg305577765802b8a6 = `View Drafts`
 	msg30b3dd647feb8d96 = "bundle contains corrupt messages of the default locale: run `toki repair` ({# messages})"
 	msg3179624e932fbf07 = `The message lacks the argument {text} of the TIK.`
@@ -232,9 +230,11 @@ const (
 	msg36d5c9cb5ea58a81 = `[summary column] Invalid`
 	msg36edd9c34f20d754 = `Until you use that translation or translate the message anew, the bundle falls back to the default locale's message.`
 	msg37b935c7b940f91c = `[draft] Apply`
+	msg380bf63ae5a938f0 = `[font] Interface`
 	msg38658ea1ee574ac5 = `Show All`
 	msg387f447f0cf50a46 = `writes skills for AI coding agents to .claude/skills and .agents/skills in the module, replacing earlier versions`
 	msg3a23936b20e21661 = `Editor navigation`
+	msg3ad21be50bcc0258 = `Editor font`
 	msg3b87fd603b6c3c3d = `Project Folder`
 	msg3cf48f2badbce817 = `prints the numbers of blank, outdated, invalid, incomplete and complete messages of each locale instead of the messages, with =domain of each domain and locale`
 	msg3e5aefcfb53c85f8 = `finished`
@@ -247,7 +247,6 @@ const (
 	msg41afbf08af4fc448 = `Invalid option at index {integer}.`
 	msg425cb813b1635b14 = `Go forward`
 	msg4369aee9fa785170 = `Settings navigation`
-	msg437c524159649eac = `All animations`
 	msg43edf3630343a5d6 = `missing options {text}`
 	msg44109bb11033c08  = `argument {text}: missing option {text}`
 	msg45d50bfd2c3eaf5e = `complete`
@@ -261,7 +260,6 @@ const (
 	msg49302ee4a0e443c  = `TIK navigation`
 	msg493de1d530e25e37 = `the input has no messages`
 	msg4a2198d5871b82af = `Search statuses`
-	msg4a9e9b56b7b5a144 = `[font size] Bigger`
 	msg4b0bb457175a56f5 = `Saving failed`
 	msg4b0cc1621f891e62 = `[TIKs] Invalid`
 	msg4bbd1aeb3af9d642 = `added the bundle package import`
@@ -278,7 +276,6 @@ const (
 	msg521b28c9aff668b4 = `[column] Locale`
 	msg52676939bb47c0c  = `Checking bundle file {text} failed: {text}`
 	msg527b32738838fca3 = `Run 'toki help <command>' for the usage of a command.`
-	msg52d3111b67e886a4 = `Search fonts…`
 	msg53459526a0e6e364 = `Dashboard navigation`
 	msg537d8f9aeadade90 = `unused TIK`
 	msg55465a52686313c  = `Expected an opening brace at index {integer}.`
@@ -324,23 +321,21 @@ const (
 	msg70d7d6e5f3a9f09b = `Go module {text}`
 	msg714a5f2c3a60b636 = `Skip to sidebar`
 	msg720066a9309dc652 = `Writing your edits into the .arb files failed. The editor tries again after your next edit.`
+	msg7241a6283ba95aea = `[motion] Reduced`
 	msg73129e1feb194faa = `Toki is an i18n framework for Go.`
 	msg734796f4f659ec16 = `Usage:`
 	msg73d56c8f4903f515 = `{integer} of {# TIKs}`
 	msg74152f7263fa5cc3 = `lists at most this many messages, with -json TIKs, 0 for all`
 	msg7530ff1414efed33 = `Continue`
-	msg754da36cdfbb73eb = `Match OS setting`
 	msg76d938096395206c = `blank`
 	msg79818c64908bb99d = `{# TIKs} with ICU errors`
 	msg79e1662d98de1628 = `[column] TIK`
 	msg7a1ce9b99505faa  = `listening`
 	msg7a366bd08cafc2b5 = `[theme] System`
-	msg7a7dbfa31c4137bc = `[font size] Small`
 	msg7b3056e471cd2e56 = `enables JSON output, which groups the messages by TIK, with only these comma-separated fields after =: {text}`
 	msg7b6855346d3b6594 = `{integer} of {# messages} to translate`
 	msg7e2cc6100c69a119 = `logs only errors`
 	msg822f810f8104a637 = `[column] Domain`
-	msg82b0e16358914b62 = `Editor Font`
 	msg82e3d8b1db30490d = `Navigation`
 	msg83905e030d72610a = `Corrupted Bundle`
 	msg84d0ed7f6d8f6d88 = `[summary column] Outdated`
@@ -352,16 +347,12 @@ const (
 	msg8890b149f2c9fd13 = `[TIKs] Incomplete`
 	msg88b978125da2bd55 = `Click Regenerate Bundle or run {text} to update the bundle.`
 	msg88dc0aaf82cd21dc = `[summary column] Incomplete`
-	msg8954af56736f60f  = `[motion] Reduced Motion`
 	msg895e0af8c527483b = `bundle is consistent, nothing to repair`
 	msg89e314b28e6dab4b = `Filter`
 	msg8a49a4ca171ca660 = `Print version information`
 	msg8a5d24f0273a4920 = `source changed: {text} → {text}`
 	msg8b618a33f8cd0f03 = `missing argument {text}`
-	msg8c275afa52a9b3c2 = `[font size] Very Small`
-	msg8c47a42b8bfc3b9c = `No fonts found`
 	msg8ce93dcfb644f5c4 = `Previous translation`
-	msg8cea9d890f95722c = `Font`
 	msg8d4ee632f1768171 = `[TIKs] Selected`
 	msg8e7589745d4c4773 = `Next`
 	msg8f632e75cd449be  = `The locale doesn't support this plural rule at index {integer}.`
@@ -385,16 +376,16 @@ const (
 	msg9dd67af80726c6af = `Open new window`
 	msg9eeb5ae31ed4170d = `The quick brown fox jumps over the lazy dog`
 	msg9f6d68d78e6e55c5 = `Description`
+	msg9ff1def6078c7fef = `Interface language`
 	msga0537653566e20c1 = `Language`
 	msga0631f7162d7124e = `opening the browser`
 	msga079c5e3c3345559 = `prints the summary of the TIKs and catalogs`
-	msga0debb231d6f60ef = `Interface Font`
 	msga278994566746ab  = `also print the build information with the module dependencies`
-	msga2943a0cafb20b22 = `Search sizes…`
 	msga2b5d22f6626948c = `Toki generates this message from the TIK in full, which leaves nothing to translate for this locale.`
 	msga2c7f39334800ae4 = `analyzing sources: {text}`
 	msga2d542ebb22c7296 = `invalid arguments: {text}`
 	msga418df1045734e8d = `Folder not found`
+	msga44b4e78e75dda80 = `Interface font`
 	msga4a5052981991492 = `Page {text}`
 	msga56a1911a8fe9375 = `Missing the mandatory option other at index {integer}.`
 	msga60682798ecd5230 = `Browse for folder`
@@ -402,21 +393,19 @@ const (
 	msga775843095619fd0 = `head.txt not found`
 	msga7b8e92b9c7b0ccf = `Original`
 	msga7f604baf053d9ae = `Select Project Folder`
+	msga8632b44efb60da1 = `Interface font size`
 	msga88b94e536223ac8 = `no domain "{text}"`
 	msga8e10e6ca62ebf70 = `ICU Messages`
 	msgaa030d099aebeca6 = `argument {text}="{text}": must be a valid non-und BCP 47 locale: is und`
 	msgaa103072fa935ece = `flags -{text} and -{text} exclude each other`
 	msgaa910bb8d288edf  = `The default locale needs a message for every TIK: other locales fall back to it, and the bundle panics when it's missing.`
 	msgaa9fc2b53144e2d2 = `sorts the messages by these comma-separated keys: locale, position, id, domain, status, each in reverse order after -, as -status`
-	msgab9e0d269a473ef5 = `Bright theme`
 	msgadb5bf1017983803 = `incomplete`
 	msgae9a4a462ab8e304 = `2. Executing {text}`
 	msgaea322ed423ecc80 = `Domains`
 	msgaf89dc109b7a6672 = `[message] Invalid`
-	msgb00e55fa8e5c5db9 = `[contrast] High Contrast`
-	msgb157558a446242ca = `Size`
 	msgb16d159354363c52 = `Search statuses…`
-	msgb27c54df7aa26928 = `Bold borders and text`
+	msgb1f8a1825c098a3b = `The language of the editor, not of your project`
 	msgb34f98155beb925a = `no locales given`
 	msgb68e325f69b747b  = `Use Previous Translation`
 	msgb728917a150cc32e = `catalogs contain invalid messages`
@@ -435,19 +424,15 @@ const (
 	msgbe543c713e80306c = `(default {text})`
 	msgbe7f91eff1923209 = `[summary column] Progress`
 	msgbf24470d768d992d = `System Default ({text})`
-	msgc03456d5430b02f0 = `Search sizes`
 	msgc0a2ac0e6e17a6a2 = `Absolutely! Now let's break this down…`
 	msgc185a48c8ce2e032 = `reading the messages: {text}`
 	msgc22c576ae5e7b6a5 = `{# messages} to translate`
 	msgc2e75bb8be6a83f9 = `Run {text} or click the button below to repair the bundle.`
 	msgc532d14ae2c5335a = `[contrast] Standard`
-	msgc6f7bae11438b0ff = `Server URL`
-	msgc7a580e00ced50c7 = `Dark theme`
 	msgc8084beac2740dc8 = `Browse…`
 	msgc82cabcaa8af9543 = `Discard the draft?`
 	msgc84d11054784a204 = `Repair Bundle`
 	msgc86d790b78eb4990 = `You can apply the draft once it's valid.`
-	msgc94eb47532556dbe = `Minimal animations`
 	msgc98e05a6be2c5845 = `{# TIKs} with outdated translations`
 	msgc9ab8b18e394542  = `Per page`
 	msgca0e6598c942aad8 = `argument {text}: invalid option {text}`
@@ -480,14 +465,16 @@ const (
 	msge31fb7c87b690c2f = `Show hidden breadcrumbs`
 	msge32fa625a9f79a1e = `This may take a moment for large codebases.`
 	msge36be05ed4915245 = "bundle not found: run `toki init -l <locale>`"
+	msge37fe42f5ddb688a = `[font size] Larger`
 	msge3c19b2a264843ad = `Opening…`
-	msge45b9af068e65f9f = `No sizes found`
 	msge49e278b497dfb53 = `Next page`
 	msge4ea3a5f99b36da8 = `Dashboard`
+	msge522afb35bdc5cfd = `[contrast] High`
 	msge562a94b1a7700c0 = `Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as {text}, or the JSON that toki list -json prints. Writes those that pass its checks into the catalogs, regenerates the bundle and lists the others with the reasons.`
 	msge8645f2f3b73047  = `{# drafts} to apply`
 	msge8c3d20b7c25b14d = `[TIK] Changed`
 	msge95d52f540951be9 = `Previous`
+	msge96573461486d991 = `[font] Editor`
 	msgea008dec04440c13 = `Statuses`
 	msgeac2fc6541312cda = `Close`
 	msgeb9a5086482bbebe = `rejected`
@@ -513,7 +500,6 @@ const (
 	msgf9dfd716e7f4d41c = `opens the editor in the browser`
 	msgf9e75503e2da22bd = `[draft] Discard`
 	msgfa99207c79619562 = `{# messages of the default locale disagree} with the source code (locked ICU or placeholder mismatch).`
-	msgfb472db9466db27c = `[font size] Big`
 	msgfbc5612a31ad3a2e = `changed TIK: its translations are outdated`
 	msgfbdbc333f54f8353 = `Hello, {text}!
 The page "{text}" you asked for doesn't exist.
@@ -521,6 +507,7 @@ Want to go back, or to the dashboard?`
 	msgfc4bad5375eba58f = `the input continues after the JSON object`
 	msgfc886f47a3a5fe37 = `enables JSON output`
 	msgfd3cd464ae4055da = `Argument {text} has the invalid select option {text}.`
+	msgfda097e509871060 = `Fonts`
 	msgfe0d41bfee6caad7 = `Go back`
 	msgfe9b203c79e07f0d = `[TIKs] TIKs`
 	msgff4808ad8f8ebcd4 = `Their messages go back to the ones that the bundle uses.`

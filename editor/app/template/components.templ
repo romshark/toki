@@ -930,141 +930,18 @@ templ componentFieldStack() {
 	</neo-layout>
 }
 
-// --- Settings page ---
-// componentFontSection stacks a font section's controls above its preview.
-templ componentFontSection() {
-	<neo-layout class="font-section" column gap="md">
-		{ children... }
-	</neo-layout>
-}
-
-// componentFontSectionControls puts the font and size pickers side by side,
-// each taking half the row and collapsing to a column on a narrow section.
-templ componentFontSectionControls() {
-	<neo-layout
-		class="font-section-controls"
-		row
-		gap="sm"
-		container
-		collapse="sm"
-		neo-flex-shrink="0"
-		neo-min-width="0"
-	>
-		{ children... }
-	</neo-layout>
-}
-
-// componentFontPicker renders a font choice as a <neo-combobox>.
-// Both the listbox rows and the trigger face are rich: the sample sentence is set
-// in the font being offered, while the font's name sits underneath it in the
-// interface font so the list stays readable whatever the sample looks like.
-templ componentFontPicker(
-	tr toki.Reader, signalName, label, currentValue string, fonts []FontOption,
-) {
-	@componentField(signalName, label) {
-		@neo.ComboboxAttrs(
-			neo.ComboboxOpts{
-				Value:             neo.Set(currentValue),
-				SearchPlaceholder: neo.Set(tr.String("Search fonts…")),
-				SearchLabel:       neo.Set(tr.String("Search fonts")),
-				PopoverFitContent: neo.Set(true),
-			},
-			templ.Attributes{
-				"class":           "font-picker",
-				"aria-labelledby": fieldLabelID(signalName),
-				// <neo-combobox> reports selection only through its own event.
-				"data-on:neo-combobox-change": action.PageSettings.SetPref.POST(
-					NoEditorSignals,
-					action.WithBefore(fmt.Sprintf("$%s=evt.detail.value", signalName)),
-				),
-			},
-		) {
-			@neo.EmptyResults() {
-				{ tr.String("No fonts found") }
-			}
-			for _, f := range fonts {
-				@neo.Option(neo.OptionOpts{Value: neo.Set(f.Value)}) {
-					// The class stays inside the marker, not on it: the kit
-					// hides [data-neo-option-trigger] in the list, and styling
-					// the marker itself would override that and render every row twice.
-					@neo.OptionTrigger() {
-						@componentFontSample(f)
-					}
-					@componentFontSample(f)
-				}
-			}
-		}
-	}
-}
-
-// componentFontSample is the two-line face shared by a font option's
-// listbox row and its trigger.
-templ componentFontSample(f FontOption) {
-	<neo-layout class="font-option" column gap="xs">
-		<span class="font-option-preview" style={ fontFamilyStyle(f.Family) }>
-			{ f.Preview }
-		</span>
-		<span class="font-option-name">{ f.Label }</span>
-	</neo-layout>
-}
-
-// componentFontSizePicker renders a font-size choice as a <neo-combobox>,
-// mirroring componentFontPicker: the sample is set at the size being
-// offered, with the step's name underneath it at the interface size.
-templ componentFontSizePicker(
-	tr toki.Reader, signalName, label, currentValue string, sizes []FontSizeOption,
-) {
-	@componentField(signalName, label) {
-		@neo.ComboboxAttrs(
-			neo.ComboboxOpts{
-				Value:             neo.Set(currentValue),
-				SearchPlaceholder: neo.Set(tr.String("Search sizes…")),
-				SearchLabel:       neo.Set(tr.String("Search sizes")),
-				PopoverFitContent: neo.Set(true),
-			},
-			templ.Attributes{
-				"class":           "font-picker",
-				"aria-labelledby": fieldLabelID(signalName),
-				"data-on:neo-combobox-change": action.PageSettings.SetPref.POST(
-					NoEditorSignals,
-					action.WithBefore(fmt.Sprintf("$%s=evt.detail.value", signalName)),
-				),
-			},
-		) {
-			@neo.EmptyResults() {
-				{ tr.String("No sizes found") }
-			}
-			for _, sz := range sizes {
-				@neo.Option(neo.OptionOpts{Value: neo.Set(sz.Value)}) {
-					@neo.OptionTrigger() {
-						@componentFontSizeSample(sz)
-					}
-					@componentFontSizeSample(sz)
-				}
-			}
-		}
-	}
-}
-
-// componentField stacks a visible label above a control. <neo-combobox>
-// is not a labelable element, so the control points at the label with
-// aria-labelledby rather than the label wrapping or targeting it.
-templ componentField(signalName, label string) {
-	<neo-layout column gap="xs">
-		<span class="field-label" id={ fieldLabelID(signalName) }>{ label }</span>
-		{ children... }
-	</neo-layout>
-}
-
-// componentFontSizeSample is the two-line face shared by a size option's
-// listbox row and its trigger.
-templ componentFontSizeSample(sz FontSizeOption) {
-	<neo-layout class="font-option" column gap="xs">
-		<span class="font-option-preview" style={ fontSizeStyle(sz) }>
-			{ sz.Preview }
-		</span>
-		<span class="font-option-name">{ sz.Label }</span>
-	</neo-layout>
+// componentSection is a section of a page with the heading title,
+// which has the element id id.
+templ componentSection(id, title string, icon templ.Component) {
+	<section aria-labelledby={ id }>
+		<neo-layout column gap="md">
+			<h2 id={ id }>
+				@icon
+				{ title }
+			</h2>
+			{ children... }
+		</neo-layout>
+	</section>
 }
 
 // --- Dashboard ---

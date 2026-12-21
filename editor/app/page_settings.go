@@ -5,7 +5,6 @@ import (
 
 	"github.com/romshark/datapages"
 
-	"github.com/romshark/toki"
 	"github.com/romshark/toki/editor/app/template"
 )
 
@@ -28,10 +27,6 @@ func (p PageSettings) GET(
 	p.App.lock.Unlock()
 
 	tr := p.App.readerFor(r)
-	// Sample text of the interface font picker. Write a pangram of your
-	// language, a sentence that uses every letter of its alphabet.
-	preview := tr.String("The quick brown fox jumps over the lazy dog")
-	icuPreview := "{ plural, one {# item} other {# items} }"
 	prefs := ReadUIPrefs(r)
 	data := template.DataSettingsPreview{
 		IsHybrid:   p.App.OpenNewWindow != nil,
@@ -48,86 +43,48 @@ func (p PageSettings) GET(
 		},
 		UIFonts: []template.FontOption{
 			{
-				Value:   "system",
-				Family:  fontFamilies["system"],
-				Label:   tr.String("System Default"),
-				Preview: preview,
+				Value:  "system",
+				Family: fontFamilies["system"],
+				Label:  tr.String("System Default"),
 			},
-			{
-				Value:   "georgia",
-				Family:  "Georgia, Times New Roman, serif",
-				Label:   "Georgia",
-				Preview: preview,
-			},
-			{
-				Value:   "helvetica",
-				Family:  "Helvetica Neue, Helvetica, Arial, sans-serif",
-				Label:   "Helvetica",
-				Preview: preview,
-			},
+			{Value: "georgia", Family: fontFamilies["georgia"], Label: "Georgia"},
+			{Value: "helvetica", Family: fontFamilies["helvetica"], Label: "Helvetica"},
 		},
 		EditorFonts: []template.FontOption{
 			{
 				Value:  "mono-system",
-				Family: "ui-monospace, SF Mono, Cascadia Code, monospace",
+				Family: fontFamilies["mono-system"],
 				// The monospace font of the operating system.
-				Label:   tr.String("System Mono"),
-				Preview: icuPreview,
+				Label: tr.String("System Mono"),
 			},
 			{
-				Value:   "mono-firacode",
-				Family:  "Fira Code, monospace",
-				Label:   "Fira Code",
-				Preview: icuPreview,
+				Value:  "mono-firacode",
+				Family: fontFamilies["mono-firacode"],
+				Label:  "Fira Code",
 			},
+			{Value: "mono-monaco", Family: fontFamilies["mono-monaco"], Label: "Monaco"},
 			{
-				Value:   "mono-monaco",
-				Family:  "Monaco, Consolas, monospace",
-				Label:   "Monaco",
-				Preview: icuPreview,
-			},
-			{
-				Value:   "mono-courier",
-				Family:  "Courier New, Courier, monospace",
-				Label:   "Courier New",
-				Preview: icuPreview,
+				Value:  "mono-courier",
+				Family: fontFamilies["mono-courier"],
+				Label:  "Courier New",
 			},
 		},
-		UIFontSizes:     fontSizeOptions(tr, preview, ""),
-		EditorFontSizes: fontSizeOptions(tr, icuPreview, "ui-monospace, monospace"),
-		UIPreviewTIK:    "{name, select, other {Welcome, {name}!}}",
-		UIPreviewICUEN:  "{name, select, other {Welcome back, {name}!}}",
-		UIPreviewICUDE:  "{name, select, other {Willkommen, {name}!}}",
-		UIPreviewEditorText: "{count, plural,\n" +
-			"  one {You have # new message}\n" +
-			"  other {You have # new messages}\n}",
-		ServerURL: serverURL(r),
+		FontSizes: fontSizeOptions(),
+		// Sample text of the interface font. Write a pangram of your
+		// language, a sentence that uses every letter of its alphabet.
+		UISample:     tr.String("The quick brown fox jumps over the lazy dog"),
+		EditorSample: "{count, plural, one {# item} other {# items}}",
+		ServerURL:    serverURL(r),
 	}
 	page := template.PageSettings(tr, p.App.Version, saveStatus, data)
 	return page, redirect, documentAttrs(tr), nil
 }
 
-// fontSizeOptions builds the selectable font sizes, rendering the sample in
-// the given family so the editor's sizes preview in a monospace face.
-func fontSizeOptions(
-	tr toki.Reader, preview, family string,
-) []template.FontSizeOption {
-	steps := []struct{ value, size, label string }{
-		{"very-small", "0.8rem", tr.String("[font size] Very Small")},
-		{"small", "0.9rem", tr.String("[font size] Small")},
-		{"default", "1rem", tr.String("[font size] Default")},
-		{"big", "1.1rem", tr.String("[font size] Big")},
-		{"bigger", "1.25rem", tr.String("[font size] Bigger")},
-	}
-	opts := make([]template.FontSizeOption, 0, len(steps))
-	for _, s := range steps {
-		opts = append(opts, template.FontSizeOption{
-			Value:   s.value,
-			Size:    s.size,
-			Family:  family,
-			Label:   s.label,
-			Preview: preview,
-		})
+// fontSizeOptions returns the steps of the font size preferences.
+func fontSizeOptions() []template.FontSizeOption {
+	opts := make([]template.FontSizeOption, len(fontSizes))
+	for i, s := range fontSizes {
+		opts[i] = template.FontSizeOption{Value: s.name, Scale: s.rem}
 	}
 	return opts
 }

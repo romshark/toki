@@ -1,6 +1,7 @@
 package template
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/romshark/cldr/locale"
@@ -14,19 +15,15 @@ import (
 
 // FontOption describes a selectable font in the settings page.
 type FontOption struct {
-	Value   string // JS key, e.g. "system", "mono-firacode"
-	Family  string // CSS font-family value (empty = inherit)
-	Label   string // Display name
-	Preview string // Sample text shown in the font
+	Value  string // JS key, e.g. "system", "mono-firacode"
+	Family string // CSS font-family value (empty = inherit)
+	Label  string // Display name
 }
 
-// FontSizeOption describes a selectable font size in the settings page.
+// FontSizeOption is a step of a font size preference.
 type FontSizeOption struct {
-	Value   string // JS key, e.g. "small", "default"
-	Size    string // CSS font-size value, e.g. "0.9rem"
-	Family  string // CSS font-family for the sample (empty = inherit)
-	Label   string // Display name
-	Preview string // Sample text shown at the size
+	Value string  // JS key, e.g. "small", "default"
+	Scale float64 // The size relative to the default, e.g. 0.9.
 }
 
 type DataSettingsPreview struct {
@@ -35,20 +32,19 @@ type DataSettingsPreview struct {
 	// locale of the bundle.
 	Lang string
 	// SystemLang is the language that LangSystem picks.
-	SystemLang          locale.Tag
-	Prefs               UIPrefs
-	UIFonts             []FontOption
-	EditorFonts         []FontOption
-	UIFontSizes         []FontSizeOption
-	EditorFontSizes     []FontSizeOption
-	UIPreviewTIK        string
-	UIPreviewICUEN      string
-	UIPreviewICUDE      string
-	UIPreviewEditorText string
+	SystemLang  locale.Tag
+	Prefs       UIPrefs
+	UIFonts     []FontOption
+	EditorFonts []FontOption
+	// FontSizes are the steps of both font sizes, from the smallest.
+	FontSizes []FontSizeOption
+	// UISample is the sample text of the interface font.
+	UISample string
+	// EditorSample is the ICU message in the sample editor of the editor font.
+	EditorSample string
 	// ServerURL is the HTTP address the editor is serving from (e.g.
-	// "http://127.0.0.1:50123"). Rendered as a link in the sidebar so
-	// users can open it in their external browser — useful when running
-	// inside the Wails desktop webview.
+	// "http://127.0.0.1:50123"). Users can open it in their external browser,
+	// which is useful inside the Wails desktop webview.
 	ServerURL string
 }
 
@@ -73,38 +69,22 @@ templ PageSettings(
 					<div role="group" aria-labelledby="settings-nav-label">
 						<h3 id="settings-nav-label">{ tr.String("Settings") }</h3>
 						<ul class="sidebar-nav-list">
+							@componentSidebarNavLink("#language") {
+								@iconLanguages()
+								<span class="sidebar-nav-text">{ tr.String("Language") }</span>
+							}
 							@componentSidebarNavLink("#appearance") {
 								@iconPalette()
 								<span class="sidebar-nav-text">{ tr.String("Appearance") }</span>
 							}
-							@componentSidebarNavLink("#ui-font") {
+							@componentSidebarNavLink("#fonts") {
 								@iconType()
-								<span class="sidebar-nav-text">{ tr.String("Interface Font") }</span>
-							}
-							@componentSidebarNavLink("#editor-font") {
-								@iconType()
-								<span class="sidebar-nav-text">{ tr.String("Editor Font") }</span>
+								<span class="sidebar-nav-text">{ tr.String("Fonts") }</span>
 							}
 						</ul>
 					</div>
 				</section>
 			</nav>
-			@neo.SidebarFooter() {
-				<neo-layout column gap="sm" neo-flex-grow="1" neo-min-width="0">
-					<div class="sidebar-version">
-						<small>Toki Editor { version }</small>
-					</div>
-					if data.ServerURL != "" {
-						<neo-layout class="sidebar-server-link" column gap="xs">
-							<span class="sidebar-server-label">{ tr.String("Server URL") }</span>
-							<neo-layout class="sidebar-server-row" align-items="center" gap="sm">
-								<span neo-flex-grow="1" neo-truncate>{ data.ServerURL }</span>
-								@componentCopy(tr, data.ServerURL)
-							</neo-layout>
-						</neo-layout>
-					}
-				</neo-layout>
-			}
 		}
 		@componentMainArea(nil) {
 			@componentNavbar(tr, []Breadcrumb{
@@ -112,193 +92,91 @@ templ PageSettings(
 				{Label: tr.String("Settings")},
 			}, saveStatus)
 			@componentMain() {
-				<neo-layout class="contents" column gap="md">
-					<h2 id="appearance">
-						@iconPalette()
-						{ tr.String("Appearance") }
-					</h2>
-					<neo-layout column gap="md">
-						@componentField("lang", tr.String("Language")) {
-							// As wide as the language it shows, not as the row.
-							@neo.SelectAttrs(
-								neo.SelectOpts{
-									Value:             neo.Set(data.Lang),
-									PopoverFitContent: neo.Set(true),
-								},
-								templ.Attributes{
-									"class":           "lang-picker",
-									"neo-align-self":  "flex-start",
-									"aria-labelledby": fieldLabelID("lang"),
-									// <neo-select> reports selection only through its own event.
-									"data-on:neo-select-change": action.PageSettings.SetLang.POST(
-										action.WithPayload("{lang: evt.detail.value}"),
-									),
-								},
-							) {
-								@neo.Option(neo.OptionOpts{Value: neo.Set(LangSystem)}) {
-									{ systemLangLabel(tr, data.SystemLang) }
-								}
-								for t := range toki.Locales() {
-									@langOption(tr, t)
-								}
-							}
-						}
-						@componentField("pref_theme", tr.String("Theme")) {
-							<neo-layout
-								wrap
-								gap="md"
-								role="group"
-								aria-labelledby={ fieldLabelID("pref_theme") }
-							>
-								@themeCard(data.Prefs, "light", tr.String("[theme] Light"), tr.String("Bright theme"))
-								@themeCard(data.Prefs, "dark", tr.String("[theme] Dark"), tr.String("Dark theme"))
-								@themeCard(data.Prefs, "system", tr.String("[theme] System"),
-									tr.String("Match OS setting"))
-							</neo-layout>
-						}
-						@componentField("pref_motion", tr.String("Motion")) {
-							<neo-layout
-								wrap
-								gap="md"
-								role="group"
-								aria-labelledby={ fieldLabelID("pref_motion") }
-							>
-								@motionCard(data.Prefs, "animated", tr.String("[motion] Animated"),
-									tr.String("All animations"))
-								@motionCard(data.Prefs, "reduced", tr.String("[motion] Reduced Motion"),
-									tr.String("Minimal animations"))
-								@motionCard(data.Prefs, "system", tr.String("[motion] System"),
-									tr.String("Match OS setting"))
-							</neo-layout>
-						}
-						@componentField("pref_contrast", tr.String("Contrast")) {
-							<neo-layout
-								wrap
-								gap="md"
-								role="group"
-								aria-labelledby={ fieldLabelID("pref_contrast") }
-							>
-								@contrastCard(data.Prefs, "standard", tr.String("[contrast] Standard"),
-									tr.String("Subtle borders and text"))
-								@contrastCard(data.Prefs, "more", tr.String("[contrast] High Contrast"),
-									tr.String("Bold borders and text"))
-								@contrastCard(data.Prefs, "system", tr.String("[contrast] System"),
-									tr.String("Match OS setting"))
-							</neo-layout>
-						}
-					</neo-layout>
-					<!-- Interface Font -->
-					<h2 id="ui-font">
-						@iconType()
-						{ tr.String("Interface Font") }
-					</h2>
-					@componentFontSection() {
-						@componentFontSectionControls() {
-							@componentFontPicker(tr, "pref_ui_font", tr.String("Font"),
-								data.Prefs.UIFont, data.UIFonts)
-							@componentFontSizePicker(tr, "pref_ui_font_size", tr.String("Size"),
-								data.Prefs.UIFontSize, data.UIFontSizes)
-						}
-						<neo-layout column neo-flex-grow="1" neo-min-width="0" neo-min-height="0">
-							<span class="font-preview-label">{ tr.String("Preview") }</span>
-							@neo.CardAttrs(neo.CardOpts{}, templ.Attributes{
-								"style": "pointer-events:none",
-							}) {
-								@neo.CardHeader() {
-									<neo-layout class="tik-breadcrumb" wrap align-items="center" gap="xs">
-										<span class="tik-domain">tokiexample</span>
-										<span class="tik-breadcrumb-sep">/</span>
-										<span class="msg-id">msg4a7f2c1b9e3d0856</span>
-										@neo.BadgeAttrs(neo.BadgeOpts{}, templ.Attributes{
-											"class": "badge-changed",
-										}) {
-											{ tr.String("[TIK] Changed") }
-										}
-									</neo-layout>
-								}
-								@neo.CardBody() {
-									@componentCardStack() {
-										@componentFieldStack() {
-											<span>TIK</span>
-											<toki-editor
-												value={ data.UIPreviewTIK }
-												data-attr:theme="$pref_theme_resolved"
-												readonly
-											></toki-editor>
-										}
-										@componentICUList() {
-											<li class="icu-message">
-												<div class="icu-form">
-													<neo-layout class="icu-form-label" wrap align-items="center" gap="sm">
-														<strong class="locale-code">
-															EN
-														</strong>
-														— { tr.String("ICU Message") }
-														@componentDefaultLocaleBadge(tr)
-														@neo.BadgeAttrs(
-															neo.BadgeOpts{},
-															templ.Attributes{
-																"class": "badge-changed",
-																"title": tr.String("[message] Changed"),
-															},
-														) {
-															@iconPencil()
-														}
-													</neo-layout>
-													<toki-editor
-														value={ data.UIPreviewICUEN }
-														data-attr:theme="$pref_theme_resolved"
-														readonly
-													></toki-editor>
-												</div>
-											</li>
-											<li class="icu-message">
-												<div class="icu-form">
-													<neo-layout class="icu-form-label" wrap align-items="center" gap="sm">
-														<strong class="locale-code">
-															DE
-														</strong>
-														— { tr.String("ICU Message") }
-													</neo-layout>
-													<toki-editor
-														value={ data.UIPreviewICUDE }
-														data-attr:theme="$pref_theme_resolved"
-														readonly
-													></toki-editor>
-												</div>
-											</li>
-										}
+				<neo-layout class="contents" column gap="xl">
+					@componentSection("language", tr.String("Language"), iconLanguages()) {
+						<div class="settings-rows">
+							@settingsRow("lang", tr.String("Interface language"),
+								settingsHint(tr.String("The language of the editor, not of your project"))) {
+								@neo.SelectAttrs(
+									neo.SelectOpts{
+										Value:             neo.Set(data.Lang),
+										PopoverFitContent: neo.Set(true),
+									},
+									templ.Attributes{
+										"class":           "lang-picker",
+										"aria-labelledby": fieldLabelID("lang"),
+										// <neo-select> reports selection only through its own event.
+										"data-on:neo-select-change": action.PageSettings.SetLang.POST(
+											action.WithPayload("{lang: evt.detail.value}"),
+										),
+									},
+								) {
+									@neo.Option(neo.OptionOpts{Value: neo.Set(LangSystem)}) {
+										{ systemLangLabel(tr, data.SystemLang) }
+									}
+									for t := range toki.Locales() {
+										@langOption(tr, t)
 									}
 								}
 							}
-						</neo-layout>
+						</div>
 					}
-					<!-- Editor Font -->
-					<h2 id="editor-font">
-						@iconType()
-						{ tr.String("Editor Font") }
-					</h2>
-					@componentFontSection() {
-						@componentFontSectionControls() {
-							@componentFontPicker(tr, "pref_editor_font", tr.String("Font"),
-								data.Prefs.EditorFont, data.EditorFonts)
-							@componentFontSizePicker(tr, "pref_editor_font_size", tr.String("Size"),
-								data.Prefs.EditorFontSize, data.EditorFontSizes)
+					@componentSection("appearance", tr.String("Appearance"), iconPalette()) {
+						<div class="settings-rows">
+							@settingsRow("pref_theme", tr.String("Theme"), nil) {
+								@prefSegments("pref_theme", data.Prefs.Theme,
+									setPrefExpr("pref_theme")+";"+resolveThemeExpr) {
+									@prefSegment("light", tr.String("[theme] Light"), iconSun())
+									@prefSegment("dark", tr.String("[theme] Dark"), iconMoon())
+									@prefSegment("system", tr.String("[theme] System"), iconMonitor())
+								}
+							}
+							@settingsRow("pref_motion", tr.String("Motion"), nil) {
+								@prefSegments("pref_motion", data.Prefs.Motion,
+									setPrefExpr("pref_motion")) {
+									@prefSegment("animated", tr.String("[motion] Animated"), nil)
+									@prefSegment("reduced", tr.String("[motion] Reduced"), nil)
+									@prefSegment("system", tr.String("[motion] System"), nil)
+								}
+							}
+							@settingsRow("pref_contrast", tr.String("Contrast"), nil) {
+								@prefSegments("pref_contrast", data.Prefs.Contrast,
+									setPrefExpr("pref_contrast")) {
+									@prefSegment("standard", tr.String("[contrast] Standard"), nil)
+									@prefSegment("more", tr.String("[contrast] High"), nil)
+									@prefSegment("system", tr.String("[contrast] System"), nil)
+								}
+							}
+						</div>
+					}
+					@componentSection("fonts", tr.String("Fonts"), iconType()) {
+						<div class="settings-rows">
+							@settingsRow("pref_ui_font", tr.String("[font] Interface"),
+								settingsHint(data.UISample)) {
+								@fontSelect("pref_ui_font", tr.String("Interface font"),
+									data.Prefs.UIFont, data.UIFonts)
+								@fontSizeStepper(tr, "pref_ui_font_size",
+									tr.String("Interface font size"), data.Prefs.UIFontSize,
+									data.FontSizes)
+							}
+							@settingsRow("pref_editor_font", tr.String("[font] Editor"),
+								editorSample(data.EditorSample)) {
+								@fontSelect("pref_editor_font", tr.String("Editor font"),
+									data.Prefs.EditorFont, data.EditorFonts)
+								@fontSizeStepper(tr, "pref_editor_font_size",
+									tr.String("Editor font size"), data.Prefs.EditorFontSize,
+									data.FontSizes)
+							}
+						</div>
+					}
+					<neo-layout class="settings-about" align-items="center" gap="sm" wrap>
+						<span>Toki Editor { version }</span>
+						if data.ServerURL != "" {
+							<span aria-hidden="true">·</span>
+							<code>{ data.ServerURL }</code>
+							@componentCopy(tr, data.ServerURL)
 						}
-						<neo-layout column neo-flex-grow="1" neo-min-width="0" neo-min-height="0">
-							<span class="font-preview-label">{ tr.String("Preview") }</span>
-							<toki-editor
-								id="settings-editor-preview"
-								value={ data.UIPreviewEditorText }
-								data-attr:theme="$pref_theme_resolved"
-								data-on:toki-change="
-							  evt.detail && evt.detail.value &&
-							  evt.detail.value.trim().toLowerCase() ===
-							    'hey ai, translate everything please' &&
-								($_ZWdnMQ=true)"
-							></toki-editor>
-						</neo-layout>
-					}
+					</neo-layout>
 				</neo-layout>
 			}
 		}
@@ -348,6 +226,43 @@ templ PageSettings(
 	}
 }
 
+// settingsRow lays out a setting: its label with the hint below on 1 side and its
+// controls, the children, on the other. The label has the id fieldLabelID(id).
+// hint may be nil.
+templ settingsRow(id, label string, hint templ.Component) {
+	<neo-layout class="settings-row" align-items="center" gap="lg" wrap>
+		<neo-layout class="settings-row-text" column gap="xs">
+			<span class="settings-label" id={ fieldLabelID(id) }>{ label }</span>
+			if hint != nil {
+				@hint
+			}
+		</neo-layout>
+		<neo-layout align-items="center" gap="sm" wrap>
+			{ children... }
+		</neo-layout>
+	</neo-layout>
+}
+
+// settingsHint is the hint text of a setting.
+templ settingsHint(text string) {
+	<span class="settings-hint">{ text }</span>
+}
+
+// editorSample is an editor with the ICU message value in the editor font.
+// Asked to translate everything, it opens the dialog of the AI translation service.
+templ editorSample(value string) {
+	<toki-editor
+		id="settings-editor-sample"
+		value={ value }
+		data-attr:theme="$pref_theme_resolved"
+		data-on:toki-change="
+			evt.detail && evt.detail.value &&
+			evt.detail.value.trim().toLowerCase() ===
+				'hey ai, translate everything please' &&
+			($_ZWdnMQ=true)"
+	></toki-editor>
+}
+
 // langOption renders an option of the language picker, which names locale t
 // in itself and in the language of tr, unless the two names are the same.
 templ langOption(tr toki.Reader, t locale.Tag) {
@@ -360,124 +275,149 @@ templ langOption(tr toki.Reader, t locale.Tag) {
 	}
 }
 
-// prefCard renders an option of a preference as a card, which previews it
-// with its children. signal is the signal of the preference, current its
-// value and value the option. set is the Datastar expression that sets the
-// signals of the option before the card posts them.
-templ prefCard(signal, current, value, label, desc, set string) {
-	<button
-		type="button"
-		class="pref-card"
-		if current == value {
-			aria-pressed="true"
-		}
-		data-attr:aria-pressed={ fmt.Sprintf("$%s==='%s' ? 'true' : 'false'", signal, value) }
-		data-on:click={ action.PageSettings.SetPref.POST(NoEditorSignals, action.WithBefore(set)) }
-	>
+// prefSegments renders the options of the preference in signal, the children,
+// as a segmented control. current is the value of the preference and set the
+// Datastar expression that sets the signals when the user picks an option.
+templ prefSegments(signal, current, set string) {
+	@neo.ButtonGroupAttrs(
+		neo.ButtonGroupOpts{Value: neo.Set(current)},
+		templ.Attributes{
+			"aria-labelledby": fieldLabelID(signal),
+			// Another tab may change the preference.
+			"data-attr:value": "$" + signal,
+			"data-on:neo-buttongroup-change": action.PageSettings.SetPref.POST(
+				NoEditorSignals, action.WithBefore(set),
+			),
+		},
+	) {
 		{ children... }
-		<span class="pref-card-label">{ label }</span>
-		<span class="pref-card-desc">{ desc }</span>
-	</button>
+	}
 }
 
-templ themeCard(prefs UIPrefs, value, label, desc string) {
-	@prefCard("pref_theme", prefs.Theme, value, label, desc, fmt.Sprintf(
-		"$pref_theme=%q;$pref_theme_resolved=%s", value,
-		map[string]string{
-			"light":  "'light'",
-			"dark":   "'dark'",
-			"system": "matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'",
-		}[value],
-	)) {
-		if value == "system" {
-			<div class="pref-preview pref-preview-split">
-				<div class="pref-preview-half theme-preview-light">
-					@themePreviewPage()
-				</div>
-				<div class="pref-preview-half theme-preview-dark">
-					@themePreviewPage()
-				</div>
-			</div>
-		} else {
-			<div class={ "pref-preview theme-preview-" + value }>
-				@themePreviewPage()
-			</div>
+// prefSegment renders the option value of a preference in [prefSegments].
+// icon may be nil.
+templ prefSegment(value, label string, icon templ.Component) {
+	@neo.ButtonAttrs(
+		neo.ButtonOpts{Variant: neo.Set(neo.ButtonVariantSecondary)},
+		templ.Attributes{"value": value},
+	) {
+		if icon != nil {
+			@icon
+		}
+		{ label }
+	}
+}
+
+// fontSelect renders the picker of the font preference in signal, with each
+// font named in its own face. current is the value of the preference.
+templ fontSelect(signal, label, current string, fonts []FontOption) {
+	@neo.SelectAttrs(
+		neo.SelectOpts{Value: neo.Set(current)},
+		templ.Attributes{
+			"aria-label":      label,
+			"data-attr:value": "$" + signal,
+			"data-on:neo-select-change": action.PageSettings.SetPref.POST(
+				NoEditorSignals, action.WithBefore(setPrefExpr(signal)),
+			),
+		},
+	) {
+		for _, f := range fonts {
+			@neo.Option(neo.OptionOpts{
+				Value: neo.Set(f.Value),
+				Label: neo.Set(f.Label),
+			}) {
+				<span style={ fontFamilyStyle(f.Family) }>{ f.Label }</span>
+			}
 		}
 	}
 }
 
-// themePreviewPage sketches a page of the editor for a theme preview.
-templ themePreviewPage() {
-	<div class="tp-sidebar"></div>
-	<div class="tp-main">
-		<div class="tp-navbar"></div>
-		<div class="tp-content">
-			<div class="tp-line"></div>
-			<div class="tp-line tp-short"></div>
-		</div>
-	</div>
-}
-
-// motionCard renders an option of the motion preference. Its preview stands
-// still: an animated preview would move for the people who pick less motion.
-templ motionCard(prefs UIPrefs, value, label, desc string) {
-	@prefCard("pref_motion", prefs.Motion, value, label, desc,
-		fmt.Sprintf("$pref_motion=%q", value)) {
-		switch value {
-			case "animated":
-				<div class="pref-preview motion-preview">
-					@motionPreviewTrail()
-				</div>
-			case "reduced":
-				<div class="pref-preview motion-preview">
-					<span class="mp-dot"></span>
-				</div>
-			default:
-				<div class="pref-preview pref-preview-split">
-					<div class="pref-preview-half motion-preview">
-						@motionPreviewTrail()
-					</div>
-					<div class="pref-preview-half motion-preview">
-						<span class="mp-dot"></span>
-					</div>
-				</div>
-		}
+// fontSizeStepper renders the font size preference in signal, a step of sizes,
+// with buttons that step it down and up. current is the value of the preference.
+templ fontSizeStepper(
+	tr toki.Reader, signal, label, current string, sizes []FontSizeOption,
+) {
+	{{ labels := fontSizeLabels(tr, sizes) }}
+	@neo.InputGroupAttrs(templ.Attributes{
+		"class":      "size-stepper",
+		"role":       "group",
+		"aria-label": label,
+	}) {
+		@fontSizeStep(signal, current, sizes, 0, tr.String("[font size] Smaller"),
+			iconMinus())
+		<span
+			class="size-stepper-value"
+			aria-live="polite"
+			data-text={ fmt.Sprintf("(%s)[$%s]", jsObject(labels), signal) }
+		>{ labels[current] }</span>
+		@fontSizeStep(signal, current, sizes, len(sizes)-1,
+			tr.String("[font size] Larger"), iconPlus())
 	}
 }
 
-// contrastCard renders an option of the contrast preference. Its preview
-// keeps its own contrast, whichever option applies.
-templ contrastCard(prefs UIPrefs, value, label, desc string) {
-	@prefCard("pref_contrast", prefs.Contrast, value, label, desc,
-		fmt.Sprintf("$pref_contrast=%q", value)) {
-		switch value {
-			case "standard", "more":
-				<div class={ "pref-preview contrast-preview contrast-preview-" + value }>
-					@contrastPreviewLines()
-				</div>
-			default:
-				<div class="pref-preview pref-preview-split">
-					<div class="pref-preview-half contrast-preview contrast-preview-standard">
-						@contrastPreviewLines()
-					</div>
-					<div class="pref-preview-half contrast-preview contrast-preview-more">
-						@contrastPreviewLines()
-					</div>
-				</div>
-		}
+// fontSizeStep renders a button of [fontSizeStepper] that steps the size in signal
+// a step towards sizes[end], where it is disabled.
+templ fontSizeStep(
+	signal, current string, sizes []FontSizeOption, end int, label string,
+	icon templ.Component,
+) {
+	{{ last := jsString(sizes[end].Value) }}
+	@neo.ButtonAttrs(
+		neo.ButtonOpts{
+			Variant:  neo.Set(neo.ButtonVariantGhost),
+			Disabled: neo.Set(current == sizes[end].Value),
+		},
+		templ.Attributes{
+			"aria-label":         label,
+			"data-attr:disabled": fmt.Sprintf("$%s===%s", signal, last),
+			"data-on:click": action.PageSettings.SetPref.POST(
+				NoEditorSignals, action.WithBefore(fontSizeStepExpr(signal, sizes, end)),
+			),
+		},
+	) {
+		@icon
 	}
 }
 
-// contrastPreviewLines sketches a heading and the lines of a text.
-templ contrastPreviewLines() {
-	<div class="cp-line cp-heading"></div>
-	<div class="cp-line"></div>
-	<div class="cp-line cp-short"></div>
+// resolveThemeExpr is the Datastar expression that sets $pref_theme_resolved
+// to the theme that $pref_theme shows.
+const resolveThemeExpr = "$pref_theme_resolved=$pref_theme==='system'" +
+	"?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')" +
+	":$pref_theme"
+
+// setPrefExpr is the Datastar expression that sets the preference in signal
+// to the value that the change event of its control reports.
+func setPrefExpr(signal string) string { return "$" + signal + "=evt.detail.value" }
+
+// fontSizeStepExpr is the Datastar expression that moves the size in signal,
+// a step of sizes, a step towards sizes[end].
+func fontSizeStepExpr(signal string, sizes []FontSizeOption, end int) string {
+	next := make(map[string]string, len(sizes))
+	for i, s := range sizes {
+		switch {
+		case i < end:
+			next[s.Value] = sizes[i+1].Value
+		case i > end:
+			next[s.Value] = sizes[i-1].Value
+		default:
+			next[s.Value] = s.Value
+		}
+	}
+	return fmt.Sprintf("$%s=(%s)[$%s]", signal, jsObject(next), signal)
 }
 
-// motionPreviewTrail sketches a moving dot with the trail it leaves.
-templ motionPreviewTrail() {
-	<span class="mp-dot mp-faint"></span>
-	<span class="mp-dot mp-dim"></span>
-	<span class="mp-dot"></span>
+// fontSizeLabels returns the label of each of sizes by its value: its scale
+// as a percentage.
+func fontSizeLabels(tr toki.Reader, sizes []FontSizeOption) map[string]string {
+	labels := make(map[string]string, len(sizes))
+	for _, s := range sizes {
+		labels[s.Value] = fmtPercent(tr, s.Scale)
+	}
+	return labels
+}
+
+// jsObject returns m as a JavaScript object for a Datastar expression.
+func jsObject(m map[string]string) string {
+	b, _ := json.Marshal(m) // A map of strings always marshals.
+	return string(b)
 }

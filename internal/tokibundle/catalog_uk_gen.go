@@ -107,12 +107,6 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msg14d59dda038fd18b: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "М’які рамки й текст")
-		},
-		msg152537f908bccfab: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Попередній перегляд")
-		},
 		msg156db178e404bc4c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Чернетки")
 		},
@@ -274,9 +268,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg2090b23ec7d104f9: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Локаль за замовчуванням")
 		},
-		msg210443ed66fb781a: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Звичайний")
-		},
 		msg2135dd122d53583: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Вихідний код містить помилки.")
 		},
@@ -349,6 +340,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg249f3d1e1f2e4770: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Показати повідомлення каталогів, за замовчуванням — ті, що потребують перекладу")
+		},
+		msg26b4f26e3238c75a: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Розмір шрифту редактора")
 		},
 		msg27042f1b9c05b608: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -545,6 +539,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg2a20de037ed9cd34: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "бандл містить неповні каталоги")
 		},
+		msg2bbf912448d5f97c: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Дрібніше")
+		},
 		msg2c4193b15bcd9fa0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Входження у вихідному коді")
 		},
@@ -572,9 +569,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg2db3133a4f8c3686: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Бандл застарів")
-		},
-		msg2ea44ad2d907465d: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Пошук шрифтів")
 		},
 		msg305577765802b8a6: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Переглянути чернетки")
@@ -832,6 +826,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg37b935c7b940f91c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Застосувати")
 		},
+		msg380bf63ae5a938f0: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Інтерфейс")
+		},
 		msg38658ea1ee574ac5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Показати всі")
 		},
@@ -840,6 +837,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg3a23936b20e21661: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Навігація редактора")
+		},
+		msg3ad21be50bcc0258: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Шрифт редактора")
 		},
 		msg3b87fd603b6c3c3d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Тека проєкту")
@@ -1025,9 +1025,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg4369aee9fa785170: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Навігація налаштувань")
 		},
-		msg437c524159649eac: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Усі анімації")
-		},
 		msg43edf3630343a5d6: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "бракує варіантів ")
@@ -1202,9 +1199,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg4a2198d5871b82af: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Пошук статусів")
 		},
-		msg4a9e9b56b7b5a144: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Більший")
-		},
 		msg4b0bb457175a56f5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Не вдалося зберегти")
 		},
@@ -1295,9 +1289,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg527b32738838fca3: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Виконайте «toki help <command>», щоб дізнатися, як використовувати команду.")
-		},
-		msg52d3111b67e886a4: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Пошук шрифтів…")
 		},
 		msg53459526a0e6e364: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Навігація зведенням")
@@ -1641,6 +1632,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg720066a9309dc652: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Не вдалося записати ваші зміни у файли .arb. Редактор спробує знову після вашої наступної зміни.")
 		},
+		msg7241a6283ba95aea: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Зменшений")
+		},
 		msg73129e1feb194faa: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Toki — фреймворк i18n для Go.")
 		},
@@ -1713,9 +1707,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg7530ff1414efed33: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Продовжити")
 		},
-		msg754da36cdfbb73eb: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Як у системі")
-		},
 		msg76d938096395206c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "порожнє")
 		},
@@ -1782,9 +1773,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg7a366bd08cafc2b5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Системна")
-		},
-		msg7a7dbfa31c4137bc: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Дрібний")
 		},
 		msg7b3056e471cd2e56: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1873,9 +1861,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msg822f810f8104a637: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Домен")
-		},
-		msg82b0e16358914b62: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Шрифт редактора")
 		},
 		msg82e3d8b1db30490d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Навігація")
@@ -1986,9 +1971,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msg88dc0aaf82cd21dc: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Неповні")
 		},
-		msg8954af56736f60f: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Зменшений")
-		},
 		msg895e0af8c527483b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "бандл узгоджений, нічого відновлювати")
 		},
@@ -2045,17 +2027,8 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msg8c275afa52a9b3c2: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Дуже дрібний")
-		},
-		msg8c47a42b8bfc3b9c: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Шрифтів не знайдено")
-		},
 		msg8ce93dcfb644f5c4: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Попередній переклад")
-		},
-		msg8cea9d890f95722c: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Шрифт")
 		},
 		msg8d4ee632f1768171: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Вибрані")
@@ -2188,6 +2161,9 @@ var catalog_uk = tokiruntime.Catalog{
 		msg9f6d68d78e6e55c5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Опис")
 		},
+		msg9ff1def6078c7fef: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Мова інтерфейсу")
+		},
 		msga0537653566e20c1: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Мова")
 		},
@@ -2197,14 +2173,8 @@ var catalog_uk = tokiruntime.Catalog{
 		msga079c5e3c3345559: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "виводить зведення TIK і каталогів")
 		},
-		msga0debb231d6f60ef: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Шрифт інтерфейсу")
-		},
 		msga278994566746ab: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "також вивести відомості про збірку із залежностями модулів")
-		},
-		msga2943a0cafb20b22: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Пошук розмірів…")
 		},
 		msga2b5d22f6626948c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Toki повністю генерує це повідомлення з TIK, тому для цієї локалі нічого перекладати.")
@@ -2245,6 +2215,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msga418df1045734e8d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Теку не знайдено")
+		},
+		msga44b4e78e75dda80: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Шрифт інтерфейсу")
 		},
 		msga4a5052981991492: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -2296,6 +2269,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msga7f604baf053d9ae: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Виберіть теку проєкту")
+		},
+		msga8632b44efb60da1: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Розмір шрифту інтерфейсу")
 		},
 		msga88b94e536223ac8: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -2398,9 +2374,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msgaa9fc2b53144e2d2: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "сортує повідомлення за цими ключами через кому: locale, position, id, domain, status, кожен у зворотному порядку, якщо перед ним стоїть -, наприклад -status")
 		},
-		msgab9e0d269a473ef5: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Світла тема")
-		},
 		msgadb5bf1017983803: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "неповне")
 		},
@@ -2427,17 +2400,11 @@ var catalog_uk = tokiruntime.Catalog{
 		msgaf89dc109b7a6672: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Неприпустиме")
 		},
-		msgb00e55fa8e5c5db9: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Високий")
-		},
-		msgb157558a446242ca: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Розмір")
-		},
 		msgb16d159354363c52: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Пошук статусів…")
 		},
-		msgb27c54df7aa26928: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Чіткі рамки й текст")
+		msgb1f8a1825c098a3b: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Мова редактора, а не вашого проєкту")
 		},
 		msgb34f98155beb925a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "локалі не вказано")
@@ -2672,9 +2639,6 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msgc03456d5430b02f0: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Пошук розмірів")
-		},
 		msgc0a2ac0e6e17a6a2: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Звісно! Розберімо це крок за кроком…")
 		},
@@ -2775,12 +2739,6 @@ var catalog_uk = tokiruntime.Catalog{
 		msgc532d14ae2c5335a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Звичайний")
 		},
-		msgc6f7bae11438b0ff: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "URL сервера")
-		},
-		msgc7a580e00ced50c7: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Темна тема")
-		},
 		msgc8084beac2740dc8: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Огляд…")
 		},
@@ -2792,9 +2750,6 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msgc86d790b78eb4990: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Чернетку можна буде застосувати, коли вона стане припустимою.")
-		},
-		msgc94eb47532556dbe: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Мінімум анімацій")
 		},
 		msgc98e05a6be2c5845: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -3101,17 +3056,20 @@ var catalog_uk = tokiruntime.Catalog{
 		msge36be05ed4915245: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "бандл не знайдено: виконайте `toki init -l <locale>`")
 		},
+		msge37fe42f5ddb688a: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Більше")
+		},
 		msge3c19b2a264843ad: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Відкриття…")
-		},
-		msge45b9af068e65f9f: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Розмірів не знайдено")
 		},
 		msge49e278b497dfb53: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Наступна сторінка")
 		},
 		msge4ea3a5f99b36da8: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Зведення")
+		},
+		msge522afb35bdc5cfd: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Високий")
 		},
 		msge562a94b1a7700c0: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -3190,6 +3148,9 @@ var catalog_uk = tokiruntime.Catalog{
 		},
 		msge95d52f540951be9: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Назад")
+		},
+		msge96573461486d991: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Редактор")
 		},
 		msgea008dec04440c13: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Статуси")
@@ -3539,9 +3500,6 @@ var catalog_uk = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
-		msgfb472db9466db27c: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Великий")
-		},
 		msgfbc5612a31ad3a2e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "змінений TIK: його переклади застаріли")
 		},
@@ -3620,6 +3578,9 @@ var catalog_uk = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msgfda097e509871060: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Шрифти")
 		},
 		msgfe0d41bfee6caad7: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Назад")

@@ -703,20 +703,6 @@ neo-collapsible::part(panel) {
 	}
 }
 
-.sidebar-server-link {
-	& .sidebar-server-label {
-		font-size: 0.7rem;
-		opacity: max(0.7, var(--contrast-more, 0));
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-	}
-
-	& .sidebar-server-row {
-		font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
-		font-size: 0.75rem;
-	}
-}
-
 .source-error-list {
 	list-style: none;
 	margin: 0.5rem 0 0;
@@ -1486,166 +1472,26 @@ neo-card {
 /* --- #page-settings --- */
 
 #page-settings {
-	/* Option cards of a preference, as the theme. */
-	& .pref-card {
-		all: unset;
-		cursor: pointer;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.75rem;
-		border-radius: 0.5rem;
-		border: 2px solid var(--btn-border, oklch(0 0 0 / 0.15));
-		transition: border-color calc(0.15s * var(--neo-duration-scale, 1));
-		min-inline-size: 8rem;
+	/* A setting per row, between lines. */
+	& .settings-row {
+		padding-block: 0.75rem;
 
-		&:hover { border-color: var(--accent, oklch(0.55 0.15 250)); }
-
-		&[aria-pressed="true"] {
-			border-color: var(--accent, oklch(0.55 0.15 250));
-			background: var(--btn-hover-bg, oklch(0 0 0 / 0.04));
-			/* High contrast makes every border as strong as the accent.
-			   An outline marks the option instead. */
-			outline: calc(2px * var(--contrast-more, 0)) solid var(--accent, currentColor);
-			outline-offset: 2px;
-		}
+		&:first-child { padding-block-start: 0; }
+		& + .settings-row { border-block-start: 1px solid var(--btn-border); }
 	}
 
-	& .pref-card-label { font-weight: 600; font-size: 0.9rem; }
-	& .pref-card-desc { font-size: 0.75rem; opacity: max(0.6, var(--contrast-more, 0)); }
-
-	& .pref-preview {
-		display: flex;
-		inline-size: 7rem;
-		block-size: 4.5rem;
-		border-radius: 0.3rem;
-		overflow: hidden;
-		border: 1px solid oklch(0 0 0 / 0.1);
-	}
-
-	& .theme-preview-light {
-		background: #f8f8f8;
-		& .tp-sidebar { background: #eee; }
-		& .tp-navbar  { background: #e4e4e4; }
-		& .tp-line    { background: #d0d0d0; }
-	}
-
-	& .theme-preview-dark {
-		background: #1e1e1e;
-		& .tp-sidebar { background: #272727; }
-		& .tp-navbar  { background: #2d2d2d; }
-		& .tp-line    { background: #444; }
-	}
-
-	& .pref-preview-split { display: flex; overflow: hidden; }
-	& .pref-preview-half { display: flex; inline-size: 50%; overflow: hidden; }
-	& .tp-sidebar { inline-size: 25%; flex-shrink: 0; }
-	& .tp-main { flex: 1; display: flex; flex-direction: column; }
-	& .tp-navbar { block-size: 0.5rem; flex-shrink: 0; }
-
-	& .tp-content {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		padding: 0.3rem;
-	}
-
-	& .tp-line {
-		block-size: 0.3rem;
-		border-radius: 0.1rem;
-		inline-size: 80%;
-		&.tp-short { inline-size: 50%; }
-	}
-
-	/* A heading and lines of text, faint or strong whatever the current contrast. */
-	& .contrast-preview {
-		flex-direction: column;
-		justify-content: center;
-		gap: 0.3rem;
-		padding-inline: 0.6rem;
-		background: var(--page-bg, #fff);
-
-		& + .contrast-preview { border-inline-start: 1px solid oklch(0 0 0 / 0.1); }
-	}
-
-	& .cp-line {
-		block-size: 0.3rem;
-		inline-size: 80%;
-		border-radius: 0.1rem;
-		background: currentColor;
-
-		&.cp-heading { block-size: 0.45rem; inline-size: 50%; }
-		&.cp-short { inline-size: 55%; }
-	}
-
-	& .contrast-preview-standard .cp-line {
-		opacity: 0.25;
-
-		&.cp-heading { opacity: 0.6; }
-	}
-
-	& .contrast-preview-more { box-shadow: inset 0 0 0 2px currentColor; }
-
-	/* A dot that moves, with its trail, or that stands still. */
-	& .motion-preview {
-		align-items: center;
-		justify-content: center;
-		gap: 0.2rem;
-		background: var(--btn-hover-bg, oklch(0 0 0 / 0.04));
-
-		& + .motion-preview { border-inline-start: 1px solid oklch(0 0 0 / 0.1); }
-	}
-
-	& .mp-dot {
-		inline-size: 0.75rem;
-		block-size: 0.75rem;
-		border-radius: 50%;
-		background: currentColor;
-
-		&.mp-dim { opacity: 0.4; }
-		&.mp-faint { opacity: 0.15; }
-	}
-
-	& .font-section {
-		min-block-size: 16rem;
-	}
-
-	/* Font and size share the row evenly. */
-	& .font-section-controls > neo-layout {
-		flex: 1 1 0;
+	/* The label and hint take the room the controls leave, and the controls
+	   move below them once less than this is left. */
+	& .settings-row-text {
+		flex: 1 1 14rem;
 		min-inline-size: 0;
 	}
 
-	/* A font's name and sample, in the listbox and the combobox trigger. */
-	& .font-option {
-		min-inline-size: 0;
-		text-align: start;
-	}
-	& .font-picker {
-		inline-size: 100%;
+	& .settings-label { font-weight: 600; }
 
-		/* Morpheus sizes this view 1px short of its content, which clips the
-		   descenders of the sample. .font-option-preview truncates itself. */
-		& > [data-neo-combobox-trigger-view] {
-			overflow: visible;
-		}
-	}
-
-	& .font-option-preview {
-		font-size: var(--font-size-ui, 1rem);
-		line-height: 1.4;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	& .font-option-name {
-		font-size: 0.8rem;
-		font-family: var(--font-ui);
-		font-weight: 600;
-		opacity: max(0.5, var(--contrast-more, 0));
+	& .settings-hint {
+		font-size: 0.875rem;
+		color: var(--muted);
 	}
 
 	/* Wide enough for a language in both its names on 1 line. */
@@ -1658,21 +1504,22 @@ neo-card {
 		opacity: max(0.5, var(--contrast-more, 0));
 	}
 
-	& .field-label {
-		font-size: 0.75rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		opacity: max(0.5, var(--contrast-more, 0));
+	/* As wide as its buttons and value, not as a text field. */
+	& .size-stepper { min-inline-size: 0; }
+
+	& .size-stepper-value {
+		justify-content: center;
+		min-inline-size: 4rem;
+		background: none;
+		color: var(--page-fg);
+		font-variant-numeric: tabular-nums;
 	}
 
-	& .font-preview-label {
-		font-size: 0.75rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		opacity: max(0.4, var(--contrast-more, 0));
-		margin-block-end: 0.25rem;
+	& .settings-about {
+		font-size: 0.875rem;
+		color: var(--muted);
+
+		& code { font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace; }
 	}
 }
 

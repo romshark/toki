@@ -29,8 +29,8 @@ func hiddenWhen(hidden bool) templ.Attributes {
 	return templ.Attributes{"style": "display:none"}
 }
 
-// fontFamilyStyle returns the font-family declaration for a font preview,
-// or nil when the option inherits the page font.
+// fontFamilyStyle returns the font-family declaration that shows a font option
+// in its own face, or nil when the option inherits the page font.
 //
 // The family must not contain quotes. templ escapes style attribute values
 // twice — the sanitiser turns ' into &#39; and the attribute writer turns
@@ -46,19 +46,6 @@ func fontFamilyStyle(family string) map[string]templ.SafeCSSProperty {
 	return map[string]templ.SafeCSSProperty{
 		"font-family": templ.SafeCSSProperty(family),
 	}
-}
-
-// fontSizeStyle returns the sample's font-size (and family, when the
-// section previews in a specific face). Same no-quotes constraint as
-// fontFamilyStyle — see there for why.
-func fontSizeStyle(sz FontSizeOption) map[string]templ.SafeCSSProperty {
-	style := map[string]templ.SafeCSSProperty{
-		"font-size": templ.SafeCSSProperty(sz.Size),
-	}
-	if sz.Family != "" {
-		style["font-family"] = templ.SafeCSSProperty(sz.Family)
-	}
-	return style
 }
 
 // fieldLabelID derives the id of a field's visible label from the signal

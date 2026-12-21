@@ -64,13 +64,13 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 			}, stats.SaveStatus)
 			@componentMain() {
 				<neo-layout class="contents" column gap="xl">
-					@dashboardSection("overview", tr.String("Overview"), iconLayoutDashboard()) {
+					@componentSection("overview", tr.String("Overview"), iconLayoutDashboard()) {
 						<div class="dashboard-summary">
 							@dashboardCompleteCard(tr, stats)
 							@dashboardAttentionCard(tr, stats)
 						</div>
 					}
-					@dashboardSection("locales", tr.String("Locales"), iconLanguages()) {
+					@componentSection("locales", tr.String("Locales"), iconLanguages()) {
 						<div class="dashboard-table-scroll">
 							<table class="dashboard-table">
 								<thead>
@@ -88,7 +88,7 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 						</div>
 					}
 					if len(stats.Domains) > 0 {
-						@dashboardSection("domains", tr.String("Domains"), iconHierarchy()) {
+						@componentSection("domains", tr.String("Domains"), iconHierarchy()) {
 							<div class="dashboard-table-scroll">
 								<table class="dashboard-table">
 									<thead>
@@ -111,20 +111,6 @@ templ PageDashboard(tr toki.Reader, stats DashboardStats) {
 			}
 		}
 	}
-}
-
-// dashboardSection is a section of the dashboard with the heading title,
-// which has the element id id.
-templ dashboardSection(id, title string, icon templ.Component) {
-	<section aria-labelledby={ id }>
-		<neo-layout column gap="md">
-			<h2 id={ id }>
-				@icon
-				{ title }
-			</h2>
-			{ children... }
-		</neo-layout>
-	</section>
 }
 
 // dashboardCompleteCard shows the share of complete TIKs and the default locale.
