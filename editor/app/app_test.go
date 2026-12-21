@@ -176,7 +176,7 @@ func TestLocaleOrder(t *testing.T) {
 	tk := findTIK(t, a, "first")
 	require.Equal(t, order, messageLocales(app.CopyTIK(tk, order)))
 	require.Equal(t, []string{"en", "de"}, messageLocales(tk))
-	data := a.BuildFilteredDataIndex(nil, nil, nil, 0, 10, "", order)
+	data := a.BuildFilteredDataIndex(nil, nil, nil, nil, 0, 10, "", order)
 	require.Equal(t, order, locales(data.Catalogs))
 	for _, tk := range data.TIKs {
 		require.Equal(t, order, messageLocales(&tk), tk.TIK)
@@ -372,7 +372,8 @@ func (p *project) setMessages(loc string, messages map[string]string) {
 // searchTIKs returns the TIKs of the first page that a search of query lists.
 func searchTIKs(t *testing.T, a *app.App, query string) (tiks []string) {
 	t.Helper()
-	for _, tk := range a.BuildFilteredDataIndex(nil, nil, nil, 0, 10, query, nil).TIKs {
+	data := a.BuildFilteredDataIndex(nil, nil, nil, nil, 0, 10, query, nil)
+	for _, tk := range data.TIKs {
 		tiks = append(tiks, tk.TIK)
 	}
 	return tiks
@@ -426,7 +427,7 @@ func TestSearchFiltersAndPages(t *testing.T) {
 	) (pageIdxShown int, tiks []string) {
 		t.Helper()
 		data := a.BuildFilteredDataIndex(
-			showStatuses, nil, showDomains, pageIdx, 10, "apple", nil,
+			showStatuses, nil, nil, showDomains, pageIdx, 10, "apple", nil,
 		)
 		for _, tk := range data.TIKs {
 			tiks = append(tiks, tk.TIK)
@@ -455,6 +456,63 @@ func TestSearchFiltersAndPages(t *testing.T) {
 	require.ElementsMatch(t, []string{"apple one", "apple two"}, tiks)
 }
 
+// TestKindFilter makes sure a TIK shows when it has any of the kinds of
+// placeholders shown, and each of the filters of kinds and statuses counts
+// the TIKs that the other one shows.
+func TestKindFilter(t *testing.T) {
+	p := newProject(t, "first")
+	require.NoError(t, os.WriteFile(filepath.Join(p.dir, "main.go"), []byte(`package main
+		import "fmt"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
+		import "github.com/romshark/cldr/locale"
+		func main() {
+			r, _ := toki.Match(locale.MustParse("en"))
+			fmt.Println(r.String("{# files}", 3))
+			fmt.Println(r.String("{text} holds {# files} of {text}", "a", 3, "b"))
+			fmt.Println(r.String("Hello {name}!", toki.String{Value: "Ada"}))
+			fmt.Println(r.String("Goodbye"))
+		}
+	`), 0o644))
+	p.toki("", "generate")
+	a := p.start()
+	require.Equal(t, []string{template.KindText, template.KindPlural},
+		findTIK(t, a, "{text} holds {# files} of {text}").Kinds)
+	require.NoError(t, a.SetMessage(findTIK(t, a, "Goodbye").ID, "de", "Tschüss"))
+
+	filter := func(showStatuses, showKinds map[string]bool) template.DataIndex {
+		t.Helper()
+		return a.BuildFilteredDataIndex(
+			showStatuses, showKinds, nil, nil, 0, 10, "", nil)
+	}
+	tiks := func(data template.DataIndex) (tiks []string) {
+		for _, tk := range data.TIKs {
+			tiks = append(tiks, tk.TIK)
+		}
+		return tiks
+	}
+
+	data := filter(nil, map[string]bool{template.KindPlural: true})
+	require.ElementsMatch(t,
+		[]string{"{# files}", "{text} holds {# files} of {text}"}, tiks(data))
+	require.Equal(t, map[string]int{
+		template.KindPlural: 2, template.KindText: 1,
+		template.KindName: 1, template.KindPlain: 1,
+	}, data.NumKinds)
+	require.Equal(t, 2, data.NumUntranslated)
+	require.Zero(t, data.NumChanged)
+
+	data = filter(nil, map[string]bool{template.KindPlain: true, template.KindName: true})
+	require.ElementsMatch(t, []string{"Hello {name}!", "Goodbye"}, tiks(data))
+
+	data = filter(map[string]bool{template.StatusChanged: true}, nil)
+	require.Equal(t, []string{"Goodbye"}, tiks(data))
+	require.Equal(t, map[string]int{template.KindPlain: 1}, data.NumKinds)
+	require.Equal(t, 1, data.NumChanged)
+
+	require.Empty(t, tiks(filter(nil, map[string]bool{})))
+}
+
 // TestOutdatedMessage makes sure the editor counts, filters and shows outdated
 // messages and restores their previous translation, on disk too.
 func TestOutdatedMessage(t *testing.T) {
@@ -473,7 +531,7 @@ func TestOutdatedMessage(t *testing.T) {
 	require.Equal(t, "Hallo Welt", msg.PreviousMessage)
 
 	data := a.BuildFilteredDataIndex(
-		map[string]bool{template.StatusOutdated: true}, nil, nil, 0, 10, "", nil)
+		map[string]bool{template.StatusOutdated: true}, nil, nil, nil, 0, 10, "", nil)
 	require.Equal(t, 1, data.NumOutdated)
 	require.Zero(t, data.NumUntranslated)
 	require.Zero(t, data.NumComplete)
@@ -507,7 +565,7 @@ func TestOutdatedMessage(t *testing.T) {
 	require.True(t, msg.Draft())
 	require.False(t, msg.Outdated())
 	data = a.BuildFilteredDataIndex(
-		map[string]bool{template.StatusComplete: true}, nil, nil, 0, 10, "", nil)
+		map[string]bool{template.StatusComplete: true}, nil, nil, nil, 0, 10, "", nil)
 	require.Equal(t, 1, data.NumComplete)
 	reset, err := a.ResetMessage(id, "de")
 	require.NoError(t, err)
@@ -564,7 +622,7 @@ func TestDomainTree(t *testing.T) {
 		"/tiks/?d="+url.QueryEscape(root.FullName+","+subName))
 
 	data := a.BuildFilteredDataIndex(
-		nil, nil, map[string]bool{subName: true}, 0, 10, "", nil)
+		nil, nil, nil, map[string]bool{subName: true}, 0, 10, "", nil)
 	require.Len(t, data.TIKs, 1)
 	require.Equal(t, "In sub", data.TIKs[0].TIK)
 	page.Reset()

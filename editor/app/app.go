@@ -373,6 +373,7 @@ func (a *App) buildTemplateDataFromScanLocked() error {
 			Signature:   sig,
 			Description: t.Description(),
 			Domain:      domainFullName,
+			Kinds:       tikKinds(t.TIK),
 			ICU:         make([]*template.ICUMessage, 0, len(a.catalogs)),
 			Occurrences: occurrences,
 		}
@@ -1024,7 +1025,7 @@ func serializeShownSignal(m map[string]bool) string {
 	return strings.Join(keys, ",")
 }
 
-// parseShownParam parses the shown locales, domains or statuses of a URL
+// parseShownParam parses the shown locales or domains of a URL
 // into the map format expected by buildFilteredDataIndex:
 // "" shows all (nil map), "-" none (empty map) and "a,b" those listed.
 // See [serializeShownSignal].
@@ -1041,6 +1042,16 @@ func parseShownParam(s string) map[string]bool {
 		if l != "" {
 			m[l] = true
 		}
+	}
+	return m
+}
+
+// parseChoicesParam parses the shown statuses or kinds of a URL
+// like [parseShownParam], but none shows all: the filter can't hide every TIK.
+func parseChoicesParam(s string) map[string]bool {
+	m := parseShownParam(s)
+	if len(m) == 0 {
+		return nil
 	}
 	return m
 }
@@ -1174,7 +1185,7 @@ func buildTIKForDisplay(
 // When searchQuery has words, only the TIKs that contain all of them are filtered.
 // The locales are sorted by localeOrder.
 func (a *App) buildFilteredDataIndex(
-	showStatuses, showLocales, showDomains map[string]bool,
+	showStatuses, showKinds, showLocales, showDomains map[string]bool,
 	pageIdx, pageSize int, searchQuery string, localeOrder []string,
 ) template.DataIndex {
 	data := template.DataIndex{
@@ -1184,6 +1195,7 @@ func (a *App) buildFilteredDataIndex(
 		ShownLocales:  showLocales,
 		ShownDomains:  showDomains,
 		ShownStatuses: showStatuses,
+		ShownKinds:    showKinds,
 		SaveStatus:    a.saveStatusLocked(),
 		PageSize:      template.NormalizePageSize(pageSize),
 		SearchQuery:   searchQuery,
@@ -1213,35 +1225,29 @@ func (a *App) buildFilterDataIndex(
 	showLocales map[string]bool, pageIdx int,
 ) template.DataIndex {
 	filtered := make([]int, 0, len(candidates))
+	data.NumKinds = make(map[string]int)
 	for i, tk := range candidates {
 		// Domain filter: skip TIKs not in any shown domain.
 		if data.ShownDomains != nil && !data.ShownDomains[tk.Domain] {
 			continue
 		}
 		st := a.tikStatusFlags(tk, showLocales)
-		if st.complete() {
-			data.NumComplete++
+		statusShown := data.ShownStatuses == nil || st.matches(data.ShownStatuses)
+		kindShown := data.ShownKinds == nil || anyShown(tk.Kinds, data.ShownKinds)
+
+		// Each filter counts the TIKs that the other filter shows.
+		if kindShown {
+			st.count(&data)
 		}
-		if st.incomplete {
-			data.NumIncomplete++
-		}
-		if st.untranslated {
-			data.NumUntranslated++
-		}
-		if st.outdated {
-			data.NumOutdated++
-		}
-		if st.invalid {
-			data.NumInvalid++
-		}
-		if st.changed {
-			data.NumChanged++
+		if statusShown {
+			for _, k := range tk.Kinds {
+				data.NumKinds[k]++
+			}
 		}
 
-		if data.ShownStatuses != nil && !st.matches(data.ShownStatuses) {
-			continue
+		if statusShown && kindShown {
+			filtered = append(filtered, i)
 		}
-		filtered = append(filtered, i)
 	}
 
 	data.TotalFiltered = len(filtered)
@@ -1266,6 +1272,56 @@ func (a *App) buildFilterDataIndex(
 	return data
 }
 
+// anyShown reports whether shown has any of kinds.
+func anyShown(kinds []string, shown map[string]bool) bool {
+	for _, k := range kinds {
+		if shown[k] {
+			return true
+		}
+	}
+	return false
+}
+
+// tikKinds returns the kinds of the placeholders of t in order of first use,
+// or [template.KindPlain] if it has none.
+func tikKinds(t tik.TIK) []string {
+	var kinds []string
+	for _, tok := range t.Placeholders() {
+		var k string
+		switch tok.Type {
+		case tik.TokenTypeText:
+			k = template.KindText
+		case tik.TokenTypeTextWithGender:
+			k = template.KindName
+		case tik.TokenTypeInteger:
+			k = template.KindInteger
+		case tik.TokenTypeNumber:
+			k = template.KindNumber
+		case tik.TokenTypeCardinalPluralStart:
+			k = template.KindPlural
+		case tik.TokenTypeOrdinalPlural:
+			k = template.KindOrdinal
+		case tik.TokenTypeDateFull, tik.TokenTypeDateLong,
+			tik.TokenTypeDateMedium, tik.TokenTypeDateShort:
+			k = template.KindDate
+		case tik.TokenTypeTimeFull, tik.TokenTypeTimeLong,
+			tik.TokenTypeTimeMedium, tik.TokenTypeTimeShort:
+			k = template.KindTime
+		case tik.TokenTypeCurrency:
+			k = template.KindCurrency
+		default:
+			continue
+		}
+		if !slices.Contains(kinds, k) {
+			kinds = append(kinds, k)
+		}
+	}
+	if kinds == nil {
+		return []string{template.KindPlain}
+	}
+	return kinds
+}
+
 // tikStatus holds the states of the messages of a TIK.
 type tikStatus struct {
 	changed, untranslated, outdated, incomplete, invalid bool
@@ -1274,6 +1330,28 @@ type tikStatus struct {
 // complete reports whether no message needs translating or fixing.
 func (s tikStatus) complete() bool {
 	return !s.untranslated && !s.outdated && !s.incomplete && !s.invalid
+}
+
+// count counts a TIK of status s in the numbers of the statuses of data.
+func (s tikStatus) count(data *template.DataIndex) {
+	if s.complete() {
+		data.NumComplete++
+	}
+	if s.incomplete {
+		data.NumIncomplete++
+	}
+	if s.untranslated {
+		data.NumUntranslated++
+	}
+	if s.outdated {
+		data.NumOutdated++
+	}
+	if s.invalid {
+		data.NumInvalid++
+	}
+	if s.changed {
+		data.NumChanged++
+	}
 }
 
 // matches reports whether s has any of the statuses in shown,

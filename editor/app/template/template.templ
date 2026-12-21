@@ -105,10 +105,16 @@ templ sidebarContent(tr toki.Reader, data DataIndex) {
 					}
 				}
 			}
+			{{ statuses, kinds := statusFilter(tr, data), kindFilter(tr, data) }}
 			<div role="separator"></div>
-			@componentSidebarSection(SectionFilter, tr.String("Filter"), data.ClosedSections,
-				tiksSectionToggle(SectionFilter)) {
-				@componentStatusFilter(tr, data)
+			@componentSidebarSection(SectionStatuses, statuses.Title, data.ClosedSections,
+				tiksSectionToggle(SectionStatuses)) {
+				@componentChoiceFilter(tr, statuses)
+			}
+			<div role="separator"></div>
+			@componentSidebarSection(SectionPlaceholders, kinds.Title, data.ClosedSections,
+				tiksSectionToggle(SectionPlaceholders)) {
+				@componentChoiceFilter(tr, kinds)
 			}
 		</section>
 	</nav>
@@ -134,58 +140,42 @@ templ componentDomainTreeItem(data DataIndex, d DomainFilter) {
 	}
 }
 
-// componentStatusFilter filters the TIKs by status. Its tab All shows every TIK,
-// its tab Selected those with any of the statuses selected in its combobox.
-// Selected starts with none selected.
-templ componentStatusFilter(tr toki.Reader, data DataIndex) {
-	{{
-		tab := statusTab(data.ShownStatuses)
-		filters := statusFilters(tr, data)
-	}}
-	@neo.TabsAttrs(neo.TabsOpts{Value: neo.Set(tab)}, templ.Attributes{
-		"class": "status-filter",
-		// <neo-tabs> and <neo-combobox> report a change only through their own
-		// events. The signal takes its value from their detail.
-		"data-on:neo-tabs-change": action.PageTIKs.Filter.POST(
-			NoEditorSignals, action.WithBefore(selectStatusTab),
-		),
-	}) {
-		@neo.TabList(tr.String("Filter")) {
-			@neo.Tab(statusTabAll, tab) {
-				{ tr.String("[TIKs] All") }
-			}
-			@neo.Tab(statusTabSelected, tab) {
-				{ tr.String("[TIKs] Selected") }
-			}
+// componentChoiceFilter filters the TIKs by the choices of f. It shows the TIKs
+// with any of the choices selected in its combobox, or every TIK if none is.
+templ componentChoiceFilter(tr toki.Reader, f choiceFilter) {
+	@neo.ComboboxAttrs(
+		neo.ComboboxOpts{
+			Multiple:          neo.Set(true),
+			Clearable:         neo.Set(true),
+			Value:             neo.Set(selectedChoices(f.Choices, f.Shown)),
+			AriaLabel:         neo.Set(f.Title),
+			Placeholder:       neo.Set(tr.String("[TIKs] All")),
+			SearchPlaceholder: neo.Set(f.SearchPlaceholder),
+			SearchLabel:       neo.Set(f.SearchLabel),
+		},
+		templ.Attributes{
+			"class": "choice-filter",
+			// <neo-combobox> reports a change only through its own event.
+			// The signal takes its value from the event's detail.
+			"data-on:neo-combobox-change": action.PageTIKs.Filter.POST(
+				NoEditorSignals,
+				action.WithBefore("$"+f.Signal+"=evt.detail.values.join(',')"),
+			),
+		},
+	) {
+		@neo.EmptyResults() {
+			{ f.NoResults }
 		}
-		@neo.TabPanel(statusTabAll, tab)
-		@neo.TabPanel(statusTabSelected, tab) {
-			@neo.ComboboxAttrs(
-				neo.ComboboxOpts{
-					Multiple:          neo.Set(true),
-					Value:             neo.Set(selectedStatuses(filters, data.ShownStatuses)),
-					AriaLabel:         neo.Set(tr.String("Statuses")),
-					Placeholder:       neo.Set(tr.String("Select statuses…")),
-					SearchPlaceholder: neo.Set(tr.String("Search statuses…")),
-					SearchLabel:       neo.Set(tr.String("Search statuses")),
-				},
-				templ.Attributes{
-					"data-on:neo-combobox-change": action.PageTIKs.Filter.POST(
-						NoEditorSignals,
-						action.WithBefore("$shownstatuses=evt.detail.values.join(',')||'-'"),
-					),
-				},
-			) {
-				@neo.EmptyResults() {
-					{ tr.String("No statuses found") }
-				}
-				for _, f := range filters {
-					@neo.Option(neo.OptionOpts{Value: neo.Set(f.Value), Label: neo.Set(f.Label)}) {
-						<span neo-flex-grow="1">{ f.Label }</span>
-						@neo.Badge(neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantOutline)}) {
-							{ fmtInt(tr, f.Count) }
-						}
+		for _, c := range f.Choices {
+			@neo.Option(neo.OptionOpts{Value: neo.Set(c.Value), Label: neo.Set(c.Label)}) {
+				<span neo-flex-grow="1">
+					{ c.Label }
+					if c.Syntax != "" {
+						<code class="choice-syntax">{ c.Syntax }</code>
 					}
+				</span>
+				@neo.Badge(neo.BadgeOpts{Variant: neo.Set(neo.BadgeVariantOutline)}) {
+					{ fmtInt(tr, c.Count) }
 				}
 			}
 		}
@@ -204,7 +194,9 @@ templ componentSidebarSection(key, title string, closed map[string]bool, toggle 
 		"data-on:neo-collapsible-toggle": toggle,
 	}) {
 		<h3 slot="summary" id={ key + "-label" }>{ title }</h3>
-		{ children... }
+		<neo-layout column gap="xs" class="sidebar-section-body">
+			{ children... }
+		</neo-layout>
 	}
 }
 
@@ -503,58 +495,85 @@ func showDomainExpr(d DomainFilter) string {
 	return b.String()
 }
 
-// The values of the tabs of [componentStatusFilter].
-const (
-	statusTabAll      = "all"
-	statusTabSelected = "selected"
-)
+// choiceFilter filters the TIKs by a property, as their status, in
+// [componentChoiceFilter].
+type choiceFilter struct {
+	Title   string          // Of its section and its combobox.
+	Signal  string          // Holds the shown choices, comma-separated.
+	Shown   map[string]bool // The shown choices, nil for all.
+	Choices []choice
+	// The texts of its combobox.
+	SearchPlaceholder, SearchLabel, NoResults string
+}
 
-// selectStatusTab is the Datastar expression that shows the statuses of the tab
-// that a neo-tabs-change selects: every status, or none yet.
-const selectStatusTab = "$shownstatuses=evt.detail.value=='" + statusTabSelected +
-	"'?'-':''"
+// choice is a value of the property of a [choiceFilter].
+type choice struct {
+	Value  string // As the URL names it, as [StatusChanged].
+	Label  string
+	Syntax string // Of the placeholder in a TIK, "" for none.
+	Count  int    // The number of TIKs with the value.
+}
 
-// statusTab returns the tab of [componentStatusFilter] that shows the TIKs
-// of the statuses in shown.
-func statusTab(shown map[string]bool) string {
-	if shown == nil {
-		return statusTabAll
+// statusFilter filters the TIKs by status, with the counts of data.
+func statusFilter(tr toki.Reader, data DataIndex) choiceFilter {
+	return choiceFilter{
+		Title:  tr.String("Statuses"),
+		Signal: "shownstatuses",
+		Shown:  data.ShownStatuses,
+		Choices: []choice{
+			{StatusChanged, tr.String("[TIKs] Changed"), "", data.NumChanged},
+			{StatusComplete, tr.String("[TIKs] Complete"), "", data.NumComplete},
+			{StatusIncomplete, tr.String("[TIKs] Incomplete"), "", data.NumIncomplete},
+			{StatusUntranslated, tr.String("[TIKs] Untranslated"), "",
+				data.NumUntranslated},
+			{StatusOutdated, tr.String("[TIKs] Outdated"), "", data.NumOutdated},
+			{StatusInvalid, tr.String("[TIKs] Invalid"), "", data.NumInvalid},
+		},
+		SearchPlaceholder: tr.String("Search statuses…"),
+		SearchLabel:       tr.String("Search statuses"),
+		NoResults:         tr.String("No statuses found"),
 	}
-	return statusTabSelected
 }
 
-// statusFilter is a status of TIKs that [componentStatusFilter] offers.
-type statusFilter struct {
-	Value string // As the URL names it, as [StatusChanged].
-	Label string
-	Count int // The number of TIKs with the status.
-}
-
-// statusFilters lists the statuses that [componentStatusFilter] offers,
+// kindFilter filters the TIKs by the kinds of their placeholders,
 // with the counts of data.
-func statusFilters(tr toki.Reader, data DataIndex) []statusFilter {
-	return []statusFilter{
-		{StatusChanged, tr.String("[TIKs] Changed"), data.NumChanged},
-		{StatusComplete, tr.String("[TIKs] Complete"), data.NumComplete},
-		{StatusIncomplete, tr.String("[TIKs] Incomplete"), data.NumIncomplete},
-		{StatusUntranslated, tr.String("[TIKs] Untranslated"), data.NumUntranslated},
-		{StatusOutdated, tr.String("[TIKs] Outdated"), data.NumOutdated},
-		{StatusInvalid, tr.String("[TIKs] Invalid"), data.NumInvalid},
+func kindFilter(tr toki.Reader, data DataIndex) choiceFilter {
+	n := data.NumKinds
+	return choiceFilter{
+		Title:  tr.String("Placeholders"),
+		Signal: "shownkinds",
+		Shown:  data.ShownKinds,
+		Choices: []choice{
+			{KindPlain, tr.String("No placeholders"), "", n[KindPlain]},
+			{KindText, tr.String("[placeholder] Text"), "{text}", n[KindText]},
+			{KindName, tr.String("[placeholder] Name"), "{name}", n[KindName]},
+			{KindPlural, tr.String("[placeholder] Plural"), "{# …}", n[KindPlural]},
+			{KindOrdinal, tr.String("[placeholder] Ordinal"), "{ordinal}", n[KindOrdinal]},
+			{KindInteger, tr.String("[placeholder] Integer"), "{integer}", n[KindInteger]},
+			{KindNumber, tr.String("[placeholder] Number"), "{number}", n[KindNumber]},
+			{KindDate, tr.String("[placeholder] Date"), "{date-…}", n[KindDate]},
+			{KindTime, tr.String("[placeholder] Time"), "{time-…}", n[KindTime]},
+			{KindCurrency, tr.String("[placeholder] Currency"), "{currency}",
+				n[KindCurrency]},
+		},
+		SearchPlaceholder: tr.String("Search placeholders…"),
+		SearchLabel:       tr.String("Search placeholders"),
+		NoResults:         tr.String("No placeholders found"),
 	}
 }
 
-// selectedStatuses returns the statuses of filters in shown, comma-separated
-// in the order of filters.
-func selectedStatuses(filters []statusFilter, shown map[string]bool) string {
+// selectedChoices returns the values of choices in shown, comma-separated
+// in the order of choices.
+func selectedChoices(choices []choice, shown map[string]bool) string {
 	var b strings.Builder
-	for _, f := range filters {
-		if !shown[f.Value] {
+	for _, c := range choices {
+		if !shown[c.Value] {
 			continue
 		}
 		if b.Len() > 0 {
 			b.WriteByte(',')
 		}
-		b.WriteString(f.Value)
+		b.WriteString(c.Value)
 	}
 	return b.String()
 }

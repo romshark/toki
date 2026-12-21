@@ -83,6 +83,7 @@ func PageTIK(id string) string {
 func PageTIKs(query QueryPageTIKs) string {
 	var (
 		filterStr   string
+		kindsStr    string
 		localesStr  string
 		domainsStr  string
 		searchStr   string
@@ -92,6 +93,9 @@ func PageTIKs(query QueryPageTIKs) string {
 
 	if query.Filter != "" {
 		filterStr = url.QueryEscape(query.Filter)
+	}
+	if query.Kinds != "" {
+		kindsStr = url.QueryEscape(query.Kinds)
 	}
 	if query.Locales != "" {
 		localesStr = url.QueryEscape(query.Locales)
@@ -110,6 +114,7 @@ func PageTIKs(query QueryPageTIKs) string {
 	}
 
 	anyQuery := query.Filter != "" ||
+		query.Kinds != "" ||
 		query.Locales != "" ||
 		query.Domains != "" ||
 		query.Search != "" ||
@@ -131,6 +136,13 @@ func PageTIKs(query QueryPageTIKs) string {
 		}
 		n++
 		l += len("f=") + len(filterStr)
+	}
+	if query.Kinds != "" {
+		if n > 0 {
+			l += len("&")
+		}
+		n++
+		l += len("k=") + len(kindsStr)
 	}
 	if query.Locales != "" {
 		if n > 0 {
@@ -186,6 +198,14 @@ func PageTIKs(query QueryPageTIKs) string {
 		b.WriteString("f=")
 		b.WriteString(filterStr)
 	}
+	if query.Kinds != "" {
+		if n > 0 {
+			b.WriteString("&")
+		}
+		n++
+		b.WriteString("k=")
+		b.WriteString(kindsStr)
+	}
 	if query.Locales != "" {
 		if n > 0 {
 			b.WriteString("&")
@@ -232,6 +252,7 @@ func PageTIKs(query QueryPageTIKs) string {
 // QueryPageTIKs is the query parameters for PageTIKs
 type QueryPageTIKs struct {
 	Filter   string `query:"f"`
+	Kinds    string `query:"k"`
 	Locales  string `query:"l"`
 	Domains  string `query:"d"`
 	Search   string `query:"q"`

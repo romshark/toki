@@ -343,14 +343,18 @@ neo-button:is(.btn-changed, .btn-to-translate) {
 	}
 }
 
+/* Labels of groups of rows. */
+:is(#editor-sidebar, .recent-projects) h3 {
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
 .recent-projects {
 	& h3 {
 		margin: 0 0 0.5rem;
-		font-size: 0.75rem;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--muted);
 	}
 
 	& ul {
@@ -549,9 +553,8 @@ a {
 	& neo-buttongroup {
 		display: flex;
 		inline-size: 100%;
-		margin-block-end: 0.25rem;
 
-		& button {
+		& neo-button {
 			flex: 1;
 		}
 	}
@@ -591,6 +594,12 @@ a {
 /* The summary button spaces the heading. */
 .sidebar-section > h3[slot="summary"] {
 	margin: 0;
+}
+
+/* Spaces the content from the next separator as far as the summary spaces
+   the heading from the previous one. Inside the panel, it closes with it. */
+.sidebar-section-body {
+	padding-block-end: 0.5rem;
 }
 
 /* Lines between the sections, as wide as the borders of the header and footer. */
@@ -648,39 +657,22 @@ neo-collapsible::part(panel) {
 	}
 }
 
-/* The tabs share the width of the section. The panel of All is empty. */
-.status-filter {
-	--neo-tabs-panel-padding: 0.5rem 0 0;
+.choice-filter {
+	inline-size: 100%;
 
-	& > neo-tablist {
-		inline-size: 100%;
+	/* Morpheus trims the block padding of every multiple trigger, which
+	   leaves one without chips shorter than the other controls. */
+	&:not(:state(trigger-rich)) {
+		block-size: var(--neo-control-height);
 	}
 
-	& neo-tab {
-		flex: 1 1 0;
-	}
+	/* Morpheus trims the block padding of a trigger with chips and keeps
+	   its inline padding. This spaces the chips evenly. */
+	&:state(trigger-rich) {
+		--neo-button-padding: 0.15rem 0.3rem;
 
-	& > neo-tabpanel:empty {
-		display: none;
-	}
-
-	& neo-combobox {
-		inline-size: 100%;
-
-		/* Morpheus trims the block padding of every multiple trigger, which
-		   leaves one without chips shorter than the other controls. */
-		&:not(:state(trigger-rich)) {
-			block-size: var(--neo-control-height);
-		}
-
-		/* Morpheus trims the block padding of a trigger with chips and keeps
-		   its inline padding. This spaces the chips evenly. */
-		&:state(trigger-rich) {
-			--neo-button-padding: 0.15rem 0.3rem;
-
-			& > [data-neo-combobox-trigger-view] {
-				padding-block: 0.15rem;
-			}
+		& > [data-neo-combobox-trigger-view] {
+			padding-block: 0.15rem;
 		}
 	}
 
@@ -688,6 +680,14 @@ neo-collapsible::part(panel) {
 	& neo-option[aria-selected="true"] neo-badge {
 		color: inherit;
 		border-color: color-mix(in srgb, currentColor 14%, transparent);
+	}
+
+	/* The placeholder of a choice as a TIK writes it, after its name. */
+	& .choice-syntax {
+		margin-inline-start: 0.375rem;
+		font-family: var(--font-editor);
+		font-size: 0.8em;
+		opacity: max(0.6, var(--contrast-more, 0));
 	}
 }
 

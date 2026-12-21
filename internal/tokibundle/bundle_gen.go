@@ -198,6 +198,7 @@ const (
 	msg22789c2c0596bec3 = `unknown command "{text}", run 'toki help' for a list of commands`
 	msg22a4a375752e4b79 = `No Toki bundle in {text}`
 	msg22af15226dd02e91 = `unknown argument {text}, the message takes none`
+	msg22cb1207789c3295 = `Search placeholders…`
 	msg237ad010184a8147 = `Try other filters or another search.`
 	msg249f3d1e1f2e4770 = `List the messages of the catalogs, by default those to translate`
 	msg26b4f26e3238c75a = `Editor font size`
@@ -205,6 +206,7 @@ const (
 	msg282a383c5176ecf6 = `argument {text}="{text}": {text}`
 	msg28884feb2e3175e7 = `repair complete`
 	msg28dedbfd9c3dba65 = `path to generated Go bundle package relative to the module`
+	msg2901a750141cca38 = `[placeholder] Integer`
 	msg292bf14d38f198da = `{integer} of {# messages}`
 	msg2967dc4e528a4d06 = `[summary column] Complete`
 	msg297174539da165cf = `empty message`
@@ -220,7 +222,6 @@ const (
 	msg3179624e932fbf07 = `The message lacks the argument {text} of the TIK.`
 	msg3188438f52d94a13 = `Repair failed:`
 	msg3346a5c478403ee0 = `lists only the messages of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains`
-	msg33a59f15b3f63edd = `Select statuses…`
 	msg33e0696fdbcbb90a = `default locale of the original source code texts in non-und BCP 47`
 	msg3465dfd367d47bc  = `{# TIKs} with missing translations`
 	msg34efefa5a3e6615c = `Your edits show up here until you apply them.`
@@ -259,19 +260,24 @@ const (
 	msg4907ef145d92562  = `missing option {text}`
 	msg49302ee4a0e443c  = `TIK navigation`
 	msg493de1d530e25e37 = `the input has no messages`
+	msg49fca1004a587b82 = `Search placeholders`
 	msg4a2198d5871b82af = `Search statuses`
 	msg4b0bb457175a56f5 = `Saving failed`
 	msg4b0cc1621f891e62 = `[TIKs] Invalid`
 	msg4bbd1aeb3af9d642 = `added the bundle package import`
 	msg4c21742c7da76d56 = `No statuses found`
+	msg4c5e09d35331f1ae = `[placeholder] Currency`
+	msg4cd849b83bb1d10a = `[placeholder] Plural`
 	msg4eb8d8aba50d5cfb = `Commands:`
 	msg4f048c5f50eb6b39 = `[summary column] Blank`
 	msg4f8ea5343f3e9117 = `Expected a closing brace at index {integer}.`
+	msg4fb961463ecd0944 = `[placeholder] Time`
 	msg4fcee5ca9678e971 = `Overview`
 	msg500a558f970dfafd = `go.mod not found in the current directory or any parent directory`
 	msg506954b2288eb0cd = `Reset All Filters`
 	msg50bd6bb7747f5287 = `[TIKs] Changed`
 	msg50eb55593ab533b5 = `the TIK fully determines this message, change the TIK in the source code`
+	msg51337f71dcbb8e0c = `[placeholder] Number`
 	msg52084bebd5eaf26e = `[TIKs] Complete`
 	msg521b28c9aff668b4 = `[column] Locale`
 	msg52676939bb47c0c  = `Checking bundle file {text} failed: {text}`
@@ -293,6 +299,7 @@ const (
 	msg5f4f1626256f7fb1 = `Skip to main content`
 	msg5fabaf8f616ed774 = `argument {text}: missing options {text}`
 	msg60805665e157ae14 = `Extract texts from the source code and generate the localization bundle`
+	msg60fb57853b0a4922 = `[placeholder] Name`
 	msg611bf0dab2e6777c = `Usage: toki {text}`
 	msg6169a384d0b21f0  = `Unexpected end of the message at index {integer}.`
 	msg62960d3b0767fd00 = `no catalog for locale "{text}"`
@@ -318,6 +325,7 @@ const (
 	msg6c2c8442427f2791 = `Completeness`
 	msg6d384c6605ada68d = `The bundle is complete and correct.`
 	msg6d54f90eaf3ff906 = `New project? Run {text} in its folder.`
+	msg6dca61b98bf5f543 = `No placeholders found`
 	msg70d7d6e5f3a9f09b = `Go module {text}`
 	msg714a5f2c3a60b636 = `Skip to sidebar`
 	msg720066a9309dc652 = `Writing your edits into the .arb files failed. The editor tries again after your next edit.`
@@ -335,6 +343,7 @@ const (
 	msg7b3056e471cd2e56 = `enables JSON output, which groups the messages by TIK, with only these comma-separated fields after =: {text}`
 	msg7b6855346d3b6594 = `{integer} of {# messages} to translate`
 	msg7e2cc6100c69a119 = `logs only errors`
+	msg7e99b04322655549 = `Placeholders`
 	msg822f810f8104a637 = `[column] Domain`
 	msg82e3d8b1db30490d = `Navigation`
 	msg83905e030d72610a = `Corrupted Bundle`
@@ -348,12 +357,11 @@ const (
 	msg88b978125da2bd55 = `Click Regenerate Bundle or run {text} to update the bundle.`
 	msg88dc0aaf82cd21dc = `[summary column] Incomplete`
 	msg895e0af8c527483b = `bundle is consistent, nothing to repair`
-	msg89e314b28e6dab4b = `Filter`
 	msg8a49a4ca171ca660 = `Print version information`
 	msg8a5d24f0273a4920 = `source changed: {text} → {text}`
+	msg8a90ac15ca1b7f6b = `[placeholder] Ordinal`
 	msg8b618a33f8cd0f03 = `missing argument {text}`
 	msg8ce93dcfb644f5c4 = `Previous translation`
-	msg8d4ee632f1768171 = `[TIKs] Selected`
 	msg8e7589745d4c4773 = `Next`
 	msg8f632e75cd449be  = `The locale doesn't support this plural rule at index {integer}.`
 	msg90b43847a6ed184d = `Pagination`
@@ -361,6 +369,7 @@ const (
 	msg91ca24610763fd5b = `source`
 	msg929e41b0a5d2b8c4 = `Creates a blank catalog for each locale and regenerates the bundle. Skips the locales that have a catalog.`
 	msg92f397daa138fee2 = `Generating the bundle failed`
+	msg936889d8e5e2822e = `[placeholder] Date`
 	msg943b9be1d97d1050 = `Search…`
 	msg95d0245fbb817bce = `[project] Open`
 	msg96b07b3aa8550333 = `[contrast] System`
@@ -444,6 +453,8 @@ const (
 	msgcee0038fe92e6d58 = `{# invalid drafts stay} until you fix them.`
 	msgcff0852036afc540 = `Project Directory`
 	msgd1bdc13770abd0   = `Previous page`
+	msgd1e64caff9f88c00 = `No placeholders`
+	msgd1ed4d1d6a25e6bb = `[placeholder] Text`
 	msgd1f1ff30c43621ef = `[summary column] Domain`
 	msgd297189b79e4a170 = `The language used in source code message declarations`
 	msgd349459fae6adb62 = `[theme] Light`

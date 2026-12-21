@@ -22,6 +22,7 @@ type PageTIKs struct {
 // page the tab shows. StreamOpen seeds it from the URL-synced signals.
 type StateTIKs struct {
 	ShowStatuses map[string]bool // nil shows all
+	ShowKinds    map[string]bool // nil shows all
 	ShowLocales  map[string]bool // nil shows all
 	ShowDomains  map[string]bool // nil shows all
 	SearchQuery  string
@@ -35,6 +36,7 @@ func (p PageTIKs) GET(
 	r *http.Request,
 	query datapages.Query[struct {
 		Filter   string `query:"f" reflectsignal:"shownstatuses"`
+		Kinds    string `query:"k" reflectsignal:"shownkinds"`
 		Locales  string `query:"l" reflectsignal:"shownlocales"`
 		Domains  string `query:"d" reflectsignal:"showndomains"`
 		Search   string `query:"q" reflectsignal:"searchquery"`
@@ -69,7 +71,8 @@ func (p PageTIKs) GET(
 
 	q := query.Values
 	data := p.App.buildFilteredDataIndex(
-		parseShownParam(q.Filter), parseShownParam(q.Locales), parseShownParam(q.Domains),
+		parseChoicesParam(q.Filter), parseChoicesParam(q.Kinds),
+		parseShownParam(q.Locales), parseShownParam(q.Domains),
 		// URL is 1-based, internal is 0-based
 		max(q.Page-1, 0),
 		q.PageSize, q.Search, readLocaleOrder(r))
@@ -99,6 +102,7 @@ func (p PageTIKs) StreamOpen(
 	state datapages.State[StateTIKs],
 	signals datapages.Signals[struct {
 		ShownStatuses string          `json:"shownstatuses"`
+		ShownKinds    string          `json:"shownkinds"`
 		ShowLocales   map[string]bool `json:"showlocales"`
 		ShowDomains   map[string]bool `json:"showdomains"`
 		SearchQuery   string          `json:"searchquery"`
@@ -108,7 +112,8 @@ func (p PageTIKs) StreamOpen(
 ) error {
 	s := signals.Values
 	*state.Values = StateTIKs{
-		ShowStatuses: parseShownParam(s.ShownStatuses),
+		ShowStatuses: parseChoicesParam(s.ShownStatuses),
+		ShowKinds:    parseChoicesParam(s.ShownKinds),
 		ShowLocales:  s.ShowLocales,
 		ShowDomains:  normalizeDomainsSignal(s.ShowDomains),
 		SearchQuery:  s.SearchQuery,
@@ -178,7 +183,7 @@ func (p PageTIKs) renderLocked(
 	sse datapages.SSE, vs *StateTIKs, excludeEditor string,
 ) error {
 	data := p.App.buildFilteredDataIndex(
-		vs.ShowStatuses, vs.ShowLocales, vs.ShowDomains,
+		vs.ShowStatuses, vs.ShowKinds, vs.ShowLocales, vs.ShowDomains,
 		vs.PageIdx, vs.PageSize, vs.SearchQuery, vs.LocaleOrder)
 	// The build may have clamped the page index or normalized the page
 	// size, keep the state in sync.
@@ -255,24 +260,31 @@ func (p PageTIKs) POSTFilter(
 	state datapages.State[StateTIKs],
 	signals datapages.Signals[struct {
 		ShownStatuses string          `json:"shownstatuses"`
+		ShownKinds    string          `json:"shownkinds"`
 		ShowLocales   map[string]bool `json:"showlocales"`
 		ShowDomains   map[string]bool `json:"showdomains"`
 		SearchQuery   string          `json:"searchquery"`
 	}],
 ) error {
 	vs, s := state.Values, signals.Values
-	statuses := parseShownParam(s.ShownStatuses)
-	// maps.Equal doesn't tell all statuses (nil) from none (empty).
-	statusesChanged := (vs.ShowStatuses == nil) != (statuses == nil) ||
-		!maps.Equal(vs.ShowStatuses, statuses)
-	if statusesChanged || vs.SearchQuery != s.SearchQuery {
+	statuses := parseChoicesParam(s.ShownStatuses)
+	kinds := parseChoicesParam(s.ShownKinds)
+	if !sameShown(vs.ShowStatuses, statuses) || !sameShown(vs.ShowKinds, kinds) ||
+		vs.SearchQuery != s.SearchQuery {
 		vs.PageIdx = 0
 	}
 	vs.ShowStatuses = statuses
+	vs.ShowKinds = kinds
 	vs.ShowLocales = s.ShowLocales
 	vs.ShowDomains = normalizeDomainsSignal(s.ShowDomains)
 	vs.SearchQuery = s.SearchQuery
 	return p.render(sse, vs)
+}
+
+// sameShown reports whether a and b show the same choices.
+// Unlike [maps.Equal], it tells all (nil) from none (empty).
+func sameShown(a, b map[string]bool) bool {
+	return (a == nil) == (b == nil) && maps.Equal(a, b)
 }
 
 // POSTShowAllLocales is /tiks/show-all-locales/{$}

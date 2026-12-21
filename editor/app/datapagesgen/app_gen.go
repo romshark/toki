@@ -2310,6 +2310,7 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 
 	var query datapages.Query[struct {
 		Filter   string `query:"f" reflectsignal:"shownstatuses"`
+		Kinds    string `query:"k" reflectsignal:"shownkinds"`
 		Locales  string `query:"l" reflectsignal:"shownlocales"`
 		Domains  string `query:"d" reflectsignal:"showndomains"`
 		Search   string `query:"q" reflectsignal:"searchquery"`
@@ -2317,6 +2318,7 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 		PageSize int    `query:"ps" reflectsignal:"pagesize"`
 	}]
 	query.Values.Filter = httpread.QueryValue(r.URL.RawQuery, "f")
+	query.Values.Kinds = httpread.QueryValue(r.URL.RawQuery, "k")
 	query.Values.Locales = httpread.QueryValue(r.URL.RawQuery, "l")
 	query.Values.Domains = httpread.QueryValue(r.URL.RawQuery, "d")
 	query.Values.Search = httpread.QueryValue(r.URL.RawQuery, "q")
@@ -2381,6 +2383,10 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 		htmlattr.WriteSignalString(w, query.Values.Filter)
 		_, _ = io.WriteString(w, `'"`)
 
+		_, _ = io.WriteString(w, ` data-signals:shownkinds="'`)
+		htmlattr.WriteSignalString(w, query.Values.Kinds)
+		_, _ = io.WriteString(w, `'"`)
+
 		_, _ = io.WriteString(w, ` data-signals:shownlocales="'`)
 		htmlattr.WriteSignalString(w, query.Values.Locales)
 		_, _ = io.WriteString(w, `'"`)
@@ -2413,6 +2419,7 @@ func (s pageTIKsHandlers) GET(w http.ResponseWriter, r *http.Request) {
 
 		_, _ = io.WriteString(w, ` data-effect="const params = new URLSearchParams(location.search);
 			if ($shownstatuses) params.set('f', $shownstatuses); else params.delete('f');
+			if ($shownkinds) params.set('k', $shownkinds); else params.delete('k');
 			if ($shownlocales) params.set('l', $shownlocales); else params.delete('l');
 			if ($showndomains) params.set('d', $showndomains); else params.delete('d');
 			if ($searchquery) params.set('q', $searchquery); else params.delete('q');
@@ -2439,6 +2446,7 @@ func (s pageTIKsHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 
 	var signals datapages.Signals[struct {
 		ShownStatuses string          `json:"shownstatuses"`
+		ShownKinds    string          `json:"shownkinds"`
 		ShowLocales   map[string]bool `json:"showlocales"`
 		ShowDomains   map[string]bool `json:"showdomains"`
 		SearchQuery   string          `json:"searchquery"`
@@ -2744,6 +2752,7 @@ func (s pageTIKsHandlers) POSTFilter(
 	httpserve.LimitRequestBody(w, r, s.BodySizeLimit())
 	var signals datapages.Signals[struct {
 		ShownStatuses string          `json:"shownstatuses"`
+		ShownKinds    string          `json:"shownkinds"`
 		ShowLocales   map[string]bool `json:"showlocales"`
 		ShowDomains   map[string]bool `json:"showdomains"`
 		SearchQuery   string          `json:"searchquery"`

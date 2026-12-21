@@ -52,15 +52,16 @@ func EditorID(tikID, locale string) string {
 	return "editor-" + tikID + "-" + locale
 }
 
-// The keys of the collapsible sections. The TIKs page has the first 3 in
+// The keys of the collapsible sections. The TIKs page has the first 4 in
 // its sidebar. The TIK page has the next in its sidebar and the last in its
 // main area.
 const (
-	SectionDomains     = "domains"
-	SectionLocales     = "locales"
-	SectionFilter      = "filter"
-	SectionMessages    = "messages"
-	SectionOccurrences = "occurrences"
+	SectionDomains      = "domains"
+	SectionLocales      = "locales"
+	SectionStatuses     = "statuses"
+	SectionPlaceholders = "placeholders"
+	SectionMessages     = "messages"
+	SectionOccurrences  = "occurrences"
 )
 
 // The statuses of TIKs that the sidebar filters by, as the URL names them.
@@ -73,6 +74,21 @@ const (
 	StatusInvalid      = "invalid"
 )
 
+// The kinds of TIKs that the sidebar filters by, as the URL names them:
+// a TIK without placeholders and a TIK with a placeholder of a kind.
+const (
+	KindPlain    = "plain"
+	KindText     = "text"     // {text}
+	KindName     = "name"     // {name}
+	KindPlural   = "plural"   // {# ...}
+	KindOrdinal  = "ordinal"  // {ordinal}
+	KindInteger  = "integer"  // {integer}
+	KindNumber   = "number"   // {number}
+	KindDate     = "date"     // {date-full} and the other dates
+	KindTime     = "time"     // {time-full} and the other times
+	KindCurrency = "currency" // {currency}
+)
+
 // The bounds of the width that the user drags the sidebar to. The minimum
 // keeps every label of the sidebar on 1 line in every language.
 const (
@@ -82,7 +98,8 @@ const (
 
 // CollapsibleSections lists the keys of the collapsible sections.
 var CollapsibleSections = []string{
-	SectionDomains, SectionLocales, SectionFilter, SectionMessages, SectionOccurrences,
+	SectionDomains, SectionLocales, SectionStatuses, SectionPlaceholders,
+	SectionMessages, SectionOccurrences,
 }
 
 // sectionOpen returns the open attribute of collapsible section key. A page load
@@ -387,6 +404,10 @@ type DataIndex struct {
 	// ShownStatuses holds the statuses of the TIKs that are shown (nil = all).
 	ShownStatuses map[string]bool
 
+	// ShownKinds holds the kinds of the TIKs that are shown (nil = all),
+	// as [KindText].
+	ShownKinds map[string]bool
+
 	// Pagination.
 	PageIdx       int // 0-based index of the current page
 	PageSize      int // number of TIKs per page
@@ -398,8 +419,10 @@ type DataIndex struct {
 	NumComplete     int
 	NumIncomplete   int
 	NumInvalid      int
-	SaveStatus      SaveStatus
-	SearchQuery     string
+	// NumKinds holds the number of TIKs of each kind, as [KindText].
+	NumKinds    map[string]int
+	SaveStatus  SaveStatus
+	SearchQuery string
 }
 
 // PageSizeOptions lists the page size choices offered by the
@@ -486,7 +509,8 @@ type TIK struct {
 	TIK         string
 	Signature   icu.Signature // Of its messages.
 	Description string
-	Domain      string // Fully qualified domain name (empty if no domain).
+	Domain      string   // Fully qualified domain name (empty if no domain).
+	Kinds       []string // Of its placeholders, as [KindText], or [KindPlain].
 	ICU         []*ICUMessage
 	Occurrences []SourceOccurrence
 	// Status flags for client-side filtering.

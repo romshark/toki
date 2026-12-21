@@ -335,6 +335,9 @@ var catalog_de = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg22cb1207789c3295: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Platzhalter suchen…")
+		},
 		msg237ad010184a8147: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Versuchen Sie andere Filter oder eine andere Suche.")
 		},
@@ -425,6 +428,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg28dedbfd9c3dba65: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Pfad zum generierten Go-Bundle-Paket relativ zum Modul")
+		},
+		msg2901a750141cca38: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Ganzzahl")
 		},
 		msg292bf14d38f198da: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -594,9 +600,6 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg3346a5c478403ee0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "listet nur die Nachrichten der TIKs dieser kommagetrennten Domänen auf, etwa toki.cli, oder toki.* für toki samt Unterdomänen")
-		},
-		msg33a59f15b3f63edd: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Status auswählen…")
 		},
 		msg33e0696fdbcbb90a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Standard-Locale der Texte im Quellcode, in BCP 47 außer „und“")
@@ -1047,6 +1050,9 @@ var catalog_de = tokiruntime.Catalog{
 		msg493de1d530e25e37: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "die Eingabe enthält keine Nachrichten")
 		},
+		msg49fca1004a587b82: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Platzhalter durchsuchen")
+		},
 		msg4a2198d5871b82af: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Status durchsuchen")
 		},
@@ -1061,6 +1067,12 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg4c21742c7da76d56: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Keine Status gefunden")
+		},
+		msg4c5e09d35331f1ae: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Währung")
+		},
+		msg4cd849b83bb1d10a: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Plural")
 		},
 		msg4eb8d8aba50d5cfb: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Befehle:")
@@ -1087,6 +1099,9 @@ var catalog_de = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg4fb961463ecd0944: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Uhrzeit")
+		},
 		msg4fcee5ca9678e971: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Übersicht")
 		},
@@ -1101,6 +1116,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg50eb55593ab533b5: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "der TIK legt diese Nachricht vollständig fest, ändern Sie den TIK im Quellcode")
+		},
+		msg51337f71dcbb8e0c: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Zahl")
 		},
 		msg52084bebd5eaf26e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vollständig")
@@ -1259,6 +1277,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg60805665e157ae14: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Texte aus dem Quellcode extrahieren und das Lokalisierungs-Bundle generieren")
+		},
+		msg60fb57853b0a4922: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Name")
 		},
 		msg611bf0dab2e6777c: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1437,6 +1458,9 @@ var catalog_de = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msg6dca61b98bf5f543: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Keine Platzhalter gefunden")
 		},
 		msg70d7d6e5f3a9f09b: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1622,6 +1646,9 @@ var catalog_de = tokiruntime.Catalog{
 		msg7e2cc6100c69a119: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "gibt in der Konsole nur Fehler aus")
 		},
+		msg7e99b04322655549: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Platzhalter")
+		},
 		msg822f810f8104a637: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Domäne")
 		},
@@ -1715,9 +1742,6 @@ var catalog_de = tokiruntime.Catalog{
 		msg895e0af8c527483b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Bundle ist konsistent, nichts zu reparieren")
 		},
-		msg89e314b28e6dab4b: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Filter")
-		},
 		msg8a49a4ca171ca660: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Versionsinformationen ausgeben")
 		},
@@ -1751,6 +1775,9 @@ var catalog_de = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg8a90ac15ca1b7f6b: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Ordinalzahl")
+		},
 		msg8b618a33f8cd0f03: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
 			n, err = wrs(w, "fehlendes Argument ")
@@ -1770,9 +1797,6 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg8ce93dcfb644f5c4: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vorherige Übersetzung")
-		},
-		msg8d4ee632f1768171: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Ausgewählte")
 		},
 		msg8e7589745d4c4773: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Weiter")
@@ -1829,6 +1853,9 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msg92f397daa138fee2: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Generieren des Bundles fehlgeschlagen")
+		},
+		msg936889d8e5e2822e: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Datum")
 		},
 		msg943b9be1d97d1050: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Suchen…")
@@ -2618,6 +2645,12 @@ var catalog_de = tokiruntime.Catalog{
 		},
 		msgd1bdc13770abd0: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Vorherige Seite")
+		},
+		msgd1e64caff9f88c00: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Ohne Platzhalter")
+		},
+		msgd1ed4d1d6a25e6bb: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Text")
 		},
 		msgd1f1ff30c43621ef: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Domäne")
