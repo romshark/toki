@@ -12,7 +12,7 @@ require (
 	github.com/romshark/datapages v0.11.9
 	github.com/romshark/icumsg v0.8.0
 	github.com/romshark/morpheus v0.11.0
-	github.com/romshark/tik/tik-go v0.10.0
+	github.com/romshark/tik/tik-go v0.10.1
 	github.com/stretchr/testify v1.12.1
 	github.com/wailsapp/wails/v3 v3.1.0
 	golang.org/x/mod v0.43.0

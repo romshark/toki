@@ -174,6 +174,7 @@ Run `toki generate` to apply these.
 - Name an invalid select option in the report of `-v`, as "neutral". It showed the option with its message.
 - Log the locale and ID of a message with a syntax error or a plural or select option that isn't allowed, as `few` in German. It stopped every command with an error that didn't name the message.
 - Write the placeholder metadata of a message to every catalog, with a type for `{integer}` and `{number}`. Translated catalogs left it out for messages added after their creation, which editors such as ARB Editor for VS Code flag as undefined placeholders.
+- Quote the escaped braces of a TIK in its message, and a `#` in the text of a pluralization, as in `Use \{curly\} braces` and `{# issues tagged #bug}`. `toki generate` panicked with "unsupported argument name", `\}` failed with an ICU syntax error or ended a pluralization, and the plural rendered "3 issues tagged 3bug". If `toki generate` then reports the bundle as corrupt, run `toki repair`. Quote a `#` as `'#'` in the plural options you wrote.
 
 #### Generated bundle
 

@@ -854,6 +854,48 @@ func TestGenerateAndRunApostrophes(t *testing.T) {
 	require.Equal(t, expect, actual)
 }
 
+// TestGenerateAndRunEscapes makes sure the escaped braces of TIKs,
+// and the # in their pluralizations, render as written.
+func TestGenerateAndRunEscapes(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"main.go": `
+			package main
+			import "fmt"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
+			import "github.com/romshark/cldr/locale"
+			func main() {
+				r, _ := toki.Match(locale.MustParse("en"))
+				fmt.Println(r.String("Use \\{curly\\} braces"))
+				fmt.Println(r.String("Close with \\}"))
+				fmt.Println(r.String("\\{\\{double\\}\\}"))
+				fmt.Println(r.String("'\\{quoted\\}'"))
+				fmt.Println(r.String("{# issues tagged #bug}", 3))
+				fmt.Println(r.String("{# \\{tags\\}}", 2))
+			}
+		`,
+	})
+	runOK(t, dir, "init", "-l=en")
+
+	requireGofmt(t, dir)
+	cmd := exec.Command("go", "run", ".")
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "output: %q", string(out))
+	expect := stripLeadingSpaces(strings.TrimSpace(`
+		Use {curly} braces
+		Close with }
+		{{double}}
+		'{quoted}'
+		3 issues tagged #bug
+		2 {tags}
+	`))
+	actual := stripLeadingSpaces(strings.TrimSpace(string(out)))
+	require.Equal(t, expect, actual)
+}
+
 // TestGenerateAndRunPluralExactAndOffset makes sure plurals match =n options
 // against the argument and pick the plural rule for the argument minus the offset.
 func TestGenerateAndRunPluralExactAndOffset(t *testing.T) {
