@@ -136,12 +136,14 @@ func (*Apply) Run(
 	}
 
 	report, changed := applyMessages(scan, messages)
+	var buildErr error
 	if len(changed) > 0 {
-		err := saveCatalogs(filepath.Join(modDir, *bundlePkg), scan, changed)
-		if err != nil {
+		if err := writeCatalogs(changed); err != nil {
 			result.Err = err
 			return result
 		}
+		// The translations stay in the catalogs even if buildBundle refuses.
+		buildErr = buildBundle(tr, filepath.Join(modDir, *bundlePkg), scan)
 	}
 	if *jsonOut {
 		result.Err = encodeJSON(stdout, report)
@@ -150,7 +152,9 @@ func (*Apply) Run(
 		total := tr.String("applied {# messages}", report.Applied)
 		printReport(tr, stdout, report.Rejected, total, termcolor.Enabled(env, stdout))
 	}
-	if n := len(report.Rejected); n > 0 && result.Err == nil {
+	if buildErr != nil {
+		result.Err = buildErr
+	} else if n := len(report.Rejected); n > 0 && result.Err == nil {
 		result.Err = &RejectedError{Rejected: n}
 	}
 	return result

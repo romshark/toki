@@ -67,18 +67,15 @@ func checkBundle(scan *codeparse.Scan) (native *codeparse.Catalog, err error) {
 	return native, nil
 }
 
-// saveCatalogs writes catalogs, those of scan that changed,
-// and regenerates the bundle in bundleDir.
-func saveCatalogs(
-	bundleDir string, scan *codeparse.Scan, catalogs []*codeparse.Catalog,
-) error {
-	if err := writeCatalogs(catalogs); err != nil {
+// buildBundle regenerates the bundle in bundleDir from the catalogs of scan.
+// It fails without changing the bundle on the errors of [checkCatalogs],
+// which it logs in the language of tr.
+func buildBundle(tr toki.Reader, bundleDir string, scan *codeparse.Scan) error {
+	err := checkCatalogs(tr, scan, tik.NewICUTranslator(tik.DefaultConfig))
+	if err != nil {
 		return err
 	}
-	if err := GenerateBundle(bundleDir, scan); err != nil {
-		return fmt.Errorf("generating Go bundle: %w", err)
-	}
-	return nil
+	return GenerateBundle(bundleDir, scan)
 }
 
 // writeCatalogs writes the .arb files of catalogs.

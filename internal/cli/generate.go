@@ -253,14 +253,8 @@ func (g *Generate) run(
 		return result
 	}
 
-	// A message with arguments that its TIK doesn't give renders wrong or panics.
-	invalid, err := logInvalidMessages(tr, scan, g.tikICUTranslator)
-	if err != nil {
-		result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
-		return result
-	}
-	if invalid {
-		result.Err = ErrInvalidMessages
+	if err := checkCatalogs(tr, scan, g.tikICUTranslator); err != nil {
+		result.Err = err
 		return result
 	}
 
@@ -487,18 +481,19 @@ func syncCatalog(
 	}
 }
 
-// logInvalidMessages logs the errors of the invalid messages of scan
-// in the language of tr and reports whether there were any.
-// It checks the catalogs in parallel.
-func logInvalidMessages(
+// checkCatalogs fails with [ErrInvalidMessages] if a catalog of scan has
+// a message that the bundle would render wrong or panic on, as one with
+// an argument that its TIK doesn't give. It logs the errors of each such
+// message in the language of tr and checks the catalogs in parallel.
+func checkCatalogs(
 	tr toki.Reader, scan *codeparse.Scan, translator *tik.ICUTranslator,
-) (bool, error) {
+) error {
 	texts := slices.Collect(scan.Texts.SeqRead())
 	sigs := make([]icu.Signature, len(texts))
 	for i, t := range texts {
 		sig, err := icu.TIKSignature(translator, t.TIK)
 		if err != nil {
-			return false, err
+			return fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
 		}
 		sigs[i] = sig
 	}
@@ -533,7 +528,10 @@ func logInvalidMessages(
 			}
 		}
 	}
-	return found, nil
+	if found {
+		return ErrInvalidMessages
+	}
+	return nil
 }
 
 // deleteGeneratedFiles deletes the Go files that Toki generated in dir,
@@ -855,7 +853,8 @@ func GenerateBundle(bundlePkgPath string, scan *codeparse.Scan) error {
 }
 
 // BuildBundle regenerates the Go bundle in bundlePkgPath, relative to modDir,
-// from the catalogs. Source errors and [checkBundle] errors change no files.
+// from the catalogs. Source errors and the errors of [checkBundle] and [buildBundle]
+// change no files. It logs invalid messages in the default language of Toki.
 func BuildBundle(env []string, modDir, bundlePkgPath string) error {
 	parser := codeparse.NewParser(xxhash.New(),
 		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
@@ -869,7 +868,7 @@ func BuildBundle(env []string, modDir, bundlePkgPath string) error {
 	if _, err := checkBundle(scan); err != nil {
 		return err
 	}
-	return GenerateBundle(filepath.Join(modDir, bundlePkgPath), scan)
+	return buildBundle(toki.Default(), filepath.Join(modDir, bundlePkgPath), scan)
 }
 
 // goFile is a generated Go file.

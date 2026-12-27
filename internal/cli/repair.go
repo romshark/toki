@@ -39,27 +39,35 @@ func (e *Repair) Run(
 		return err
 	}
 
-	n, err := RepairBundle(env, modDir, *bundlePkg)
-	if err != nil {
-		return err
-	}
-	if n == 0 {
+	n, err := repairBundle(tr, env, modDir, *bundlePkg)
+	switch {
+	case n > 0:
+		// Log message of toki repair, followed by the number of repaired messages.
+		log.Info(tr.String("repair complete"), slog.Int("repaired", n))
+	case err == nil:
 		// Log message of toki repair.
 		log.Info(tr.String("bundle is consistent, nothing to repair"))
-		return nil
 	}
-	// Log message of toki repair, followed by the number of repaired messages.
-	log.Info(tr.String("repair complete"), slog.Int("repaired", n))
-	return nil
+	return err
 }
 
 // RepairBundle regenerates the messages of the default locale that disagree
 // with their TIK, writes the catalog and the bundle and returns how many it regenerated.
-// It doesn't add missing messages, which [GenerateBundle] does.
+// It doesn't add missing messages, which [RegenerateBundle] does.
+// It logs in the default language of Toki.
 //
 // modDir is the absolute path of the module,
 // and bundlePkgPath the path of the bundle package relative to it.
 func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
+	return repairBundle(toki.Default(), env, modDir, bundlePkgPath)
+}
+
+// repairBundle is [RepairBundle], logging in the language of tr.
+// When [buildBundle] refuses, the catalog keeps the repaired messages
+// and repairBundle returns their number with the error.
+func repairBundle(
+	tr toki.Reader, env []string, modDir, bundlePkgPath string,
+) (int, error) {
 	absBundlePkg := filepath.Join(modDir, bundlePkgPath)
 
 	parser := codeparse.NewParser(
@@ -84,14 +92,13 @@ func RepairBundle(env []string, modDir, bundlePkgPath string) (int, error) {
 
 	for c := range scan.Catalogs.SeqRead() {
 		if c.ARB.Locale == scan.DefaultLocale {
-			err := saveCatalogs(absBundlePkg, scan, []*codeparse.Catalog{c})
-			if err != nil {
+			if err := writeCatalogs([]*codeparse.Catalog{c}); err != nil {
 				return 0, err
 			}
 			break
 		}
 	}
-	return len(repaired), nil
+	return len(repaired), buildBundle(tr, absBundlePkg, scan)
 }
 
 // ErrBundleCorrupt is the error of a bundle with messages of the default locale

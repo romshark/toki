@@ -462,3 +462,47 @@ func TestLintInvalid(t *testing.T) {
 		})
 	}
 }
+
+// TestBuildInvalid makes sure the commands that rebuild the bundle refuse
+// a catalog with an invalid message, which would make the bundle panic.
+// They still write the messages they change.
+func TestBuildInvalid(t *testing.T) {
+	dir, ids := applyModule(t)
+	saved := ids[enSaved]
+	setMessages(t, dir, "de", map[string]string{enHello: "Hallo {var2}!"})
+	generated := readGenerated(t, dir)
+	const unknown = "unknown argument {var2}"
+
+	stdout, stderr, r, exitCode := runApply(t, dir,
+		applyInput(t, [3]string{"ru", saved, "Сохранено"}))
+	require.ErrorIs(t, r.Err, cli.ErrInvalidMessages)
+	require.Equal(t, 1, exitCode)
+	require.Equal(t, "applied 1 message\n", stdout)
+	require.Contains(t, stderr, unknown)
+	require.Equal(t, "Сохранено", readCatalog(t, dir, "ru").Messages[saved].ICUMessage)
+	require.Equal(t, generated, readGenerated(t, dir))
+
+	setDraft(t, dir, "de", saved, "Gespeichert")
+	_, stderr, r, _ = runApply(t, dir, "", "-drafts")
+	require.ErrorIs(t, r.Err, cli.ErrInvalidMessages)
+	require.Contains(t, stderr, unknown)
+	require.Equal(t, "Gespeichert", readCatalog(t, dir, "de").Messages[saved].ICUMessage)
+	require.Equal(t, generated, readGenerated(t, dir))
+
+	err := cli.BuildBundle(osEnv(), dir, "tokibundle")
+	require.ErrorIs(t, err, cli.ErrInvalidMessages)
+	require.Equal(t, generated, readGenerated(t, dir))
+
+	setMessages(t, dir, "en", map[string]string{enSaved: "Saved!"})
+	_, stderr, r, _ = runInput(t, dir, "", "repair")
+	require.ErrorIs(t, r.Err, cli.ErrInvalidMessages)
+	require.Contains(t, stderr, "repair complete")
+	require.Contains(t, stderr, unknown)
+	require.Equal(t, enSaved, readCatalog(t, dir, "en").Messages[saved].ICUMessage)
+	require.Equal(t, generated, readGenerated(t, dir))
+
+	_, _, r, _ = runApply(t, dir,
+		applyInput(t, [3]string{"de", ids[enHello], "Hallo {var0}!"}))
+	require.NoError(t, r.Err)
+	require.NotEqual(t, generated, readGenerated(t, dir))
+}
