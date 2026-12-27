@@ -107,6 +107,9 @@ var catalog_fr = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg152c5cd860712c66: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Vérifier des traductions et les écrire dans les catalogues comme brouillons")
+		},
 		msg156db178e404bc4c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Brouillons")
 		},
@@ -344,6 +347,12 @@ var catalog_fr = tokiruntime.Catalog{
 		msg249f3d1e1f2e4770: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Lister les messages des catalogues, par défaut ceux à traduire")
 		},
+		msg253a61cfc10ec638: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "le message a un autre brouillon")
+		},
+		msg2692113cc1674075: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "avec -drafts, applique uniquement les brouillons des messages de ces ID, séparés par des virgules")
+		},
 		msg26b4f26e3238c75a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Taille de police de l’éditeur")
 		},
@@ -492,6 +501,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg297174539da165cf: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "message vide")
+		},
+		msg29a3c2bdc825ab18: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "applique les brouillons de toki edit et toki draft au lieu de lire des traductions")
 		},
 		msg2a199977f08f637f: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -1003,6 +1015,9 @@ var catalog_fr = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msg44bf0b089cf45471: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "liste uniquement les messages avec un brouillon de toki edit ou toki draft, de tout statut sans -status")
 		},
 		msg45d50bfd2c3eaf5e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "complet")
@@ -1760,6 +1775,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msg7e99b04322655549: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Espaces réservés")
 		},
+		msg7e9af68b0d4ac19: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "avec -drafts, applique uniquement les brouillons des TIK de ces domaines, séparés par des virgules, comme toki.cli, ou toki.* pour toki et ses sous-domaines")
+		},
 		msg822f810f8104a637: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Domaine")
 		},
@@ -1832,6 +1850,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg87c737103e250af6: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Sombre")
+		},
+		msg8842ef9022b446b8: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "avec -drafts, applique uniquement les brouillons des catalogues de ces locales BCP 47, séparées par des virgules")
 		},
 		msg8890b149f2c9fd13: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Incomplets")
@@ -2038,6 +2059,36 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg9c65c2f437b40e16: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "paquet de bundle créé")
+		},
+		msg9cc2dc4a7736bcc1: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "l’option -")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " requiert -")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[1])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg9d24bfde18d27f5e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Réécrire les messages de la locale par défaut qui ne correspondent pas à leur TIK")
@@ -2295,6 +2346,28 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msgb1f8a1825c098a3b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "La langue de l’éditeur, pas celle de votre projet")
+		},
+		msgb307f8ec71cf2840: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Lit des traductions en JSON depuis file ou sinon depuis stdin : un objet qui associe à chaque ID de message un objet de ses messages par locale, comme ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, ", ou le JSON qu’affiche toki list -json. Écrit celles qui passent ses vérifications dans les catalogues, régénère le bundle et liste les autres avec les raisons. Avec -drafts, applique plutôt les brouillons des catalogues.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msgb34f98155beb925a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "aucune locale indiquée")
@@ -2607,6 +2680,45 @@ var catalog_fr = tokiruntime.Catalog{
 		msgc532d14ae2c5335a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Standard")
 		},
+		msgc6c1284d18c56c1a: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			switch pluralCategory(cardinal_fr, decimal_fr, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_fr, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " message enregistré comme brouillon")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_fr, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " de messages enregistrés comme brouillons")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_fr, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " messages enregistrés comme brouillons")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			return written, nil
+		},
 		msgc8084beac2740dc8: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Parcourir…")
 		},
@@ -2905,6 +3017,9 @@ var catalog_fr = tokiruntime.Catalog{
 		msge32fa625a9f79a1e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Cela peut prendre un moment pour les grandes bases de code.")
 		},
+		msge335e2e90cb0182d: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Prend l’entrée de toki apply et effectue ses vérifications. Écrit les traductions qui les passent dans les catalogues comme brouillons et liste les autres avec les raisons. Le bundle ignore les brouillons jusqu’à ce que toki apply -drafts ou toki edit les applique. Rejette la traduction d’un message qui a déjà un autre brouillon.")
+		},
 		msge36be05ed4915245: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "bundle introuvable : exécutez `toki init -l <locale>`")
 		},
@@ -2922,28 +3037,6 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msge522afb35bdc5cfd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Élevé")
-		},
-		msge562a94b1a7700c0: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "Lit des traductions en JSON depuis file ou sinon depuis stdin\u00a0: un objet qui associe à chaque ID de message un objet de ses messages par locale, comme ")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			{
-				s, _ := sv(args[0])
-				n, err = wrs(w, s)
-			}
-			if err != nil {
-				return written, err
-			}
-			written += n
-			n, err = wrs(w, ", ou le JSON qu’affiche toki list -json. Écrit celles qui passent ses vérifications dans les catalogues, régénère le bundle et liste les autres avec les raisons.")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
 		},
 		msge8645f2f3b73047: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

@@ -72,6 +72,17 @@ func checkBundle(scan *codeparse.Scan) (native *codeparse.Catalog, err error) {
 func saveCatalogs(
 	bundleDir string, scan *codeparse.Scan, catalogs []*codeparse.Catalog,
 ) error {
+	if err := writeCatalogs(catalogs); err != nil {
+		return err
+	}
+	if err := GenerateBundle(bundleDir, scan); err != nil {
+		return fmt.Errorf("generating Go bundle: %w", err)
+	}
+	return nil
+}
+
+// writeCatalogs writes the .arb files of catalogs.
+func writeCatalogs(catalogs []*codeparse.Catalog) error {
 	var buf bytes.Buffer
 	for _, c := range catalogs {
 		buf.Reset()
@@ -82,9 +93,6 @@ func saveCatalogs(
 		if err := os.WriteFile(c.ARBFilePath, buf.Bytes(), 0o644); err != nil {
 			return fmt.Errorf("writing .arb catalog: %w", err)
 		}
-	}
-	if err := GenerateBundle(bundleDir, scan); err != nil {
-		return fmt.Errorf("generating Go bundle: %w", err)
 	}
 	return nil
 }

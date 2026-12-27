@@ -70,10 +70,34 @@ func (*Apply) Run(
 	osArgs, env []string, tr toki.Reader, stdin io.Reader, stderr, stdout io.Writer,
 ) Result {
 	fs := newFlagSet("apply")
+	// The usage of a flag. Keep toki edit and toki draft, commands.
+	drafts := fs.Bool("drafts", false, tr.String(
+		"applies the drafts of toki edit and toki draft instead of reading translations"))
+	// The usage of a flag. Keep -drafts, a flag, and BCP 47.
+	localeFlag := fs.String("locale", "", tr.String(
+		"with -drafts, applies only the drafts of the catalogs of these "+
+			"comma-separated BCP 47 locales"))
+	// The usage of a flag. Keep -drafts, a flag, toki.cli, the name of a domain,
+	// and toki.*.
+	domainFlag := fs.String("domain", "", tr.String(
+		"with -drafts, applies only the drafts of the TIKs of these comma-separated "+
+			"domains, as toki.cli, or toki.* for toki and its subdomains"))
+	// The usage of a flag. Keep -drafts, a flag. IDs look like msgbe2fefc496f64dfb.
+	idFlag := fs.String("id", "", tr.String(
+		"with -drafts, applies only the drafts of the messages with these "+
+			"comma-separated IDs"))
 	// The usage of a flag.
 	jsonOut := fs.Bool("json", false, tr.String("enables JSON output"))
 	bundlePkg := config.BundlePkgFlag(tr, fs)
-	if err := flagError(tr, fs, stdout, fs.Parse(osArgs[2:]), 1); err != nil {
+	err := fs.Parse(osArgs[2:])
+	maxArgs := 1 // The file of translations.
+	if *drafts {
+		maxArgs = 0
+	}
+	if err := flagError(tr, fs, stdout, err, maxArgs); err != nil {
+		return Result{Err: err}
+	}
+	if err := flagRequires(fs, "drafts", "locale", "domain", "id"); err != nil {
 		return Result{Err: err}
 	}
 
@@ -81,8 +105,16 @@ func (*Apply) Run(
 	log.SetWriter(stderr, env, *jsonOut)
 	tr = logReader(tr, *jsonOut)
 
-	messages, err := readMessages(stdin, fs.Arg(0))
-	if err != nil {
+	var messages []translation
+	var opts listOptions
+	if *drafts {
+		opts, err = parseListOptions(*localeFlag, *domainFlag, "", "", "")
+		if err != nil {
+			result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
+			return result
+		}
+		opts.ids, opts.drafts = splitList(*idFlag), true
+	} else if messages, err = readMessages(stdin, fs.Arg(0)); err != nil {
 		result.Err = fmt.Errorf("%w: %w", ErrReadingMessages, err)
 		return result
 	}
@@ -91,10 +123,16 @@ func (*Apply) Run(
 		result.Err = err
 		return result
 	}
-	scan, _, err := scanBundle(tr, env, modDir, *bundlePkg)
+	scan, native, err := scanBundle(tr, env, modDir, *bundlePkg)
 	if err != nil {
 		result.Err = err
 		return result
+	}
+	if *drafts {
+		if messages, err = selectDrafts(scan, native, opts, modDir); err != nil {
+			result.Err = err
+			return result
+		}
 	}
 
 	report, changed := applyMessages(scan, messages)
@@ -108,12 +146,30 @@ func (*Apply) Run(
 	if *jsonOut {
 		result.Err = encodeJSON(stdout, report)
 	} else {
-		printApplyReport(tr, stdout, report, termcolor.Enabled(env, stdout))
+		// Last line of toki apply: the number of messages that passed its checks.
+		total := tr.String("applied {# messages}", report.Applied)
+		printReport(tr, stdout, report.Rejected, total, termcolor.Enabled(env, stdout))
 	}
 	if n := len(report.Rejected); n > 0 && result.Err == nil {
 		result.Err = &RejectedError{Rejected: n}
 	}
 	return result
+}
+
+// selectDrafts returns the drafts of the messages of scan that opts selects
+// as translations. native is the catalog of the default locale.
+func selectDrafts(
+	scan *codeparse.Scan, native *codeparse.Catalog, opts listOptions, modDir string,
+) ([]translation, error) {
+	selected, _, err := selectMessages(scan, native, opts, modDir)
+	if err != nil {
+		return nil, err
+	}
+	drafts := make([]translation, len(selected))
+	for i, m := range selected {
+		drafts[i] = translation{Locale: m.Locale, ID: m.ID, Message: *m.Draft}
+	}
+	return drafts, nil
 }
 
 // readMessages decodes the translations in the file name, or in stdin if name is "",
@@ -211,35 +267,57 @@ func readObject[V any](dec *json.Decoder) ([]member[V], error) {
 	return members, err
 }
 
+// checkedMessage is a message of the input with the result of [checkMessage].
+type checkedMessage struct {
+	translation
+	catalog *codeparse.Catalog // Of its locale, nil for none.
+	tokens  []icumsg.Token
+	errs    errorList // Why it's rejected, nil if it passed.
+}
+
+// rejected returns m with the errors that reject it.
+func (m checkedMessage) rejected() rejectedMessage {
+	return rejectedMessage{m.translation, m.errs}
+}
+
+// checkMessages checks messages with [checkMessage], in their order.
+func checkMessages(scan *codeparse.Scan, messages []translation) []checkedMessage {
+	type key struct {
+		catalog *codeparse.Catalog
+		id      string
+	}
+	checked := make([]checkedMessage, len(messages))
+	given := make(map[key]int, len(messages))
+	for i, m := range messages {
+		checked[i] = checkedMessage{translation: m, catalog: catalogOf(scan, m.Locale)}
+		given[key{checked[i].catalog, m.ID}]++
+	}
+	var tokenizer icumsg.Tokenizer
+	translator := tik.NewICUTranslator(tik.DefaultConfig)
+	for i := range checked {
+		m := &checked[i]
+		duplicate := given[key{m.catalog, m.ID}] > 1
+		m.tokens, m.errs = checkMessage(scan, m.catalog, translator, &tokenizer,
+			m.translation, duplicate)
+	}
+	return checked
+}
+
 // applyMessages puts the messages that pass [checkMessage] into the catalogs of scan
 // and returns the catalogs it changed, which it leaves to the caller to write.
 func applyMessages(
 	scan *codeparse.Scan, messages []translation,
 ) (report applyReport, changed []*codeparse.Catalog) {
 	report.Rejected = []rejectedMessage{}
-	type key struct {
-		catalog *codeparse.Catalog
-		id      string
-	}
-	keys := make([]key, len(messages))
-	given := make(map[key]int, len(messages))
-	for i, m := range messages {
-		keys[i] = key{catalogOf(scan, m.Locale), m.ID}
-		given[keys[i]]++
-	}
-	var tokenizer icumsg.Tokenizer
-	translator := tik.NewICUTranslator(tik.DefaultConfig)
-	for i, m := range messages {
-		c := keys[i].catalog
-		duplicate := given[keys[i]] > 1
-		tokens, errs := checkMessage(scan, c, translator, &tokenizer, m, duplicate)
-		if errs != nil {
-			report.Rejected = append(report.Rejected, rejectedMessage{m, errs})
+	for _, m := range checkMessages(scan, messages) {
+		if m.errs != nil {
+			report.Rejected = append(report.Rejected, m.rejected())
 			continue
 		}
 		report.Applied++
+		c := m.catalog
 		msg := c.ARB.Messages[m.ID]
-		// A draft of toki edit stays for its author to apply or discard
+		// A draft stays for its author to apply or discard
 		// unless the translation equals it.
 		draft, hasDraft := codeparse.Draft(msg)
 		draftApplied := hasDraft && draft == m.Message
@@ -249,8 +327,12 @@ func applyMessages(
 		if msg.ICUMessage == m.Message && !draftApplied {
 			continue
 		}
-		msg.ICUMessage, msg.ICUMessageTokens, msg.ICUMessageError = m.Message, tokens, nil
-		codeparse.ClearPrevious(&msg)
+		msg.ICUMessage, msg.ICUMessageTokens = m.Message, m.tokens
+		msg.ICUMessageError = nil
+		if m.Message != "" {
+			// A blank message keeps the translation of the old TIK, as in toki edit.
+			codeparse.ClearPrevious(&msg)
+		}
 		c.ARB.Messages[m.ID] = msg
 		if !slices.Contains(changed, c) {
 			changed = append(changed, c)
@@ -283,12 +365,15 @@ func checkMessage(
 		return nil, []error{&NoCatalogError{Locale: m.Locale}}
 	}
 	i, ok := scan.TextIndexByID.Get(m.ID)
+	draft, hasDraft := codeparse.Draft(c.ARB.Messages[m.ID])
 	switch {
 	case !ok:
 		return nil, []error{&NoMessageError{ID: m.ID}}
 	case duplicate:
 		return nil, []error{ErrDuplicateMessage}
-	case m.Message == "":
+	case m.Message == "" && (!hasDraft || draft != ""):
+		// Only an empty draft, which toki edit saves for a cleared translation,
+		// blanks a message.
 		return nil, []error{ErrEmptyMessage}
 	}
 	text, loc := scan.Texts.At(i), c.ARB.Locale
@@ -296,6 +381,9 @@ func checkMessage(
 	if loc == scan.DefaultLocale && m.Message != c.ARB.Messages[m.ID].ICUMessage &&
 		tikutil.ProducesCompleteICU(loc, text.TIK) {
 		return nil, []error{ErrDeterminedMessage}
+	}
+	if m.Message == "" {
+		return nil, nil
 	}
 	tokens, err := icu.Tokenize(tokenizer, loc, nil, m.Message)
 	if err != nil {
@@ -326,18 +414,21 @@ func messageErrors(loc locale.Tag, msg arb.Message, sig icu.Signature) []error {
 	return errs
 }
 
-// printApplyReport prints report in the language of tr, laid out as [printList] does.
-func printApplyReport(tr toki.Reader, w io.Writer, report applyReport, colored bool) {
+// printReport prints the rejected messages of toki apply or toki draft
+// in the language of tr, laid out as [printList] does, and then total.
+func printReport(
+	tr toki.Reader, w io.Writer, rejected []rejectedMessage, total string, colored bool,
+) {
 	var (
-		loc   = termcolor.New(colored, colorLocale)
-		id    = termcolor.New(colored, colorID)
-		total = termcolor.New(colored, color.Bold)
+		loc        = termcolor.New(colored, colorLocale)
+		id         = termcolor.New(colored, colorID)
+		totalColor = termcolor.New(colored, color.Bold)
 	)
-	// Status of a message that toki apply rejects, written in capitals.
+	// Status of a message that toki apply or toki draft rejects, written in capitals.
 	status := strings.ToUpper(tr.String("rejected"))
 	status = termcolor.New(colored, color.FgRed).Sprint(status)
 	var b strings.Builder
-	for _, m := range report.Rejected {
+	for _, m := range rejected {
 		_, _ = fmt.Fprintf(&b, "%s %s %s\n  %q\n",
 			status, loc.Sprint(m.Locale), id.Sprint(m.ID), m.Message)
 		for _, err := range m.Errors {
@@ -346,11 +437,10 @@ func printApplyReport(tr toki.Reader, w io.Writer, report applyReport, colored b
 			b.WriteByte('\n')
 		}
 	}
-	if len(report.Rejected) == 0 {
-		total.Add(color.FgGreen)
+	if len(rejected) == 0 {
+		totalColor.Add(color.FgGreen)
 	}
-	// Last line of toki apply: the number of messages that passed its checks.
-	b.WriteString(total.Sprint(tr.String("applied {# messages}", report.Applied)))
+	b.WriteString(totalColor.Sprint(total))
 	b.WriteByte('\n')
 	_, _ = io.WriteString(w, b.String())
 }

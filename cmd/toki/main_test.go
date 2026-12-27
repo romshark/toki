@@ -61,7 +61,7 @@ func TestVersion(t *testing.T) {
 
 func TestHelp(t *testing.T) {
 	commands := []string{
-		"init", "add", "generate", "lint", "list", "apply", "edit", "repair",
+		"init", "add", "generate", "lint", "list", "apply", "draft", "edit", "repair",
 		"version", "help",
 	}
 
@@ -156,6 +156,11 @@ func TestCLIArgsErr(t *testing.T) {
 		{[]string{"repair", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"apply", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"apply", "a.json", "b.json"}, cli.ErrInvalidCLIArgs},
+		{[]string{"apply", "-drafts", "a.json"}, cli.ErrInvalidCLIArgs},
+		{[]string{"apply", "-locale", "de"}, cli.ErrInvalidCLIArgs},
+		{[]string{"apply", "-drafts=false", "-id", "msg0"}, cli.ErrInvalidCLIArgs},
+		{[]string{"draft", "-unknown"}, cli.ErrInvalidCLIArgs},
+		{[]string{"draft", "a.json", "b.json"}, cli.ErrInvalidCLIArgs},
 		{[]string{"version", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"init", "-unknown"}, cli.ErrInvalidCLIArgs},
 		{[]string{"add", "-unknown"}, cli.ErrInvalidCLIArgs},

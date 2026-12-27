@@ -92,13 +92,28 @@ func commands(tr toki.Reader) []command {
 			// The synopsis of toki apply in the list of commands.
 			synopsis: tr.String("Check translations and write them into the catalogs"),
 			args:     "[file]",
-			// Usage of toki apply. Keep file, its argument, and toki list -json.
-			// The placeholder is a JSON example.
+			// Usage of toki apply. Keep file, its argument, toki list -json,
+			// a command, and -drafts, a flag. The placeholder is a JSON example.
 			details: tr.String("Reads translations as JSON from file or else from "+
 				"stdin: an object that maps message IDs to objects that map locales "+
 				"to messages, as {text}, or the JSON that toki list -json prints. "+
 				"Writes those that pass its checks into the catalogs, regenerates "+
-				"the bundle and lists the others with the reasons.", applyExample),
+				"the bundle and lists the others with the reasons. With -drafts, "+
+				"applies the drafts in the catalogs instead.", applyExample),
+		},
+		{
+			name: "draft",
+			// The synopsis of toki draft in the list of commands.
+			synopsis: tr.String(
+				"Check translations and write them into the catalogs as drafts"),
+			args: "[file]",
+			// Usage of toki draft. Keep toki apply, toki apply -drafts and toki edit,
+			// commands.
+			details: tr.String("Takes the input of toki apply and runs its checks. " +
+				"Writes the translations that pass them into the catalogs as drafts, " +
+				"which the bundle leaves out until toki apply -drafts or toki edit " +
+				"applies them, and lists the others with the reasons. Rejects " +
+				"the translation of a message that has another draft."),
 		},
 		// The synopsis of toki edit in the list of commands.
 		{name: "edit", synopsis: tr.String("Open the translation editor")},
@@ -162,6 +177,9 @@ func Run(
 
 	case "apply":
 		return exit(new(Apply).Run(osArgs, env, tr, stdin, stderr, stdout))
+
+	case "draft":
+		return exit(new(Draft).Run(osArgs, env, tr, stdin, stderr, stdout))
 
 	case "edit":
 		return exit(Result{Err: new(Edit).Run(osArgs, env, tr, stderr, stdout)})
@@ -264,8 +282,36 @@ func flagError(
 
 // flagConflict returns a [FlagConflictError], wrapped in [ErrInvalidCLIArgs],
 // for the first of the pairs of flags conflicts that fs parsed both of.
-// A boolean flag set to false, as -summary=false, counts as unset.
 func flagConflict(fs *flag.FlagSet, conflicts [][2]string) error {
+	set := setFlags(fs)
+	for _, flags := range conflicts {
+		if set[flags[0]] && set[flags[1]] {
+			return fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
+				&FlagConflictError{Flags: flags})
+		}
+	}
+	return nil
+}
+
+// flagRequires returns a [FlagRequiresError], wrapped in [ErrInvalidCLIArgs],
+// for the first of flags that fs parsed without the flag required.
+func flagRequires(fs *flag.FlagSet, required string, flags ...string) error {
+	set := setFlags(fs)
+	if set[required] {
+		return nil
+	}
+	for _, f := range flags {
+		if set[f] {
+			return fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
+				&FlagRequiresError{Flag: f, Required: required})
+		}
+	}
+	return nil
+}
+
+// setFlags returns the names of the flags that fs parsed. A boolean flag
+// set to false, as -summary=false, counts as unset.
+func setFlags(fs *flag.FlagSet) map[string]bool {
 	set := make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) {
 		if b, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && b.IsBoolFlag() {
@@ -274,13 +320,7 @@ func flagConflict(fs *flag.FlagSet, conflicts [][2]string) error {
 		}
 		set[f.Name] = true
 	})
-	for _, flags := range conflicts {
-		if set[flags[0]] && set[flags[1]] {
-			return fmt.Errorf("%w: %w", ErrInvalidCLIArgs,
-				&FlagConflictError{Flags: flags})
-		}
-	}
-	return nil
+	return set
 }
 
 // printCommandUsage prints the usage of the command of fs to w in the language of tr.

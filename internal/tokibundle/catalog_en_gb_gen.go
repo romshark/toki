@@ -107,6 +107,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg152c5cd860712c66: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Check translations and write them into the catalogues as drafts")
+		},
 		msg156db178e404bc4c: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Drafts")
 		},
@@ -344,6 +347,12 @@ var catalog_en_gb = tokiruntime.Catalog{
 		msg249f3d1e1f2e4770: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "List the messages of the catalogues, by default those to translate")
 		},
+		msg253a61cfc10ec638: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "the message has another draft")
+		},
+		msg2692113cc1674075: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "with -drafts, applies only the drafts of the messages with these comma-separated IDs")
+		},
 		msg26b4f26e3238c75a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Editor font size")
 		},
@@ -475,6 +484,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 		},
 		msg297174539da165cf: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "empty message")
+		},
+		msg29a3c2bdc825ab18: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "applies the drafts of toki edit and toki draft instead of reading translations")
 		},
 		msg2a199977f08f637f: func(w io.Writer, args ...any) (written int, err error) {
 			var n int
@@ -942,6 +954,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 			}
 			written += n
 			return written, nil
+		},
+		msg44bf0b089cf45471: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "lists only the messages with a draft of toki edit or toki draft, of any status unless -status is set")
 		},
 		msg45d50bfd2c3eaf5e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "complete")
@@ -1644,6 +1659,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 		msg7e99b04322655549: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Placeholders")
 		},
+		msg7e9af68b0d4ac19: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "with -drafts, applies only the drafts of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains")
+		},
 		msg822f810f8104a637: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Domain")
 		},
@@ -1705,6 +1723,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 		},
 		msg87c737103e250af6: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Dark")
+		},
+		msg8842ef9022b446b8: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "with -drafts, applies only the drafts of the catalogues of these comma-separated BCP 47 locales")
 		},
 		msg8890b149f2c9fd13: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Incomplete")
@@ -1911,6 +1932,36 @@ var catalog_en_gb = tokiruntime.Catalog{
 		},
 		msg9c65c2f437b40e16: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "created the bundle package")
+		},
+		msg9cc2dc4a7736bcc1: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "flag -")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, " requires -")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[1])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msg9d24bfde18d27f5e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Rewrite the messages of the default locale that disagree with their TIK")
@@ -2168,6 +2219,28 @@ var catalog_en_gb = tokiruntime.Catalog{
 		},
 		msgb1f8a1825c098a3b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "The language of the editor, not of your project")
+		},
+		msgb307f8ec71cf2840: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			n, err = wrs(w, ", or the JSON that toki list -json prints. Writes those that pass its checks into the catalogues, regenerates the bundle and lists the others with the reasons. With -drafts, applies the drafts in the catalogues instead.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msgb34f98155beb925a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "no locales given")
@@ -2458,6 +2531,39 @@ var catalog_en_gb = tokiruntime.Catalog{
 		msgc532d14ae2c5335a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Standard")
 		},
+		msgc6c1284d18c56c1a: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "drafted ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_en_gb, decimal_en_gb, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_en_gb, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " message")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_en_gb, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " messages")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			return written, nil
+		},
 		msgc8084beac2740dc8: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Browse…")
 		},
@@ -2734,6 +2840,9 @@ var catalog_en_gb = tokiruntime.Catalog{
 		msge32fa625a9f79a1e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "This may take a moment for large codebases.")
 		},
+		msge335e2e90cb0182d: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Takes the input of toki apply and runs its checks. Writes the translations that pass them into the catalogues as drafts, which the bundle leaves out until toki apply -drafts or toki edit applies them, and lists the others with the reasons. Rejects the translation of a message that has another draft.")
+		},
 		msge36be05ed4915245: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "bundle not found: run `toki init -l <locale>`")
 		},
@@ -2751,28 +2860,6 @@ var catalog_en_gb = tokiruntime.Catalog{
 		},
 		msge522afb35bdc5cfd: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "High")
-		},
-		msge562a94b1a7700c0: func(w io.Writer, args ...any) (written int, err error) {
-			var n int
-			n, err = wrs(w, "Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as ")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			{
-				s, _ := sv(args[0])
-				n, err = wrs(w, s)
-			}
-			if err != nil {
-				return written, err
-			}
-			written += n
-			n, err = wrs(w, ", or the JSON that toki list -json prints. Writes those that pass its checks into the catalogues, regenerates the bundle and lists the others with the reasons.")
-			if err != nil {
-				return written, err
-			}
-			written += n
-			return written, nil
 		},
 		msge8645f2f3b73047: func(w io.Writer, args ...any) (written int, err error) {
 			var n int

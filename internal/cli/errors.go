@@ -81,6 +81,15 @@ func (e *FlagConflictError) Error() string {
 	return fmt.Sprintf("flags -%s and -%s exclude each other", e.Flags[0], e.Flags[1])
 }
 
+// FlagRequiresError is the error of a flag that works only with another one.
+type FlagRequiresError struct {
+	Flag, Required string // The names of the flags, as locale and drafts.
+}
+
+func (e *FlagRequiresError) Error() string {
+	return fmt.Sprintf("flag -%s requires -%s", e.Flag, e.Required)
+}
+
 // OutsideModuleError is the error of a flag -path that names a file
 // or directory outside the module.
 type OutsideModuleError struct{ Path string }
@@ -116,13 +125,15 @@ var (
 	ErrTrailingInput = errors.New("the input continues after the JSON object")
 )
 
-// Why toki apply rejects a message, besides [NoCatalogError]
+// Why toki apply and toki draft reject a message, besides [NoCatalogError]
 // and the error types that follow.
 var (
 	ErrEmptyMessage      = errors.New("empty message")
 	ErrDuplicateMessage  = errors.New("message given more than once")
 	ErrDeterminedMessage = errors.New(
 		"the TIK fully determines this message, change the TIK in the source code")
+	// Only of toki draft.
+	ErrOtherDraft = errors.New("the message has another draft")
 )
 
 // NoMessageError is the error of an ID that no TIK of the module has.
@@ -182,8 +193,8 @@ func quoteList(items []string) string {
 	return b.String()
 }
 
-// RejectedError is the error of toki apply when it rejects messages.
-// It still writes the others.
+// RejectedError is the error of toki apply and toki draft when they reject
+// messages. They still write the others.
 type RejectedError struct{ Rejected int }
 
 func (e *RejectedError) Error() string {
@@ -208,6 +219,7 @@ func errorText(tr toki.Reader, err error) string {
 		flagValue      *FlagValueError
 		outsideModule  *OutsideModuleError
 		flagConflict   *FlagConflictError
+		flagRequires   *FlagRequiresError
 		unexpectedArg  *UnexpectedArgError
 		noMessage      *NoMessageError
 		icuSyntax      *icu.SyntaxError
@@ -305,6 +317,11 @@ func errorText(tr toki.Reader, err error) string {
 		// The placeholders are the names of 2 flags, as format and json.
 		return tr.String("flags -{text} and -{text} exclude each other",
 			flagConflict.Flags[0], flagConflict.Flags[1])
+	case errors.As(err, &flagRequires):
+		// The placeholders are the names of 2 flags, as locale and drafts.
+		// The first works only with the second.
+		return tr.String("flag -{text} requires -{text}",
+			flagRequires.Flag, flagRequires.Required)
 	case errors.As(err, &noCatalog):
 		// The placeholder is a locale, as pt-BR.
 		return tr.String("no catalog for locale \"{text}\"", noCatalog.Locale)
@@ -331,6 +348,11 @@ func errorText(tr toki.Reader, err error) string {
 		// as one of a TIK without plurals.
 		return tr.String("the TIK fully determines this message, " +
 			"change the TIK in the source code")
+	case errors.Is(err, ErrOtherDraft):
+		// Why toki draft rejects a translation: the catalog holds a different
+		// draft of the message, which a person or AI agent wrote and nobody
+		// applied or discarded yet.
+		return tr.String("the message has another draft")
 	case errors.As(err, &noMessage):
 		// Why toki apply rejects a message, or toki list -id fails.
 		// The placeholder is an ID, as msgbe2fefc496f64dfb.
@@ -345,7 +367,7 @@ func errorText(tr toki.Reader, err error) string {
 	case errors.As(err, &option):
 		return optionErrorText(tr, option)
 	case errors.As(err, &rejected):
-		// Error of toki apply. It wrote the other messages.
+		// Error of toki apply and toki draft. They wrote the other messages.
 		return tr.String("rejected {# messages}", rejected.Rejected)
 	}
 	return err.Error()

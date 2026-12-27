@@ -64,6 +64,11 @@
 		},
 		"type": "text"
 	},
+	"msg152c5cd860712c66": "Check translations and write them into the catalogues as drafts",
+	"@msg152c5cd860712c66": {
+		"description": "The synopsis of toki draft in the list of commands.",
+		"type": "text"
+	},
 	"msg156db178e404bc4c": "Drafts",
 	"@msg156db178e404bc4c": {
 		"type": "text"
@@ -235,6 +240,16 @@
 		"description": "The synopsis of toki list in the list of commands.",
 		"type": "text"
 	},
+	"msg253a61cfc10ec638": "the message has another draft",
+	"@msg253a61cfc10ec638": {
+		"description": "Why toki draft rejects a translation: the catalog holds a different draft of the message, which a person or AI agent wrote and nobody applied or discarded yet.",
+		"type": "text"
+	},
+	"msg2692113cc1674075": "with -drafts, applies only the drafts of the messages with these comma-separated IDs",
+	"@msg2692113cc1674075": {
+		"description": "The usage of a flag. Keep -drafts, a flag. IDs look like msgbe2fefc496f64dfb.",
+		"type": "text"
+	},
 	"msg26b4f26e3238c75a": "Editor font size",
 	"@msg26b4f26e3238c75a": {
 		"type": "text"
@@ -311,6 +326,11 @@
 	"msg297174539da165cf": "empty message",
 	"@msg297174539da165cf": {
 		"description": "Why toki apply rejects a message.",
+		"type": "text"
+	},
+	"msg29a3c2bdc825ab18": "applies the drafts of toki edit and toki draft instead of reading translations",
+	"@msg29a3c2bdc825ab18": {
+		"description": "The usage of a flag. Keep toki edit and toki draft, commands.",
 		"type": "text"
 	},
 	"msg2a199977f08f637f": "Bundle file {var0} not found. Run toki init first.",
@@ -601,6 +621,11 @@
 		},
 		"type": "text"
 	},
+	"msg44bf0b089cf45471": "lists only the messages with a draft of toki edit or toki draft, of any status unless -status is set",
+	"@msg44bf0b089cf45471": {
+		"description": "The usage of a flag. Keep toki edit and toki draft, commands, and -status, a flag.",
+		"type": "text"
+	},
 	"msg45d50bfd2c3eaf5e": "complete",
 	"@msg45d50bfd2c3eaf5e": {
 		"description": "The status of a message with all its plural and select options in toki list, which writes it in capitals.",
@@ -640,7 +665,7 @@
 	},
 	"msg485c5b486c4b6852": "draft: {var0}",
 	"@msg485c5b486c4b6852": {
-		"description": "Line of toki list under a message with an edit of toki edit that isn't applied yet: the edit, quoted as it is.",
+		"description": "Line of toki list under a message with a draft of toki edit or toki draft that isn't applied yet: the draft, quoted as it is.",
 		"placeholders": {
 			"var0": {
 				"type": "String",
@@ -1192,6 +1217,11 @@
 	"@msg7e99b04322655549": {
 		"type": "text"
 	},
+	"msg7e9af68b0d4ac19": "with -drafts, applies only the drafts of the TIKs of these comma-separated domains, as toki.cli, or toki.* for toki and its subdomains",
+	"@msg7e9af68b0d4ac19": {
+		"description": "The usage of a flag. Keep -drafts, a flag, toki.cli, the name of a domain, and toki.*.",
+		"type": "text"
+	},
 	"msg822f810f8104a637": "Domain",
 	"@msg822f810f8104a637": {
 		"context": "[column]",
@@ -1238,6 +1268,11 @@
 	"msg87c737103e250af6": "Dark",
 	"@msg87c737103e250af6": {
 		"context": "[theme]",
+		"type": "text"
+	},
+	"msg8842ef9022b446b8": "with -drafts, applies only the drafts of the catalogues of these comma-separated BCP 47 locales",
+	"@msg8842ef9022b446b8": {
+		"description": "The usage of a flag. Keep -drafts, a flag, and BCP 47.",
 		"type": "text"
 	},
 	"msg8890b149f2c9fd13": "Incomplete",
@@ -1415,6 +1450,21 @@
 	"msg9c65c2f437b40e16": "created the bundle package",
 	"@msg9c65c2f437b40e16": {
 		"description": "Log message of toki init about the bundle package it created.",
+		"type": "text"
+	},
+	"msg9cc2dc4a7736bcc1": "flag -{var0} requires -{var1}",
+	"@msg9cc2dc4a7736bcc1": {
+		"description": "The placeholders are the names of 2 flags, as locale and drafts. The first works only with the second.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			},
+			"var1": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg9d24bfde18d27f5e": "Rewrite the messages of the default locale that disagree with their TIK",
@@ -1629,6 +1679,17 @@
 	"@msgb1f8a1825c098a3b": {
 		"type": "text"
 	},
+	"msgb307f8ec71cf2840": "Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as {var0}, or the JSON that toki list -json prints. Writes those that pass its checks into the catalogues, regenerates the bundle and lists the others with the reasons. With -drafts, applies the drafts in the catalogues instead.",
+	"@msgb307f8ec71cf2840": {
+		"description": "Usage of toki apply. Keep file, its argument, toki list -json, a command, and -drafts, a flag. The placeholder is a JSON example.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msgb34f98155beb925a": "no locales given",
 	"@msgb34f98155beb925a": {
 		"description": "Error of toki add without the locales to add.",
@@ -1813,6 +1874,18 @@
 	"msgc532d14ae2c5335a": "Standard",
 	"@msgc532d14ae2c5335a": {
 		"context": "[contrast]",
+		"type": "text"
+	},
+	"msgc6c1284d18c56c1a": "drafted {var0, plural, one {# message} other {# messages}}",
+	"@msgc6c1284d18c56c1a": {
+		"description": "Last line of toki draft: the number of messages that passed its checks.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgc8084beac2740dc8": "Browse…",
@@ -2038,6 +2111,11 @@
 	"@msge32fa625a9f79a1e": {
 		"type": "text"
 	},
+	"msge335e2e90cb0182d": "Takes the input of toki apply and runs its checks. Writes the translations that pass them into the catalogues as drafts, which the bundle leaves out until toki apply -drafts or toki edit applies them, and lists the others with the reasons. Rejects the translation of a message that has another draft.",
+	"@msge335e2e90cb0182d": {
+		"description": "Usage of toki draft. Keep toki apply, toki apply -drafts and toki edit, commands.",
+		"type": "text"
+	},
 	"msge36be05ed4915245": "bundle not found: run `toki init -l \u003clocale\u003e`",
 	"@msge36be05ed4915245": {
 		"description": "Keep toki init -l \u003clocale\u003e, a command.",
@@ -2063,17 +2141,6 @@
 	"msge522afb35bdc5cfd": "High",
 	"@msge522afb35bdc5cfd": {
 		"context": "[contrast]",
-		"type": "text"
-	},
-	"msge562a94b1a7700c0": "Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as {var0}, or the JSON that toki list -json prints. Writes those that pass its checks into the catalogues, regenerates the bundle and lists the others with the reasons.",
-	"@msge562a94b1a7700c0": {
-		"description": "Usage of toki apply. Keep file, its argument, and toki list -json. The placeholder is a JSON example.",
-		"placeholders": {
-			"var0": {
-				"type": "String",
-				"description": "arbitrary string"
-			}
-		},
 		"type": "text"
 	},
 	"msge8645f2f3b73047": "{var0, plural, one {# draft} other {# drafts}} to apply",
@@ -2112,12 +2179,12 @@
 	},
 	"msgeb9a5086482bbebe": "rejected",
 	"@msgeb9a5086482bbebe": {
-		"description": "Status of a message that toki apply rejects, written in capitals.",
+		"description": "Status of a message that toki apply or toki draft rejects, written in capitals.",
 		"type": "text"
 	},
 	"msgec0630d73ad8125a": "rejected {var0, plural, one {# message} other {# messages}}",
 	"@msgec0630d73ad8125a": {
-		"description": "Error of toki apply. It wrote the other messages.",
+		"description": "Error of toki apply and toki draft. They wrote the other messages.",
 		"placeholders": {
 			"var0": {
 				"type": "num",

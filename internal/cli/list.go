@@ -84,7 +84,12 @@ var listFields = []listField{
 	{"column", func(m listMessage) string { return strconv.Itoa(m.first.Column) }},
 	{"text", func(m listMessage) string { return cmp.Or(m.Message, m.Source) }},
 	{"message", func(m listMessage) string { return m.Message }},
-	{"draft", func(m listMessage) string { return m.Draft }},
+	{"draft", func(m listMessage) string {
+		if m.Draft == nil {
+			return ""
+		}
+		return *m.Draft
+	}},
 	{"errors", func(m listMessage) string {
 		return strings.Join(m.Errors.texts(), "; ")
 	}},
@@ -181,8 +186,9 @@ type messageFields struct {
 	Status string `json:"status,omitempty"`
 	// Message is the translation, or the previous one when outdated.
 	Message string `json:"message,omitempty"`
-	// Draft is the edit of toki edit that isn't applied yet.
-	Draft   string    `json:"draft,omitempty"`
+	// Draft is the draft that isn't applied yet, nil for none. An empty draft,
+	// which toki edit saves for a cleared translation, blanks the message.
+	Draft   *string   `json:"draft,omitempty"`
 	Errors  errorList `json:"errors,omitempty"`  // Why Message is invalid.
 	Missing []string  `json:"missing,omitempty"` // Plural and select options.
 	// PreviousSource is the source message that Message translates when outdated.
@@ -378,6 +384,7 @@ type listOptions struct {
 	paths    []string
 	ids      []string // nil for all.
 	statuses []string
+	drafts   bool           // Only the messages with a draft.
 	match    *regexp.Regexp // Matches the source or the message, nil for all.
 	// The keys of -sort, then locale and position, which break ties.
 	order  []func(a, b listMessage) int
@@ -409,6 +416,11 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	statusFlag := fs.String("status", toTranslate, tr.String(
 		"lists only the messages with these comma-separated statuses: "+
 			"blank, outdated, invalid, incomplete, complete"))
+	// The usage of a flag. Keep toki edit and toki draft, commands, and -status,
+	// a flag.
+	drafts := fs.Bool("drafts", false, tr.String(
+		"lists only the messages with a draft of toki edit or toki draft, "+
+			"of any status unless -status is set"))
 	// The usage of a flag. Keep locale, position, id, domain and status, its values,
 	// and -status.
 	sortFlag := fs.String("sort", "locale,position", tr.String(
@@ -461,13 +473,17 @@ func (*List) Run(osArgs, env []string, tr toki.Reader, stderr, stdout io.Writer)
 	log.SetWriter(stderr, env, jsonOut.enabled)
 	tr = logReader(tr, jsonOut.enabled)
 
-	opts, err := parseListOptions(*localeFlag, *domainFlag, *statusFlag, *sortFlag,
+	statuses := *statusFlag
+	if *drafts && !setFlags(fs)["status"] {
+		statuses = "" // All of them.
+	}
+	opts, err := parseListOptions(*localeFlag, *domainFlag, statuses, *sortFlag,
 		*matchFlag)
 	if err != nil {
 		result.Err = fmt.Errorf("%w: %w", ErrInvalidCLIArgs, err)
 		return result
 	}
-	opts.ids = splitList(*idFlag)
+	opts.ids, opts.drafts = splitList(*idFlag), *drafts
 	opts.offset, opts.limit = int(*offset), int(*limit)
 	if summary.enabled {
 		opts.statuses = listStatuses // The summary counts them all.
@@ -726,11 +742,14 @@ func (opts listOptions) selectsPosition(pos token.Position) bool {
 	return false
 }
 
-// selects reports whether opts selects the status and text of m.
+// selects reports whether opts selects the status, draft and text of m.
 func (opts listOptions) selects(m listMessage) bool {
-	return slices.Contains(opts.statuses, m.Status) && (opts.match == nil ||
+	if !slices.Contains(opts.statuses, m.Status) || opts.drafts && m.Draft == nil {
+		return false
+	}
+	return opts.match == nil ||
 		opts.match.MatchString(m.Source) || opts.match.MatchString(m.Message) ||
-		m.Draft != "" && opts.match.MatchString(m.Draft))
+		m.Draft != nil && opts.match.MatchString(*m.Draft)
 }
 
 // selectMessages returns the messages of scan that opts selects, sorted,
@@ -843,7 +862,9 @@ func selectMessages(
 func newMessageFields(
 	loc locale.Tag, msg, source arb.Message, sig icu.Signature,
 ) (f messageFields) {
-	f.Draft, _ = codeparse.Draft(msg)
+	if draft, ok := codeparse.Draft(msg); ok {
+		f.Draft = new(draft)
+	}
 	if msg.ICUMessage == "" {
 		f.Status = statusBlank
 		if previous, message, ok := codeparse.Previous(msg); ok {
@@ -1013,11 +1034,11 @@ func printList(
 			writeMissing(tr, &b, m.Missing, incomplete, option)
 			b.WriteByte('\n')
 		}
-		if m.Draft != "" {
+		if m.Draft != nil {
 			b.WriteString("  ")
-			// Line of toki list under a message with an edit of toki edit
-			// that isn't applied yet: the edit, quoted as it is.
-			b.WriteString(tr.String("draft: {text}", strconv.Quote(m.Draft)))
+			// Line of toki list under a message with a draft of toki edit
+			// or toki draft that isn't applied yet: the draft, quoted as it is.
+			b.WriteString(tr.String("draft: {text}", strconv.Quote(*m.Draft)))
 			b.WriteByte('\n')
 		}
 	}

@@ -12,6 +12,7 @@ toki <command> [flags]
 | [`lint`](#generate-and-lint) | Checks the source code and the catalogs without writing any files. |
 | [`list`](#list) | Lists the messages of the catalogs, by default those to translate. |
 | [`apply`](#apply) | Checks translations and writes them into the catalogs. |
+| [`draft`](#draft) | Checks translations and writes them into the catalogs as drafts. |
 | [`edit`](#edit) | Opens the translation editor. |
 | [`repair`](#repair) | Rewrites the messages of the default locale that disagree with their TIK. |
 | [`version`](#version) | Prints version information. |
@@ -66,7 +67,7 @@ Toki scans the packages that the current build configuration includes. TIKs in f
 
 ### Changed TIKs
 
-A changed TIK gets a new message ID. `toki generate` removes the message of the old TIK from every catalog and adds a message for the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain, the new message keeps the [drafts](#edit) of the old one and its translations as outdated. The bundle treats an outdated message as [blank](../2-guide/2-bundle-files.md#editing-translations) until [`toki apply`](#apply) or [`toki edit`](#edit) confirms or replaces its translation. Both commands log each changed TIK:
+A changed TIK gets a new message ID. `toki generate` removes the message of the old TIK from every catalog and adds a message for the new one, blank in the catalogs of other locales. Where the old and the new TIK have equal or similar text, as after a typo fix or a move into another domain, the new message keeps the [drafts](#draft) of the old one and its translations as outdated. The bundle treats an outdated message as [blank](../2-guide/2-bundle-files.md#editing-translations) until [`toki apply`](#apply) or [`toki edit`](#edit) confirms or replaces its translation. Both commands log each changed TIK:
 
 ```
 [INFO] changed TIK: its translations are outdated
@@ -78,7 +79,7 @@ source: "Couldn't connect to {var0}."
 
 Only the TIKs that one run removes and adds pair up, each with the removed TIK of the most similar text. Toki compares the source messages without their ICU syntax and the plural and select options that a TIK doesn't write. Their similarity is 1 minus their edit distance by the length of the longer one, and it takes at least 0.5 to pair them. When a run removes and adds so many TIKs that comparing each with each would take more than about a second, only TIKs of equal text pair.
 
-A removed TIK that no new TIK replaces takes its translations and [drafts](#edit) along. Both commands log each such TIK with the locales whose translations or drafts `toki generate` deletes:
+A removed TIK that no new TIK replaces takes its translations and [drafts](#draft) along. Both commands log each such TIK with the locales whose translations or drafts `toki generate` deletes:
 
 ```
 [WARN] removed TIK: its translations are deleted
@@ -111,7 +112,8 @@ locale: "de"
 | `-path paths` | Lists only the TIKs called in these comma-separated files and directories of the module, relative to the current directory or absolute. |
 | `-id ids` | Lists only the messages with these comma-separated IDs. |
 | `-status statuses` | Lists only these comma-separated statuses: `blank`, `outdated`, `invalid`, `incomplete` or `complete`. Default: `blank,outdated,invalid,incomplete`. |
-| `-match regexp` | Lists only the messages whose source, translation or [draft](#edit) matches the [regular expression](https://pkg.go.dev/regexp/syntax). |
+| `-drafts` | Lists only the messages with a [draft](#draft), of every status unless `-status` is set. |
+| `-match regexp` | Lists only the messages whose source, translation or [draft](#draft) matches the [regular expression](https://pkg.go.dev/regexp/syntax). |
 | `-sort keys` | Sorts by these comma-separated keys: `locale`, `position` of the first call, `id`, `domain` or `status`. A `-` reverses a key, as `-status`. Ties fall back to `locale`, then `position`. Default: `locale,position`. |
 | `-offset n` | Skips the first `n` messages, with `-json` TIKs. |
 | `-limit n` | Lists at most `n` messages, with `-json` TIKs, `0` for all. Default: `50`. |
@@ -122,7 +124,7 @@ locale: "de"
 
 `-summary` and `-json` also take their value after a space, as `-json id,source`.
 
-Each message gets a line with its status, locale, ID and first position, then its text, its errors, the options it lacks and its [draft](#edit), indented:
+Each message gets a line with its status, locale, ID and first position, then its text, its errors, the options it lacks and its [draft](#draft), indented:
 
 ```
 BLANK ru msgbe2fefc496f64dfb cmd/app/copy.go:42:15:
@@ -271,7 +273,7 @@ toki list -json -locale de,ru -limit 2
 | `messages` | The selected messages of the TIK by locale, with these fields. |
 | `status` | `blank`, `outdated`, `invalid`, `incomplete` or `complete`. |
 | `message` | The translation, for an outdated message the translation of the old TIK. |
-| `draft` | The edit of [`toki edit`](#edit) that isn't applied yet, which may be unfinished or invalid. |
+| `draft` | The [draft](#draft) that isn't applied yet, which may be unfinished, invalid or empty. |
 | `errors` | Why an invalid message is invalid, in English. |
 | `missing` | The options that an incomplete message lacks. |
 | `previous-source` | The message of the old TIK in the default locale, which the `message` of an outdated message translates. |
@@ -297,7 +299,7 @@ toki list -json=id,source -locale ru -limit 2
 
 ## apply
 
-`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. It leaves the [drafts](#edit) of `toki edit` for their authors to apply or discard, except a draft equal to its translation, which it deletes. Run it after `toki generate`.
+`toki apply` checks translations, writes those that pass into the catalogs and regenerates the bundle. It reads them as JSON from the file it names or else from stdin: an object that maps the IDs that [`toki list`](#list) prints to objects that map locales to translations. It leaves the [drafts](#draft) for their authors to apply or discard, except a draft equal to its translation, which it deletes. Run it after `toki generate`.
 
 ```sh
 toki apply <<'EOF'
@@ -317,8 +319,18 @@ It also reads the JSON of [`toki list -json`](#json), with a translation in each
 toki list -json -status outdated -locale de -match connect -limit 0 | toki apply
 ```
 
+`-drafts` applies the [drafts](#draft) in the catalogs instead of reading translations. It runs the same checks and keeps the drafts that it rejects. An empty draft, which `toki edit` saves for a cleared translation, blanks its message. `-locale`, `-domain` and `-id` narrow it as they narrow `toki list`. This applies the German and French drafts:
+
+```sh
+toki apply -drafts -locale de,fr
+```
+
 | Flag | What it does |
 | --- | --- |
+| `-drafts` | Applies the drafts in the catalogs instead of reading translations. |
+| `-locale locales` | With `-drafts`, applies only the drafts of these comma-separated locales, as `de,fr`. |
+| `-domain names` | With `-drafts`, applies only the drafts of the TIKs of these comma-separated domains, by full name. `toki.*` adds the subdomains of `toki`. |
+| `-id ids` | With `-drafts`, applies only the drafts of the messages with these comma-separated IDs. |
 | `-json` | Prints the result as JSON. |
 | `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
 
@@ -361,9 +373,35 @@ applied 1 message
 
 `toki apply` fails when it rejects a message. With an out-of-date bundle, it writes nothing.
 
+## draft
+
+`toki draft` takes the input of [`toki apply`](#apply) and runs its checks, but writes the translations that pass as drafts, for people to review before they reach the bundle. A draft stays in the `x-draft` attribute of its message, which the bundle leaves out. [`toki edit`](#edit) shows the drafts to apply or discard, [`toki list -drafts`](#list) lists them and [`toki apply -drafts`](#apply) applies them. The `toki-translate` skill has AI agents draft their translations unless the user asks them to apply them.
+
+```sh
+toki draft <<'EOF'
+{"msg3a78acaba52ae449": {"de": "Gespeichert", "fr": "Enregistré"}}
+EOF
+```
+
+It also rejects the translation of a message that has another draft, which keeps the drafts of people and earlier runs until someone applies or discards them:
+
+```
+REJECTED de msg3a78acaba52ae449
+  "Gespeichert"
+  the message has another draft
+drafted 1 message
+```
+
+A translation equal to the draft of its message, or to the message, passes and changes nothing. `-json` prints the result as JSON, with `drafted` in place of the `applied` of `toki apply`. `toki draft` doesn't regenerate the bundle, and fails when it rejects a message.
+
+| Flag | What it does |
+| --- | --- |
+| `-json` | Prints the result as JSON. |
+| `-b path` | The path to the bundle package relative to the module. Default: `tokibundle`. |
+
 ## edit
 
-`toki edit` serves the translation editor on a free port of `127.0.0.1` and opens it in the browser that `BROWSER` names, or in the default one. The editor lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It saves each edit right away as a draft in the `x-draft` attribute of its message. Applying drafts, one or all at once, makes them the messages and regenerates the bundle. Run it after [`toki init`](#init) created the bundle.
+`toki edit` serves the translation editor on a free port of `127.0.0.1` and opens it in the browser that `BROWSER` names, or in the default one. The editor lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It saves each edit right away as a draft in the `x-draft` attribute of its message. Applying drafts, one or all at once, makes them the messages and regenerates the bundle. It also shows the drafts of [`toki draft`](#draft). Run it after [`toki init`](#init) created the bundle.
 
 Under an [outdated](#changed-tiks) message, the editor shows the source message and the translation of the old TIK. **Use Previous Translation** makes that translation the message.
 

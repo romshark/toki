@@ -80,10 +80,19 @@ func runApply(
 	tb testing.TB, dir, input string, args ...string,
 ) (stdout, stderr string, result cli.Result, exitCode int) {
 	tb.Helper()
+	return runInput(tb, dir, input, append([]string{"apply"}, args...)...)
+}
+
+// runInput runs toki with args in dir, with input on stdin,
+// and returns what it wrote to stdout and stderr.
+func runInput(
+	tb testing.TB, dir, input string, args ...string,
+) (stdout, stderr string, result cli.Result, exitCode int) {
+	tb.Helper()
 	env := append(osEnv(), "NO_COLOR=", "FORCE_COLOR=")
 	var out, errOut bytes.Buffer
 	runInDir(tb, dir, func() {
-		result, exitCode = cli.Run(append([]string{"toki", "apply"}, args...),
+		result, exitCode = cli.Run(append([]string{"toki"}, args...),
 			env, english, strings.NewReader(input), &errOut, &out, TimeNow)
 	})
 	return out.String(), errOut.String(), result, exitCode
