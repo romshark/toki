@@ -676,12 +676,6 @@ neo-collapsible::part(panel) {
 		}
 	}
 
-	/* The count of a selected row follows the accent colors of the row. */
-	& neo-option[aria-selected="true"] neo-badge {
-		color: inherit;
-		border-color: color-mix(in srgb, currentColor 14%, transparent);
-	}
-
 	/* The placeholder of a choice as a TIK writes it, after its name. */
 	& .choice-syntax {
 		margin-inline-start: 0.375rem;
