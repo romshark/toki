@@ -55,6 +55,10 @@ dev-editor: templ
 	cd editor/js && npm install
 	TEMPL_DEV_MODE_WATCH_ROOT=$(CURDIR) $(DATAPAGES) watch
 
+# desktop-editor runs the editor as a desktop app, without hot reload.
+desktop-editor:
+	go run ./cmd/editor -b internal/tokibundle
+
 gen-example-large:
 	go run ./cmd/genexamplelarge
 
