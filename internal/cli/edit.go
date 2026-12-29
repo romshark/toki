@@ -44,7 +44,7 @@ func (e *Edit) Run(
 	if host == "" {
 		host = "127.0.0.1:0"
 	}
-	a, s, err := editor.Setup(dir, *bundlePkg, Version, host, env,
+	a, s, err := editor.Setup(dir, *bundlePkg, Build(), host, env,
 		BuildBundle, RepairBundle, RegenerateBundle)
 	if err != nil {
 		return fmt.Errorf("setting up editor: %w", err)

@@ -182,6 +182,7 @@ const (
 	msg17646266d813b447 = `The TIK of this message changed. The translation of its old TIK, below the editor, may no longer fit.`
 	msg1798bd1d40205693 = `[locale] Default`
 	msg180a7b6b371bc74  = `[action] Fix`
+	msg182af45eb35085b4 = `Development build`
 	msg182d3efcd660303  = `Your edits stay drafts until you apply them.`
 	msg1862e1c85df4011b = `Expected a colon at index {integer}.`
 	msg1877b547cbd6a0e1 = `Scanning the module…`
@@ -354,6 +355,7 @@ const (
 	msg82e3d8b1db30490d = `Navigation`
 	msg83905e030d72610a = `Corrupted Bundle`
 	msg84d0ed7f6d8f6d88 = `[summary column] Outdated`
+	msg8527b3c41c364ce7 = `[settings] About`
 	msg8595536f4dad28a9 = `Regenerate failed:`
 	msg85a39090f9a5c2e4 = `The source code declares {# TIKs that have} no entry in the catalog of the default locale yet.`
 	msg86bb6f4f6d3420fb = `No project folder selected.`
@@ -369,20 +371,25 @@ const (
 	msg8a90ac15ca1b7f6b = `[placeholder] Ordinal`
 	msg8b618a33f8cd0f03 = `missing argument {text}`
 	msg8ce93dcfb644f5c4 = `Previous translation`
+	msg8d45ecce3ba8380f = `[URL] Address`
 	msg8e7589745d4c4773 = `Next`
 	msg8f632e75cd449be  = `The locale doesn't support this plural rule at index {integer}.`
 	msg90b43847a6ed184d = `Pagination`
 	msg9120d3c9c3e9e7f7 = `argument path="{text}": outside the module`
+	msg915ca2d35b54008b = `Commit {text}`
 	msg91ca24610763fd5b = `source`
 	msg929e41b0a5d2b8c4 = `Creates a blank catalog for each locale and regenerates the bundle. Skips the locales that have a catalog.`
 	msg92f397daa138fee2 = `Generating the bundle failed`
 	msg936889d8e5e2822e = `[placeholder] Date`
+	msg943680d554fd95be = `Show Licenses`
 	msg943b9be1d97d1050 = `Search…`
+	msg9527951e426157ff = `Licenses`
 	msg95d0245fbb817bce = `[project] Open`
 	msg96b07b3aa8550333 = `[contrast] System`
 	msg97865bb9b41969b0 = "bundle is out of date: run `toki generate`"
 	msg97e4766ffe432da0 = `Cancel`
 	msg996193f83bf9e69d = `Invalid ICU message`
+	msg9a26e3c42c972a5b = `Font, icons and data`
 	msg9a780a14b9999845 = `Previous source message`
 	msg9b01ee519c455631 = `Usage: toki {text} [flags] {text}`
 	msg9b2a157ee55bf7e6 = `[action] Translate`
@@ -420,12 +427,15 @@ const (
 	msgadb5bf1017983803 = `incomplete`
 	msgae9a4a462ab8e304 = `2. Executing {text}`
 	msgaea322ed423ecc80 = `Domains`
+	msgaf5f704f052b6353 = `Copy Details`
 	msgaf89dc109b7a6672 = `[message] Invalid`
+	msgb114ddc9a49dadfb = `Opens this editor in a browser on this computer`
 	msgb16d159354363c52 = `Search statuses…`
 	msgb1f8a1825c098a3b = `The language of the editor, not of your project`
 	msgb307f8ec71cf2840 = `Reads translations as JSON from file or else from stdin: an object that maps message IDs to objects that map locales to messages, as {text}, or the JSON that toki list -json prints. Writes those that pass its checks into the catalogs, regenerates the bundle and lists the others with the reasons. With -drafts, applies the drafts in the catalogs instead.`
 	msgb34f98155beb925a = `no locales given`
 	msgb68e325f69b747b  = `Use Previous Translation`
+	msgb719f6644cacfac4 = `Go modules`
 	msgb728917a150cc32e = `catalogs contain invalid messages`
 	msgb8b97743a6cc6e40 = `Invalid offset at index {integer}.`
 	msgb93d9c05702acdad = `please provide a valid non-und BCP 47 locale for the default language of your original code base using the 'l' parameter`
@@ -457,6 +467,7 @@ const (
 	msgca0e6598c942aad8 = `argument {text}: invalid option {text}`
 	msgcb0e2c69e8330747 = `unknown argument {text}, use {text}`
 	msgcb8fceb65291a344 = `[message] Outdated`
+	msgcd326f8f6e864fe  = `Browser code`
 	msgcdd6c5a4ba1ba7b8 = `leaves out this many messages, with -json TIKs, at the start of the list`
 	msgce3e71939c48e386 = `[message] Incomplete`
 	msgcea1fb7dbe8884d4 = `invalid ICU message at index {integer}: {text}`
@@ -516,6 +527,7 @@ const (
 	msgf750d55d5e9ea48c = `Read only`
 	msgf78987793eec38c  = `[motion] System`
 	msgf87a3efab662f70  = `lists only the messages with these comma-separated statuses: blank, outdated, invalid, incomplete, complete`
+	msgf8a9c1022d5169f4 = `Toki has the MIT license and includes {# open-source components}.`
 	msgf91abdaa6d3ee685 = `[projects] Recent`
 	msgf9de86316817f08  = `The TIKs in the source code are written in this locale. Other locales fall back to its messages wherever they have no translation.`
 	msgf9dfd716e7f4d41c = `opens the editor in the browser`

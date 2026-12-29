@@ -3,12 +3,14 @@ package app_test
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -20,9 +22,11 @@ import (
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/editor/app/template"
 	"github.com/romshark/toki/internal/arb"
+	"github.com/romshark/toki/internal/buildinfo"
 	"github.com/romshark/toki/internal/cli"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/icu"
+	"github.com/romshark/toki/internal/licenses"
 	"github.com/romshark/toki/internal/testmod"
 	_ "github.com/romshark/toki/internal/tokibundle" // Registers the catalogs of toki.
 
@@ -733,4 +737,69 @@ func findMessage(t *testing.T, tk *template.TIK, locale string) *template.ICUMes
 	})
 	require.NotEqual(t, -1, i, "no %s message", locale)
 	return tk.ICU[i]
+}
+
+// TestSettingsAbout makes sure the settings describe the build
+// and show the address only in the desktop app.
+func TestSettingsAbout(t *testing.T) {
+	a := app.NewApp("", "tokibundle", env)
+	settings := func() string {
+		t.Helper()
+		body, _, _, err := app.PageSettings{App: a}.GET(
+			httptest.NewRequest(http.MethodGet, "http://127.0.0.1:62561/settings/", nil))
+		require.NoError(t, err)
+		return render(t, body)
+	}
+
+	a.Build = buildinfo.Info{Version: buildinfo.Devel}
+	page := settings()
+	require.Contains(t, page, "Development build · Go ")
+	require.NotContains(t, page, ">Toki Editor (devel)<")
+	require.NotContains(t, page, "http://127.0.0.1:62561")
+
+	a.Build = buildinfo.Info{
+		Version: "v0.9.0",
+		Commit:  "1c5d854f00c0ffee",
+		Date:    "2026-12-29T16:23:25Z",
+	}
+	a.OpenNewWindow = func() {}
+	page = settings()
+	require.Contains(t, page, ">Toki Editor v0.9.0<")
+	require.Contains(t, page, "Commit 1c5d854 · December 29, 2026 · Go ")
+	require.Contains(t, page, `value="Toki v0.9.0`+"\n"+`commit: 1c5d854f00c0ffee`)
+	require.Contains(t, page, "http://127.0.0.1:62561")
+}
+
+// TestLicenses makes sure the page of the licenses lists every component.
+func TestLicenses(t *testing.T) {
+	a := app.NewApp("", "tokibundle", env)
+	a.Build.Version = "v0.9.0"
+	body, _, err := app.PageLicenses{App: a}.GET(
+		httptest.NewRequest(http.MethodGet, "/settings/licenses/", nil))
+	require.NoError(t, err)
+	page := render(t, body)
+
+	file, err := app.StaticFS.ReadFile("static/THIRD_PARTY_LICENSES.txt")
+	require.NoError(t, err)
+	all, err := licenses.Parse(string(file))
+	require.NoError(t, err)
+	require.NotEmpty(t, all)
+	require.Contains(t, page,
+		fmt.Sprintf("includes %d open-source components.", len(all)))
+	require.Equal(t, 1+len(all), strings.Count(page, "<pre"))
+	for _, c := range append(all, licenses.Component{
+		Name: "Toki", License: "MIT", Text: "Copyright (c) 2025 Roman Sharkov",
+	}) {
+		require.Contains(t, page, "<span>"+c.Name+"</span>")
+		require.Contains(t, page, "<span>"+c.License+"</span>")
+		require.Contains(t, page, html.EscapeString(c.Text))
+	}
+	require.Contains(t, page, "<span>"+runtime.Version()+"</span>")
+}
+
+func render(t *testing.T, c datapages.Component) string {
+	t.Helper()
+	var b strings.Builder
+	require.NoError(t, c.Render(t.Context(), &b))
+	return b.String()
 }

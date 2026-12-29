@@ -22,16 +22,23 @@ func (p PageSettings) GET(
 	docAttrs datapages.DocumentAttrs,
 	err error,
 ) {
+	thirdParty, err := thirdPartySoftware()
+	if err != nil {
+		return nil, redirect, nil, err
+	}
+
 	p.App.lock.Lock()
 	saveStatus := p.App.saveStatusLocked()
 	p.App.lock.Unlock()
 
 	tr := p.App.readerFor(r)
 	prefs := ReadUIPrefs(r)
-	data := template.DataSettingsPreview{
-		IsHybrid:   p.App.OpenNewWindow != nil,
-		Lang:       readLangPref(r),
-		SystemLang: p.App.systemReader(r).Locale(),
+	data := template.DataSettings{
+		IsHybrid:      p.App.OpenNewWindow != nil,
+		Build:         p.App.Build,
+		NumThirdParty: len(thirdParty),
+		Lang:          readLangPref(r),
+		SystemLang:    p.App.systemReader(r).Locale(),
 		Prefs: template.UIPrefs{
 			Theme:          prefs.Theme,
 			Motion:         prefs.Motion,
@@ -74,10 +81,11 @@ func (p PageSettings) GET(
 		// language, a sentence that uses every letter of its alphabet.
 		UISample:     tr.String("The quick brown fox jumps over the lazy dog"),
 		EditorSample: "{count, plural, one {# item} other {# items}}",
-		ServerURL:    serverURL(r),
 	}
-	page := template.PageSettings(tr, p.App.Version, saveStatus, data)
-	return page, redirect, documentAttrs(tr), nil
+	if data.IsHybrid {
+		data.ServerURL = serverURL(r)
+	}
+	return template.PageSettings(tr, saveStatus, data), redirect, documentAttrs(tr), nil
 }
 
 // fontSizeOptions returns the steps of the font size preferences.
@@ -90,8 +98,7 @@ func fontSizeOptions() []template.FontSizeOption {
 }
 
 // serverURL returns the absolute URL this server is reachable at, derived
-// from the incoming request. Useful for showing a "open externally" link
-// inside the Wails desktop webview.
+// from the incoming request.
 func serverURL(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil {

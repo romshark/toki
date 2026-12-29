@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"slices"
 	"strconv"
@@ -19,6 +18,7 @@ import (
 	"golang.org/x/mod/semver"
 
 	"github.com/romshark/toki"
+	"github.com/romshark/toki/internal/buildinfo"
 )
 
 var (
@@ -42,7 +42,7 @@ var (
 
 var (
 	// Version is the version of Toki, such as "v1.2.3".
-	Version = "(devel)"
+	Version = buildinfo.Devel
 	Commit  = ""
 	Date    = ""
 )
@@ -430,18 +430,15 @@ func UseBuildInfo() {
 	}
 }
 
+// Build returns [Version], [Commit] and [Date].
+func Build() buildinfo.Info {
+	return buildinfo.Info{Version: Version, Commit: Commit, Date: Date}
+}
+
 // printVersion prints the version of Toki and Go to w. With full it adds the
 // build information, including the module dependencies.
 func printVersion(w io.Writer, full bool) {
-	_, _ = fmt.Fprintf(w, "Toki %s\n", Version)
-	if Commit != "" {
-		_, _ = fmt.Fprintf(w, "commit: %s\n", Commit)
-	}
-	if Date != "" {
-		_, _ = fmt.Fprintf(w, "built:  %s\n", Date)
-	}
-	_, _ = fmt.Fprintf(w, "go:     %s %s/%s\n",
-		runtime.Version(), runtime.GOOS, runtime.GOARCH)
+	_, _ = fmt.Fprint(w, Build())
 	if !full {
 		return
 	}

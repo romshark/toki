@@ -24,6 +24,7 @@ import (
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template"
 	"github.com/romshark/toki/internal/arb"
+	"github.com/romshark/toki/internal/buildinfo"
 	"github.com/romshark/toki/internal/codeparse"
 	"github.com/romshark/toki/internal/icu"
 	tikutil "github.com/romshark/toki/internal/tik"
@@ -149,8 +150,8 @@ type App struct {
 	// Nil in server mode, where the languages each browser accepts decide.
 	SystemReader toki.Reader
 
-	// Version is the Toki version string. Set by editor.Setup.
-	Version string
+	// Build is the build of Toki. Set by editor.Setup.
+	Build buildinfo.Info
 
 	// BuildBundle regenerates the Go bundle from the catalogs. Set by editor.Setup.
 	BuildBundle func(env []string, modDir, bundlePkgPath string) error

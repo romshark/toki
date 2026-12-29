@@ -3,16 +3,20 @@ package template
 import (
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/romshark/cldr/datetime"
 	"github.com/romshark/cldr/display"
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/cldr/number"
 	"github.com/romshark/icumsg"
 
 	"github.com/romshark/toki"
+	"github.com/romshark/toki/internal/buildinfo"
 	"github.com/romshark/toki/internal/icu"
 )
 
@@ -93,6 +97,62 @@ func capitalize(s string) string {
 		return s
 	}
 	return string(unicode.ToUpper(r)) + s[size:]
+}
+
+// versionText returns version, or in the language of tr what stands in for it
+// in a build without one.
+func versionText(tr toki.Reader, version string) string {
+	if version == buildinfo.Devel {
+		// Stands in for the version of the editor in its settings,
+		// when a developer of the editor built it.
+		return tr.String("Development build")
+	}
+	return version
+}
+
+// buildText describes b, whose version [editorName] shows, in the language of tr,
+// as "Commit 1c5d854 · December 29, 2026 · Go 1.27.5, macOS arm64".
+func buildText(tr toki.Reader, b buildinfo.Info) string {
+	var parts []string
+	if b.Version == buildinfo.Devel {
+		parts = append(parts, versionText(tr, b.Version))
+	}
+	if b.Commit != "" {
+		short := b.Commit[:min(7, len(b.Commit))]
+		// Detail of the build of the editor in its settings.
+		// The placeholder is the short hash of a Git commit, as 1c5d854.
+		parts = append(parts, tr.String("Commit {text}", short))
+	}
+	if t, err := time.Parse(time.RFC3339, b.Date); err == nil {
+		parts = append(parts, datetime.Date(tr.Locale(), datetime.Long).Format(t))
+	}
+	system := runtime.GOOS
+	switch system {
+	case "darwin":
+		system = "macOS"
+	case "linux":
+		system = "Linux"
+	case "windows":
+		system = "Windows"
+	}
+	parts = append(parts, fmt.Sprintf("Go %s, %s %s",
+		strings.TrimPrefix(runtime.Version(), "go"), system, runtime.GOARCH))
+	return strings.Join(parts, " · ")
+}
+
+// copyBuildLabel labels the button that copies the build of the editor.
+func copyBuildLabel(tr toki.Reader) string {
+	// Button in the settings that copies the version of the editor, its commit
+	// and the system it runs on to the clipboard, for a bug report.
+	return tr.String("Copy Details")
+}
+
+// licensesText tells the license of Toki and the number of third-party components.
+func licensesText(tr toki.Reader, numThirdParty int) string {
+	// Text about the licenses of the software in the editor.
+	// The components are the libraries, fonts, icons and data it includes.
+	return tr.String("Toki has the MIT license and includes "+
+		"{# open-source components}.", numThirdParty)
 }
 
 // notFoundText is the text of [PageNotFound].

@@ -13,6 +13,7 @@ Releases up to v0.8.5 have their notes on
 #### All commands
 
 - Print the usage, the flags, the log messages and the errors in American or British English, German, French, Italian, Russian or Ukrainian, as the locale of the terminal sets: `LANGUAGE`, then the first of `LC_ALL`, `LC_MESSAGES` and `LANG`. The locale `C` and other languages get English. `-json` output stays English, as do the details that Go, the file system and the source scan add to an error.
+- Include the licenses of the dependencies in the release archives, in `THIRD_PARTY_LICENSES.txt`.
 
 #### `toki generate` and `toki lint`
 
@@ -40,6 +41,7 @@ Releases up to v0.8.5 have their notes on
 - Drag the right edge of the sidebar to resize it between 15rem and 32rem. The browser remembers the width.
 - Pick the motion of the editor in the settings: Animated, Reduced Motion, or System, which follows the reduced motion setting of the OS.
 - Pick the contrast of the editor in the settings: Standard, High Contrast, or System, which follows the contrast setting of the OS. High contrast shows dimmed text at full strength and draws borders as strong as the text.
+- Show the version of the editor in the settings, with a button that copies it for a bug report, and the licenses of the software it includes, with their texts.
 - Show the editor in American or British English, German, French, Italian, Russian or Ukrainian: the language you pick in the settings, else the language the browser prefers.
 - Show the source message and the translation of the old TIK under an outdated message, which Use Previous Translation makes its translation again. The Outdated filter and the dashboard count the TIKs with outdated messages.
 

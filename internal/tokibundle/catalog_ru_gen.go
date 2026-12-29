@@ -125,6 +125,9 @@ var catalog_ru = tokiruntime.Catalog{
 		msg180a7b6b371bc74: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Исправить")
 		},
+		msg182af45eb35085b4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Версия для разработки")
+		},
 		msg182d3efcd660303: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Ваши правки остаются черновиками, пока вы их не примените.")
 		},
@@ -1916,6 +1919,9 @@ var catalog_ru = tokiruntime.Catalog{
 		msg84d0ed7f6d8f6d88: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Устаревшие")
 		},
+		msg8527b3c41c364ce7: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "О программе")
+		},
 		msg8595536f4dad28a9: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Не удалось перегенерировать:")
 		},
@@ -2078,6 +2084,9 @@ var catalog_ru = tokiruntime.Catalog{
 		msg8ce93dcfb644f5c4: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Предыдущий перевод")
 		},
+		msg8d45ecce3ba8380f: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Адрес")
+		},
 		msg8e7589745d4c4773: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Далее")
 		},
@@ -2125,6 +2134,23 @@ var catalog_ru = tokiruntime.Catalog{
 			written += n
 			return written, nil
 		},
+		msg915ca2d35b54008b: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Коммит ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			{
+				s, _ := sv(args[0])
+				n, err = wrs(w, s)
+			}
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
+		},
 		msg91ca24610763fd5b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "исходный код")
 		},
@@ -2137,8 +2163,14 @@ var catalog_ru = tokiruntime.Catalog{
 		msg936889d8e5e2822e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Дата")
 		},
+		msg943680d554fd95be: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Просмотреть лицензии")
+		},
 		msg943b9be1d97d1050: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Поиск…")
+		},
+		msg9527951e426157ff: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Лицензии")
 		},
 		msg95d0245fbb817bce: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Открыть")
@@ -2154,6 +2186,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msg996193f83bf9e69d: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Недопустимое сообщение ICU")
+		},
+		msg9a26e3c42c972a5b: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Шрифт, значки и данные")
 		},
 		msg9a780a14b9999845: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Предыдущее исходное сообщение")
@@ -2475,8 +2510,14 @@ var catalog_ru = tokiruntime.Catalog{
 		msgaea322ed423ecc80: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Домены")
 		},
+		msgaf5f704f052b6353: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Копировать сведения")
+		},
 		msgaf89dc109b7a6672: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Недопустимое")
+		},
+		msgb114ddc9a49dadfb: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Открывает этот редактор в браузере на этом компьютере")
 		},
 		msgb16d159354363c52: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Поиск статусов…")
@@ -2511,6 +2552,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msgb68e325f69b747b: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Использовать предыдущий перевод")
+		},
+		msgb719f6644cacfac4: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Модули Go")
 		},
 		msgb728917a150cc32e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "каталоги содержат некорректные сообщения")
@@ -3021,6 +3065,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msgcb8fceb65291a344: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Устаревшее")
+		},
+		msgcd326f8f6e864fe: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Код для браузера")
 		},
 		msgcdd6c5a4ba1ba7b8: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "пропускает указанное число сообщений, с -json — TIK, в начале списка")
@@ -3569,6 +3616,66 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msgf87a3efab662f70: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "показывает только сообщения с этими статусами через запятую: blank, outdated, invalid, incomplete, complete")
+		},
+		msgf8a9c1022d5169f4: func(w io.Writer, args ...any) (written int, err error) {
+			var n int
+			n, err = wrs(w, "Toki распространяется по лицензии MIT и включает ")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			switch pluralCategory(cardinal_ru, decimal_ru, args[0]) {
+			case plural.One:
+				n, err = writeNumber(w, decimal_ru, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " компонент")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Few:
+				n, err = writeNumber(w, decimal_ru, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " компонента")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			case plural.Many:
+				n, err = writeNumber(w, decimal_ru, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " компонентов")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			default:
+				n, err = writeNumber(w, decimal_ru, args[0])
+				if err != nil {
+					return written, err
+				}
+				written += n
+				n, err = wrs(w, " компонента")
+				if err != nil {
+					return written, err
+				}
+				written += n
+			}
+			n, err = wrs(w, " с открытым исходным кодом.")
+			if err != nil {
+				return written, err
+			}
+			written += n
+			return written, nil
 		},
 		msgf91abdaa6d3ee685: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Недавние")

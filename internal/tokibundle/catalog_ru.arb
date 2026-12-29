@@ -92,6 +92,11 @@
 		"description": "Button that opens the TIKs with ICU errors or wrong plural options.",
 		"type": "text"
 	},
+	"msg182af45eb35085b4": "Версия для разработки",
+	"@msg182af45eb35085b4": {
+		"description": "Stands in for the version of the editor in its settings, when a developer of the editor built it.",
+		"type": "text"
+	},
 	"msg182d3efcd660303": "Ваши правки остаются черновиками, пока вы их не примените.",
 	"@msg182d3efcd660303": {
 		"type": "text"
@@ -1241,6 +1246,11 @@
 		"description": "Column heading in the summary of toki list: messages whose TIK changed.",
 		"type": "text"
 	},
+	"msg8527b3c41c364ce7": "О программе",
+	"@msg8527b3c41c364ce7": {
+		"context": "[settings]",
+		"type": "text"
+	},
 	"msg8595536f4dad28a9": "Не удалось перегенерировать:",
 	"@msg8595536f4dad28a9": {
 		"type": "text"
@@ -1341,6 +1351,11 @@
 	"@msg8ce93dcfb644f5c4": {
 		"type": "text"
 	},
+	"msg8d45ecce3ba8380f": "Адрес",
+	"@msg8d45ecce3ba8380f": {
+		"context": "[URL]",
+		"type": "text"
+	},
 	"msg8e7589745d4c4773": "Далее",
 	"@msg8e7589745d4c4773": {
 		"type": "text"
@@ -1372,6 +1387,17 @@
 		},
 		"type": "text"
 	},
+	"msg915ca2d35b54008b": "Коммит {var0}",
+	"@msg915ca2d35b54008b": {
+		"description": "Detail of the build of the editor in its settings. The placeholder is the short hash of a Git commit, as 1c5d854.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg91ca24610763fd5b": "исходный код",
 	"@msg91ca24610763fd5b": {
 		"description": "Log message of an error in the source code, which follows in English with its position.",
@@ -1391,8 +1417,16 @@
 		"context": "[placeholder]",
 		"type": "text"
 	},
+	"msg943680d554fd95be": "Просмотреть лицензии",
+	"@msg943680d554fd95be": {
+		"type": "text"
+	},
 	"msg943b9be1d97d1050": "Поиск…",
 	"@msg943b9be1d97d1050": {
+		"type": "text"
+	},
+	"msg9527951e426157ff": "Лицензии",
+	"@msg9527951e426157ff": {
 		"type": "text"
 	},
 	"msg95d0245fbb817bce": "Открыть",
@@ -1416,6 +1450,10 @@
 	},
 	"msg996193f83bf9e69d": "Недопустимое сообщение ICU",
 	"@msg996193f83bf9e69d": {
+		"type": "text"
+	},
+	"msg9a26e3c42c972a5b": "Шрифт, значки и данные",
+	"@msg9a26e3c42c972a5b": {
 		"type": "text"
 	},
 	"msg9a780a14b9999845": "Предыдущее исходное сообщение",
@@ -1666,9 +1704,18 @@
 	"@msgaea322ed423ecc80": {
 		"type": "text"
 	},
+	"msgaf5f704f052b6353": "Копировать сведения",
+	"@msgaf5f704f052b6353": {
+		"description": "Button in the settings that copies the version of the editor, its commit and the system it runs on to the clipboard, for a bug report.",
+		"type": "text"
+	},
 	"msgaf89dc109b7a6672": "Недопустимое",
 	"@msgaf89dc109b7a6672": {
 		"context": "[message]",
+		"type": "text"
+	},
+	"msgb114ddc9a49dadfb": "Открывает этот редактор в браузере на этом компьютере",
+	"@msgb114ddc9a49dadfb": {
 		"type": "text"
 	},
 	"msgb16d159354363c52": "Поиск статусов…",
@@ -1697,6 +1744,10 @@
 	},
 	"msgb68e325f69b747b": "Использовать предыдущий перевод",
 	"@msgb68e325f69b747b": {
+		"type": "text"
+	},
+	"msgb719f6644cacfac4": "Модули Go",
+	"@msgb719f6644cacfac4": {
 		"type": "text"
 	},
 	"msgb728917a150cc32e": "каталоги содержат некорректные сообщения",
@@ -1953,6 +2004,10 @@
 	"msgcb8fceb65291a344": "Устаревшее",
 	"@msgcb8fceb65291a344": {
 		"context": "[message]",
+		"type": "text"
+	},
+	"msgcd326f8f6e864fe": "Код для браузера",
+	"@msgcd326f8f6e864fe": {
 		"type": "text"
 	},
 	"msgcdd6c5a4ba1ba7b8": "пропускает указанное число сообщений, с -json — TIK, в начале списка",
@@ -2314,6 +2369,18 @@
 	"msgf87a3efab662f70": "показывает только сообщения с этими статусами через запятую: blank, outdated, invalid, incomplete, complete",
 	"@msgf87a3efab662f70": {
 		"description": "The usage of a flag. Keep blank, outdated, invalid, incomplete and complete, its values.",
+		"type": "text"
+	},
+	"msgf8a9c1022d5169f4": "Toki распространяется по лицензии MIT и включает {var0, plural, one {# компонент} few {# компонента} many {# компонентов} other {# компонента}} с открытым исходным кодом.",
+	"@msgf8a9c1022d5169f4": {
+		"description": "Text about the licenses of the software in the editor. The components are the libraries, fonts, icons and data it includes.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgf91abdaa6d3ee685": "Недавние",

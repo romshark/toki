@@ -1,0 +1,73 @@
+package template
+
+import (
+	"github.com/romshark/morpheus/neo"
+
+	"github.com/romshark/toki"
+	"github.com/romshark/toki/editor/app/datapagesgen/href"
+	"github.com/romshark/toki/internal/licenses"
+)
+
+// DataLicenses is the data of [PageLicenses].
+type DataLicenses struct {
+	IsHybrid   bool // See [DataSettings.IsHybrid].
+	Toki       licenses.Component
+	ThirdParty []licenses.Component
+}
+
+templ PageLicenses(tr toki.Reader, saveStatus SaveStatus, data DataLicenses) {
+	@page("page-licenses", nil) {
+		@componentSkipLinks(tr, true)
+		@componentSettingsSidebar(tr, data.IsHybrid)
+		@componentMainArea(nil) {
+			@componentNavbar(tr, []Breadcrumb{
+				{Label: tr.String("Dashboard"), Href: href.PageIndex()},
+				{Label: tr.String("Settings"), Href: href.PageSettings()},
+				{Label: tr.String("Licenses")},
+			}, saveStatus)
+			@componentMain() {
+				<neo-layout class="contents" column gap="xl">
+					@componentSection("licenses", tr.String("Licenses"), iconScale()) {
+						<p class="license-hint">
+							{ licensesText(tr, len(data.ThirdParty)) }
+						</p>
+						<div class="license-group">
+							@license(data.Toki, versionText(tr, data.Toki.Version))
+						</div>
+						@licenseGroup("license-assets", tr.String("Font, icons and data"),
+							licenses.TypeAsset, data.ThirdParty)
+						@licenseGroup("license-browser", tr.String("Browser code"),
+							licenses.TypeBrowser, data.ThirdParty)
+						@licenseGroup("license-go", tr.String("Go modules"),
+							licenses.TypeGo, data.ThirdParty)
+					}
+				</neo-layout>
+			}
+		}
+	}
+}
+
+// licenseGroup lists the components of type typ in all under the heading title,
+// which has the element id id.
+templ licenseGroup(id, title string, typ licenses.Type, all []licenses.Component) {
+	<section class="license-group" aria-labelledby={ id }>
+		<h3 id={ id }>{ title }</h3>
+		for _, c := range all {
+			if c.Type == typ {
+				@license(c, c.Version)
+			}
+		}
+	</section>
+}
+
+// license is a row that opens the license texts of c.
+templ license(c licenses.Component, version string) {
+	@neo.CollapsibleAttrs(neo.CollapsibleOpts{}, templ.Attributes{"class": "license"}) {
+		<span slot="summary" class="license-summary">
+			<span>{ c.Name }</span>
+			<span>{ version }</span>
+			<span>{ c.License }</span>
+		</span>
+		<pre lang="en">{ c.Text }</pre>
+	}
+}

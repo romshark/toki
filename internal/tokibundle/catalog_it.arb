@@ -93,6 +93,11 @@
 		"description": "Button that opens the TIKs with ICU errors or wrong plural options.",
 		"type": "text"
 	},
+	"msg182af45eb35085b4": "Versione di sviluppo",
+	"@msg182af45eb35085b4": {
+		"description": "Stands in for the version of the editor in its settings, when a developer of the editor built it.",
+		"type": "text"
+	},
 	"msg182d3efcd660303": "Le modifiche restano bozze finché non le applica.",
 	"@msg182d3efcd660303": {
 		"type": "text"
@@ -1242,6 +1247,11 @@
 		"description": "Column heading in the summary of toki list: messages whose TIK changed.",
 		"type": "text"
 	},
+	"msg8527b3c41c364ce7": "Informazioni",
+	"@msg8527b3c41c364ce7": {
+		"context": "[settings]",
+		"type": "text"
+	},
 	"msg8595536f4dad28a9": "Rigenerazione non riuscita:",
 	"@msg8595536f4dad28a9": {
 		"type": "text"
@@ -1342,6 +1352,11 @@
 	"@msg8ce93dcfb644f5c4": {
 		"type": "text"
 	},
+	"msg8d45ecce3ba8380f": "Indirizzo",
+	"@msg8d45ecce3ba8380f": {
+		"context": "[URL]",
+		"type": "text"
+	},
 	"msg8e7589745d4c4773": "Successiva",
 	"@msg8e7589745d4c4773": {
 		"type": "text"
@@ -1373,6 +1388,17 @@
 		},
 		"type": "text"
 	},
+	"msg915ca2d35b54008b": "Commit {var0}",
+	"@msg915ca2d35b54008b": {
+		"description": "Detail of the build of the editor in its settings. The placeholder is the short hash of a Git commit, as 1c5d854.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
+		"type": "text"
+	},
 	"msg91ca24610763fd5b": "sorgente",
 	"@msg91ca24610763fd5b": {
 		"description": "Log message of an error in the source code, which follows in English with its position.",
@@ -1392,8 +1418,16 @@
 		"context": "[placeholder]",
 		"type": "text"
 	},
+	"msg943680d554fd95be": "Visualizza licenze",
+	"@msg943680d554fd95be": {
+		"type": "text"
+	},
 	"msg943b9be1d97d1050": "Cerca…",
 	"@msg943b9be1d97d1050": {
+		"type": "text"
+	},
+	"msg9527951e426157ff": "Licenze",
+	"@msg9527951e426157ff": {
 		"type": "text"
 	},
 	"msg95d0245fbb817bce": "Apri",
@@ -1417,6 +1451,10 @@
 	},
 	"msg996193f83bf9e69d": "Messaggio ICU non valido",
 	"@msg996193f83bf9e69d": {
+		"type": "text"
+	},
+	"msg9a26e3c42c972a5b": "Carattere, icone e dati",
+	"@msg9a26e3c42c972a5b": {
 		"type": "text"
 	},
 	"msg9a780a14b9999845": "Messaggio sorgente precedente",
@@ -1667,9 +1705,18 @@
 	"@msgaea322ed423ecc80": {
 		"type": "text"
 	},
+	"msgaf5f704f052b6353": "Copia dettagli",
+	"@msgaf5f704f052b6353": {
+		"description": "Button in the settings that copies the version of the editor, its commit and the system it runs on to the clipboard, for a bug report.",
+		"type": "text"
+	},
 	"msgaf89dc109b7a6672": "Non valido",
 	"@msgaf89dc109b7a6672": {
 		"context": "[message]",
+		"type": "text"
+	},
+	"msgb114ddc9a49dadfb": "Apre questo editor in un browser su questo computer",
+	"@msgb114ddc9a49dadfb": {
 		"type": "text"
 	},
 	"msgb16d159354363c52": "Cerca stati…",
@@ -1698,6 +1745,10 @@
 	},
 	"msgb68e325f69b747b": "Usa traduzione precedente",
 	"@msgb68e325f69b747b": {
+		"type": "text"
+	},
+	"msgb719f6644cacfac4": "Moduli Go",
+	"@msgb719f6644cacfac4": {
 		"type": "text"
 	},
 	"msgb728917a150cc32e": "i cataloghi contengono messaggi non validi",
@@ -1954,6 +2005,10 @@
 	"msgcb8fceb65291a344": "Obsoleto",
 	"@msgcb8fceb65291a344": {
 		"context": "[message]",
+		"type": "text"
+	},
+	"msgcd326f8f6e864fe": "Codice del browser",
+	"@msgcd326f8f6e864fe": {
 		"type": "text"
 	},
 	"msgcdd6c5a4ba1ba7b8": "salta questo numero di messaggi, con -json di TIK, all’inizio dell’elenco",
@@ -2315,6 +2370,18 @@
 	"msgf87a3efab662f70": "elenca solo i messaggi con questi stati separati da virgole: blank, outdated, invalid, incomplete, complete",
 	"@msgf87a3efab662f70": {
 		"description": "The usage of a flag. Keep blank, outdated, invalid, incomplete and complete, its values.",
+		"type": "text"
+	},
+	"msgf8a9c1022d5169f4": "Toki è distribuito con licenza MIT e include {var0, plural, one {# componente open source} many {# di componenti open source} other {# componenti open source}}.",
+	"@msgf8a9c1022d5169f4": {
+		"description": "Text about the licenses of the software in the editor. The components are the libraries, fonts, icons and data it includes.",
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgf91abdaa6d3ee685": "Recenti",

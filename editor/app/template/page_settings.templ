@@ -11,6 +11,7 @@ import (
 	"github.com/romshark/toki/editor/app/datapagesgen/action"
 	"github.com/romshark/toki/editor/app/datapagesgen/href"
 	"github.com/romshark/toki/editor/app/template/strfmt"
+	"github.com/romshark/toki/internal/buildinfo"
 )
 
 // FontOption describes a selectable font in the settings page.
@@ -26,8 +27,12 @@ type FontSizeOption struct {
 	Scale float64 // The size relative to the default, e.g. 0.9.
 }
 
-type DataSettingsPreview struct {
+// DataSettings is the data of [PageSettings].
+type DataSettings struct {
 	IsHybrid bool // True when running as a native Wails desktop app.
+	Build    buildinfo.Info
+	// NumThirdParty is the number of third-party components in the binary.
+	NumThirdParty int
 	// Lang is the interface language the user picked: LangSystem or a
 	// locale of the bundle.
 	Lang string
@@ -42,14 +47,13 @@ type DataSettingsPreview struct {
 	UISample string
 	// EditorSample is the ICU message in the sample editor of the editor font.
 	EditorSample string
-	// ServerURL is the HTTP address the editor is serving from (e.g.
-	// "http://127.0.0.1:50123"). Users can open it in their external browser,
-	// which is useful inside the Wails desktop webview.
+	// ServerURL is the address that opens the editor of the desktop app
+	// in a browser, as "http://127.0.0.1:50123". Empty in a browser.
 	ServerURL string
 }
 
 templ PageSettings(
-	tr toki.Reader, version string, saveStatus SaveStatus, data DataSettingsPreview,
+	tr toki.Reader, saveStatus SaveStatus, data DataSettings,
 ) {
 	@page("page-settings", templ.Attributes{
 		"data-signals:_ZWdnMQ":               "false",
@@ -62,30 +66,7 @@ templ PageSettings(
 		"data-signals:pref_editor_font_size": strfmt.SingleQuote(data.Prefs.EditorFontSize),
 	}) {
 		@componentSkipLinks(tr, true)
-		@componentSidebar(tr.String("Settings navigation")) {
-			@componentSidebarHeader(tr, data.IsHybrid)
-			<nav { neo.SidebarContent()... } aria-label={ tr.String("Settings navigation") }>
-				<section>
-					<div role="group" aria-labelledby="settings-nav-label">
-						<h3 id="settings-nav-label">{ tr.String("Settings") }</h3>
-						<ul class="sidebar-nav-list">
-							@componentSidebarNavLink("#language") {
-								@iconLanguages()
-								<span class="sidebar-nav-text">{ tr.String("Language") }</span>
-							}
-							@componentSidebarNavLink("#appearance") {
-								@iconPalette()
-								<span class="sidebar-nav-text">{ tr.String("Appearance") }</span>
-							}
-							@componentSidebarNavLink("#fonts") {
-								@iconType()
-								<span class="sidebar-nav-text">{ tr.String("Fonts") }</span>
-							}
-						</ul>
-					</div>
-				</section>
-			</nav>
-		}
+		@componentSettingsSidebar(tr, data.IsHybrid)
 		@componentMainArea(nil) {
 			@componentNavbar(tr, []Breadcrumb{
 				{Label: tr.String("Dashboard"), Href: href.PageIndex()},
@@ -169,14 +150,33 @@ templ PageSettings(
 							}
 						</div>
 					}
-					<neo-layout class="settings-about" align-items="center" gap="sm" wrap>
-						<span>Toki Editor { version }</span>
-						if data.ServerURL != "" {
-							<span aria-hidden="true">·</span>
-							<code>{ data.ServerURL }</code>
-							@componentCopy(tr, data.ServerURL)
-						}
-					</neo-layout>
+					@componentSection("about", tr.String("[settings] About"), iconInfo()) {
+						<div class="settings-rows">
+							@settingsRow("version", editorName(data.Build),
+								settingsHint(buildText(tr, data.Build))) {
+								@componentCopyButton(data.Build.String(), nil) {
+									{ copyBuildLabel(tr) }
+								}
+							}
+							@settingsRow("licenses", tr.String("Licenses"),
+								settingsHint(licensesText(tr, data.NumThirdParty))) {
+								@neo.Link(neo.LinkOpts{
+									Href:    neo.Set(href.PageLicenses()),
+									Variant: neo.Set(neo.LinkVariantButtonSecondary),
+								}) {
+									{ tr.String("Show Licenses") }
+								}
+							}
+							if data.ServerURL != "" {
+								@settingsRow("address", tr.String("[URL] Address"),
+									settingsHint(tr.String(
+										"Opens this editor in a browser on this computer"))) {
+									<code>{ data.ServerURL }</code>
+									@componentCopy(tr, data.ServerURL)
+								}
+							}
+						</div>
+					}
 				</neo-layout>
 			}
 		}
@@ -223,6 +223,40 @@ templ PageSettings(
 				}
 			}
 		</div>
+	}
+}
+
+// componentSettingsSidebar is the sidebar of the settings and of their subpages.
+templ componentSettingsSidebar(tr toki.Reader, isHybrid bool) {
+	@componentSidebar(tr.String("Settings navigation")) {
+		@componentSidebarHeader(tr, isHybrid)
+		<nav { neo.SidebarContent()... } aria-label={ tr.String("Settings navigation") }>
+			<section>
+				<div role="group" aria-labelledby="settings-nav-label">
+					<h3 id="settings-nav-label">{ tr.String("Settings") }</h3>
+					<ul class="sidebar-nav-list">
+						@componentSidebarNavLink(href.PageSettings() + "#language") {
+							@iconLanguages()
+							<span class="sidebar-nav-text">{ tr.String("Language") }</span>
+						}
+						@componentSidebarNavLink(href.PageSettings() + "#appearance") {
+							@iconPalette()
+							<span class="sidebar-nav-text">{ tr.String("Appearance") }</span>
+						}
+						@componentSidebarNavLink(href.PageSettings() + "#fonts") {
+							@iconType()
+							<span class="sidebar-nav-text">{ tr.String("Fonts") }</span>
+						}
+						@componentSidebarNavLink(href.PageSettings() + "#about") {
+							@iconInfo()
+							<span class="sidebar-nav-text">
+								{ tr.String("[settings] About") }
+							</span>
+						}
+					</ul>
+				</div>
+			</section>
+		</nav>
 	}
 }
 
@@ -377,6 +411,14 @@ templ fontSizeStep(
 	) {
 		@icon
 	}
+}
+
+// editorName names the editor with its version, if b has one.
+func editorName(b buildinfo.Info) string {
+	if b.Version == buildinfo.Devel {
+		return "Toki Editor"
+	}
+	return "Toki Editor " + b.Version
 }
 
 // resolveThemeExpr is the Datastar expression that sets $pref_theme_resolved

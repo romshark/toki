@@ -305,6 +305,12 @@ var evSubjPageIndex = []string{
 	EvSubjSidebarResized,
 }
 
+var evSubjPageLicenses = []string{
+	EvSubjLangChanged,
+	EvSubjPrefsChanged,
+	EvSubjSidebarResized,
+}
+
 var evSubjPageProjectDir = []string{
 	EvSubjUpdated,
 	EvSubjLangChanged,
@@ -691,6 +697,12 @@ func setupHandlers(s *Server) {
 	s.Mux().HandleFunc(
 		"GET /_$/{$}",
 		pageIndexHandlers{s}.GETStream)
+	s.Mux().HandleFunc(
+		"GET /settings/licenses/{$}",
+		pageLicensesHandlers{s}.GET)
+	s.Mux().HandleFunc(
+		"GET /settings/licenses/_$/{$}",
+		pageLicensesHandlers{s}.GETStream)
 	s.Mux().HandleFunc(
 		"GET /project-dir/{$}",
 		pageProjectDirHandlers{s}.GET)
@@ -1475,6 +1487,106 @@ func (s pageIndexHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
 						sse,
 					); err != nil {
 						s.LogErr("handling PageIndex.OnSidebarResized", err)
+					}
+				}
+			}
+		})
+}
+
+type pageLicensesHandlers struct{ *Server }
+
+func (s pageLicensesHandlers) GET(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "PageLicenses.GET")
+	p := dpapp.PageLicenses{
+		App: s.app,
+		PrefsSync: dpapp.PrefsSync{
+			App: s.app,
+		},
+	}
+	body, docAttrs, err := p.GET(r)
+	if err != nil {
+		s.httpErrIntern(w, r, nil, "handling PageLicenses.GET", err)
+		return
+	}
+	genericHead := s.app.Head(r)
+
+	bodyAttrs := func(w http.ResponseWriter) {
+		httpserve.WriteReloadOnVisibility(w)
+	}
+
+	bodySuffix := func(w http.ResponseWriter) {
+
+		_, _ = io.WriteString(w, ` data-init="@get('/settings/licenses/_$/',{retry:'always',retryMaxCount:Infinity})"`)
+	}
+
+	if err := s.writeHTML(
+		w, r, http.StatusOK, genericHead, nil, docAttrs, body, bodyAttrs, bodySuffix,
+	); err != nil {
+		s.LogErr("rendering PageLicenses", err)
+		return
+	}
+}
+
+func (s pageLicensesHandlers) GETStream(w http.ResponseWriter, r *http.Request) {
+	defer s.recoverPanic(w, r, nil, "PageLicenses stream")
+	if !s.CheckDatastarRequest(w, r) {
+		return
+	}
+
+	p := dpapp.PageLicenses{
+		App: s.app,
+		PrefsSync: dpapp.PrefsSync{
+			App: s.app,
+		},
+	}
+	s.handleStreamRequest(w, r, s.SSECompression(), evSubjPageLicenses,
+		nil,
+		nil,
+		func(
+			streamID datapages.StreamID,
+			sse *dpsse.Stream, ch <-chan messaging.Message,
+		) {
+			defer s.recoverPanic(w, r, sse, "PageLicenses stream")
+			var eventLangChanged dpapp.EventLangChanged
+			var eventPrefsChanged dpapp.EventPrefsChanged
+			var eventSidebarResized dpapp.EventSidebarResized
+			for msg := range ch {
+				switch msg.Subject {
+				case EvSubjLangChanged:
+					eventLangChanged = dpapp.EventLangChanged{}
+					if err := json.Unmarshal(msg.Data, &eventLangChanged); err != nil {
+						s.LogErr("unmarshaling EventLangChanged JSON", err)
+						continue
+					}
+					if err := p.OnLangChanged(
+						eventLangChanged,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageLicenses.OnLangChanged", err)
+					}
+				case EvSubjPrefsChanged:
+					eventPrefsChanged = dpapp.EventPrefsChanged{}
+					if err := json.Unmarshal(msg.Data, &eventPrefsChanged); err != nil {
+						s.LogErr("unmarshaling EventPrefsChanged JSON", err)
+						continue
+					}
+					if err := p.OnPrefsChanged(
+						eventPrefsChanged,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageLicenses.OnPrefsChanged", err)
+					}
+				case EvSubjSidebarResized:
+					eventSidebarResized = dpapp.EventSidebarResized{}
+					if err := json.Unmarshal(msg.Data, &eventSidebarResized); err != nil {
+						s.LogErr("unmarshaling EventSidebarResized JSON", err)
+						continue
+					}
+					if err := p.OnSidebarResized(
+						eventSidebarResized,
+						sse,
+					); err != nil {
+						s.LogErr("handling PageLicenses.OnSidebarResized", err)
 					}
 				}
 			}

@@ -58,6 +58,9 @@ func PageError404() string { return "/error404/" }
 // PageIndex references /{$}
 func PageIndex() string { return "/" }
 
+// PageLicenses references /settings/licenses/{$}
+func PageLicenses() string { return "/settings/licenses/" }
+
 // PageProjectDir references /project-dir/{$}
 func PageProjectDir() string { return "/project-dir/" }
 

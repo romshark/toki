@@ -46,6 +46,12 @@ morpheus:
 	mv editor/app/static/morpheus.min.js editor/app/static/morpheus.js
 	mv editor/app/static/morpheus.min.css editor/app/static/morpheus.css
 
+# licenses writes the licenses of the dependencies, which every binary embeds.
+# Run it after a dependency changes.
+licenses:
+	cd editor/js && npm install
+	go run ./internal/tools/licenses
+
 # TEMPL_DEV_MODE_WATCH_ROOT scopes templ's hot-reload string lookup to this repository.
 # Templier runs the app with TEMPL_DEV_MODE=true, which makes the templ runtime resolve
 # every literal through a _templ.txt sidecar — including for prebuilt _templ.go files in

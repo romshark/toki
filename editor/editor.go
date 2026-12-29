@@ -19,6 +19,7 @@ import (
 	"github.com/romshark/toki/editor/app"
 	"github.com/romshark/toki/editor/app/datapagesgen"
 	"github.com/romshark/toki/editor/app/datapagesgen/assets"
+	"github.com/romshark/toki/internal/buildinfo"
 	"github.com/romshark/toki/internal/log"
 )
 
@@ -76,13 +77,13 @@ type RegenerateBundleFunc func(env []string, modDir, bundlePkgPath string) error
 // Setup creates the App and datapages Server for the given directory,
 // to be served on listen.
 func Setup(
-	dir, bundlePkgPath, version, listen string, env []string,
+	dir, bundlePkgPath string, build buildinfo.Info, listen string, env []string,
 	buildBundle BuildBundleFunc,
 	repairBundle RepairBundleFunc,
 	regenerateBundle RegenerateBundleFunc,
 ) (*app.App, datapages.Server, error) {
 	a := app.NewApp(dir, bundlePkgPath, env)
-	a.Version = version
+	a.Build = build
 	a.BuildBundle = buildBundle
 	a.RepairBundle = repairBundle
 	a.RegenerateBundle = regenerateBundle

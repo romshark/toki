@@ -1509,11 +1509,75 @@ neo-card {
 		font-variant-numeric: tabular-nums;
 	}
 
-	& .settings-about {
+	/* The address of the desktop app. */
+	& .settings-row code {
+		font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
 		font-size: 0.875rem;
 		color: var(--muted);
+	}
+}
 
-		& code { font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace; }
+/* --- #page-licenses --- */
+
+#page-licenses {
+	& .license-hint {
+		margin: 0;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	& .license-group {
+		max-inline-size: 54rem;
+		font-size: 0.875rem;
+
+		& > h3 {
+			margin: 0.5rem 0;
+			font-size: 0.75rem;
+			font-weight: 600;
+			color: var(--muted);
+		}
+	}
+
+	/* A component per row, between lines, with the chevron first. */
+	& .license {
+		border-block-start: 1px solid var(--btn-border);
+
+		/* Beside the name when the version wraps. */
+		&::part(summary) { align-items: start; }
+		&::part(icon) {
+			order: -1;
+			margin-block-start: calc((1lh - 1em) / 2);
+			rotate: -90deg;
+		}
+		&[open]::part(icon) { rotate: 0deg; }
+	}
+
+	& .license-summary {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 10rem 14rem;
+		gap: 0.75rem;
+		overflow-wrap: anywhere;
+
+		& > :not(:first-child) { color: var(--muted); }
+
+		/* The version and the license move below the name. */
+		@media (max-width: 48rem) {
+			grid-template-columns: 1fr 1fr;
+			gap: 0 0.75rem;
+
+			& > :first-child { grid-column: 1 / -1; }
+		}
+	}
+
+	/* The texts start below the names, behind the chevrons. */
+	& pre {
+		margin: 0;
+		padding-block-end: 1rem;
+		padding-inline-start: calc(1em + 0.5rem);
+		font: 0.8125rem / 1.5 ui-monospace, "SF Mono", "Cascadia Code", monospace;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		color: var(--muted);
 	}
 }
 

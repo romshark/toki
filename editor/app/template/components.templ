@@ -873,6 +873,15 @@ templ componentEmptyState(icon templ.Component, title, text string) {
 // Morpheus's <neo-clipcopy> owns the clipboard write and the transient `copied`
 // state, so each instance stays independently scoped without signals.
 templ componentCopy(tr toki.Reader, text string) {
+	@componentCopyButton(text, templ.Attributes{
+		"class":      "btn-icon",
+		"aria-label": tr.String("Copy to clipboard"),
+	})
+}
+
+// componentCopyButton is [componentCopy] with its children as the label.
+// extra are attributes of the button.
+templ componentCopyButton(text string, extra templ.Attributes) {
 	@neo.ClipcopyAttrs(
 		neo.ClipcopyOpts{Value: neo.Set(text)},
 		templ.Attributes{"class": "copy-btn"},
@@ -882,10 +891,7 @@ templ componentCopy(tr toki.Reader, text string) {
 				Variant:  neo.Set(neo.ButtonVariantSecondary),
 				Disabled: neo.Set(text == ""),
 			},
-			templ.Attributes{
-				"class":      "btn-icon",
-				"aria-label": tr.String("Copy to clipboard"),
-			},
+			extra,
 		) {
 			<span data-neo-clipcopy-idle>
 				@iconCopy()
@@ -893,6 +899,7 @@ templ componentCopy(tr toki.Reader, text string) {
 			<span data-neo-clipcopy-copied>
 				@iconClipboardCheck()
 			</span>
+			{ children... }
 		}
 	}
 }
