@@ -56,8 +56,9 @@ dev-editor: templ
 	TEMPL_DEV_MODE_WATCH_ROOT=$(CURDIR) $(DATAPAGES) watch
 
 # desktop-editor runs the editor as a desktop app, without hot reload.
+# On macOS, the developer tools need the tag.
 desktop-editor:
-	go run ./cmd/editor -b internal/tokibundle
+	go run -tags private_mac_apis ./cmd/editor -b internal/tokibundle
 
 gen-example-large:
 	go run ./cmd/genexamplelarge

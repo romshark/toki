@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/romshark/datapages"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -92,6 +93,10 @@ func run(a *app.App, s datapages.Server) error {
 			}
 		},
 	})
+
+	if runtime.GOOS == "darwin" {
+		wailsApp.Menu.Set(macMenu(wailsApp))
+	}
 
 	a.PickDirectory = func(title string) (string, error) {
 		return wailsApp.Dialog.OpenFile().
