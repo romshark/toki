@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -409,6 +410,24 @@ func defaultValue(f *flag.Flag) string {
 		}
 	}
 	return f.DefValue
+}
+
+// UseBuildInfo sets [Version], [Commit] and [Date] from the build info in the binary,
+// the only place where go install records them.
+func UseBuildInfo() {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return
+	}
+	Version = cmp.Or(info.Main.Version, Version)
+	for _, s := range info.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			Commit = s.Value
+		case "vcs.time":
+			Date = s.Value
+		}
+	}
 }
 
 // printVersion prints the version of Toki and Go to w. With full it adds the

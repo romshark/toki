@@ -47,6 +47,7 @@ const windowCascadeOffset = 32
 func main() {
 	bundlePkg := flag.String("b", "tokibundle", "path to generated Go bundle package")
 	flag.Parse()
+	cli.UseBuildInfo()
 
 	dir, _ := filepath.Abs(".")
 	env := os.Environ()

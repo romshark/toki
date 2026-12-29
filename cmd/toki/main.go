@@ -2,7 +2,6 @@ package main
 
 import (
 	"os"
-	"runtime/debug"
 	"time"
 
 	"github.com/romshark/toki"
@@ -15,25 +14,12 @@ import (
 var version, commit, date string
 
 func main() {
-	// When built with "go install" the ldflags are not set.
-	// Fall back to the build info embedded by the Go toolchain.
-	if version == "" {
-		if info, ok := debug.ReadBuildInfo(); ok {
-			version = info.Main.Version
-			for _, s := range info.Settings {
-				switch s.Key {
-				case "vcs.revision":
-					commit = s.Value
-				case "vcs.time":
-					date = s.Value
-				}
-			}
-		}
+	if version != "" {
+		cli.Version, cli.Commit, cli.Date = version, commit, date
+	} else {
+		// When built with "go install" the ldflags are not set.
+		cli.UseBuildInfo()
 	}
-
-	cli.Version = version
-	cli.Commit = commit
-	cli.Date = date
 	toki.MissingTranslation = writeMissingTIK(toki.MissingTranslation)
 	env := os.Environ()
 	// Speak the language of the terminal.
