@@ -7,6 +7,10 @@ watch:
     - ".*"
     - "*~"
     - "examples/**"
+    # The editor saves drafts into the catalogs through hidden temporary files.
+    # The server needs no rebuild for them: applying regenerates the bundle.
+    - "internal/tokibundle/*.arb"
+    - "internal/tokibundle/.*"
   custom-watchers:
     - name: js
       cmd: cd editor/js && node build.mjs js
