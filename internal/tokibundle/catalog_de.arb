@@ -1029,11 +1029,6 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
-	"msg6a3f4e7303d9ec87": "Diese Nachricht verwendet Argumente, die ihr TIK nicht hat, oder lässt welche aus, die er hat. Die App würde sie falsch anzeigen oder abstürzen. Die Hinweise unter dem Editor führen sie auf.",
-	"@msg6a3f4e7303d9ec87": {
-		"description": "Popover of the Invalid status of an ICU message.",
-		"type": "text"
-	},
 	"msg6a45ce589847ac96": "Um sie zu ändern, bearbeiten Sie den TIK im Quellcode.",
 	"@msg6a45ce589847ac96": {
 		"type": "text"
@@ -1238,6 +1233,11 @@
 	},
 	"msg83905e030d72610a": "Beschädigtes Bundle",
 	"@msg83905e030d72610a": {
+		"type": "text"
+	},
+	"msg846964492922dbad": "Diese Nachricht verwendet Argumente oder Optionen, die nicht erlaubt sind, oder lässt Argumente ihres TIK aus. Die App würde sie falsch anzeigen oder abstürzen. Die Hinweise unter dem Editor führen sie auf.",
+	"@msg846964492922dbad": {
+		"description": "Popover of the Invalid status of an ICU message.",
 		"type": "text"
 	},
 	"msg84d0ed7f6d8f6d88": "Veraltet",

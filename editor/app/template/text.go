@@ -266,12 +266,12 @@ func argProblemText(tr toki.Reader, p icu.ArgProblem) string {
 		p.Arg.String(), strings.Join(allowed, ", "))
 }
 
-// argProblemsText explains the Invalid status of a message with argument
-// problems in the language of tr.
+// argProblemsText explains the Invalid status of a message with argument problems
+// or options that aren't allowed in the language of tr.
 func argProblemsText(tr toki.Reader) string {
 	// Popover of the Invalid status of an ICU message.
-	return tr.String("This message uses arguments that its TIK doesn't have, " +
-		"or leaves out some it has. The app would show it wrong or crash. " +
+	return tr.String("This message uses arguments or options that aren't allowed, " +
+		"or leaves out arguments of its TIK. The app would show it wrong or crash. " +
 		"The notes below the editor list them.")
 }
 

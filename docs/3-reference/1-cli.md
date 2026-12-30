@@ -403,7 +403,7 @@ A translation equal to the draft of its message, or to the message, passes and c
 
 ## edit
 
-`toki edit` serves the translation editor on a free port of `127.0.0.1` and opens it in the browser that `BROWSER` names, or in the default one. The editor lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It saves each edit right away as a draft in the `x-draft` attribute of its message. Applying drafts, one or all at once, makes them the messages and regenerates the bundle. It also shows the drafts of [`toki draft`](#draft). Run it after [`toki init`](#init) created the bundle.
+`toki edit` serves the translation editor on a free port of `127.0.0.1` and opens it in the browser that `BROWSER` names, or in the default one. The editor lists the TIKs of the module with their messages in every catalog and validates ICU messages while you type. It saves each edit right away as a draft in the `x-draft` attribute of its message. Applying drafts, one or all at once, makes them the messages and regenerates the bundle. It runs the checks of [`toki apply`](#apply) and keeps the drafts that fail them. It also shows the drafts of [`toki draft`](#draft). Run it after [`toki init`](#init) created the bundle.
 
 Under an [outdated](#changed-tiks) message, the editor shows the source message and the translation of the old TIK. **Use Previous Translation** makes that translation the message.
 

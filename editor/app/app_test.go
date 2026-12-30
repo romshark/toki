@@ -334,6 +334,94 @@ func TestClearDefaultMessage(t *testing.T) {
 	require.Equal(t, template.SaveStatus{NumInvalidDrafts: 1}, a.SaveStatus())
 }
 
+// TestApplyMatchesCLI makes sure the editor applies a draft
+// if and only if toki apply -drafts does.
+func TestApplyMatchesCLI(t *testing.T) {
+	p := newProject(t, "first")
+	require.NoError(t, os.WriteFile(filepath.Join(p.dir, "main.go"), []byte(`package main
+		import "fmt"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
+		func main() {
+			r := toki.Default()
+			fmt.Println(r.String("{# files}", 3))
+			fmt.Println(r.String("Hello {name}!", toki.String{Value: "Ada"}))
+		}
+	`), 0o644))
+	p.toki("", "generate")
+	p.toki("", "add", "ru")
+	a := p.start()
+	for _, tt := range []struct {
+		name, tik, locale, draft string
+		expect                   bool
+	}{
+		{
+			"every plural option", "{# files}", "ru",
+			"{var0, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}",
+			true,
+		},
+		{
+			"missing plural options", "{# files}", "ru",
+			"{var0, plural, one {# файл} other {# файлов}}", false,
+		},
+		{
+			"missing plural option of the default locale", "{# files}", "en",
+			"{var0, plural, other {# files!}}", false,
+		},
+		{
+			"plural option of another language", "{# files}", "de",
+			"{var0, plural, one {# Datei} few {# Dateien} other {# Dateien}}", false,
+		},
+		{"missing argument", "{# files}", "de", "Dateien", false},
+		{"syntax error", "{# files}", "de", "{var0, plural", false},
+		{"name", "Hello {name}!", "de", "Hallo {var0}!", true},
+		{
+			"every gender", "Hello {name}!", "ru",
+			"{var0_gender, select, male {Уважаемый {var0}} female {Уважаемая {var0}} " +
+				"other {Здравствуйте, {var0}}}!",
+			true,
+		},
+		{
+			"missing gender", "Hello {name}!", "ru",
+			"{var0_gender, select, male {Уважаемый {var0}} other {Привет, {var0}}}!",
+			false,
+		},
+		{
+			"unknown gender", "Hello {name}!", "de",
+			"{var0_gender, select, male {Herr {var0}} female {Frau {var0}} " +
+				"neutral {{var0}} other {{var0}}}!",
+			false,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tk := findTIK(t, a, tt.tik)
+			require.NoError(t, a.SetMessage(tk.ID, tt.locale, tt.draft))
+			msg := findMessage(t, tk, tt.locale)
+			require.Equal(t, tt.expect, msg.CanApply())
+			status := a.SaveStatus()
+			if tt.expect {
+				require.Equal(t, 1, status.NumDrafts)
+			} else {
+				require.Equal(t, 1, status.NumInvalidDrafts)
+				require.ErrorIs(t,
+					a.ApplyDraft(tk.ID, tt.locale), datapages.ErrBadRequest)
+			}
+
+			res, _ := cli.Run(
+				[]string{"toki", "apply", "-drafts", "-id", tk.ID, "-locale", tt.locale},
+				env, toki.Default(), nil, io.Discard, io.Discard, time.Now(),
+			)
+			if tt.expect {
+				require.NoError(t, res.Err)
+			} else {
+				require.Equal(t, &cli.RejectedError{Rejected: 1}, res.Err)
+			}
+			_, err := a.ResetMessage(tk.ID, tt.locale)
+			require.NoError(t, err)
+		})
+	}
+}
+
 // TestBrokenCatalogMessages makes sure the editor opens catalogs with options
 // that aren't allowed and flags those messages.
 func TestBrokenCatalogMessages(t *testing.T) {

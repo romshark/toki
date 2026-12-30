@@ -131,7 +131,7 @@ func (a *App) saveStatusLocked() template.SaveStatus {
 			switch {
 			case m.CanApply():
 				s.NumDrafts++
-			case m.Draft() && m.Invalid():
+			case m.Draft() && !m.IsReadOnly:
 				s.NumInvalidDrafts++
 			}
 		}

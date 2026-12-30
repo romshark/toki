@@ -1155,8 +1155,7 @@ func buildTIKForDisplay(
 			}
 			if msg.Invalid() {
 				tmplTIK.IsInvalid = true
-			}
-			if len(msg.Problems) > 0 {
+			} else if len(msg.Problems) > 0 {
 				tmplTIK.IsIncomplete = true
 			}
 			if msg.Untranslated() {

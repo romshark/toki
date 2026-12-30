@@ -470,15 +470,23 @@ type ICUMessage struct {
 	PreviousMessage string
 }
 
-// Invalid reports whether m isn't valid ICU or has argument problems,
-// which keep the bundle from using it.
-func (m *ICUMessage) Invalid() bool { return m.Error != nil || len(m.ArgProblems) > 0 }
+// Invalid reports whether m isn't valid ICU, has argument problems or has an option
+// that isn't allowed, which toki generate rejects.
+func (m *ICUMessage) Invalid() bool {
+	return m.Error != nil || len(m.ArgProblems) > 0 ||
+		slices.ContainsFunc(m.Problems, func(p icu.Problem) bool {
+			return p.Invalid != ""
+		})
+}
 
 // Draft reports whether m has an edit that isn't applied yet.
 func (m *ICUMessage) Draft() bool { return m.Message != m.Active }
 
-// CanApply reports whether the draft of m can be applied.
-func (m *ICUMessage) CanApply() bool { return m.Draft() && !m.Invalid() && !m.IsReadOnly }
+// CanApply reports whether the draft of m can be applied. Like toki apply -drafts,
+// it rejects one that lacks plural or select options.
+func (m *ICUMessage) CanApply() bool {
+	return m.Draft() && !m.IsReadOnly && !m.Invalid() && len(m.Problems) == 0
+}
 
 // Untranslated reports whether m has no translation, not even a previous one.
 func (m *ICUMessage) Untranslated() bool {
@@ -552,7 +560,7 @@ type DataProjectDir struct {
 // SaveStatus counts the drafts and holds the last write and build errors.
 type SaveStatus struct {
 	NumDrafts        int // Drafts that can be applied.
-	NumInvalidDrafts int
+	NumInvalidDrafts int // Drafts to fix or complete before they can be applied.
 	WriteErr         string
 	BuildErr         string
 }

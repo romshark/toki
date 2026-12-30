@@ -1030,11 +1030,6 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
-	"msg6a3f4e7303d9ec87": "Questo messaggio usa argomenti che il suo TIK non ha, oppure ne omette alcuni che ha. L’app lo mostrerebbe in modo errato o andrebbe in crash. Le note sotto l’editor li elencano.",
-	"@msg6a3f4e7303d9ec87": {
-		"description": "Popover of the Invalid status of an ICU message.",
-		"type": "text"
-	},
 	"msg6a45ce589847ac96": "Per modificarlo, cambiare il TIK nel codice sorgente.",
 	"@msg6a45ce589847ac96": {
 		"type": "text"
@@ -1239,6 +1234,11 @@
 	},
 	"msg83905e030d72610a": "Bundle danneggiato",
 	"@msg83905e030d72610a": {
+		"type": "text"
+	},
+	"msg846964492922dbad": "Questo messaggio usa argomenti o opzioni non ammessi, oppure omette argomenti del suo TIK. L’app lo mostrerebbe in modo errato o andrebbe in crash. Le note sotto l’editor li elencano.",
+	"@msg846964492922dbad": {
+		"description": "Popover of the Invalid status of an ICU message.",
 		"type": "text"
 	},
 	"msg84d0ed7f6d8f6d88": "Obsoleti",

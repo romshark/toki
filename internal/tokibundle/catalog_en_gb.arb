@@ -1029,11 +1029,6 @@
 		"context": "[TIKs]",
 		"type": "text"
 	},
-	"msg6a3f4e7303d9ec87": "This message uses arguments that its TIK doesn''t have, or leaves out some it has. The app would show it wrong or crash. The notes below the editor list them.",
-	"@msg6a3f4e7303d9ec87": {
-		"description": "Popover of the Invalid status of an ICU message.",
-		"type": "text"
-	},
 	"msg6a45ce589847ac96": "To change it, edit the TIK in the source code.",
 	"@msg6a45ce589847ac96": {
 		"type": "text"
@@ -1238,6 +1233,11 @@
 	},
 	"msg83905e030d72610a": "Corrupted Bundle",
 	"@msg83905e030d72610a": {
+		"type": "text"
+	},
+	"msg846964492922dbad": "This message uses arguments or options that aren''t allowed, or leaves out arguments of its TIK. The app would show it wrong or crash. The notes below the editor list them.",
+	"@msg846964492922dbad": {
+		"description": "Popover of the Invalid status of an ICU message.",
 		"type": "text"
 	},
 	"msg84d0ed7f6d8f6d88": "Outdated",

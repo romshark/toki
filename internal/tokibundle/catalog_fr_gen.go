@@ -1486,9 +1486,6 @@ var catalog_fr = tokiruntime.Catalog{
 		msg6a3443d586a4c13e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Obsolètes")
 		},
-		msg6a3f4e7303d9ec87: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Ce message utilise des arguments que son TIK n’a pas, ou en omet certains qu’il a. L’application l’afficherait mal ou planterait. Les remarques sous l’éditeur les indiquent.")
-		},
 		msg6a45ce589847ac96: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Pour le changer, modifiez le TIK dans le code source.")
 		},
@@ -1791,6 +1788,9 @@ var catalog_fr = tokiruntime.Catalog{
 		},
 		msg83905e030d72610a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Bundle corrompu")
+		},
+		msg846964492922dbad: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Ce message utilise des arguments ou des options non autorisés, ou omet des arguments de son TIK. L’application l’afficherait mal ou planterait. Les remarques sous l’éditeur les indiquent.")
 		},
 		msg84d0ed7f6d8f6d88: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Obsolètes")

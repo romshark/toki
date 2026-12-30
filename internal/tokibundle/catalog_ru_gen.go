@@ -1579,9 +1579,6 @@ var catalog_ru = tokiruntime.Catalog{
 		msg6a3443d586a4c13e: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Устаревшие")
 		},
-		msg6a3f4e7303d9ec87: func(w io.Writer, args ...any) (written int, err error) {
-			return wrs(w, "Это сообщение использует аргументы, которых нет в его TIK, или пропускает некоторые из тех, что в нём есть. Приложение покажет его неправильно или упадёт. Примечания под редактором их перечисляют.")
-		},
 		msg6a45ce589847ac96: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Чтобы изменить его, отредактируйте TIK в исходном коде.")
 		},
@@ -1917,6 +1914,9 @@ var catalog_ru = tokiruntime.Catalog{
 		},
 		msg83905e030d72610a: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Бандл повреждён")
+		},
+		msg846964492922dbad: func(w io.Writer, args ...any) (written int, err error) {
+			return wrs(w, "Это сообщение использует недопустимые аргументы или варианты либо пропускает аргументы своего TIK. Приложение покажет его неправильно или упадёт. Примечания под редактором их перечисляют.")
 		},
 		msg84d0ed7f6d8f6d88: func(w io.Writer, args ...any) (written int, err error) {
 			return wrs(w, "Устаревшие")

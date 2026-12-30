@@ -342,7 +342,6 @@ const (
 	msg69a09c4929b2709a = `[message] Changed`
 	msg69ecef84ecc0d505 = `Hide All`
 	msg6a3443d586a4c13e = `[TIKs] Outdated`
-	msg6a3f4e7303d9ec87 = `This message uses arguments that its TIK doesn't have, or leaves out some it has. The app would show it wrong or crash. The notes below the editor list them.`
 	msg6a45ce589847ac96 = `To change it, edit the TIK in the source code.`
 	msg6a99ad4af65d3253 = `Open a Project`
 	msg6b1d423c5db0ea36 = `[summary row] Total`
@@ -376,6 +375,7 @@ const (
 	msg822f810f8104a637 = `[column] Domain`
 	msg82e3d8b1db30490d = `Navigation`
 	msg83905e030d72610a = `Corrupted Bundle`
+	msg846964492922dbad = `This message uses arguments or options that aren't allowed, or leaves out arguments of its TIK. The app would show it wrong or crash. The notes below the editor list them.`
 	msg84d0ed7f6d8f6d88 = `[summary column] Outdated`
 	msg8527b3c41c364ce7 = `[settings] About`
 	msg8595536f4dad28a9 = `Regenerate failed:`
