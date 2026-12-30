@@ -11,7 +11,7 @@ import (
 )
 
 func TestProducesCompleteICU(t *testing.T) {
-	p := tikgo.NewParser(tikgo.DefaultConfig)
+	p := tikgo.NewParser()
 	f := func(t *testing.T, expect bool, tag, input string) {
 		t.Helper()
 		err := p.ParseFn(input, func(tk tikgo.TIK) {
@@ -52,10 +52,52 @@ func TestProducesCompleteICU(t *testing.T) {
 	f(t, false, "de", "{name} - {# Nachrichten}")
 	f(t, false, "uk", "{name} - {# повідомлення}")
 
-	// Ordinal plural.
-	f(t, true, "ja", "{name}は{ordinal}だ")
-	f(t, true, "ko", "{name}은(는) {ordinal}이다.")
+	// Ordinal, whose gender and case the TIK doesn't give.
+	f(t, false, "ja", "{name}は{ordinal}だ")
+	f(t, false, "ko", "{name}은(는) {ordinal}이다.")
 	f(t, false, "en", "{name} is {ordinal}")
-	f(t, true, "de", "{name} ist {ordinal}")
+	f(t, false, "de", "{name} ist {ordinal}")
 	f(t, false, "uk", "{name} - {ordinal}")
+}
+
+func TestUpgradeCurrency(t *testing.T) {
+	f := func(t *testing.T, expect, icu string) {
+		t.Helper()
+		require.Equal(t, expect, tik.UpgradeCurrency(icu))
+	}
+
+	f(t, "{var0, number, currency}, {var1, number, currency}",
+		"{var0, number, ::currency/auto}, {var1, number, ::currency/auto}")
+	f(t, "{var0,number,currency }", "{var0,number,::currency/auto }")
+	f(t, "{var0, number, currency}", "{var0, number, currency}")
+	f(t, "{var0, number, ::currency/EUR}", "{var0, number, ::currency/EUR}")
+	f(t, "Write ::currency/auto", "Write ::currency/auto")
+	f(t, "", "")
+}
+
+func TestHasOldEncoding(t *testing.T) {
+	expected := "{var0, ordinal} of {var1, plural, other {# files}}"
+	f := func(t *testing.T, expect bool, icu string) {
+		t.Helper()
+		require.Equal(t, expect, tik.HasOldEncoding(icu, expected), icu)
+	}
+
+	f(t, true, "{var0, selectordinal, other {#th}} of {var1, plural, other {# files}}")
+	f(t, false, expected)
+	// Messages that someone completed or changed.
+	f(t, false, "{var0, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of "+
+		"{var1, plural, other {# files}}")
+	f(t, false, "{var0, selectordinal, other {#.}} of {var1, plural, other {# files}}")
+	f(t, false, "{var0, selectordinal, other {#th}} of "+
+		"{var1, plural, one {# file} other {# files}}")
+
+	expected = "{var0_gender, select, other {{var0}}} is {var1, ordinal}, " +
+		"{var2, plural, other {# before {var3_gender, select, other {{var3}}}}}"
+	f(t, true, "{var0} is {var1, selectordinal, other {#th}}, "+
+		"{var2, plural, other {# before {var3}}}")
+	f(t, false, expected)
+	f(t, false, "{var0} is {var1, selectordinal, other {#th}}, "+
+		"{var2, plural, one {# before {var3}} other {# before {var3}}}")
+	f(t, false, "{var0} was {var1, selectordinal, other {#th}}, "+
+		"{var2, plural, other {# before {var3}}}")
 }

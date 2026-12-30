@@ -86,6 +86,8 @@ Releases up to v0.8.5 have their notes on
 - Write only the files that change.
 - Fail with "bundle contains corrupt messages of the default locale: run `toki repair`" when a message of the default locale disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
 - Fill an empty message of the default locale from its TIK instead of keeping it empty.
+- Write `{name}` as `{var0_gender, select, other {{var0}}}` instead of `{var0}` into the catalog of the default locale, which shows translators that they can select on the gender. A translation may still use `{var0}` alone.
+- Write `{currency}` as `{var0, number, currency}` instead of `{var0, number, ::currency/auto}`, which isn't valid ICU. `toki generate` updates existing translations and drafts.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr, on one line unless stdout is a terminal.
 - Rename `col` of the source errors in the `-json` result to `column`, which matches `{column}` of `toki list -format`. Drop `error` from the result: read the error from the JSON log on stderr, like with `toki list` and `toki apply`. An error that stops the scan prints no result.
@@ -111,6 +113,7 @@ Run `toki generate` to apply these.
   2. Replace `language.Parse` and `language.MustParse` with `locale.Parse` and `locale.MustParse`, and tags such as `language.German` with `locale.MustParse("de")`. `locale.ParseAcceptLanguage` returns only the tags.
   3. Replace the currencies of `github.com/go-playground/locales/currency` with those of `github.com/romshark/cldr/currency`, such as `currency.EUR`.
 - Write the numbers of `{integer}`, `{number}` and `#` in the decimal format of the locale instead of as Go formats them, such as `1,234.5` in English and `1.234,5` in German. `{number}` rounds to 3 fraction digits, as `3.142` for 3.1415912. A plural picks its option by its number as written.
+- Write `{ordinal}` by the rules of CLDR, such as `2nd` in English, `2.` in German and `第2` in Japanese. Its message had the English suffix in every locale, as `{var0, selectordinal, other {#th}}`, and rendered "2th" until someone completed it. It's now `{var0, ordinal}`, which needs no plural options. `toki generate` replaces the messages of the default locale that nobody completed. To write an ordinal for another gender or case, as the feminine `1re` in French, use `selectordinal`, which existing messages keep. A float rounds to an integer.
 - Write dates, times and currency amounts by the data of CLDR 49 instead of CLDR 36, such as `10:11 AM` instead of `10:11 am` in English. A currency amount has the fraction digits of its currency, such as `¥1,234` instead of `¥1,234.00`.
 - Return the reader of the default locale from `toki.Match` when no locale matches, instead of the reader of the first catalog.
 - Render a blank message with the message of the nearest parent locale by CLDR that has one, as `en` for `en-GB` or `es` for `es-MX`, by the plural rules and formats of its own locale, before the default locale. With German as the default locale, a blank message of `en-GB` rendered in German even with a catalog of `en`.
@@ -160,6 +163,7 @@ Run `toki generate` to apply these.
 - Give a TIK in a cgo file the domain of its directory. It had no domain, and the same TIK in another file of that domain made the bundle fail to compile.
 - Judge `-require-complete` and the completeness report by the catalogs after adding new TIKs and removing deleted ones. A removed incomplete message kept failing the check, and a new blank one passed it.
 - Stop panicking when the TIK removed from the source was the last one.
+- Give the position of a TIK with a plural that is never closed, such as `{# messages from {text}`. It failed with "unexpected EOF".
 - Delete a message of a removed TIK that the catalog of the default locale lacks, as after a merge. It stayed in the other catalogs and made the bundle fail to compile with a duplicate key in a map literal.
 - Keep the existing Go files of the bundle when generating them fails. A formatting error left an empty `bundle_gen.go`.
 - Delete the generated Go file of a catalog whose `.arb` file was deleted. It stayed in the bundle package.

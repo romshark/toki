@@ -323,8 +323,9 @@ func TestBrokenCatalogMessages(t *testing.T) {
 	p.setMessages("de", map[string]string{
 		"{var0, plural, other {# files}}": "{var0, plural, " +
 			"one {# Datei} few {# Dateien} other {# Dateien}}",
-		"Hello {var0}!": "{var0_gender, select, female {Hallo {var0}!} " +
-			"male {Hallo {var0}!} neutral {Hallo!} other {Hallo!}}",
+		"Hello {var0_gender, select, other {{var0}}}!": "{var0_gender, select, " +
+			"female {Hallo {var0}!} male {Hallo {var0}!} " +
+			"neutral {Hallo!} other {Hallo!}}",
 		"Goodbye": "{Tschüss",
 	})
 

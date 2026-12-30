@@ -9,6 +9,7 @@ import (
 	"github.com/romshark/cldr/datetime"
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/cldr/number"
+	"github.com/romshark/cldr/ordinal"
 	"github.com/romshark/cldr/plural"
 	"github.com/romshark/toki"
 	tokiruntime "github.com/romshark/toki/runtime"
@@ -18,6 +19,7 @@ import (
 var (
 	_ time.Time
 	_ datetime.Format
+	_ ordinal.Format
 	_ toki.Gender
 )
 

@@ -29,7 +29,7 @@ func TestCollectARBFilesClosesFiles(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "catalog_en.arb"),
 		[]byte(`{"@@locale": "en", "msg": "Hello"}`), 0o644))
 	p := codeparse.NewParser(xxhash.New(),
-		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
+		tik.NewParser(), tik.NewICUTranslator())
 
 	before := openFiles()
 	for range 10 {

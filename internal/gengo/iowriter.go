@@ -92,21 +92,16 @@ func (w *Writer) writeSimpleArg() {
 	case icumsg.TokenTypeArgTypeNumber:
 		if w.i+3 < len(w.t) && isTokenArgStyle(w.t[w.i+3].Type) {
 			switch tp := w.t[w.i+3].Type; tp {
-			case icumsg.TokenTypeArgStyleSkeleton:
-				switch s := w.t[w.i+3].String(w.m, w.t); s {
-				case "::currency/auto":
-					w.line("{")
-					w.depth++
-					w.line("c := args[%d].(toki.Currency)", arg.Index)
-					w.line("s, _ := number.Currency(%s, c.Type).Format(c.Amount)",
-						w.localeVar())
-					w.line("n, err = wrs(w, s)")
-					w.writeCount()
-					w.depth--
-					w.line("}")
-				default:
-					panic(fmt.Errorf("unsupported number skeleton: %q", s))
-				}
+			case icumsg.TokenTypeArgStyleCurrency:
+				w.line("{")
+				w.depth++
+				w.line("c := args[%d].(toki.Currency)", arg.Index)
+				w.line("s, _ := number.Currency(%s, c.Type).Format(c.Amount)",
+					w.localeVar())
+				w.line("n, err = wrs(w, s)")
+				w.writeCount()
+				w.depth--
+				w.line("}")
 			case icumsg.TokenTypeArgStyleInteger:
 				// ICU writes the number rounded to an integer.
 				w.line("n, err = writeNumber(w, %s.WithFractionDigits(0, 0), args[%d])",
@@ -119,6 +114,12 @@ func (w *Writer) writeSimpleArg() {
 			return
 		}
 		w.line("n, err = writeNumber(w, %s, args[%d])", w.decimalVar(), arg.Index)
+		w.writeCount()
+		w.i += 3
+		return
+	case icumsg.TokenTypeArgTypeOrdinal:
+		w.line("n, err = writeOrdinal(w, ordinal.New(%s), args[%d])",
+			w.localeVar(), arg.Index)
 		w.writeCount()
 		w.i += 3
 		return
@@ -302,6 +303,14 @@ func (w *Writer) writePluralOption(number string) {
 
 func (w *Writer) writeSelect() {
 	t := w.t[w.i]
+	if o := w.i + 2; w.t[o].Type == icumsg.TokenTypeOptionOther &&
+		w.t[o].IndexEnd+1 == t.IndexEnd {
+		// Only the option other, as in the message of a TIK with a {name}.
+		w.i = o + 1
+		w.writeExpr(w.t[o].IndexEnd)
+		w.i = t.IndexEnd + 1
+		return
+	}
 	argNameToken := w.t[w.i+1].String(w.m, w.t)
 	argIndex, err := parseArgName(argNameToken)
 	if err != nil {

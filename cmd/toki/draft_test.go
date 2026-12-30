@@ -208,7 +208,7 @@ func TestGenerateDrafts(t *testing.T) {
 	stderr, r := runGenerate(t, dir, false)
 	require.Equal(t, 2, r.ChangedTIKs)
 	require.Contains(t, stderr, `locales: "ru"`+"\n"+`position: "main.go:17:14"`)
-	hello, saved := idOf(t, dir, "Hello, {var0}!"), idOf(t, dir, "Saved!")
+	hello, saved := idOf(t, dir, enHelloComma), idOf(t, dir, "Saved!")
 	require.Equal(t, map[string]any{
 		codeparse.AttrPreviousSource:  enHello,
 		codeparse.AttrPreviousMessage: "Hallo {var0}!",

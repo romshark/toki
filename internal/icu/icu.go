@@ -114,6 +114,9 @@ func Analyze(
 				Missing: missing,
 			})
 		case icumsg.ErrorSelectMissingOption:
+			if isNameOfAnyGender(raw, tokens, err.TokenIndex) {
+				continue
+			}
 			problems = append(problems, Problem{
 				Arg:     tokens[err.TokenIndex+1].String(raw, tokens),
 				Missing: slices.Collect(err.MissingOptions()),
@@ -127,6 +130,17 @@ func Analyze(
 		}
 	}
 	return problems
+}
+
+// isNameOfAnyGender reports whether the select at tokens[i] only writes a name,
+// as {var0_gender, select, other {{var0}}}. Such a select, which a TIK gives
+// for a {name}, reads the same for every gender.
+func isNameOfAnyGender(raw string, tokens []icumsg.Token, i int) bool {
+	name, ok := strings.CutSuffix(tokens[i+1].String(raw, tokens), "_gender")
+	return ok && tokens[i].IndexEnd == i+6 &&
+		tokens[i+2].Type == icumsg.TokenTypeOptionOther &&
+		tokens[i+3].Type == icumsg.TokenTypeSimpleArg &&
+		tokens[i+4].String(raw, tokens) == name
 }
 
 // pluralOptionName returns the name of option type t and whether rules allow it.
@@ -206,10 +220,13 @@ func Args(raw string, tokens []icumsg.Token) (args []Arg) {
 
 // Signature is the arguments of the messages of a TIK.
 type Signature struct {
-	Args []Arg // Those of the ICU message of the TIK, which every message uses.
+	// Those of the ICU message of the TIK, which every message uses,
+	// without the select on the gender of a {name}.
+	Args []Arg
 	// Those a message may add: a {varN, select, ...} for each {varN} of
-	// a {text} or {name} placeholder, and a {varN_gender, select, ...}
-	// for each {name}.
+	// a {text} or {name} placeholder, a {varN_gender, select, ...}
+	// for each {name}, and a {varN, selectordinal, ...} for each {ordinal},
+	// which writes the ordinal for a gender or case.
 	Optional []Arg
 }
 
@@ -224,14 +241,18 @@ func TIKSignature(tr *tik.ICUTranslator, t tik.TIK) (Signature, error) {
 	}
 	s := Signature{Args: Args(raw, tokens)}
 	for _, a := range s.Args {
-		if a.Type == "" {
+		switch a.Type {
+		case "":
 			s.Optional = append(s.Optional, Arg{Name: a.Name, Type: "select"})
+		case "ordinal":
+			s.Optional = append(s.Optional, Arg{Name: a.Name, Type: "selectordinal"})
 		}
 	}
 	for i, p := range t.Placeholders() {
 		if p.Type == tik.TokenTypeTextWithGender {
-			s.Optional = append(s.Optional,
-				Arg{Name: fmt.Sprintf("var%d_gender", i), Type: "select"})
+			gender := Arg{Name: fmt.Sprintf("var%d_gender", i), Type: "select"}
+			s.Args = slices.DeleteFunc(s.Args, func(a Arg) bool { return a == gender })
+			s.Optional = append(s.Optional, gender)
 		}
 	}
 	return s, nil

@@ -250,6 +250,9 @@ func (p *Parser) Parse(
 		checkBundleImports(fset, pkgs, pkgBundle.PkgPath, filesWithTIKs, scan)
 	}
 
+	if err := p.upgradeMessages(scan); err != nil {
+		return scan, err
+	}
 	p.classifyNativeMessages(scan)
 
 	return scan, nil
@@ -495,7 +498,7 @@ func isMsgIncomplete(locale locale.Tag, msg *arb.Message) bool {
 // missing from the ARB (out of date — see [CatalogStatistics.MessagesMissing])
 // or corrupt (present but disagreeing with the TIK — see
 // [CatalogStatistics.MessagesCorrupt]).
-// Must be called after both CollectARBFiles and collectTexts.
+// Must be called after CollectARBFiles, collectTexts and upgradeMessages.
 func (p *Parser) classifyNativeMessages(scan *Scan) {
 	var nativeCatalog *Catalog
 	for c := range scan.Catalogs.SeqRead() {
@@ -564,8 +567,8 @@ func Placeholders(tk tik.TIK) map[string]arb.Placeholder {
 			pl.Description = "cardinal plural"
 			pl.Type = arb.PlaceholderNum
 			pl.Example = "2"
-		case tik.TokenTypeOrdinalPlural:
-			pl.Description = "ordinal plural"
+		case tik.TokenTypeOrdinal:
+			pl.Description = "ordinal"
 			pl.Type = arb.PlaceholderNum
 			pl.Example = "4"
 		case tik.TokenTypeDateFull,
@@ -941,7 +944,7 @@ func (p *Parser) parseTIK(
 			}
 
 		case tik.TokenTypeCardinalPluralStart,
-			tik.TokenTypeOrdinalPlural:
+			tik.TokenTypeOrdinal:
 			if typName, isNum := isNumeric(pkg, arg); !isNum {
 				onSrcErr(pos, fmt.Errorf("arg %d must be numeric but received: %s",
 					idx, typName))

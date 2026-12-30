@@ -5,15 +5,42 @@
 	"@@x-generator-version": "(devel)",
 	"msg40298b0dfa835a18": "Im Ordner {var0} wurde nichts gefunden",
 	"@msg40298b0dfa835a18": {
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string"
+			}
+		},
 		"type": "text"
 	},
 	"msg73df838e3688e65c": "",
 	"@msg73df838e3688e65c": {
-		"description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut posuere tortor ex, at interdum lacus facilisis vel. In sed metus sit amet ex pellentesque consectetur quis in leo. Proin a tortor dolor. Duis sed sollicitudin diam. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Phasellus accumsan gravida lorem vel commodo. Nulla congue ligula leo, eget vulputate ipsum pharetra non. Etiam at ornare lacus, vel feugiat nulla. Nam sagittis, ligula ut ultrices hendrerit, ante erat convallis lectus, et blandit lectus lacus blandit velit. Etiam egestas, erat aliquet aliquam sodales, felis diam sagittis elit, a finibus augue libero eu mi. Sed libero arcu, aliquam sed nisi et, dignissim sollicitudin tortor.  Nulla auctor ante quam, vitae placerat urna cursus sed. In hac habitasse platea dictumst. Nulla sagittis mauris et nulla dignissim mollis.",
+		"description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut posuere tortor ex, at interdum lacus facilisis vel. In sed metus sit amet ex pellentesque consectetur quis in leo. Proin a tortor dolor. Duis sed sollicitudin diam. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Phasellus accumsan gravida lorem vel commodo. Nulla congue ligula leo, eget vulputate ipsum pharetra non. Etiam at ornare lacus, vel feugiat nulla. Nam sagittis, ligula ut ultrices hendrerit, ante erat convallis lectus, et blandit lectus lacus blandit velit. Etiam egestas, erat aliquet aliquam sodales, felis diam sagittis elit, a finibus augue libero eu mi. Sed libero arcu, aliquam sed nisi et, dignissim sollicitudin tortor. Nulla auctor ante quam, vitae placerat urna cursus sed. In hac habitasse platea dictumst. Nulla sagittis mauris et nulla dignissim mollis.",
 		"type": "text"
 	},
 	"msg7b4460496c4dc063": "",
 	"@msg7b4460496c4dc063": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			},
+			"var1": {
+				"type": "DateTime",
+				"description": "date",
+				"isCustomDateFormat": true
+			},
+			"var2": {
+				"type": "DateTime",
+				"description": "time",
+				"isCustomDateFormat": true
+			},
+			"var3": {
+				"type": "String",
+				"description": "arbitrary string with gender information"
+			}
+		},
 		"type": "text"
 	},
 	"msg7ba5e4f7ff9e557f": "",
@@ -22,26 +49,78 @@
 	},
 	"msga386be7d32b02521": "",
 	"@msga386be7d32b02521": {
+		"placeholders": {
+			"var0": {
+				"type": "DateTime",
+				"description": "date",
+				"isCustomDateFormat": true
+			},
+			"var1": {
+				"type": "DateTime",
+				"description": "time",
+				"isCustomDateFormat": true
+			}
+		},
 		"type": "text"
 	},
 	"msgba9076fe8292afb0": "",
 	"@msgba9076fe8292afb0": {
+		"placeholders": {
+			"var0": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			},
+			"var1": {
+				"type": "num",
+				"description": "cardinal plural",
+				"example": "2"
+			}
+		},
 		"type": "text"
 	},
 	"msgbad1abc0cf003582": "",
 	"@msgbad1abc0cf003582": {
+		"placeholders": {
+			"var0": {
+				"type": "int",
+				"description": "integer",
+				"example": "42"
+			}
+		},
 		"type": "text"
 	},
 	"msgbcdb3dde88d7bbb2": "",
 	"@msgbcdb3dde88d7bbb2": {
+		"description": "Informal greeting shown to returning users on the home page.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string with gender information"
+			}
+		},
 		"type": "text"
 	},
 	"msgca9572938a754c86": "",
 	"@msgca9572938a754c86": {
+		"description": "Polite greeting used on official pages and in formal correspondence.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string with gender information"
+			}
+		},
 		"type": "text"
 	},
 	"msgd402b253f75c3b74": "Wir sehen uns, {var0}!",
 	"@msgd402b253f75c3b74": {
+		"description": "Friendly goodbye shown when the user logs out or leaves a session.",
+		"placeholders": {
+			"var0": {
+				"type": "String",
+				"description": "arbitrary string with gender information"
+			}
+		},
 		"type": "text"
 	}
 }

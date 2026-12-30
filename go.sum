@@ -48,8 +48,8 @@ github.com/romshark/icumsg v0.8.0 h1:RP33qkk9OhQ89/GYomGy8IgYUlpO+wsp+7E6n97DLyE
 github.com/romshark/icumsg v0.8.0/go.mod h1:78VzirPM5ZD+khCrM147G7DUIj8CAC5m1jmR0/5klOI=
 github.com/romshark/morpheus v0.11.1 h1:sf7KAcQAxmG4VD++0onaf4o3mMJnl9LP704Qw5vVB+4=
 github.com/romshark/morpheus v0.11.1/go.mod h1:ea+Y2jWXtdRM2gWTAE3EpAQLgbR+Pn0+cTryGZOUqeY=
-github.com/romshark/tik/tik-go v0.10.1 h1:z3nDlWZ07Jah1UQzBJyypnk3cncZsATl3qKWEF3ldOs=
-github.com/romshark/tik/tik-go v0.10.1/go.mod h1:lzOnErU+4DGuAMxBJUb5va7LkazQuTvQgAH2zEeQKXA=
+github.com/romshark/tik/tik-go v0.11.0 h1:uySYPNhaTs6mPxqgO2JeFJi7jqYIgcXBqZxKjqUO1ms=
+github.com/romshark/tik/tik-go v0.11.0/go.mod h1:lzOnErU+4DGuAMxBJUb5va7LkazQuTvQgAH2zEeQKXA=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/wailsapp/wails/v3 v3.1.0 h1:ld0AXSicXiTTsIvmTq3qNn9FzCP8vIHRSJdkRLgaAo8=

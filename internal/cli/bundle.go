@@ -21,7 +21,7 @@ func scanBundle(
 	tr toki.Reader, env []string, modDir, bundlePkg string,
 ) (*codeparse.Scan, *codeparse.Catalog, error) {
 	parser := codeparse.NewParser(xxhash.New(),
-		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
+		tik.NewParser(), tik.NewICUTranslator())
 	scan, err := parser.Parse(env, modDir, ".", bundlePkg)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
@@ -71,7 +71,7 @@ func checkBundle(scan *codeparse.Scan) (native *codeparse.Catalog, err error) {
 // It fails without changing the bundle on the errors of [checkCatalogs],
 // which it logs in the language of tr.
 func buildBundle(tr toki.Reader, bundleDir string, scan *codeparse.Scan) error {
-	err := checkCatalogs(tr, scan, tik.NewICUTranslator(tik.DefaultConfig))
+	err := checkCatalogs(tr, scan, tik.NewICUTranslator())
 	if err != nil {
 		return err
 	}

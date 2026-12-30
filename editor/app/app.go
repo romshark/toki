@@ -176,8 +176,8 @@ func NewApp(dir, bundlePkgPath string, env []string) *App {
 		buildPause:       pause{delay: 2 * time.Second},
 		hasher:           xxhash.New(),
 		icuTokenizer:     new(icumsg.Tokenizer),
-		tikParser:        tik.NewParser(tik.DefaultConfig),
-		tikICUTranslator: tik.NewICUTranslator(tik.DefaultConfig),
+		tikParser:        tik.NewParser(),
+		tikICUTranslator: tik.NewICUTranslator(),
 	}
 }
 
@@ -1300,7 +1300,7 @@ func tikKinds(t tik.TIK) []string {
 			k = template.KindNumber
 		case tik.TokenTypeCardinalPluralStart:
 			k = template.KindPlural
-		case tik.TokenTypeOrdinalPlural:
+		case tik.TokenTypeOrdinal:
 			k = template.KindOrdinal
 		case tik.TokenTypeDateFull, tik.TokenTypeDateLong,
 			tik.TokenTypeDateMedium, tik.TokenTypeDateShort:

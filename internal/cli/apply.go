@@ -297,7 +297,7 @@ func checkMessages(scan *codeparse.Scan, messages []translation) []checkedMessag
 		given[key{checked[i].catalog, m.ID}]++
 	}
 	var tokenizer icumsg.Tokenizer
-	translator := tik.NewICUTranslator(tik.DefaultConfig)
+	translator := tik.NewICUTranslator()
 	for i := range checked {
 		m := &checked[i]
 		duplicate := given[key{m.catalog, m.ID}] > 1

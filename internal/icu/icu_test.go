@@ -182,7 +182,12 @@ func TestAnalysisReport(t *testing.T) {
 		}`,
 		[]string{`Argument "var0" is missing options [two]`})
 
+	// Complete - Gender: the name alone, as a TIK gives it.
+	f(t, "ru", "{var0_gender, select, other {{var0}}} online", nil)
 	// Incomplete - Gender.
+	f(t, "ru",
+		"{var0_gender, select, other {{var1}}} {var0}",
+		[]string{`Argument "var0_gender" is missing options [male,female]`})
 	f(t, "en",
 		"{var0_gender, select, other {{var0}} female {{var0}}} notified",
 		[]string{`Argument "var0_gender" is missing options [male]`})
@@ -202,7 +207,7 @@ func TestAnalysisReport(t *testing.T) {
 	f(t, "uk",
 		`{
 			var0_gender, select,
-			other {{var0}}
+			other {{var0} online}
 		} and {
 			var1_gender, select,
 			female {{var1}}
@@ -321,15 +326,15 @@ func TestArgs(t *testing.T) {
 	f(t, "{var0} and {var1, number} and {var0}",
 		[]icu.Arg{{Name: "var0"}, {Name: "var1", Type: "number"}},
 		[]string{"{var0}", "{var1, number}"})
-	f(t, "{var0, number, integer} {var1, date, short} {var2, number, ::currency/auto}",
+	f(t, "{var0, number, integer} {var1, date, short} {var2, number, currency}",
 		[]icu.Arg{
 			{Name: "var0", Type: "number", Style: "integer"},
 			{Name: "var1", Type: "date", Style: "short"},
-			{Name: "var2", Type: "number", Style: "::currency/auto"},
+			{Name: "var2", Type: "number", Style: "currency"},
 		},
 		[]string{
 			"{var0, number, integer}", "{var1, date, short}",
-			"{var2, number, ::currency/auto}",
+			"{var2, number, currency}",
 		})
 	f(t, "{var0, plural, one {# file in {var1}} other {# files in {var1}}}",
 		[]icu.Arg{{Name: "var0", Type: "plural"}, {Name: "var1"}},
@@ -345,8 +350,8 @@ func TestArgs(t *testing.T) {
 }
 
 func TestTIKSignature(t *testing.T) {
-	parser := tik.NewParser(tik.DefaultConfig)
-	translator := tik.NewICUTranslator(tik.DefaultConfig)
+	parser := tik.NewParser()
+	translator := tik.NewICUTranslator()
 	f := func(t *testing.T, raw string, expect icu.Signature) {
 		t.Helper()
 		tk, err := parser.Parse(raw)
@@ -369,6 +374,10 @@ func TestTIKSignature(t *testing.T) {
 			{Name: "var2", Type: "select"},
 			{Name: "var0_gender", Type: "select"},
 		},
+	})
+	f(t, "You're {ordinal}", icu.Signature{
+		Args:     []icu.Arg{{Name: "var0", Type: "ordinal"}},
+		Optional: []icu.Arg{{Name: "var0", Type: "selectordinal"}},
 	})
 }
 

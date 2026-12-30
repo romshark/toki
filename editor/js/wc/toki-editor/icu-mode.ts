@@ -1,7 +1,7 @@
 // ICU message syntax mode for CodeMirror 6, using StreamLanguage compatibility.
 import { StreamLanguage, type StringStream } from "@codemirror/language";
 
-const typeRE = /^(plural|select|selectordinal|offset|number|date|time)\b/;
+const typeRE = /^(plural|select|selectordinal|offset|number|ordinal|date|time)\b/;
 const selectorRE = /^(?:=\d+|zero|one|two|few|many|other)\b/;
 const styleRE = /^(?:integer|currency|percent|scientific|short|medium|long|full)\b/;
 const numberRE = /^\d+/;

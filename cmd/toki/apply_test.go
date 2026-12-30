@@ -58,7 +58,7 @@ func main() {
 
 // The en messages of [applyModule].
 const (
-	enHello = "Hello {var0}!"
+	enHello = "Hello {var0_gender, select, other {{var0}}}!"
 	enFiles = "{var0, plural, other {# files}} copied."
 	enSaved = "Saved"
 )

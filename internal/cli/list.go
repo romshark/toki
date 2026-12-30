@@ -795,7 +795,7 @@ func selectMessages(
 		sig   icu.Signature
 	}
 	var tiks []selectedTIK
-	translator := tik.NewICUTranslator(tik.DefaultConfig)
+	translator := tik.NewICUTranslator()
 	for t := range scan.Texts.SeqRead() {
 		var domain string
 		if t.Domain != nil {

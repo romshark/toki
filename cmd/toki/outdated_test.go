@@ -17,6 +17,9 @@ import (
 	"github.com/romshark/toki/internal/codeparse"
 )
 
+// enHelloComma is the en message of "Hello, {name}!".
+const enHelloComma = "Hello, {var0_gender, select, other {{var0}}}!"
+
 // outdatedMain returns the main.go of [applyModule] with hello and saved
 // in place of "Hello {name}!" and "Saved", plus "Quit".
 func outdatedMain(hello, saved string) string {
@@ -116,8 +119,8 @@ func TestGenerateOutdated(t *testing.T) {
 		"[INFO] changed TIK: its translations are outdated\n" +
 			`locales: "de"` + "\n" +
 			`position: "main.go:15:14"` + "\n" +
-			`previous-source: "Hello {var0}!"` + "\n" +
-			`source: "Hello, {var0}!"`,
+			`previous-source: "` + enHello + `"` + "\n" +
+			`source: "` + enHelloComma + `"`,
 		"[INFO] changed TIK: its translations are outdated\n" +
 			`locales: "de, ru"` + "\n" +
 			`position: "main.go:17:14"` + "\n" +
@@ -139,7 +142,7 @@ func TestGenerateOutdated(t *testing.T) {
 	for _, s := range logged {
 		require.Contains(t, stderr, s)
 	}
-	hello, saved := idOf(t, dir, "Hello, {var0}!"), idOf(t, dir, "Saved!")
+	hello, saved := idOf(t, dir, enHelloComma), idOf(t, dir, "Saved!")
 	requirePrevious(t, dir, "de", hello, enHello, "Hallo {var0}!")
 	requirePrevious(t, dir, "de", saved, enSaved, "Gespeichert")
 	requirePrevious(t, dir, "ru", saved, enSaved, "Сохранено")

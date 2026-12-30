@@ -5,11 +5,13 @@ package tokibundle
 import (
 	"fmt"
 	"io"
+	"math"
 	"reflect"
 	"unsafe"
 
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/cldr/number"
+	"github.com/romshark/cldr/ordinal"
 	"github.com/romshark/cldr/plural"
 	"github.com/romshark/toki"
 	tokiruntime "github.com/romshark/toki/runtime"
@@ -72,15 +74,34 @@ func appendNumber(
 	return b, o, true
 }
 
+// available returns the free space of w if it's a buffer, as a bytes.Buffer.
+// Appending to it saves an allocation.
+func available(w io.Writer) []byte {
+	if a, ok := w.(interface{ AvailableBuffer() []byte }); ok {
+		return a.AvailableBuffer()
+	}
+	return nil
+}
+
 // writeNumber writes v, an integer or a float, in format f to w.
 func writeNumber(w io.Writer, f number.Format, v any) (int, error) {
-	var b []byte
-	// Appending to the free space of a buffer, as of a bytes.Buffer,
-	// saves an allocation.
-	if a, ok := w.(interface{ AvailableBuffer() []byte }); ok {
-		b = a.AvailableBuffer()
+	b, _, _ := appendNumber(available(w), f, v)
+	return w.Write(b)
+}
+
+// writeOrdinal writes v, an integer or a float, as an ordinal in format f to w.
+// Like ICU, it rounds a float to an integer, half to even.
+func writeOrdinal(w io.Writer, f ordinal.Format, v any) (int, error) {
+	b := available(w)
+	switch r := reflect.ValueOf(v); r.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		b = f.AppendInt(b, r.Int())
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Uintptr:
+		b = f.AppendUint(b, r.Uint())
+	case reflect.Float32, reflect.Float64:
+		b = f.AppendInt(b, int64(math.RoundToEven(r.Float())))
 	}
-	b, _, _ = appendNumber(b, f, v)
 	return w.Write(b)
 }
 
@@ -129,6 +150,7 @@ var (
 	_ = pluralExact
 	_ = subtract
 	_ = writeNumber
+	_ = writeOrdinal
 	_ = sv
 )
 

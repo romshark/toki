@@ -715,6 +715,84 @@ func TestGenerateAndRunSelectOrdinal(t *testing.T) {
 	require.Equal(t, expect, actual)
 }
 
+// TestGenerateAndRunOrdinal makes sure an {ordinal} is written by the rules of
+// the locale, and that a message can write it out for another gender or case.
+func TestGenerateAndRunOrdinal(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"main.go": `
+			package main
+			import "fmt"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
+			import "github.com/romshark/cldr/locale"
+			type Place uint8
+			func main() {
+				for _, l := range []string{"de", "en", "fr", "ja"} {
+					r, _ := toki.Match(locale.MustParse(l))
+					fmt.Print(r.String("Platz {ordinal}", 1), "|")
+					fmt.Print(r.String("Platz {ordinal}", int64(-2)), "|")
+					fmt.Print(r.String("Platz {ordinal}", Place(3)), "|")
+					fmt.Print(r.String("Platz {ordinal}", 22), "|")
+					fmt.Print(r.String("Platz {ordinal}", 1000), "|")
+					fmt.Print(r.String("Platz {ordinal}", 2.5), "|")
+					fmt.Println(r.String("Platz {ordinal}", float32(3.5)))
+				}
+			}
+		`,
+	})
+	runOK(t, dir, "init", "-l=de")
+	const message = "Platz {var0, ordinal}"
+	catalog := filepath.Join(dir, "tokibundle", "catalog_de.arb")
+	var id string
+	for _, msg := range readCatalog(t, dir, "de").Messages {
+		id = msg.ID
+		require.Equal(t, message, msg.ICUMessage)
+	}
+
+	// Toki used to give the ordinals of every locale the English suffix.
+	setOnlyMessage(t, catalog, "Platz {var0, selectordinal, other {#th}}")
+	runOK(t, dir, "generate")
+	require.Equal(t, message, readCatalog(t, dir, "de").Messages[id].ICUMessage)
+
+	runOK(t, dir, "add", "en", "fr", "ja")
+	_, _, r, exitCode := runApply(t, dir, applyInput(t,
+		[3]string{"en", id, "{var0, ordinal} place"},
+		[3]string{"fr", id, "{var0, selectordinal, one {#re} other {#e}} place"},
+		[3]string{"ja", id, "{var0, ordinal}位"},
+	))
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	runOK(t, dir, "lint", "-require-complete")
+
+	requireGofmt(t, dir)
+	run := func() string {
+		cmd := exec.Command("go", "run", ".")
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, "output: %q", string(out))
+		return string(out)
+	}
+	const translated = "1st place|−2nd place|3rd place|22nd place|1,000th place|" +
+		"2nd place|4th place\n" +
+		"1re place|-2e place|3e place|22e place|1\u202f000e place|" +
+		"2,5e place|3,5e place\n" +
+		"第1位|第−2位|第3位|第22位|第1,000位|第2位|第4位\n"
+	require.Equal(t, "Platz 1.|Platz −2.|Platz 3.|Platz 22.|Platz 1.000.|"+
+		"Platz 2.|Platz 4.\n"+translated, run())
+
+	// The message of the default locale can write the ordinal out too.
+	const inflected = "Platz {var0, selectordinal, other {#te}}"
+	_, _, r, _ = runApply(t, dir, applyInput(t, [3]string{"de", id, inflected}))
+	require.NoError(t, r.Err)
+	runOK(t, dir, "repair")
+	runOK(t, dir, "generate")
+	require.Equal(t, inflected, readCatalog(t, dir, "de").Messages[id].ICUMessage)
+	require.Equal(t, "Platz 1te|Platz -2te|Platz 3te|Platz 22te|Platz 1.000te|"+
+		"Platz 2,5te|Platz 3,5te\n"+translated, run())
+}
+
 // TestGenerateAndRunSelectOnName makes sure a translation can select on
 // a {name} argument, which is a toki.String, and on its gender.
 func TestGenerateAndRunSelectOnName(t *testing.T) {

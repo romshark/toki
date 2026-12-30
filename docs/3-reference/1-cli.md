@@ -339,7 +339,7 @@ It rejects a message that:
 - has a locale without a catalog, an unknown ID, no text, or a second entry in the input,
 - changes a message of the default locale that its TIK fully determines,
 - isn't valid ICU,
-- adds or leaves out an argument of its TIK, or changes its type or style. A `{varN}` from `{text}` or `{name}` may also be a `{varN, select, ...}`, and one from `{name}` may add `{varN_gender, select, ...}` or give way to it,
+- adds or leaves out an argument of its TIK, or changes its type or style. A `{varN}` from `{text}` or `{name}` may also be a `{varN, select, ...}`. A `{name}` may leave out `{varN_gender, select, ...}`, or `{varN}` when it selects on the gender. An `{ordinal}` may be a `{varN, selectordinal, ...}`,
 - lacks plural or select options that its language needs, or has options it doesn't.
 
 It writes the other messages and lists the rejected ones:

@@ -65,8 +65,12 @@ func Title(r toki.Reader) string { return r.String("[page title] Users") }
 	setMessages(tb, dir, "ru", map[string]string{
 		"{var0, plural, other {# files}} copied.": "{var0, plural, " +
 			"one {# файл} other {# файла}} скопировано.",
-		"You''re {var0, selectordinal, other {#th}} in line.": "Вы {var0, " +
+		"You''re {var0, ordinal} in line.": "Вы {var0, " +
 			"selectordinal, other {#-й}} в очереди.",
+	})
+	setMessages(tb, dir, "en", map[string]string{
+		"You''re {var0, ordinal} in line.": "You''re {var0, " +
+			"selectordinal, one {#st} other {#th}} in line.",
 	})
 	return dir
 }
@@ -159,15 +163,16 @@ func TestListJSON(t *testing.T) {
 			},
 			{
 				"id": "msgac94a9aad2b4b43",
-				"source": "You''re {var0, selectordinal, other {#th}} in line.",
+				"source": "You''re {var0, selectordinal, one {#st} other {#th}} in line.",
 				"domain": "tstmod",
 				"positions": ["main.go:15:33"],
 				"messages": {
 					"de": {"status": "blank", "selectordinal-options": ["other"]},
 					"en": {
 						"status": "incomplete",
-						"message": "You''re {var0, selectordinal, other {#th}} in line.",
-						"missing": ["one", "two", "few"]
+						"message":
+						"You''re {var0, selectordinal, one {#st} other {#th}} in line.",
+						"missing": ["two", "few"]
 					}
 				}
 			},
@@ -311,7 +316,7 @@ func TestListFilters(t *testing.T) {
 
 	const (
 		files   = "{var0, plural, other {# files}} copied."
-		ordinal = "You''re {var0, selectordinal, other {#th}} in line."
+		ordinal = "You''re {var0, selectordinal, one {#st} other {#th}} in line."
 	)
 	t.Run("locale", func(t *testing.T) {
 		total, messages := list(t, "-locale", "ru")
@@ -468,8 +473,8 @@ INCOMPLETE ru msg9275690cfb4995db main.go:14:14:
   "{var0, plural, other {# files}} copied."
   missing option "one"
 INCOMPLETE en msgac94a9aad2b4b43 main.go:15:33:
-  "You''re {var0, selectordinal, other {#th}} in line."
-  missing options "one", "two", "few"
+  "You''re {var0, selectordinal, one {#st} other {#th}} in line."
+  missing options "two", "few"
 2 messages to translate
 `},
 		{[]string{"-locale", "ru", "-offset", "2"}, `BLANK ru msg137ae28933f39130 ` +
@@ -694,7 +699,7 @@ msgac94a9aad2b4b43 |tstmod|complete||main.go:15:33
 		"-format", "{description}|{plural-options}|{selectordinal-options}|{source}")
 	require.Equal(t, `Status line after a copy finishes.|one, other||`+
 		`{var0, plural, other {# files}} copied.
-||other|You''re {var0, selectordinal, other {#th}} in line.
+||other|You''re {var0, selectordinal, one {#st} other {#th}} in line.
 `, stdout)
 
 	stdout, _ = list(t, "-locale", "ru", "-limit", "1",

@@ -72,8 +72,8 @@ func repairBundle(
 
 	parser := codeparse.NewParser(
 		xxhash.New(),
-		tik.NewParser(tik.DefaultConfig),
-		tik.NewICUTranslator(tik.DefaultConfig),
+		tik.NewParser(),
+		tik.NewICUTranslator(),
 	)
 	scan, err := parser.Parse(env, modDir, "./...", bundlePkgPath)
 	if err != nil {
@@ -84,7 +84,7 @@ func repairBundle(
 	}
 
 	icuTokenizer := new(icumsg.Tokenizer)
-	tikICUTranslator := tik.NewICUTranslator(tik.DefaultConfig)
+	tikICUTranslator := tik.NewICUTranslator()
 	repaired := bundlerepair.Repair(scan, tikICUTranslator, icuTokenizer)
 	if len(repaired) == 0 {
 		return 0, nil

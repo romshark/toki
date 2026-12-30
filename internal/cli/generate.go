@@ -51,8 +51,8 @@ func newGenerate() *Generate {
 	return &Generate{
 		hasher:           xxhash.New(),
 		icuTokenizer:     new(icumsg.Tokenizer),
-		tikParser:        tik.NewParser(tik.DefaultConfig),
-		tikICUTranslator: tik.NewICUTranslator(tik.DefaultConfig),
+		tikParser:        tik.NewParser(),
+		tikICUTranslator: tik.NewICUTranslator(),
 	}
 }
 
@@ -857,7 +857,7 @@ func GenerateBundle(bundlePkgPath string, scan *codeparse.Scan) error {
 // change no files. It logs invalid messages in the default language of Toki.
 func BuildBundle(env []string, modDir, bundlePkgPath string) error {
 	parser := codeparse.NewParser(xxhash.New(),
-		tik.NewParser(tik.DefaultConfig), tik.NewICUTranslator(tik.DefaultConfig))
+		tik.NewParser(), tik.NewICUTranslator())
 	scan, err := parser.Parse(env, modDir, ".", bundlePkgPath)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
