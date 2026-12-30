@@ -2,7 +2,6 @@ package tik
 
 import (
 	"regexp"
-	"strings"
 
 	"github.com/romshark/cldr/locale"
 	"github.com/romshark/cldr/plural"
@@ -40,21 +39,22 @@ func ProducesCompleteICU(locale locale.Tag, t tikgo.TIK) bool {
 
 var (
 	regexpOldCurrency  = regexp.MustCompile(`(\bnumber\s*,\s*)::currency/auto(\s*\})`)
+	regexpOldOrdinal   = regexp.MustCompile(`(\{var\d+, )selectordinal, other \{#th\}\}`)
 	regexpGenderOfName = regexp.MustCompile(
 		`\{var\d+_gender, select, other \{(\{var\d+\})\}\}`)
 )
 
-// UpgradeCurrency returns the ICU message icu with the number style currency in place
-// of the skeleton ::currency/auto, which Toki up to v0.8.5 wrote for a {currency}
-// and translations copied. ICU doesn't accept it.
-func UpgradeCurrency(icu string) string {
-	return regexpOldCurrency.ReplaceAllString(icu, "${1}currency$2")
+// UpgradeArguments replaces the arguments in the ICU message icu that Toki up to
+// v0.8.5 wrote for a {currency} and an {ordinal}, and that translations copied.
+// A {currency} had the skeleton ::currency/auto, which ICU doesn't accept,
+// and an {ordinal} had the English suffix "th" in every locale.
+func UpgradeArguments(icu string) string {
+	icu = regexpOldCurrency.ReplaceAllString(icu, "${1}currency$2")
+	return regexpOldOrdinal.ReplaceAllString(icu, "${1}ordinal}")
 }
 
-// HasOldEncoding reports whether icu, which went through [UpgradeCurrency], is the
-// message that Toki up to v0.8.5 wrote for the TIK whose message is now expected.
-// It gave each {ordinal} the English suffix "th", and a {name} no select on its gender.
-func HasOldEncoding(icu, expected string) bool {
-	return icu != expected && regexpGenderOfName.ReplaceAllString(expected, "$1") ==
-		strings.ReplaceAll(icu, ", selectordinal, other {#th}}", ", ordinal}")
+// LacksGender reports whether icu, which went through [UpgradeArguments], is expected
+// without its selects on the gender of a {name}, which Toki up to v0.8.5 didn't write.
+func LacksGender(icu, expected string) bool {
+	return icu != expected && icu == regexpGenderOfName.ReplaceAllString(expected, "$1")
 }

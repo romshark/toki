@@ -15,11 +15,11 @@ func (p *Parser) upgradeMessages(scan *Scan) error {
 	for c := range scan.Catalogs.SeqRead() {
 		changed := false
 		for id, msg := range c.ARB.Messages {
-			message := tikutil.UpgradeCurrency(msg.ICUMessage)
+			message := tikutil.UpgradeArguments(msg.ICUMessage)
 			if i, ok := scan.TextIndexByID.Get(id); ok &&
 				c.ARB.Locale == scan.DefaultLocale {
 				expected := p.icuTranslator.TIK2ICU(scan.Texts.At(i).TIK)
-				if tikutil.HasOldEncoding(message, expected) {
+				if tikutil.LacksGender(message, expected) {
 					message = expected
 				}
 			}
@@ -49,7 +49,7 @@ func (p *Parser) upgradeMessages(scan *Scan) error {
 func upgradeAttributes(msg *arb.Message) (changed bool) {
 	for _, name := range []string{AttrDraft, AttrPreviousSource, AttrPreviousMessage} {
 		old, _ := msg.CustomAttributes[name].(string)
-		if upgraded := tikutil.UpgradeCurrency(old); upgraded != old {
+		if upgraded := tikutil.UpgradeArguments(old); upgraded != old {
 			msg.CustomAttributes[name] = upgraded
 			changed = true
 		}
