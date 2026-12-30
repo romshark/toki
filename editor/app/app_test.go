@@ -303,6 +303,37 @@ func TestSetMessageReadOnly(t *testing.T) {
 	require.False(t, tk.ICU[i].Draft())
 }
 
+// TestClearDefaultMessage makes sure the draft of a cleared message of the default
+// locale, which has no fallback, can't be applied.
+func TestClearDefaultMessage(t *testing.T) {
+	p := newProject(t, "first")
+	require.NoError(t, os.WriteFile(filepath.Join(p.dir, "main.go"), []byte(`package main
+		import "fmt"
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
+		func main() { fmt.Println(toki.Default().String("{# files}", 3)) }
+	`), 0o644))
+	p.toki("", "generate")
+	const active = "{var0, plural, other {# files}}"
+	p.setMessages("de", map[string]string{
+		active: "{var0, plural, one {# Datei} other {# Dateien}}",
+	})
+
+	a := p.start()
+	tk := findTIK(t, a, "{# files}")
+	require.NoError(t, a.SetMessage(tk.ID, "en", ""))
+	require.NoError(t, a.SetMessage(tk.ID, "de", ""))
+	en := findMessage(t, tk, "en")
+	require.True(t, en.Invalid())
+	require.Equal(t,
+		template.SaveStatus{NumDrafts: 1, NumInvalidDrafts: 1}, a.SaveStatus())
+	require.ErrorIs(t, a.ApplyDraft(tk.ID, "en"), datapages.ErrBadRequest)
+	a.ApplyDrafts()
+	require.Equal(t, active, p.catalog("en").Messages[tk.ID].ICUMessage)
+	require.Empty(t, p.catalog("de").Messages[tk.ID].ICUMessage)
+	require.Equal(t, template.SaveStatus{NumInvalidDrafts: 1}, a.SaveStatus())
+}
+
 // TestBrokenCatalogMessages makes sure the editor opens catalogs with options
 // that aren't allowed and flags those messages.
 func TestBrokenCatalogMessages(t *testing.T) {

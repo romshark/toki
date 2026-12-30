@@ -375,9 +375,10 @@ func checkMessage(
 		return nil, []error{&NoMessageError{ID: m.ID}}
 	case duplicate:
 		return nil, []error{ErrDuplicateMessage}
-	case m.Message == "" && (!hasDraft || draft != ""):
+	case m.Message == "" && (!hasDraft || draft != "" ||
+		c.ARB.Locale == scan.DefaultLocale):
 		// Only an empty draft, which toki edit saves for a cleared translation,
-		// blanks a message.
+		// blanks a message, but none of the default locale, which has no fallback.
 		return nil, []error{ErrEmptyMessage}
 	}
 	text, loc := scan.Texts.At(i), c.ARB.Locale

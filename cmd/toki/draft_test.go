@@ -264,8 +264,9 @@ func TestListDraft(t *testing.T) {
 		"messages": {"de": {"draft": ""}}}]}`, ids[enHello]), stdout)
 }
 
-// TestEmptyDraft makes sure toki apply -drafts blanks a message with an empty draft
-// and that toki apply and toki draft accept an empty message only for one.
+// TestEmptyDraft makes sure toki apply -drafts blanks a message with an empty draft,
+// except one of the default locale, which has no fallback, and that toki apply
+// and toki draft accept an empty message only for one.
 func TestEmptyDraft(t *testing.T) {
 	dir, ids := applyModule(t)
 	hello, saved := ids[enHello], ids[enSaved]
@@ -291,4 +292,14 @@ func TestEmptyDraft(t *testing.T) {
 	require.Empty(t, de.Messages[hello].ICUMessage)
 	require.Empty(t, de.Messages[hello].CustomAttributes)
 	require.Equal(t, "Gespeichert", de.Messages[saved].ICUMessage)
+
+	const completed = "{var0, plural, one {# file} other {# files}} copied."
+	setMessages(t, dir, "en", map[string]string{enFiles: completed})
+	setDraft(t, dir, "en", ids[enFiles], "")
+	ss := snapshotFiles(t, dir)
+	stdout, _, r, _ = runApply(t, dir, "", "-drafts")
+	require.Equal(t, &cli.RejectedError{Rejected: 1}, r.Err)
+	require.Equal(t, fmt.Sprintf("REJECTED en %s\n  \"\"\n  empty message\n"+
+		"applied 0 messages\n", ids[enFiles]), stdout)
+	ss.RequireUnchanged(t, dir)
 }

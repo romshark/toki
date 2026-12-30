@@ -48,7 +48,7 @@ toki add de fr pt-BR
 
 ## generate and lint
 
-`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files. It fails with "bundle is out of date" when the catalogs lack a new or changed TIK, on which the bundle would panic. Both fail with "bundle not found" until [`toki init`](#init) has created the bundle.
+`toki generate` scans the Go module for TIKs, adds new messages to the catalogs, removes the messages that the source code no longer uses and generates the [bundle package](../2-guide/2-bundle-files.md). `toki lint` runs the same checks without writing any files. It fails with "bundle is out of date" when the catalogs lack a new or changed TIK or a message of the default locale is blank, on which the bundle would panic. Both fail with "bundle not found" until [`toki init`](#init) has created the bundle.
 
 Both log only problems and the changes that `toki generate` makes, such as a changed or removed TIK. For the completeness of each catalog, run [`toki list -summary`](#summary).
 
@@ -321,7 +321,7 @@ It also reads the JSON of [`toki list -json`](#json), with a translation in each
 toki list -json -status outdated -locale de -match connect -limit 0 | toki apply
 ```
 
-`-drafts` applies the [drafts](#draft) in the catalogs instead of reading translations. It runs the same checks and keeps the drafts that it rejects. An empty draft, which `toki edit` saves for a cleared translation, blanks its message. `-locale`, `-domain` and `-id` narrow it as they narrow `toki list`. This applies the German and French drafts:
+`-drafts` applies the [drafts](#draft) in the catalogs instead of reading translations. It runs the same checks and keeps the drafts that it rejects. An empty draft, which `toki edit` saves for a cleared translation, blanks its message. It rejects one of the default locale, which needs a message for every TIK. `-locale`, `-domain` and `-id` narrow it as they narrow `toki list`. This applies the German and French drafts:
 
 ```sh
 toki apply -drafts -locale de,fr

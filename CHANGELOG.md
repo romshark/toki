@@ -156,7 +156,7 @@ Run `toki generate` to apply these.
 
 #### `toki generate` and `toki lint`
 
-- Fail `toki lint` on a new or changed TIK that `toki generate` hasn't added to the bundle yet. It passed, and the bundle panicked on the TIK at runtime.
+- Fail `toki lint` on a new or changed TIK that `toki generate` hasn't added to the bundle yet, and on a blank message of the default locale. It passed, and the bundle panicked on the TIK at runtime.
 - Reject a message that adds or leaves out an argument of its TIK, or changes its type or style, and log its locale and ID. The bundle panicked on such a message, as on `{var5}` in a message of a TIK with one placeholder, or rendered it wrong. `toki generate` still updates the catalogs, where `toki apply` can fix the message, but not the Go bundle.
 - Find the bundle package on Windows instead of emptying its catalogs, and stop taking other packages whose path ends in the bundle's name for it.
 - Reject a TIK used in multiple domains instead of writing a bundle that doesn't compile and breaks every later run.

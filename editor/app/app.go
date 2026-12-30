@@ -534,8 +534,8 @@ func (a *App) validateLocked(
 	msg *template.ICUMessage, locale locale.Tag, sig icu.Signature,
 ) {
 	msg.Error, msg.Problems, msg.ArgProblems = nil, nil, nil
-	if msg.Message == "" {
-		return
+	if msg.Message == "" && !msg.Catalog.Default {
+		return // The bundle falls back to the message of another locale.
 	}
 	var err error
 	a.icuTokBuffer, err = a.icuTokenizer.Tokenize(locale, a.icuTokBuffer[:0], msg.Message)

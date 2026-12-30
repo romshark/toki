@@ -1577,40 +1577,6 @@ func TestGenerate(t *testing.T) {
 			},
 		},
 		{
-			// Generation fills empty native messages from their TIKs,
-			// which completes the catalog.
-			name: "require completeness with empty native message",
-			setup: Setup{
-				InitGoMod: true, InitBundle: true,
-				Files: map[string]string{
-					"main.go": `
-						package main
-						import "github.com/romshark/toki"
-						import _ "tstmod/tokibundle"
-						func main() { print(toki.Default().String("translated")) }
-					`,
-				},
-				FilesAfterInit: map[string]string{
-					"tokibundle/catalog_en.arb": `{
-						"@@locale": "en",
-						"msg9d21e6c2519b8be9": ""
-					}`,
-				},
-			},
-			args: []string{"-require-complete"},
-			expectFiles: map[string]string{
-				"tokibundle/catalog_en.arb": fmt.Sprintf(`{
-					"@@locale": "en",
-					"@@x-generator": "github.com/romshark/toki",
-					"@@x-generator-version": %q,
-					"msg9d21e6c2519b8be9": "translated",
-					"@msg9d21e6c2519b8be9": {
-						"type": "text"
-					}
-				}`, cli.Version),
-			},
-		},
-		{
 			name: "same TIK at multiple call sites",
 			setup: Setup{
 				InitGoMod: true, InitBundle: true,
@@ -1839,6 +1805,33 @@ func TestLintNewTIK(t *testing.T) {
 	r, exitCode = run(t, dir, "lint")
 	require.NoError(t, r.Err)
 	require.Zero(t, exitCode)
+}
+
+// TestLintBlankDefaultMessage makes sure toki lint fails on a blank message of the
+// default locale, on which the bundle would panic, until toki generate fills it.
+func TestLintBlankDefaultMessage(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{"main.go": `
+		package main
+		import "github.com/romshark/toki"
+		import _ "tstmod/tokibundle"
+		func main() { print(toki.Default().String("translated")) }
+	`})
+	runOK(t, dir, "init", "-l=en")
+	setOnlyMessage(t, filepath.Join(dir, "tokibundle", "catalog_en.arb"), "")
+
+	ss := snapshotFiles(t, dir)
+	_, _, r, exitCode := runInput(t, dir, "", "lint")
+	require.ErrorIs(t, r.Err, cli.ErrBundleOutdated)
+	require.Equal(t, 1, exitCode)
+	ss.RequireUnchanged(t, dir)
+
+	runOK(t, dir, "generate", "-require-complete")
+	for _, msg := range readCatalog(t, dir, "en").Messages {
+		require.Equal(t, "translated", msg.ICUMessage)
+	}
+	runOK(t, dir, "lint", "-require-complete")
 }
 
 // TestStat makes sure toki generate and toki lint print nothing when they find no errors

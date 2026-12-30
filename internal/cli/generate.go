@@ -29,7 +29,6 @@ import (
 	"github.com/romshark/toki/internal/icu"
 	"github.com/romshark/toki/internal/log"
 	"github.com/romshark/toki/internal/sync"
-	tikutil "github.com/romshark/toki/internal/tik"
 
 	"github.com/cespare/xxhash/v2"
 	"github.com/romshark/cldr/locale"
@@ -289,7 +288,8 @@ func (g *Generate) run(
 		})
 	}
 
-	// Check for new messages and repair corrupt native messages.
+	// Add the new messages of the default locale and fill its blank ones.
+	filled := false
 	defaultLocale := scan.DefaultLocale
 	texts := make([]codeparse.Text, 0, scan.TextIndexByID.Len())
 	for id, index := range scan.TextIndexByID.SeqRead() {
@@ -308,23 +308,14 @@ func (g *Generate) run(
 				slog.String("position", fmtPos(modDir, text.Position)),
 				slog.String("id", newMsg.ID))
 			nativeARB.Messages[newMsg.ID] = newMsg
-		} else {
-			// Repair corrupt native locale messages:
-			//  1. Empty - always repopulate from TIK.
-			//  2. Locked mismatch - ProducesCompleteICU is true but ICU differs.
-			msg := nativeARB.Messages[id]
-			expectedICU := g.tikICUTranslator.TIK2ICU(text.TIK)
-			needsRepair := msg.ICUMessage == "" ||
-				(tikutil.ProducesCompleteICU(defaultLocale, text.TIK) &&
-					msg.ICUMessage != expectedICU)
-			if needsRepair {
-				newMsg, err := g.newARBMsg(defaultLocale, text)
-				if err != nil {
-					result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
-					return result
-				}
-				nativeARB.Messages[id] = newMsg
+		} else if nativeARB.Messages[id].ICUMessage == "" {
+			newMsg, err := g.newARBMsg(defaultLocale, text)
+			if err != nil {
+				result.Err = fmt.Errorf("%w: %w", ErrAnalyzingSource, err)
+				return result
 			}
+			nativeARB.Messages[id] = newMsg
+			filled = true
 		}
 	}
 	catalogs := slices.Collect(scan.Catalogs.SeqRead())
@@ -431,8 +422,8 @@ func (g *Generate) run(
 		}
 	}
 
-	// The bundle panics on a TIK missing from the catalog of the default locale.
-	if o.lint && len(result.NewTexts) > 0 {
+	// The bundle panics on a TIK without a message of the default locale.
+	if o.lint && (filled || len(result.NewTexts) > 0) {
 		result.Err = ErrBundleOutdated
 		return result
 	}
