@@ -104,7 +104,7 @@ toki list{{.Flags}} -json -status outdated -match '(?i)connect' -limit 0 | toki 
 
 ## Fix invalid messages
 
-A message turns invalid when someone edits or merges a catalog by hand. Its `errors` name the arguments it adds or leaves out, as `unknown argument {var1}, use {var0}`, the options that aren't allowed, as `argument var0: invalid option "few"` for a plural option that its language doesn't have, and syntax errors with their byte offset, as `invalid ICU message at index 11: unexpected token` for `Hallo {var0!`. Correct its `message` and pass it to `toki draft`. `toki generate` fails until the user applies the fix. `toki list{{.Flags}} -json -status invalid` lists them all.
+A message turns invalid when someone edits or merges a catalog by hand. Its `errors` name the arguments it adds or leaves out, as `unknown argument {var1}, use {var0}`, the options that aren't allowed, as `argument var0: invalid option "few"` for a plural option that its language doesn't have, and syntax errors with their byte offset, as `invalid ICU message at index 11: unexpected token` for `Hallo {var0!`. Correct its `message` and pass it to `toki draft`. `toki generate` fails until the user applies the fix, but it still adds the new TIKs to the catalogs. `toki list{{.Flags}} -json -status invalid` lists them all.
 
 ## Complete the default locale
 

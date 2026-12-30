@@ -15,7 +15,10 @@ func (p *Parser) upgradeMessages(scan *Scan) error {
 	for c := range scan.Catalogs.SeqRead() {
 		changed := false
 		for id, msg := range c.ARB.Messages {
-			message := tikutil.UpgradeArguments(msg.ICUMessage)
+			message := msg.ICUMessage
+			if msg.ICUMessageError == nil { // toki apply replaces invalid ones.
+				message = tikutil.UpgradeArguments(message)
+			}
 			if i, ok := scan.TextIndexByID.Get(id); ok &&
 				c.ARB.Locale == scan.DefaultLocale {
 				expected := p.icuTranslator.TIK2ICU(scan.Texts.At(i).TIK)

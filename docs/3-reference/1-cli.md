@@ -101,6 +101,8 @@ id: "msgbe2fefc496f64dfb"
 locale: "de"
 ```
 
+`toki generate` still adds new TIKs to the catalogs and removes old ones, but it leaves the Go bundle unchanged until you fix the messages, as with [`toki apply`](#apply).
+
 ## list
 
 `toki list` lists the messages that still need translating: the blank ones, the [outdated](#changed-tiks) ones, the invalid ones and those that lack plural or select options. An invalid message adds or leaves out an argument of its TIK, has a plural or select option that isn't allowed or has a syntax error, which makes `toki generate` fail. By default it lists the first 50 of every catalog and domain, sorted by locale and position. Run it after `toki generate` has added the TIKs to the catalogs.

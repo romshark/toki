@@ -253,11 +253,6 @@ func (g *Generate) run(
 		return result
 	}
 
-	if err := checkCatalogs(tr, scan, g.tikICUTranslator); err != nil {
-		result.Err = err
-		return result
-	}
-
 	if scan.DefaultLocale == locale.Root {
 		// The bundle package isn't one, as after a failed toki init.
 		result.Err = ErrNoBundle
@@ -394,7 +389,19 @@ func (g *Generate) run(
 			result.Err = err
 			return result
 		}
+	}
 
+	// Synchronization added and removed messages since parsing counted them.
+	sync.For(len(catalogs), func(i int) { catalogs[i].CountIncomplete() })
+
+	// Check only after writing the catalogs: toki list, draft and apply, which fix
+	// invalid messages, need every TIK of the source code in them.
+	if err := checkCatalogs(tr, scan, g.tikICUTranslator); err != nil {
+		result.Err = err
+		return result
+	}
+
+	if !o.lint {
 		err := addCatalogs(tr, now, bundleDir, o.add, nativeARB, scan.Catalogs)
 		if err != nil {
 			result.Err = err
@@ -408,10 +415,6 @@ func (g *Generate) run(
 			return result
 		}
 	}
-
-	// Synchronization added and removed messages since parsing counted them.
-	catalogs = slices.Collect(scan.Catalogs.SeqRead())
-	sync.For(len(catalogs), func(i int) { catalogs[i].CountIncomplete() })
 
 	if !conf.QuietMode && conf.VerboseMode {
 		// Report incomplete messages in verbose mode.
@@ -632,7 +635,9 @@ func addCatalogs(
 		if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
 			return fmt.Errorf("writing new .arb catalog (%q): %w", l.String(), err)
 		}
-		catalogs.Append(&codeparse.Catalog{ARB: newFile, ARBFilePath: path})
+		c := &codeparse.Catalog{ARB: newFile, ARBFilePath: path}
+		c.CountIncomplete()
+		catalogs.Append(c)
 		// Log message of toki add about the catalog of a locale that it created.
 		log.Info(tr.String("added catalog"), slog.String("locale", l.String()))
 	}

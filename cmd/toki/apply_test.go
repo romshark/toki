@@ -463,6 +463,59 @@ func TestLintInvalid(t *testing.T) {
 	}
 }
 
+// TestGenerateAddsTIKsDespiteInvalidMessages makes sure toki generate adds new TIKs
+// to catalogs with invalid messages, without which toki apply couldn't fix them.
+func TestGenerateAddsTIKsDespiteInvalidMessages(t *testing.T) {
+	dir, ids := applyModule(t)
+	setMessages(t, dir, "de", map[string]string{enHello: "Hallo {var1}!"})
+	// Toki up to v0.8.5 wrote ::currency/auto, which toki generate replaces.
+	setMessages(t, dir, "ru", map[string]string{
+		enSaved: "{var0, number, ::currency/auto} {",
+	})
+	writeFiles(t, dir, map[string]string{"new.go": `
+package main
+
+import "github.com/romshark/toki"
+
+func greet(r toki.Reader) string { return r.String("Bye") }
+`})
+	generated := readGenerated(t, dir)
+
+	ss := snapshotFiles(t, dir)
+	_, _, r, _ := runInput(t, dir, "", "lint")
+	require.ErrorIs(t, r.Err, cli.ErrInvalidMessages)
+	ss.RequireUnchanged(t, dir)
+
+	// A locale to add waits for the fix too.
+	for _, args := range [][]string{{"generate"}, {"add", "fr"}} {
+		_, stderr, r, exitCode := runInput(t, dir, "", args...)
+		require.ErrorIs(t, r.Err, cli.ErrInvalidMessages)
+		require.Equal(t, 1, exitCode)
+		require.Contains(t, stderr, "unknown argument {var1}")
+		require.Contains(t, stderr, "invalid ICU message")
+		require.Equal(t, generated, readGenerated(t, dir))
+		require.NoFileExists(t, filepath.Join(dir, "tokibundle", "catalog_fr.arb"))
+	}
+	bye := idOf(t, dir, "Bye")
+	for _, loc := range []string{"de", "ru"} {
+		require.Contains(t, readCatalog(t, dir, loc).Messages, bye, loc)
+	}
+
+	stdout, r, _ := runList(t, dir, "-status", "invalid")
+	require.NoError(t, r.Err)
+	require.Contains(t, stdout, ids[enHello])
+	require.Contains(t, stdout, ids[enSaved])
+	stdout, _, r, _ = runApply(t, dir, applyInput(t,
+		[3]string{"de", ids[enHello], "Hallo {var0}!"},
+		[3]string{"ru", ids[enSaved], "Сохранено"},
+		[3]string{"de", bye, "Tschüss"},
+	))
+	require.NoError(t, r.Err, stdout)
+	require.NotEqual(t, generated, readGenerated(t, dir))
+	runOK(t, dir, "generate")
+	runOK(t, dir, "lint")
+}
+
 // TestBuildInvalid makes sure the commands that rebuild the bundle refuse
 // a catalog with an invalid message, which would make the bundle panic.
 // They still write the messages they change.
