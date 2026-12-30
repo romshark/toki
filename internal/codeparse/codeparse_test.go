@@ -42,13 +42,18 @@ func TestCollectARBFilesClosesFiles(t *testing.T) {
 
 func TestStubOverlay(t *testing.T) {
 	dir := t.TempDir()
+	const imports = "import (\n\t\"io\"\n\n" +
+		"\ttokiruntime \"github.com/romshark/toki/runtime\"\n)\n"
 	for name, content := range map[string]string{
 		"catalog_de_gen.go": "// Code generated.\n// Header.\n\npackage bundle\n\n" +
-			"var catalog_de = 1 + \"not an int\"\n",
-		"catalog_pt_br_gen.go": "package bundle\n",
-		"catalog_xx_gen.go":    "// No package clause.\n",
-		"bundle_gen.go":        "package bundle\n",
-		"catalog_de.arb":       "{}",
+			imports + "var catalog_de = 1 + \"not an int\"\n",
+		"catalog_pt_br_gen.go": "package bundle\n\n" + imports,
+		// Without the import of package runtime.
+		"catalog_fr_gen.go": "package bundle\n\nimport (\n\t\"io\"\n)\n\n" +
+			"type catalog_fr struct{}\n",
+		"catalog_xx_gen.go": "// No package clause.\n",
+		"bundle_gen.go":     "package bundle\n",
+		"catalog_de.arb":    "{}",
 	} {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644))
 	}

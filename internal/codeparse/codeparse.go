@@ -271,35 +271,43 @@ func stubOverlay(bundleDir string) map[string][]byte {
 			continue
 		}
 		path := filepath.Join(bundleDir, e.Name())
-		pkg, err := packageName(path)
+		pkg, err := catalogPackage(path)
 		if err != nil {
 			continue // Leave the file to go list, which reports its errors.
 		}
 		overlay[path] = fmt.Appendf(nil,
 			"package %s\n\nimport tokiruntime %q\n\nvar %s tokiruntime.Catalog\n",
-			pkg, "github.com/romshark/toki/runtime", catalog)
+			pkg, runtimePath, catalog)
 	}
 	return overlay
 }
 
-// packageName returns the name in the package clause of the Go file at path
-// without reading the rest of the file.
-func packageName(path string) (string, error) {
+// runtimePath is the import path of the package that catalog files import.
+const runtimePath = "github.com/romshark/toki/runtime"
+
+// catalogPackage returns the name in the package clause of the catalog file at path
+// without reading the file beyond its imports. It fails if they lack [runtimePath],
+// which the stub needs.
+func catalogPackage(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", err
 	}
 	defer func() { _ = f.Close() }()
+	var name string
 	s := bufio.NewScanner(f)
-	for s.Scan() {
-		if name, ok := strings.CutPrefix(s.Text(), "package "); ok {
-			return strings.TrimSpace(name), nil
+	for s.Scan() && s.Text() != ")" { // The end of the imports.
+		if n, ok := strings.CutPrefix(s.Text(), "package "); ok {
+			name = strings.TrimSpace(n)
+		}
+		if name != "" && strings.HasSuffix(s.Text(), `"`+runtimePath+`"`) {
+			return name, nil
 		}
 	}
 	if err := s.Err(); err != nil {
 		return "", err
 	}
-	return "", errors.New("no package clause")
+	return "", errors.New("no package clause or import of package runtime")
 }
 
 // packageErrors returns the errors of pkg. It drops the compiler output
