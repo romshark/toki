@@ -861,6 +861,62 @@ func TestGenerateAndRunSelectOnName(t *testing.T) {
 	}
 }
 
+// TestGenerateAndRunGenderInDefaultLocale makes sure the message of the default
+// locale can select on the gender of a {name} too.
+func TestGenerateAndRunGenderInDefaultLocale(t *testing.T) {
+	dir := t.TempDir()
+	testmod.Init(t, dir, ModName)
+	writeFiles(t, dir, map[string]string{
+		"main.go": `
+			package main
+			import "fmt"
+			import "github.com/romshark/toki"
+			import _ "tstmod/tokibundle"
+			func main() {
+				r := toki.Default()
+				for _, s := range []toki.String{
+					{Value: "Иван", Gender: toki.GenderMale},
+					{Value: "Анна", Gender: toki.GenderFemale},
+					{Value: "Саша", Gender: toki.GenderNeutral},
+				} {
+					fmt.Println(r.String("{name} получил(а) письмо", s))
+				}
+			}
+		`,
+	})
+	runOK(t, dir, "init", "-l=ru")
+	var id string
+	for _, msg := range readCatalog(t, dir, "ru").Messages {
+		id = msg.ID
+		require.Equal(t, "{var0_gender, select, other {{var0}}} получил(а) письмо",
+			msg.ICUMessage)
+	}
+
+	stdout, _, r, _ := runApply(t, dir, applyInput(t,
+		[3]string{"ru", id, "{var0_gender, select, male {{var0} получил} " +
+			"other {{var0} получил(а)}} письмо"}))
+	require.Equal(t, &cli.RejectedError{Rejected: 1}, r.Err)
+	require.Contains(t, stdout, `argument var0_gender: missing option "female"`)
+
+	const gendered = "{var0_gender, select, male {{var0} получил} " +
+		"female {{var0} получила} other {{var0} получил(а)}} письмо"
+	_, _, r, exitCode := runApply(t, dir, applyInput(t, [3]string{"ru", id, gendered}))
+	require.NoError(t, r.Err)
+	require.Zero(t, exitCode)
+	runOK(t, dir, "repair")
+	runOK(t, dir, "generate")
+	runOK(t, dir, "lint", "-require-complete")
+	require.Equal(t, gendered, readCatalog(t, dir, "ru").Messages[id].ICUMessage)
+
+	requireGofmt(t, dir)
+	cmd := exec.Command("go", "run", ".")
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "output: %q", string(out))
+	require.Equal(t, "Иван получил письмо\nАнна получила письмо\n"+
+		"Саша получил(а) письмо\n", string(out))
+}
+
 // TestGenerateAndRunApostrophes makes sure apostrophes in catalogs
 // edited by translators are unescaped like ICU does.
 func TestGenerateAndRunApostrophes(t *testing.T) {

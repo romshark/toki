@@ -46,18 +46,24 @@ func TestProducesCompleteICU(t *testing.T) {
 	`)
 
 	// Cardinal plural.
-	f(t, true, "ja", "{name} - {# 件のメッセージ}")
-	f(t, true, "ko", "{name} - {# 개의 메시지}")
-	f(t, false, "en", "{name} - {# messages}")
-	f(t, false, "de", "{name} - {# Nachrichten}")
-	f(t, false, "uk", "{name} - {# повідомлення}")
+	f(t, true, "ja", "{text} - {# 件のメッセージ}")
+	f(t, true, "ko", "{text} - {# 개의 메시지}")
+	f(t, false, "en", "{text} - {# messages}")
+	f(t, false, "de", "{text} - {# Nachrichten}")
+	f(t, false, "uk", "{text} - {# повідомлення}")
 
 	// Ordinal, whose gender and case the TIK doesn't give.
-	f(t, false, "ja", "{name}は{ordinal}だ")
-	f(t, false, "ko", "{name}은(는) {ordinal}이다.")
-	f(t, false, "en", "{name} is {ordinal}")
-	f(t, false, "de", "{name} ist {ordinal}")
-	f(t, false, "uk", "{name} - {ordinal}")
+	f(t, false, "ja", "{text}は{ordinal}だ")
+	f(t, false, "ko", "{text}은(는) {ordinal}이다.")
+	f(t, false, "en", "{text} is {ordinal}")
+	f(t, false, "de", "{text} ist {ordinal}")
+	f(t, false, "uk", "{text} - {ordinal}")
+
+	// Name, whose gender may change the sentence.
+	f(t, false, "ja", "{name}がログインしました")
+	f(t, false, "en", "{name} signed in")
+	f(t, false, "uk", "{name} на сайті")
+	f(t, false, "ja", "{# 件のメッセージ, 送信者 {name}}")
 }
 
 func TestUpgradeCurrency(t *testing.T) {

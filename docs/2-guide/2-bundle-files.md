@@ -28,7 +28,13 @@ The bundle renders a blank message with the message of the nearest [parent local
 
 An [outdated](../3-reference/1-cli.md#changed-tiks) message is blank, with the translation of the TIK that its TIK replaced in `x-previous-message` and the source message of that TIK in `x-previous-source`. When you write a translation into the message, `toki generate` removes them.
 
-In the catalog of the default locale, the TIK determines most messages. You may edit only messages that the TIK leaves incomplete, as English plurals that need a `one` option besides `other`, and those with an `{ordinal}`, to write it for a gender or case. Change any other message through its TIK in the source code. Keep the placeholder metadata of each message as Toki writes it.
+In the catalog of the default locale, the TIK determines most messages. You may edit only these messages:
+
+- Messages that the TIK leaves incomplete, as English plurals that need a `one` option besides `other`.
+- Messages with a `{name}`, to select on its gender, as Russian `{var0_gender, select, male {{var0} получил} female {{var0} получила} other {{var0} получил(а)}} письмо`.
+- Messages with an `{ordinal}`, to write it for a gender or case.
+
+Change any other message through its TIK in the source code. Keep the placeholder metadata of each message as Toki writes it.
 
 > [!WARNING]
 > `toki generate` and `toki lint` fail with "bundle contains corrupt messages of the default locale" when a message in the catalog of the default locale disagrees with its TIK. `toki repair` rewrites such messages from their TIKs.

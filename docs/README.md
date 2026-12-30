@@ -43,7 +43,7 @@ reader.String(`You had {# messages} at {time-short}.`, numberOfMessages, dateTim
   ```
 
   Without the comment, a translator might read `Free` as "at no cost" and write German "Kostenlos" instead of "Frei".
-- **Generated messages**: Toki writes the ICU message of the default language from the TIK, with its plurals, dates and times. You add only the plural forms that a TIK can't express, as English `one`.
+- **Generated messages**: Toki writes the ICU message of the default language from the TIK, with its plurals, dates and times. You add only the forms that a TIK can't express, as the English plural `one` or the genders of a Russian verb.
 - **Mistakes caught before production**: `toki generate` and `toki lint` check every call, locally and in CI/CD. They report a missing or extra argument, an argument of the wrong type, and a plural or select option that a language doesn't have. With `-require-complete`, CI fails on messages that aren't fully translated.
 - **Compiled catalogs**: Toki compiles every message into a Go function that writes its text and arguments straight to the output. Rendering a message takes a map lookup and a function call, with no translation files to read at startup and no ICU messages to parse or interpret on each call. `Write` streams into any `io.Writer`, and `String` renders into a pooled buffer. The translations ship inside your binary, with no files to deploy or keep in sync.
 

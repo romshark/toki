@@ -127,7 +127,7 @@ Adding, renaming or removing a domain file, or moving a TIK into another domain,
 
 ## After toki generate
 
-- New messages in `{{.NativeCatalog}}` hold the ICU message that Toki writes from the TIK. Where `{{.DefaultLocale}}` needs a plural form that a TIK can't express, as English `one` for `{# files}`, the message is incomplete. Complete it as the `toki-translate` skill describes, then run `toki generate` again.
+- New messages in `{{.NativeCatalog}}` hold the ICU message that Toki writes from the TIK. Where `{{.DefaultLocale}}` needs a plural form that a TIK can't express, as English `one` for `{# files}`, the message is incomplete. Complete it as the `toki-translate` skill describes, then run `toki generate` again. Where `{{.DefaultLocale}}` changes words with the gender of a `{name}`, add the options `male` and `female` the same way.
 - Toki scans only the files the current build configuration includes. A TIK in a file that build constraints leave out, as `//go:build windows` on macOS, is unseen, and `toki generate` removes its messages. `GOOS`, `GOARCH` and `GOFLAGS=-tags=...` change what it scans.
 
 ## Don't

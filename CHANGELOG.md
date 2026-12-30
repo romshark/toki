@@ -86,7 +86,7 @@ Releases up to v0.8.5 have their notes on
 - Write only the files that change.
 - Fail with "bundle contains corrupt messages of the default locale: run `toki repair`" when a message of the default locale disagrees with its TIK, instead of generating the bundle from it. A message disagrees when its TIK fully determines it but the catalog has another text, or when its placeholder metadata doesn't match the TIK. To change such a message, change its TIK in the source code.
 - Fill an empty message of the default locale from its TIK instead of keeping it empty.
-- Write `{name}` as `{var0_gender, select, other {{var0}}}` instead of `{var0}` into the catalog of the default locale, which shows translators that they can select on the gender. A translation may still use `{var0}` alone.
+- Write `{name}` as `{var0_gender, select, other {{var0}}}` instead of `{var0}` into the catalog of the default locale, which shows translators that they can select on the gender. The message of the default locale may select on it too, as Russian "Анна получила" and "Иван получил" need. A translation may still use `{var0}` alone.
 - Write `{currency}` as `{var0, number, currency}` instead of `{var0, number, ::currency/auto}`, which isn't valid ICU. `toki generate` updates existing translations and drafts.
 - Count blank messages as incomplete. `-require-complete` fails on catalogs with untranslated messages, and the completeness report counts them. A blank message used to count as complete once its catalog was written.
 - Print the `-json` result to stdout instead of stderr, on one line unless stdout is a terminal.

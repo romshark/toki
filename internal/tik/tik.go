@@ -19,6 +19,8 @@ import (
 // TIKs containing the `{ordinal}` placeholder like
 // `You're {ordinal} in the waiting queue` never do either: the ordinal may depend
 // on a gender or case that the TIK doesn't give, such as 1er and 1re in French.
+// Neither do TIKs containing the `{name}` placeholder, whose gender may change
+// the sentence, such as "Анна получила" and "Иван получил" in Russian.
 // Other placeholders like `Today is {date-full}` always produce complete ICU messages.
 func ProducesCompleteICU(locale locale.Tag, t tikgo.TIK) bool {
 	cardReq, _ := plural.LocaleCategories(locale)
@@ -29,7 +31,7 @@ func ProducesCompleteICU(locale locale.Tag, t tikgo.TIK) bool {
 			if !cardOtherOnly {
 				return false
 			}
-		case tikgo.TokenTypeOrdinal:
+		case tikgo.TokenTypeOrdinal, tikgo.TokenTypeTextWithGender:
 			return false
 		}
 	}

@@ -121,7 +121,11 @@ A message in `catalog_en.arb` may need plural options that its TIK can't express
 {"msgd1c9be5db1bc2f12": {"en": "{var0, plural, one {# file} other {# files}} copied."}}
 ```
 
-Add only the missing options to such a message and keep the rest as Toki wrote it. `toki draft` rejects a change to a message that its TIK fully determines. Change its TIK in the source code instead.
+Add only the missing options to such a message and keep the rest as Toki wrote it.
+
+A message with a `{name}` is complete, but `en` may change words with its gender. Give its `varN_gender` select the options `male` and `female` too, as in a translation. A message with an `{ordinal}` may write it for a gender or case.
+
+`toki draft` rejects a change to a message that its TIK fully determines. Change its TIK in the source code instead.
 
 ## Check the translations
 
